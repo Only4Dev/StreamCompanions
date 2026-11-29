@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.7
+
+- Add Mega Evolution, a local animation preview, 42 Mega forms with PMD sprites, and configurable Mega raid drops.
+- Add Mega Stone crafting, an elemental gem shop, and configurable Mega abilities and stats.
+- Add moveset-based team behaviours, improve support positioning, and expand tactical combat and status interactions.
+- Keep automatic encounters moving when a royale or raid is waiting for players.
+- Improve combat effects and keep the names of tall summoned Pokémon visible in the OBS overlay.
+
 ## 1.2.6
 
 - Keep combat and projectiles moving during ultimates and improve motion between overlay updates.

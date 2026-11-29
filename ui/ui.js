@@ -1,5 +1,5 @@
 import { botCopy } from './bot-copy.js'
-import { level, showScene } from './sprites.js?v=1.2.6'
+import { level, showScene } from './sprites.js?v=1.2.7'
 import { captureCategories } from '/ui/capture-rates.js'
 import { shopIconUrl, shopItems } from '/ui/shop.js'
 import { rawMegaStone, rawMegaStoneInfo } from '/ui/megas.js'
