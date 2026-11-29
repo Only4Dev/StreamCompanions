@@ -98,23 +98,27 @@ function visibleFrame(image, frame, row, width, height) {
   const context = sample.getContext('2d', { willReadFrequently: true })
   context.drawImage(image, frame * width, row * height, width, height, 0, 0, width, height)
   const pixels = context.getImageData(0, 0, width, height).data
-  let bottom = height
-  for (let scan = height - 1; scan >= 0; scan--) {
-    let opaque = false
-    for (let x = 0; x < width; x++) if (pixels[(scan * width + x) * 4 + 3]) { opaque = true; break }
-    if (opaque) { bottom = scan + 1; break }
+  let top = height
+  let bottom = 0
+  for (let scan = 0; scan < height; scan++) {
+    for (let x = 0; x < width; x++) if (pixels[(scan * width + x) * 4 + 3]) {
+      top = Math.min(top, scan)
+      bottom = scan + 1
+      break
+    }
   }
-  frames.set(key, bottom)
-  return bottom
+  const bounds = bottom ? { top, bottom } : { top: 0, bottom: height }
+  frames.set(key, bounds)
+  return bounds
 }
 
-export function sprite(context, animation, x, y, direction, elapsed, still = false, scale = 2, once = false, grounded = false) {
+export function sprite(context, animation, x, y, direction, elapsed, still = false, scale = 2, once = false, grounded = false, placement) {
   if (!animation) return false
   const image = loadImage(animation)
   if (!image) return false
 
   const { width, height, durations, rows } = animation
-  const drawScale = spriteScale(animation, scale)
+  let drawScale = spriteScale(animation, scale)
   const total = durations.reduce((sum, duration) => sum + duration, 0)
   const ticks = Math.floor(elapsed * 60 / 1000)
   let clock = still ? 0 : once ? Math.min(ticks, total - 1) : ticks % total
@@ -124,7 +128,13 @@ export function sprite(context, animation, x, y, direction, elapsed, still = fal
   }
   const row = rows === 1 ? 0 : direction < 0 ? 6 : direction > 0 ? 2 : 0
 
-  const anchor = grounded ? visibleFrame(image, frame, row, width, height) : height / 2
+  const bounds = grounded ? visibleFrame(image, frame, row, width, height) : null
+  const anchor = bounds?.bottom ?? height / 2
+  if (placement && bounds) {
+    const drawnHeight = Math.max(1, bounds.bottom - bounds.top)
+    drawScale = Math.min(drawScale, Math.max(1, y - placement.headroom) / drawnHeight)
+    placement.top = y - drawnHeight * drawScale
+  }
   context.drawImage(image, frame * width, row * height, width, height,
     Math.round(x - width * drawScale / 2), Math.round(y - anchor * drawScale), width * drawScale, height * drawScale)
   return true
@@ -933,12 +943,13 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       context.save()
       context.globalAlpha = Math.min(1, (summonAge - 230) / 230)
       const clip = readyClip(animation, animations)
-      sprite(context, clip, actor.x, y, actor.direction, time - actor.since, false, scale, once && clip === animation, true)
+      const placement = { headroom: showNames ? 62 : 0, top: y - 45 }
+      sprite(context, clip, actor.x, y, actor.direction, time - actor.since, false, scale, once && clip === animation, true, placement)
       if (!animation) label(context, name[0], actor.x, y, 22)
       if (key.endsWith(' ✦')) sparkles(context, actor.x, y, time, layer * .13, scale)
       const pickup = data.active.pickup
       const pickupAge = pickup && (Date.now() - pickup.at) / 2100
-      const labelY = y - Math.max(45, (animation?.height ?? 0) * spriteScale(animation, scale))
+      const labelY = Math.max(40, placement.top - 18)
       const levelUpAge = time - (actor.levelUpAt ?? -Infinity)
       if (pickup && pickupAge >= 0 && pickupAge < 1) {
         context.save()
