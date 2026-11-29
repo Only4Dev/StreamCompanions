@@ -876,8 +876,8 @@ function battleTicker(battle, onFrame) {
 }
 
 function raidBattleOptions() {
-  const { raidDuration, raidDamageMultiplier, raidHpMultiplier, raidHpPerViewer } = game.config
-  return { raid: true, duration: raidDuration, raidDamageMultiplier, raidHpMultiplier, raidHpPerViewer }
+  const { raidDuration, raidDamageMultiplier, raidBossBaseHpMultiplier, raidHpPerViewer } = game.config
+  return { raid: true, duration: raidDuration, raidDamageMultiplier, raidBossBaseHpMultiplier, raidHpPerViewer }
 }
 
 function makeRaidBoss(boss) {

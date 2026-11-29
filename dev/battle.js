@@ -609,7 +609,7 @@ function heldForm(id, item) {
 }
 
 export function createBattle(entries, { auto = true, random = Math.random, hpMultiplier = 1, duration = 60, raid = false,
-  raidDamageMultiplier = 1, raidHpMultiplier = 1, raidHpPerViewer = 1, spreadFocus = false, ultimateChargePercent = 100, onMoveReward = () => {}, onCombatEvent } = {}) {
+  raidDamageMultiplier = 1, raidBossBaseHpMultiplier = 1, raidHpPerViewer = 1, spreadFocus = false, ultimateChargePercent = 100, onMoveReward = () => {}, onCombatEvent } = {}) {
   let time = 0
   let winner = null
   let over = false
@@ -632,7 +632,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const stats = profile ? { ...profile } : battleStatsAtLevel(entry.id, entry.stats, entry.level, entry.dna, entry.training)
     const raidBaseHp = entry.boss ? profile?.chipHp ?? stats.maxHp : undefined
     if (!profile) stats.maxHp = Math.round(stats.maxHp * (entry.boss ? entry.hpBoost ?? 1 : hpMultiplier * (entry.hpBoost ?? 1)))
-    if (raid && entry.boss) stats.maxHp = clamp(Math.round(stats.maxHp * raidHpMultiplier * raidHpPerViewer ** additionalViewers), 1, Number.MAX_SAFE_INTEGER)
+    if (raid && entry.boss) stats.maxHp = clamp(Math.round(stats.maxHp * raidBossBaseHpMultiplier * raidHpPerViewer ** additionalViewers), 1, Number.MAX_SAFE_INTEGER)
     if (!profile && entry.boss && entry.statBoost !== undefined) {
       for (const key of ['attack', 'defense', 'specialAttack', 'specialDefense', 'speed']) stats[key] *= entry.statBoost
     }
