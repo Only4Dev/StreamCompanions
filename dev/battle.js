@@ -1230,7 +1230,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const resistance = usesPhysical ? 'defense' : 'specialDefense'
     const weatherDefense = usesPhysical && field?.kind === 'sandstorm' && defender.types.some(type => type === 'rock' || type === 'ground') ||
       !usesPhysical && field?.kind === 'hail' && defender.types.includes('ice')
-    const defense = defender[resistance] *
+    const defense = defender[resistance] * (defender.abilities.has('sturdy') ? abilityRules.sturdyDefense : 1) *
       (!usesPhysical && defender.boosts.mind > time ? 1.65 : 1) * (weatherDefense ? 1.5 : 1)
     const statRatio = clamp(actor[offense] / Math.max(1, defense), 0.55, 1.8) *
       (1 + value(actor, offense)) / (1 + value(defender, resistance) + value(defender, 'defenses')) *
@@ -1301,7 +1301,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     let dealt = 0
     if (damage) {
       damage = redirectDamage(actor, defender, damage, type)
-      damage = preventLethal(defender, damage, true)
+      damage = preventLethal(defender, damage)
       defender.tookDamage = true
       const inflicted = Math.min(defender.hp, damage)
       dealt = inflicted
@@ -1961,15 +1961,11 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     return damageLeft
   }
 
-  function preventLethal(target, damage, direct = false) {
+  function preventLethal(target, damage) {
     if (damage < target.hp) return damage
     if (value(target, 'endure')) {
       delete target.tactics['endure+']
       return Math.max(0, target.hp - 1)
-    }
-    if (direct && !target.sturdyUsed && target.hp === target.maxHp && target.abilities.has('sturdy')) {
-      target.sturdyUsed = true
-      return target.hp - 1
     }
     return damage
   }

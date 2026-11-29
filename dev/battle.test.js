@@ -192,21 +192,29 @@ test('Regeneration ticks every five seconds and respects healing reduction', () 
   assert.equal(actor.hp, 0)
 })
 
-test('Sturdy requires full HP and survives only one lethal blow for the whole battle', () => {
-  for (const full of [false, true]) {
-    const battle = passiveBattle([[], ['sturdy']])
-    const [, target] = battle.actors
-    target.maxHp = 10
-    target.hp = full ? 10 : 9
-    assert.ok(battle.manual(0, 'punch'))
+test('Sturdy raises both defenses by 5% at any HP and does not prevent a KO', () => {
+  function damage(move, abilities, hp = 700) {
+    const battle = passiveBattle([[], abilities])
+    const [attacker, target] = battle.actors
+    attacker.attack = attacker.specialAttack = 100
+    target.defense = target.specialDefense = 100
+    target.hp = hp
+    assert.ok(battle.manual(0, move))
     run(battle, 1)
-    assert.equal(target.hp, full ? 1 : 0)
-    if (!full) continue
-    target.hp = target.maxHp
-    assert.ok(battle.manual(0, 'punch'))
-    run(battle, 1)
-    assert.equal(target.hp, 0)
+    return hp - target.hp
   }
+  for (const move of ['punch', 'psychic']) {
+    const normal = damage(move, [])
+    const sturdy = damage(move, ['sturdy'])
+    assert.ok(sturdy < normal)
+    assert.ok(Math.abs(sturdy - normal / 1.05) <= 1)
+  }
+  assert.equal(damage('punch', ['sturdy'], 10), 10)
+  const battle = passiveBattle([[], ['sturdy']])
+  battle.actors[1].hp = battle.actors[1].maxHp = 10
+  assert.ok(battle.manual(0, 'punch'))
+  run(battle, 1)
+  assert.equal(battle.actors[1].hp, 0)
 })
 
 test('Medical Expert boosts single and group support, and Reinforced Barrier boosts capacity only', () => {

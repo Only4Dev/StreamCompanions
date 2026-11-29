@@ -67,6 +67,7 @@
     "medicalExpertHeal": 1.15,
     "reinforcedBarrierCapacity": 1.20,
     "ironFistDamage": 1.25,
+    "sturdyDefense": 1.05,
     "sniperDamage": 1.25,
     "roughSkinReturn": 0.10,
     "innerFocusDuration": 0.70,
