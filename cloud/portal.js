@@ -21,7 +21,7 @@ import { kanto } from './kanto.js'
 import { baseStatsData, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves } from '../dev/battle.js'
 import { renderMovesWiki } from './move-wiki.js'
 import { browserModule, hatchAsset } from '../ui/hatch-assets.js'
-import { createPokemonCry } from '../ui/pokemon-cry.js'
+import { bindCryToggle, createPokemonCry } from '../ui/pokemon-cry.js'
 import { hatchDialog } from '../ui/hatch-ui.js'
 import { ancestralFragmentCost, tmLearn, tmOptions } from '../ui/tm.js'
 import { familyDnaCount, familyRoot, maxDnaBoosters, sharesRegionalBase } from '../ui/evolution.js'
@@ -51,7 +51,12 @@ const rarityLabels = {
   legendary: ['Legendario', 'Legendary'], mythical: ['Singular', 'Mythical'], ultraBeast: ['Ultraente', 'Ultra Beast'], paradox: ['Paradoja', 'Paradox']
 }
 
-const webGameScript = browserModule(createPokemonCry) + `
+const cryToggleHtml = en => '<button type="button" class="cry-toggle" data-cry-toggle aria-pressed="false" data-on="' +
+  (en ? 'Pokémon cries · On' : 'Gritos Pokémon · Activados') + '" data-off="' +
+  (en ? 'Pokémon cries · Off' : 'Gritos Pokémon · Desactivados') + '">' +
+  (en ? 'Pokémon cries · Off' : 'Gritos Pokémon · Desactivados') + '</button>'
+
+const webGameScript = browserModule(createPokemonCry, bindCryToggle) + `
 (() => {
 const root = document.querySelector('[data-web-game]');
 const status = root.querySelector('[role=status]');
@@ -66,18 +71,11 @@ let lastLog = '';
 let clearReaction;
 const reaction = document.querySelector('[data-live-reaction]');
 const shinyOptIn = root.querySelector('[data-shiny-audio]');
-const cryOptIn = root.querySelector('[data-cry-audio]');
-const cryPreference = 'sc-pokemon-cries';
-const cry = createPokemonCry();
 let currentSpecies;
-try { cryOptIn.checked = localStorage.getItem(cryPreference) === '1'; } catch {}
-root.addEventListener('pointerup', () => { if (cryOptIn.checked) void cry?.enable(); });
-cryOptIn.addEventListener('change', async () => {
-  try { localStorage.setItem(cryPreference, Number(cryOptIn.checked)); } catch {}
-  if (!cryOptIn.checked) { cry?.stop(); return; }
-  await cry?.enable();
-  if (currentSpecies) void cry?.play(currentSpecies.id, currentSpecies.baseId);
+const cry = bindCryToggle(root.querySelector('[data-cry-toggle]'), createPokemonCry(), () => {
+  if (currentSpecies) void cry.play(currentSpecies.id, currentSpecies.baseId);
 });
+root.addEventListener('pointerup', () => { void cry.enable(); });
 const shinyUrl = new URL('/live/shiny-cue', endpoint);
 shinyUrl.searchParams.set('community', endpoint.searchParams.get('community'));
 shinyUrl.searchParams.set('platform', endpoint.searchParams.get('platform'));
@@ -118,9 +116,9 @@ function showFeedback(message, result, captureAction = false) {
 function renderEncounter(state) {
   const changed = lastEncounter !== state.encounter;
   currentSpecies = state.species;
-  if (changed && state.encounter && currentSpecies && cryOptIn.checked && !document.hidden) {
-    void cry?.play(currentSpecies.id, currentSpecies.baseId);
-  } else if (changed && !state.encounter) cry?.stop();
+  if (changed && state.encounter && currentSpecies && !document.hidden) {
+    void cry.play(currentSpecies.id, currentSpecies.baseId);
+  } else if (changed && !state.encounter) cry.stop();
   if (lastEncounter !== undefined && state.encounter && state.encounter !== lastEncounter && state.shiny && shinyOptIn.checked) {
     playShiny().catch(() => {});
   }
@@ -191,7 +189,7 @@ root.addEventListener('submit', async event => {
   version++;
   clearTimeout(timer);
   status.textContent = root.dataset.waiting;
-  for (const button of root.querySelectorAll('button')) button.disabled = true;
+  for (const button of root.querySelectorAll('form button')) button.disabled = true;
   try {
     const response = await fetch(form.getAttribute('action'), {method: 'POST', body: data, headers: {Accept: 'application/json'}, signal: AbortSignal.timeout(8000)});
     if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -381,8 +379,8 @@ async function renderLiveGame(request, db, url, language) {
     (legendaryTrackers ? disabled : ' disabled') + '>' + (en ? 'Use Legendary Tracker' : 'Usar Legendary Tracker') + '</button></form>' + open('shiny') + '<p class="meta live-item-count">' + itemIcon('stardust') + ' Shiny Dust <strong data-shiny-dust-count>×' + shinyDust + '</strong></p><button data-shiny-use' +
     (shinyDust ? disabled : ' disabled') + '>' + (en ? 'Use Shiny Dust' : 'Usar Shiny Dust') + '</button></form></section>' +
     '</div><label><input type="checkbox" data-shiny-audio> ' + (en ? 'Play shiny sounds' : 'Reproducir sonidos shiny') + '</label> ' +
-    '<label><input type="checkbox" data-cry-audio> ' + (en ? 'Pokémon cries' : 'Gritos Pokémon') + '</label><details class="live-activity" open><summary>' + (en ? 'Your game activity' : 'Tu actividad de juego') +
-    '</summary><ol data-live-activity></ol></details></section><script type="module" src="/assets/web-game.js?v=13"></script>'
+    cryToggleHtml(en) + '<details class="live-activity" open><summary>' + (en ? 'Your game activity' : 'Tu actividad de juego') +
+    '</summary><ol data-live-activity></ol></details></section><script type="module" src="/assets/web-game.js?v=14"></script>'
 
 }
 
@@ -599,16 +597,28 @@ export async function portal(request, url, env) {
     document.addEventListener('focusin', dismiss);`, { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } })
   }
   if (request.method === 'GET' && url.pathname === '/assets/shop-status.js') {
-    return new Response(`for (const input of document.querySelectorAll('[data-shop-quantity]')) {
+    return new Response(browserModule(createPokemonCry, bindCryToggle) + `\nfor (const input of document.querySelectorAll('[data-shop-quantity]')) {
         const total = input.form.querySelector('output');
         input.addEventListener('input', () => {
           total.value = input.validity.valid ? '$' + (input.valueAsNumber * Number(input.dataset.shopQuantity)) : '—';
         });
       }
       const submitting = document.querySelector('[data-shop-submitting]');
+      const cryButton = document.querySelector('[data-egg-cry] [data-cry-toggle]');
+      const cry = cryButton ? bindCryToggle(cryButton, createPokemonCry()) : null;
+      let dialog = document.querySelector('[data-hatch]');
+      const dialogTemplate = dialog?.cloneNode(true);
+      const receipt = document.querySelector('[data-order-pending], [data-order-receipt]');
+      const query = new URLSearchParams(location.search);
+      const status = new URL('/shop/status', location.origin);
+      status.searchParams.set('community', query.get('community'));
+      if (query.has('purchase')) status.searchParams.set('purchase', query.get('purchase'));
+      if (query.has('pokemon')) status.searchParams.set('pokemon', query.get('pokemon'));
+      let refresh, refreshTimer;
+      const schedule = delay => { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, delay); };
       let submitted = false;
       for (const form of document.querySelectorAll('[data-shop-buy]')) {
-        form.addEventListener('submit', event => {
+        form.addEventListener('submit', async event => {
           if (submitted) {
             event.preventDefault();
             return;
@@ -617,21 +627,45 @@ export async function portal(request, url, env) {
           for (const button of document.querySelectorAll('[data-shop-buy] button')) button.disabled = true;
           for (const input of document.querySelectorAll('[data-shop-quantity]')) input.readOnly = true;
           if (submitting) submitting.hidden = false;
+          if (!form.dataset.eggQuantity || !receipt) return;
+          event.preventDefault();
+          void cry?.enable();
+          const action = new URL(form.action);
+          try {
+            const response = await fetch(action, { method: 'POST', body: new URLSearchParams(new FormData(form)) });
+            const destination = new URL(response.url);
+            const purchase = destination.searchParams.get('purchase');
+            if (!response.ok) throw Error('Egg order rejected');
+            if (!purchase) { location.assign(destination); return; }
+            history.replaceState(null, '', destination);
+            status.searchParams.set('purchase', purchase);
+            receipt.hidden = false;
+            receipt.setAttribute('data-order-pending', '');
+            receipt.textContent = submitting?.textContent.trim() || '';
+            if (submitting) submitting.hidden = true;
+            action.searchParams.set('order', crypto.randomUUID());
+            form.action = action.href;
+            schedule(0);
+          } catch {
+            HTMLFormElement.prototype.submit.call(form);
+          }
         });
       }
-      const dialog = document.querySelector('[data-hatch]');
-      let didHatch = false;
+      let lastHatch;
       async function revealHatch(hatches) {
-        if (!dialog || didHatch) return;
-        didHatch = true;
+        const purchase = status.searchParams.get('purchase');
+        if (!dialog || !purchase || lastHatch === purchase) return;
+        lastHatch = purchase;
         try {
           const { revealHatches } = await import('/assets/hatch-player.js');
-          await revealHatches(dialog, hatches);
+          const next = dialogTemplate.cloneNode(true);
+          dialog.replaceWith(next);
+          dialog = next;
+          await revealHatches(dialog, hatches, undefined, cry);
         } catch {
-          didHatch = false;
+          lastHatch = undefined;
         }
       }
-      const receipt = document.querySelector('[data-order-pending], [data-order-receipt]');
       const wallet = document.querySelector('[data-shop-wallet]');
       const controls = [...document.querySelectorAll('[data-shop-product]')];
       const availability = document.querySelector('[data-shop-availability]');
@@ -662,21 +696,18 @@ export async function portal(request, url, env) {
         if (latestState) updateControl(form, latestState);
       });
       if (receipt || wallet) {
-        const query = new URLSearchParams(location.search);
-        const status = new URL('/shop/status', location.origin);
-        status.searchParams.set('community', query.get('community'));
-        if (receipt) status.searchParams.set('purchase', query.get('purchase'));
-        if (query.has('pokemon')) status.searchParams.set('pokemon', query.get('pokemon'));
         const dnaCount = document.querySelector('[data-shop-dna-count]');
         let balance = wallet ? Number(wallet.dataset.shopWallet) : null;
         let attempts = 0;
-        async function refresh() {
+        refresh = async function () {
           try {
-            if (document.hidden) return void setTimeout(refresh, 5000);
+            if (document.hidden) return void schedule(5000);
+            const purchase = status.searchParams.get('purchase');
             const response = await fetch(status, {cache: 'no-store'});
             if (response.status === 401 || response.status === 404) return;
             if (!response.ok) throw new Error('HTTP ' + response.status);
             const state = await response.json();
+            if (purchase !== status.searchParams.get('purchase')) return;
             attempts = 0;
             if (dnaCount && Number.isInteger(state.dnaCount)) {
               dnaCount.textContent = state.dnaCount >= ${maxDnaBoosters} ? 'MAX' : state.dnaCount + '/${maxDnaBoosters}';
@@ -694,9 +725,12 @@ export async function portal(request, url, env) {
               for (const form of controls) updateControl(form, state);
             }
             if (state.hatch) revealHatch(state.hatch);
-            if (receipt && state.message) {
-              receipt.textContent = state.message;
+            if (receipt && purchase && (state.message || !state.pending)) {
+              if (state.message) receipt.textContent = state.message;
               if (!state.pending) {
+                submitted = false;
+                if (submitting) submitting.hidden = true;
+                if (latestState) for (const form of controls) updateControl(form, latestState);
                 receipt.removeAttribute('data-order-pending');
                 status.searchParams.delete('purchase');
                 if (!wallet) return;
@@ -707,10 +741,10 @@ export async function portal(request, url, env) {
               receipt.textContent = receipt.dataset.waiting;
             }
           }
-          setTimeout(refresh, receipt?.hasAttribute('data-order-pending') || latestState?.pending ? 500 : 5000);
-        }
-        if (receipt) refresh();
-        else setTimeout(refresh, 1000);
+          schedule(receipt?.hasAttribute('data-order-pending') || latestState?.pending ? 500 : 5000);
+        };
+        if (status.searchParams.has('purchase')) refresh();
+        else schedule(1000);
       }`, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=300' } })
   }
   if (request.method === 'GET' && url.pathname === '/assets/moveset.js') {
@@ -1584,7 +1618,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       '<button type="submit"' + (active.length ? '' : ' disabled') + '>' + (en ? 'Save moves' : 'Guardar ataques') + '</button></form>' +
       (url.searchParams.has('saved') ? '<p role="status">' + (en ? 'Moves saved.' : 'Ataques guardados.') + '</p>' : '') +
       tmSection +
-      '</section><script src="/assets/moveset.js" defer></script><script src="/assets/shop-status.js" defer></script>')
+      '</section><script src="/assets/moveset.js" defer></script><script type="module" src="/assets/shop-status.js?v=9"></script>')
   }
   const requestedTab = url.searchParams.get('tab')
   const tab = ['inventory', 'overview', 'shop', 'team'].includes(requestedTab) ? requestedTab : 'dex'
@@ -1613,13 +1647,15 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       ? 'First-stage Pokémon only. Base legendary chance: ' + legendaryOdds + '. Increases after 100 misses and is guaranteed on egg 200.'
       : 'Solo Pokémon en primera etapa. Probabilidad legendaria base: ' + legendaryOdds + '. Aumenta tras 100 intentos sin legendario y se garantiza en el huevo 200.') + '</p>' : ''
     shopPage = '<section class="sheet"><h2>' + shopLabel + '</h2><p>Pokédólares · <strong data-shop-wallet="' + escape(pokeDollars) + '">$' + escape(pokeDollars) + '</strong></p>' + shopTabs + eggOdds +
+      (section === 'eggs' ? '<p data-egg-cry>' + cryToggleHtml(en) + '</p>' : '') +
       (url.searchParams.has('repriced') ? '<p role="status">' + (en ? 'The price changed. Check it before buying again.' : 'El precio cambió. Revísalo antes de volver a comprar.') + '</p>' : '') +
       (purchaseWarning ? '<p role="status" class="empty">' + escape(purchaseWarning) + '</p>' : '') +
       '<p role="status" class="empty" data-shop-availability data-offline="' + escape(offlineText) + '" data-upgrade="' +
       escape(reasons.quantity) + '"' + (available && online?.supports_quantity ? ' hidden' : '') + '>' +
       escape(available ? reasons.quantity : offlineText) + '</p>' +
       submittingPurchase(en) + (pending ? '<p role="status" data-order-receipt' + pendingPurchase(en) + '>' + (en ? 'Order sent. Waiting for the streamer’s app to confirm…' : 'Pedido enviado. Esperando confirmación de la app del streamer…') + '</p>' :
-        order && status[order.result] ? '<p role="status" data-order-receipt>' + status[order.result] + '</p>' : '') +
+        order && status[order.result] ? '<p role="status" data-order-receipt>' + status[order.result] + '</p>' :
+        section === 'eggs' ? '<p role="status" data-order-receipt' + pendingPurchase(en).replace(' data-order-pending', '') + ' hidden></p>' : '') +
       '<ul class="held-grid shop-grid">' + Object.entries(shopItems).filter(([id, product]) =>
         (!arenaShopItems.includes(id) || Object.hasOwn(published ?? {}, id)) && (section === 'held' ? product.held : section === 'balls' ? product.ball : product.section === section)
       ).map(([id, product]) => {
@@ -1653,7 +1689,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
           (product.ball ? ' data-shop-ball="' + product.ball + '"' : '') + (featured ? ' data-shop-feature' : '') + '>' +
           (product.ball ? '<span class="shop-count">' + (en ? 'In bag' : 'En la bolsa') + ' <strong data-shop-count>×' + escape(balls[product.ball] ?? 0) + '</strong></span>' : '') + quantityInput + button + '</form>' + (featured ? '<small data-feature-upgrade' + (needsUpdate ? '' : ' hidden') + '>' + reasons.feature + '</small>' : '') + (id === 'master-ball' ? '<small data-shop-master-upgrade' + (available && needsUpdate ? '' : ' hidden') + '>' + escape(reasons.master) + '</small>' : '') +
           (available && !needsUpdate && !owned && pokeDollars < price ? '<small>' + escape(fundsText) + '</small>' : '') + '</li>'
-      }).join('') + '</ul>' + eggDialog + '</section><script src="/assets/shop-status.js?v=8" defer></script>'
+      }).join('') + '</ul>' + eggDialog + '</section><script type="module" src="/assets/shop-status.js?v=9"></script>'
   }
   const overviewLabel = language === 'en' ? 'Overview' : 'Resumen'
   const minutes = metrics.summonMinutes ?? 0

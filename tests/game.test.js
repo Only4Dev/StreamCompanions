@@ -5,6 +5,17 @@ import { catchChance, createGame } from '../desktop/game.js'
 import { captureCategories } from '../ui/capture-rates.js'
 import { xpAtLevel } from '../ui/levels.js'
 
+test('the encounter cry switch and volume persist and reject out of range settings', () => {
+  const game = createGame()
+  assert.equal(game.overlay('encounter').config.encounterCryVolume, 55)
+  assert.equal(game.overlay('encounter').config.encounterCryEnabled, true)
+  game.configure({ ...game.config, encounterCryVolume: 27, encounterCryEnabled: false })
+  const restored = createGame({ progress: game.progress() })
+  assert.equal(restored.overlay('encounter').config.encounterCryVolume, 27)
+  assert.equal(restored.overlay('encounter').config.encounterCryEnabled, false)
+  assert.throws(() => restored.configure({ ...restored.config, encounterCryVolume: 101 }))
+})
+
 test('imported capture rules and overlay switches survive restart; Pheromosa stays special', () => {
   const catalog = [{ id: 19, name: 'Rattata' }, { id: 795, name: 'Pheromosa' }]
   const game = createGame({ catalog, now: () => 0, random: () => .5 })

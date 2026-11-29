@@ -1,5 +1,4 @@
 export const hatchStyles = `
-.hatch-cry{display:inline-flex;align-items:center;gap:.3rem;margin-bottom:.6rem;font-size:.85rem}
 .egg-dialog{--glow:#fbebc1;--edge:#987d4f;--beam:.09;--aura:.29;--wave-opacity:.43;--hatch-time:1450ms;text-align:center;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:clamp(16px,5vw,30px);border:1px solid color-mix(in srgb,var(--glow) 48%,#29203e);border-radius:24px;background:radial-gradient(ellipse at 50% 46%,#29213e,#171322 72%);color:#fff8ec;box-shadow:0 16px 65px #080411ad;overflow:auto}
 .egg-dialog::backdrop{background:#100b21d1}
 .egg-dialog h2{margin-bottom:.6rem;color:#fff8ec}

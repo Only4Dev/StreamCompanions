@@ -1204,6 +1204,7 @@ const server = createServer(async (req, res) => {
         : { ...game.snapshot(), twitchStatus, kickStatus, syncStatus, setup, bot, setupComplete, version: app.getVersion(), updateStatus,
           twitchConnected: twitchAllowed() && Boolean(disconnectTwitch?.connected()), kickConnected: Boolean(kickConnected), battleLab: !app.isPackaged, canInstallUpdate: app.isPackaged && process.platform === 'win32', activityLog, localChat, botTestStatus, canReset: syncDevice?.url === publicPortal, resettingCommunity: Boolean(pendingReset), raidBosses: raidBosses.bosses.map(boss => ({ ...boss, name: manifest.species.find(item => Number(item.id) === boss.species)?.name ?? boss.name })), live: setup.platform !== 'demo' }
       if (overlay === 'encounter' && state.encounter) state.encounter = { ...state.encounter,
+        speciesId: game.encounterSpecies(state.encounter.name),
         difficulty: game.encounterDifficulty(state.encounter.name, bot.language) }
       if (overlay === 'companions' && searchParams.get('preview') === 'attack') {
         state.viewers = {}

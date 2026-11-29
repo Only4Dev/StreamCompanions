@@ -152,6 +152,7 @@ button.description-trigger[aria-expanded=true]{outline:2px solid var(--line);out
 .capture-owned{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:var(--paper);border:1px solid var(--line);pointer-events:none}
 .capture-owned[hidden]{display:none}
 .capture-owned img{width:18px;height:18px;object-fit:contain}
+.cry-toggle{margin:.45rem 0;min-height:44px}.cry-toggle[aria-pressed=true]{outline:2px solid #65c49c;outline-offset:-2px}
 [data-encounter-portrait]:not([hidden]){display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 [data-theme=dark]{color-scheme:dark;--ink:#f3eefb;--muted:#c5bfd7;--paper:#262238;--line:#50486b;--mint:#234b3f;--shadow:4px 5px 0 #0c0a14}
 [data-theme=dark] body{background-color:#171424;background-image:radial-gradient(#37304b 1px,transparent 1px)}
