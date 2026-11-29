@@ -221,6 +221,1321 @@
           "chance": 5
         }
       ]
+    },
+    {
+      "id": "mega-65",
+      "species": 65,
+      "name": "Mega Alakazam",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-65",
+      "moves": [
+        "confusion",
+        "psychic"
+      ],
+      "ultimate": "ultimate-psychic",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-80",
+      "species": 80,
+      "name": "Mega Slowbro",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-80",
+      "moves": [
+        "water",
+        "confusion",
+        "surf"
+      ],
+      "ultimate": "ultimate-water",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-94",
+      "species": 94,
+      "name": "Mega Gengar",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-94",
+      "moves": [
+        "shadow",
+        "poison",
+        "ambushgate"
+      ],
+      "ultimate": "ultimate-ghost",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-115",
+      "species": 115,
+      "name": "Mega Kangaskhan",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-115",
+      "moves": [
+        "tackle",
+        "bite",
+        "drainpunch",
+        "punch"
+      ],
+      "ultimate": "ultimate-normal",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-142",
+      "species": 142,
+      "name": "Mega Aerodactyl",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-142",
+      "moves": [
+        "bite",
+        "rocks",
+        "wing",
+        "air"
+      ],
+      "ultimate": "ultimate-rock",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-150-y",
+      "species": 150,
+      "name": "Mega Mewtwo Y",
+      "difficulty": "expert",
+      "megaForm": "mega-stone-150-y",
+      "moves": [
+        "confusion",
+        "shadow",
+        "aura",
+        "psychic"
+      ],
+      "ultimate": "ultimate-psychic",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-208",
+      "species": 208,
+      "name": "Mega Steelix",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-208",
+      "moves": [
+        "rocks",
+        "bulldoze",
+        "quake"
+      ],
+      "ultimate": "ultimate-steel",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-227",
+      "species": 227,
+      "name": "Mega Skarmory",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-227",
+      "moves": [
+        "peck",
+        "slash",
+        "fly"
+      ],
+      "ultimate": "ultimate-steel",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-229",
+      "species": 229,
+      "name": "Mega Houndoom",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-229",
+      "moves": [
+        "flamecharge",
+        "solar",
+        "fireblast"
+      ],
+      "ultimate": "ultimate-dark",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-248",
+      "species": 248,
+      "name": "Mega Tyranitar",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-248",
+      "moves": [
+        "rockblast",
+        "quake",
+        "focus"
+      ],
+      "ultimate": "ultimate-rock",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-254",
+      "species": 254,
+      "name": "Mega Sceptile",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-254",
+      "moves": [
+        "lunge",
+        "focus",
+        "solar"
+      ],
+      "ultimate": "ultimate-grass",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-282",
+      "species": 282,
+      "name": "Mega Gardevoir",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-282",
+      "moves": [
+        "fairy",
+        "aura",
+        "psychic"
+      ],
+      "ultimate": "ultimate-psychic",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-302",
+      "species": 302,
+      "name": "Mega Sableye",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-302",
+      "moves": [
+        "headbutt",
+        "shadow",
+        "focus"
+      ],
+      "ultimate": "ultimate-dark",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-303",
+      "species": 303,
+      "name": "Mega Mawile",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-303",
+      "moves": [
+        "bite",
+        "punch",
+        "focus"
+      ],
+      "ultimate": "ultimate-steel",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-308",
+      "species": 308,
+      "name": "Mega Medicham",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-308",
+      "moves": [
+        "kick",
+        "psychic",
+        "focus"
+      ],
+      "ultimate": "ultimate-fighting",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-310",
+      "species": 310,
+      "name": "Mega Manectric",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-310",
+      "moves": [
+        "thunder",
+        "swift",
+        "lightning"
+      ],
+      "ultimate": "ultimate-electric",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-319",
+      "species": 319,
+      "name": "Mega Sharpedo",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-319",
+      "moves": [
+        "bite",
+        "hydro",
+        "aquatail"
+      ],
+      "ultimate": "ultimate-water",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-323",
+      "species": 323,
+      "name": "Mega Camerupt",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-323",
+      "moves": [
+        "flamecharge",
+        "quake",
+        "fireblast"
+      ],
+      "ultimate": "ultimate-fire",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-334",
+      "species": 334,
+      "name": "Mega Altaria",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-334",
+      "moves": [
+        "wing",
+        "dracometeor",
+        "outrage"
+      ],
+      "ultimate": "ultimate-dragon",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-354",
+      "species": 354,
+      "name": "Mega Banette",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-354",
+      "moves": [
+        "quick",
+        "psychic",
+        "shadow"
+      ],
+      "ultimate": "ultimate-ghost",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-359",
+      "species": 359,
+      "name": "Mega Absol",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-359",
+      "moves": [
+        "quick",
+        "fireblast",
+        "bite"
+      ],
+      "ultimate": "ultimate-dark",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-362",
+      "species": 362,
+      "name": "Mega Glalie",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-362",
+      "moves": [
+        "bite",
+        "spear",
+        "blizzard"
+      ],
+      "ultimate": "ultimate-ice",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-380",
+      "species": 380,
+      "name": "Mega Latias",
+      "difficulty": "expert",
+      "megaForm": "mega-stone-380",
+      "moves": [
+        "dragon",
+        "psychic",
+        "dracometeor"
+      ],
+      "ultimate": "ultimate-dragon",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-381",
+      "species": 381,
+      "name": "Mega Latios",
+      "difficulty": "expert",
+      "megaForm": "mega-stone-381",
+      "moves": [
+        "dragon",
+        "psychic",
+        "dracometeor"
+      ],
+      "ultimate": "ultimate-dragon",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-384",
+      "species": 384,
+      "name": "Mega Rayquaza",
+      "difficulty": "expert",
+      "megaForm": "mega-stone-384",
+      "moves": [
+        "dualchop",
+        "fireblast",
+        "outrage"
+      ],
+      "ultimate": "ultimate-dragon",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-428",
+      "species": 428,
+      "name": "Mega Lopunny",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-428",
+      "moves": [
+        "quick",
+        "punch",
+        "focus"
+      ],
+      "ultimate": "ultimate-normal",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-448",
+      "species": 448,
+      "name": "Mega Lucario",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-448",
+      "moves": [
+        "kick",
+        "quake",
+        "focus"
+      ],
+      "ultimate": "ultimate-fighting",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-475",
+      "species": 475,
+      "name": "Mega Gallade",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-475",
+      "moves": [
+        "quick",
+        "drainpunch",
+        "focus"
+      ],
+      "ultimate": "ultimate-psychic",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-491",
+      "species": 491,
+      "name": "Mega Darkrai",
+      "difficulty": "expert",
+      "megaForm": "mega-stone-491",
+      "moves": [
+        "confusion",
+        "blizzard",
+        "focus"
+      ],
+      "ultimate": "ultimate-dark",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-530",
+      "species": 530,
+      "name": "Mega Excadrill",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-530",
+      "moves": [
+        "bulldoze",
+        "slash",
+        "quake"
+      ],
+      "ultimate": "ultimate-ground",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-560",
+      "species": 560,
+      "name": "Mega Scrafty",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-560",
+      "moves": [
+        "kick",
+        "dragonclaw",
+        "focus"
+      ],
+      "ultimate": "ultimate-dark",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-604",
+      "species": 604,
+      "name": "Mega Eelektross",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-604",
+      "moves": [
+        "thunder",
+        "drainpunch",
+        "focus"
+      ],
+      "ultimate": "ultimate-electric",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-670",
+      "species": 670,
+      "name": "Mega Floette",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-670",
+      "moves": [
+        "giga",
+        "psychic",
+        "fairy"
+      ],
+      "ultimate": "ultimate-fairy",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-691",
+      "species": 691,
+      "name": "Mega Dragalge",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-691",
+      "moves": [
+        "dragon",
+        "hydro",
+        "dracometeor"
+      ],
+      "ultimate": "ultimate-poison",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-701",
+      "species": 701,
+      "name": "Mega Hawlucha",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-701",
+      "moves": [
+        "wing",
+        "drainpunch",
+        "focus"
+      ],
+      "ultimate": "ultimate-fighting",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-718",
+      "species": 718,
+      "name": "Mega Zygarde",
+      "difficulty": "expert",
+      "megaForm": "mega-stone-718",
+      "moves": [
+        "dualchop",
+        "quake",
+        "outrage"
+      ],
+      "ultimate": "ultimate-dragon",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-719",
+      "species": 719,
+      "name": "Mega Diancie",
+      "difficulty": "expert",
+      "megaForm": "mega-stone-719",
+      "moves": [
+        "rockblast",
+        "psychic",
+        "powergem"
+      ],
+      "ultimate": "ultimate-rock",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-780",
+      "species": 780,
+      "name": "Mega Drampa",
+      "difficulty": "expert",
+      "megaForm": "mega-stone-780",
+      "moves": [
+        "dragon",
+        "fireblast",
+        "dracometeor"
+      ],
+      "ultimate": "ultimate-normal",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-807",
+      "species": 807,
+      "name": "Mega Zeraora",
+      "difficulty": "expert",
+      "megaForm": "mega-stone-807",
+      "moves": [
+        "quick",
+        "lightning",
+        "focus"
+      ],
+      "ultimate": "ultimate-electric",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-978",
+      "species": 978,
+      "name": "Mega Tatsugiri",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-978",
+      "moves": [
+        "water",
+        "outrage",
+        "hydro",
+        "dracometeor"
+      ],
+      "ultimate": "ultimate-dragon",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
+    },
+    {
+      "id": "mega-358",
+      "species": 358,
+      "name": "Mega Chimecho",
+      "difficulty": "hard",
+      "megaForm": "mega-stone-358",
+      "moves": [
+        "confusion",
+        "shadow",
+        "psychic"
+      ],
+      "ultimate": "ultimate-psychic",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
     }
   ]
 }

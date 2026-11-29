@@ -214,10 +214,10 @@ await Promise.all(Object.entries(megaForms).map(async ([stone, form]) => {
   const item = catalogById.get(form.id)
   if (!item) throw Error('Missing base sprite for ' + stone)
   const path = '/' + form.code
-  const normal = await cachedVariant(item.battleForms?.[stone]?.normal) ?? await importVariant(item.id, false, ['Idle', 'Walk'], path)
-  if (!normal) throw Error('Missing PMD Idle/Walk for ' + stone)
+  const normal = await cachedVariant(item.battleForms?.[stone]?.normal) ?? await importVariant(item.id, false, [], path)
+  if (!normal) throw Error('Missing PMD Idle or Walk for ' + stone)
   const shiny = await cachedVariant(item.battleForms?.[stone]?.shiny) ??
-    await importVariant(item.id, true, ['Idle', 'Walk'], path)
+    await importVariant(item.id, true, [], path)
   item.battleForms ??= {}
   item.battleForms[stone] = { code: form.code, normal, shiny }
 }))

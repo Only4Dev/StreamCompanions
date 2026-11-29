@@ -225,21 +225,45 @@
       "technoblast"
     ],
     "jefe": [
+      "air",
+      "ambushgate",
       "aquatail",
+      "aura",
+      "bite",
+      "blizzard",
       "bubbles",
+      "bulldoze",
+      "confusion",
       "discharge",
+      "dracometeor",
+      "dragon",
       "dragonclaw",
       "dragonpulse",
+      "drainpunch",
+      "dualchop",
       "fairy",
       "fireblast",
+      "flamecharge",
+      "fly",
+      "focus",
       "giga",
+      "headbutt",
       "heat",
+      "hydro",
+      "kick",
       "kiss",
       "leaf",
       "lightning",
+      "lunge",
       "meteor",
+      "outrage",
+      "peck",
+      "poison",
+      "powergem",
       "psychic",
+      "punch",
       "quake",
+      "quick",
       "raidcannons",
       "raidcreamwave",
       "raiddragonstorm",
@@ -251,16 +275,35 @@
       "raidvinewave",
       "raidwildfire",
       "rain",
+      "rockblast",
+      "rocks",
+      "shadow",
+      "slash",
       "solar",
+      "spear",
       "surf",
+      "swift",
+      "tackle",
+      "thunder",
       "thunderpunch",
+      "ultimate-dark",
       "ultimate-dragon",
       "ultimate-electric",
       "ultimate-fairy",
+      "ultimate-fighting",
       "ultimate-fire",
+      "ultimate-ghost",
       "ultimate-grass",
+      "ultimate-ground",
+      "ultimate-ice",
+      "ultimate-normal",
+      "ultimate-poison",
+      "ultimate-psychic",
+      "ultimate-rock",
       "ultimate-steel",
-      "ultimate-water"
+      "ultimate-water",
+      "water",
+      "wing"
     ],
     "tm": [
       "aeroblast",
@@ -537,7 +580,8 @@
       "nombre": "Tajo Aéreo",
       "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 10%.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "flying",
       "clase": "special",
@@ -632,7 +676,8 @@
       "nombre": "Portal de Emboscada",
       "descripcion": "Apunta a un rival dentro del alcance.",
       "categorias": [
-        "firma"
+        "firma",
+        "jefe"
       ],
       "tipo": "ghost",
       "clase": "special",
@@ -838,7 +883,8 @@
       "nombre": "Esfera Aural",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "fighting",
       "clase": "special",
@@ -960,7 +1006,8 @@
       "nombre": "Mordisco",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 10%.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "dark",
       "clase": "physical",
@@ -1025,7 +1072,8 @@
       "nombre": "Ventisca",
       "descripcion": "Ataca dentro del área de impacto. Puede causar congelación con probabilidad de 10%.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "ice",
       "clase": "special",
@@ -1153,7 +1201,8 @@
       "nombre": "Terratemblor",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "ground",
       "clase": "physical",
@@ -1317,7 +1366,8 @@
       "nombre": "Confusión",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "psychic",
       "clase": "special",
@@ -1616,7 +1666,8 @@
       "nombre": "Cometa Draco",
       "descripcion": "Apunta a un rival dentro del alcance.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "dragon",
       "clase": "special",
@@ -1634,7 +1685,8 @@
       "nombre": "Dragoaliento",
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar parálisis con probabilidad de 15%.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "dragon",
       "clase": "special",
@@ -1819,7 +1871,8 @@
       "nombre": "Puño Drenaje",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Recupera PS equivalentes al 50% del daño causado.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "fighting",
       "clase": "physical",
@@ -1893,7 +1946,8 @@
       "nombre": "Golpe Bis",
       "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 2 golpes.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "dragon",
       "clase": "physical",
@@ -2276,7 +2330,8 @@
       "nombre": "Nitrocarga",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "fire",
       "clase": "physical",
@@ -2366,7 +2421,8 @@
       "nombre": "Vuelo",
       "descripcion": "Se reposiciona antes de infligir daño.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "flying",
       "clase": "physical",
@@ -2384,7 +2440,8 @@
       "nombre": "Puño Certero",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "fighting",
       "clase": "physical",
@@ -2728,7 +2785,8 @@
       "nombre": "Golpe Cabeza",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 10%.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "normal",
       "clase": "physical",
@@ -2999,7 +3057,8 @@
       "nombre": "Hidrobomba",
       "descripcion": "Dispara un proyectil hacia el rival. Desplaza al objetivo.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "water",
       "clase": "special",
@@ -3291,7 +3350,8 @@
       "nombre": "Patada Baja",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "fighting",
       "clase": "physical",
@@ -3629,7 +3689,8 @@
       "nombre": "Tijera X",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "bug",
       "clase": "physical",
@@ -4175,7 +4236,8 @@
       "nombre": "Enfado",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "dragon",
       "clase": "physical",
@@ -4259,7 +4321,8 @@
       "nombre": "Picotazo",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "flying",
       "clase": "physical",
@@ -4367,7 +4430,8 @@
       "nombre": "Residuos",
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar veneno con probabilidad de 30%.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "poison",
       "clase": "special",
@@ -4520,7 +4584,8 @@
       "nombre": "Joya de Luz",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "rock",
       "clase": "special",
@@ -4688,7 +4753,8 @@
       "nombre": "Puño Dinámico",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "fighting",
       "clase": "physical",
@@ -4749,7 +4815,8 @@
       "nombre": "Ataque Rápido",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "normal",
       "clase": "physical",
@@ -5193,7 +5260,8 @@
       "nombre": "Pedrada",
       "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 3 golpes.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "rock",
       "clase": "physical",
@@ -5211,7 +5279,8 @@
       "nombre": "Lanzarrocas",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "rock",
       "clase": "physical",
@@ -5447,7 +5516,8 @@
       "nombre": "Bola Sombra",
       "descripcion": "Dispara un proyectil hacia el rival. Desplaza al objetivo.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "ghost",
       "clase": "special",
@@ -5623,7 +5693,8 @@
       "nombre": "Cuchillada",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "normal",
       "clase": "physical",
@@ -5754,7 +5825,8 @@
       "nombre": "Carámbano",
       "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 3 golpes.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "ice",
       "clase": "physical",
@@ -6196,7 +6268,8 @@
       "nombre": "Rapidez",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "normal",
       "clase": "special",
@@ -6234,7 +6307,8 @@
       "nombre": "Placaje",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "normal",
       "clase": "physical",
@@ -6382,7 +6456,8 @@
       "nombre": "Impactrueno",
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar parálisis con probabilidad de 10%.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "electric",
       "clase": "special",
@@ -6554,6 +6629,7 @@
       "nombre": "Pulso Nocturno",
       "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 5 pulsos.",
       "categorias": [
+        "jefe",
         "definitivo"
       ],
       "tipo": "dark",
@@ -6630,6 +6706,7 @@
       "nombre": "Combate Cercano",
       "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 10 pulsos.",
       "categorias": [
+        "jefe",
         "definitivo"
       ],
       "tipo": "fighting",
@@ -6686,6 +6763,7 @@
       "nombre": "Pesadilla Colectiva",
       "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 2 pulsos. Puede causar sueño con probabilidad de 100%.",
       "categorias": [
+        "jefe",
         "definitivo"
       ],
       "tipo": "ghost",
@@ -6724,6 +6802,7 @@
       "nombre": "Fisura",
       "descripcion": "Ataque definitivo que requiere llenar el medidor de carga.",
       "categorias": [
+        "jefe",
         "definitivo"
       ],
       "tipo": "ground",
@@ -6742,6 +6821,7 @@
       "nombre": "Rayo Glacial",
       "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Puede causar congelación con probabilidad de 100%.",
       "categorias": [
+        "jefe",
         "definitivo"
       ],
       "tipo": "ice",
@@ -6761,6 +6841,7 @@
       "nombre": "Hiperrayo",
       "descripcion": "Ataque definitivo que requiere llenar el medidor de carga.",
       "categorias": [
+        "jefe",
         "definitivo"
       ],
       "tipo": "normal",
@@ -6779,6 +6860,7 @@
       "nombre": "Lanzamugre",
       "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Puede causar veneno con probabilidad de 75%.",
       "categorias": [
+        "jefe",
         "definitivo"
       ],
       "tipo": "poison",
@@ -6798,6 +6880,7 @@
       "nombre": "Caída Telequinética",
       "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 2 pulsos.",
       "categorias": [
+        "jefe",
         "definitivo"
       ],
       "tipo": "psychic",
@@ -6816,6 +6899,7 @@
       "nombre": "Lluvia de Meteoritos",
       "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 4 pulsos.",
       "categorias": [
+        "jefe",
         "definitivo"
       ],
       "tipo": "rock",
@@ -6992,7 +7076,8 @@
       "nombre": "Pistola Agua",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "water",
       "clase": "special",
@@ -7094,7 +7179,8 @@
       "nombre": "Ataque Ala",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "flying",
       "clase": "physical",

@@ -155,10 +155,10 @@ function renderActivity(id, entries) {
   }))
 }
 
-Object.assign(labels.es, { animationTab: 'Animaciones', attackAnimationTitle: 'Probar efectos de ataques', eggAnimationTitle: 'Probar eclosión de huevos',
+Object.assign(labels.es, { animationTab: 'Animaciones', attackAnimationTitle: 'Probar efectos de ataques', megaAnimationTitle: 'Probar megaevolución', eggAnimationTitle: 'Probar eclosión de huevos',
   animationMove: 'Movimiento', animationAttacker: 'Atacante', animationTarget: 'Objetivo', animationPlay: 'Reproducir',
   animationRarity: 'Rareza', animationCommon: 'Común', animationRare: 'Raro', animationEpic: 'Épico', animationLegendary: 'Legendario', animationBatch: 'Lote mixto' })
-Object.assign(labels.en, { animationTab: 'Animations', attackAnimationTitle: 'Preview attack effects', eggAnimationTitle: 'Preview egg hatches',
+Object.assign(labels.en, { animationTab: 'Animations', attackAnimationTitle: 'Preview attack effects', megaAnimationTitle: 'Preview Mega Evolution', eggAnimationTitle: 'Preview egg hatches',
   animationMove: 'Move', animationAttacker: 'Attacker', animationTarget: 'Target', animationPlay: 'Play',
   animationRarity: 'Rarity', animationCommon: 'Common', animationRare: 'Rare', animationEpic: 'Epic', animationLegendary: 'Legendary', animationBatch: 'Mixed batch' })
 let animationPreview
@@ -437,7 +437,7 @@ function connectionMessage(message) {
 async function refresh() {
   const source = new URLSearchParams(location.search)
   const params = new URLSearchParams({ overlay: location.pathname.slice(1) })
-  for (const key of ['preview', 'move', 'attacker', 'target', 'run']) if (source.has(key)) params.set(key, source.get(key))
+  for (const key of ['preview', 'move', 'attacker', 'target', 'mega', 'run']) if (source.has(key)) params.set(key, source.get(key))
   const response = await fetch(panel ? '/state' : '/state?' + params)
   state = await response.json()
   if (!panel && state.catalogVersion && state.catalogVersion !== catalogVersion) {

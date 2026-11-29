@@ -925,7 +925,23 @@ function stepOverlayPreview(preview, now, limit = Infinity) {
 function previewAttack(params, now) {
   const run = params.get('run') ?? ''
   const id = params.get('move') ?? ''
-  if (!/^[a-f0-9-]{36}$/.test(run) || !Object.hasOwn(battleRules.moves, id)) return
+  if (!/^[a-f0-9-]{36}$/.test(run)) return
+  const stone = params.get('mega')
+  if (params.get('preview') === 'mega') {
+    const form = Object.hasOwn(megaForms, stone) && megaForms[stone]
+    if (!form || !manifest.species.some(item => Number(item.id) === form.id && item.battleForms?.[stone])) return
+    let demo = attackPreviews.get(run)
+    if (!demo) {
+      const entry = { ...previewEntry(form.id, 'demo-team', ''), heldItem: stone, canMegaEvolve: true }
+      const battle = battleRules.createBattle([entry], { auto: false })
+      battle.actors[0].x = battleRules.arena.width / 2
+      if (attackPreviews.size >= 8) attackPreviews.delete(attackPreviews.keys().next().value)
+      demo = { battle, last: now }
+      attackPreviews.set(run, demo)
+    }
+    return stepOverlayPreview(demo, now, 2)
+  }
+  if (!Object.hasOwn(battleRules.moves, id)) return
   let demo = attackPreviews.get(run)
   if (!demo) {
     const attacker = previewEntry(Number(params.get('attacker')) || 6, 'demo-team', 'A')
@@ -1192,7 +1208,8 @@ function tickBattleSchedule() {
     queuedRaid = pool[Math.floor(Math.random() * pool.length)]
     if (!queuedRaid) return
     const difficulty = raidDifficulties[queuedRaid.difficulty][Number(english)]
-    const name = manifest.species.find(item => Number(item.id) === queuedRaid.species).name
+    const mega = megaForms[queuedRaid.megaForm]
+    const name = mega ? megaName(mega) : manifest.species.find(item => Number(item.id) === queuedRaid.species).name
     message = english ? 'A Dynamax boss approaches! ' + name + ' · ' + difficulty :
       '¡Se aproxima un jefe Dinamax! ' + name + ' · dificultad ' + difficulty
   }
@@ -1290,7 +1307,9 @@ const server = createServer(async (req, res) => {
       const moves = Object.entries(battleRules.moves).map(([id, move]) => ({ id, name: move.name, type: battleRules.moveElement(move) }))
       const species = manifest.species.filter(item => battleStats(Number(item.id))).map(({ id, name }) => ({ id: Number(id), name }))
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-      return res.end(JSON.stringify({ moves, species }))
+      const megas = Object.entries(megaForms).filter(([id, form]) => manifest.species.some(
+        item => Number(item.id) === form.id && item.battleForms?.[id])).map(([id, form]) => ({ id, name: megaName(form) }))
+      return res.end(JSON.stringify({ moves, species, megas }))
     }
     if (req.method === 'GET' && pathname === '/dev/community-battle' && battleRules) {
       if (!hasLocalControl(req)) { res.writeHead(403).end(); return }
@@ -1367,7 +1386,7 @@ const server = createServer(async (req, res) => {
       if (overlay === 'encounter' && state.encounter) state.encounter = { ...state.encounter,
         speciesId: game.encounterSpecies(state.encounter.name),
         difficulty: game.encounterDifficulty(state.encounter.name, bot.language) }
-      if (overlay === 'companions' && searchParams.get('preview') === 'attack') {
+      if (overlay === 'companions' && ['attack', 'mega'].includes(searchParams.get('preview'))) {
         state.viewers = {}
         if (hasLocalControl(req)) state.battle = previewAttack(searchParams, Date.now())
       } else if (overlay === 'companions' && ['summon', 'battle'].includes(searchParams.get('preview'))) {

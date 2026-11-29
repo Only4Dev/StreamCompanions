@@ -631,7 +631,8 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         const animations = variant?.animations
         const attackMotion = !['Idle', 'Walk', 'Run', 'Sleep', 'Hurt'].includes(fighter.motion)
         const spin = mega && attackMotion && !animations?.[fighter.motion] && !animations?.Attack
-        const clip = spin ? animations?.Rotate ?? animations?.Twirl ?? animations?.Walk : battleClip(animations, fighter.motion)
+        const clip = spin ? animations?.Rotate ?? animations?.Twirl ?? animations?.Walk ?? animations?.Idle :
+          battleClip(animations, fighter.motion)
         const start = battlePositions.get(index) ?? fighter.x
         const warped = renderTime - fighter.warpAt < .24
         const x = warped ? fighter.x : start + (fighter.x - start) * Math.min(1, elapsed * 13)

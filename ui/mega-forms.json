@@ -39,5 +39,6 @@
   "mega-stone-719": {"id":719,"code":"0001","name":"Diancie","variant":"","types":["rock","fairy"],"stoneNames":["Diancita","Diancite"],"icon":"diancite"},
   "mega-stone-780": {"id":780,"code":"0001","name":"Drampa","variant":"","types":["normal","dragon"],"stoneNames":["Drampanita","Drampanite"],"icon":"drampanite"},
   "mega-stone-807": {"id":807,"code":"0001","name":"Zeraora","variant":"","types":["electric"],"stoneNames":["Zeraorita","Zeraorite"],"icon":"zeraorite"},
-  "mega-stone-978": {"id":978,"code":"0003","name":"Tatsugiri","variant":"","types":["dragon","water"],"stoneNames":["Tatsugirinita","Tatsugirinite"],"icon":"tatsugirinite"}
+  "mega-stone-978": {"id":978,"code":"0003","name":"Tatsugiri","variant":"","types":["dragon","water"],"stoneNames":["Tatsugirinita","Tatsugirinite"],"icon":"tatsugirinite"},
+  "mega-stone-358": {"id":358,"code":"0001","name":"Chimecho","variant":"","types":["psychic","steel"],"stoneNames":["Chimechita","Chimechite"],"icon":"chimechite"}
 }

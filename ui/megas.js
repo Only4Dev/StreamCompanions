@@ -10,6 +10,9 @@ export const megaStatKeys = ['attack', 'defense', 'specialAttack', 'specialDefen
 let activeBalance = megaBalance
 export const activeMegaBalance = () => activeBalance
 export function validateMegaBalance(data) {
+  if (data && !Object.hasOwn(data, 'mega-stone-358')) {
+    data = { ...data, 'mega-stone-358': megaBalance['mega-stone-358'] }
+  }
   if (!data || Object.keys(data).length !== Object.keys(megaForms).length ||
       Object.keys(megaForms).some(id => {
         const row = data[id]
