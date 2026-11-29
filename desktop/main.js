@@ -1259,6 +1259,26 @@ const server = createServer(async (req, res) => {
       res.end(shinyCue.bytes)
       return
     }
+    const cryPath = /^\/sfx\/cry\/(latest|legacy)\/([1-9]\d{0,5})\.ogg$/.exec(pathname)
+    if (req.method === 'GET' && cryPath && hasLocalControl(req)) {
+      const [, recording, species] = cryPath
+      try {
+        const upstream = await fetch('https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/' +
+          recording + '/' + species + '.ogg', { signal: AbortSignal.timeout(4000) })
+        if (!upstream.ok) { res.writeHead(upstream.status === 404 ? 404 : 502).end(); return }
+        const bytes = Buffer.from(await upstream.arrayBuffer())
+        const signature = bytes.toString('ascii', 0, 4)
+        const type = signature === 'OggS' ? 'audio/ogg' :
+          signature.startsWith('ID3') || bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0 ? 'audio/mpeg' : null
+        if (!type) { res.writeHead(502).end(); return }
+        res.writeHead(200, { 'Content-Type': type, 'Content-Length': bytes.length,
+          'Cache-Control': 'private, max-age=86400' })
+        res.end(bytes)
+      } catch {
+        res.writeHead(502).end()
+      }
+      return
+    }
     if (req.method === 'POST' && pathname === '/demo') {
       if (!hasLocalControl(req) || req.headers.origin !== localOrigin || req.headers['content-type'] !== 'application/json') {
         res.writeHead(403).end()

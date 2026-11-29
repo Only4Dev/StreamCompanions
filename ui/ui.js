@@ -3,7 +3,6 @@ import { level, showScene } from './sprites.js?v=1.2.6'
 import { captureCategories } from '/ui/capture-rates.js'
 import { maxShopPrice, shopIconUrl, shopItems } from '/ui/shop.js'
 import { aboutCopy } from '/ui/about.js'
-import { createPokemonCry } from '/assets/pokemon-cry.js'
 import { regionalSpecies } from '/ui/regional-species.js'
 
 const $ = id => document.getElementById(id)
@@ -243,14 +242,52 @@ Object.assign(labels.en, { adminTab: 'Administration', adminGrantType: 'Reward',
 
 let lastEncounter
 let cryWasEnabled
-const encounterCry = panel ? createPokemonCry() : null
-function playEncounterCry(id, volume) {
-  if (volume <= 0) return
-  const base = regionalSpecies.find(form => form.id === id)?.baseId
-  void encounterCry.play(id, base, volume)
-  void encounterCry.enable()
+let cryAudio, cryRequest
+function stopEncounterCry() {
+  cryRequest?.abort()
+  cryAudio?.pause()
+  if (cryAudio) URL.revokeObjectURL(cryAudio.src)
+  cryAudio = undefined
 }
-if (panel) window.streamCompanionsAudio?.onEncounterCry(({ species, volume }) => playEncounterCry(species, volume))
+async function playEncounterCry(id, volume) {
+  if (volume <= 0 || !Number.isInteger(id) || id < 1) return
+  stopEncounterCry()
+  const request = cryRequest = new AbortController()
+  const base = regionalSpecies.find(form => form.id === id)?.baseId
+  const paths = ['latest/' + id, 'legacy/' + id]
+  if (base && base !== id) paths.push('latest/' + base)
+  for (const path of paths) {
+    try {
+      const response = await fetch('/sfx/cry/' + path + '.ogg', { signal: request.signal })
+      if (!response.ok) continue
+      const clip = await response.blob()
+      if (request.signal.aborted) return
+      const url = URL.createObjectURL(clip)
+      const audio = cryAudio = new Audio(url)
+      audio.volume = Math.min(1, volume)
+      audio.addEventListener('ended', () => {
+        URL.revokeObjectURL(url)
+        if (cryAudio === audio) cryAudio = undefined
+      }, { once: true })
+      try {
+        await audio.play()
+        return
+      } catch (error) {
+        URL.revokeObjectURL(url)
+        if (cryAudio === audio) cryAudio = undefined
+        if (request.signal.aborted) return
+        throw error
+      }
+    } catch (error) {
+      if (request.signal.aborted) return
+      if (error?.name === 'NotAllowedError') throw error
+    }
+  }
+  throw new Error('Missing or unreadable Pokémon cry ' + id)
+}
+if (panel) window.streamCompanionsAudio?.onEncounterCry(({ species, volume }) => {
+  playEncounterCry(species, volume).catch(error => console.warn('Could not play encounter cry', error))
+})
 const cryVolumeLabel = () => {
   $('encounter-cry-volume').value = $('event-settings').elements.encounterCryVolume.value + '%'
 }
@@ -265,10 +302,22 @@ let translateLab
 const { species: catalog, catalogVersion } = await (await fetch('/catalog', { cache: 'no-store' })).json()
 if (panel) {
   $('event-settings').elements.encounterCryVolume.addEventListener('input', cryVolumeLabel)
-  $('preview-encounter-cry').addEventListener('click', () => {
+  $('preview-encounter-cry').addEventListener('click', async () => {
     const name = $('spawn').elements.creature.value
     const id = Number(catalog.find(item => item.name === name)?.id ?? 25)
-    playEncounterCry(id, Number($('event-settings').elements.encounterCryVolume.value) / 100)
+    const volume = Number($('event-settings').elements.encounterCryVolume.value) / 100
+    const status = $('encounter-cry-status')
+    const en = $('language').value === 'en'
+    status.textContent = ''
+    if (!volume) {
+      status.textContent = en ? 'Raise the cry volume to test.' : 'Sube el volumen del grito para probarlo.'
+      return
+    }
+    try { await playEncounterCry(id, volume) }
+    catch (error) {
+      status.textContent = en ? 'Could not play the cry.' : 'No se pudo reproducir el grito.'
+      console.warn('Could not play preview cry', error)
+    }
   })
 }
 if (panel) {
@@ -380,7 +429,7 @@ async function refresh() {
     if (lastEncounter !== undefined && id !== lastEncounter && encounter?.shiny && encounter.endsAt > Date.now()) {
       playShinyCue().catch(error => console.warn('Could not play shiny cue', error))
     }
-    if (encounterCry && cryWasEnabled && (!state.config.encounterCryEnabled || !state.config.encounterCryVolume)) encounterCry.stop()
+    if (panel && cryWasEnabled && (!state.config.encounterCryEnabled || !state.config.encounterCryVolume)) stopEncounterCry()
     cryWasEnabled = Boolean(state.config.encounterCryEnabled && state.config.encounterCryVolume)
     lastEncounter = id
   }
