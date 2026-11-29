@@ -2,6 +2,7 @@ import { activeLearnsets, battleMovePp, moveBaseReach, moveCooldown, moveDamageC
 import combatBalance from '../ui/combat-balance.json' with { type: 'json' }
 import catalog from '../ui/moves.json' with { type: 'json' }
 import { acquisitionLabels, describeTactic, tacticalTags } from '../ui/tactical-move-details.js'
+import { attackRangeClass, rangeLabels } from './move-range.js'
 
 const languagePair = {
   normal:['Normal','Normal'], fighting:['Lucha','Fighting'], flying:['Volador','Flying'], poison:['Veneno','Poison'],
@@ -44,6 +45,7 @@ export function renderMovesWiki(url, language, escape, data) {
   const category = url.searchParams.get('categoria') ?? ''
   const role = url.searchParams.get('funcion') ?? ''
   const acquisition = url.searchParams.get('origen') ?? ''
+  const reachClass = url.searchParams.get('alcance') ?? ''
   const roles = { ...tacticalTags, support: categories.support, utility: ['Utilidad', 'Utility'] }
   const utility = ['reposition', 'ppRestore', 'dispel', 'cleanse', 'revive']
   const matchesRole = (move, key) => key === 'damage' ? move.power > 0 :
@@ -68,6 +70,7 @@ export function renderMovesWiki(url, language, escape, data) {
     return methods.size ? [...methods] : ['sinAsignar']
   }
   const cards = Object.entries(moves).filter(([id, move]) =>
+    (!Object.hasOwn(rangeLabels, reachClass) || attackRangeClass(move) === reachClass) &&
     (!Object.hasOwn(roles, role) || matchesRole(move, role)) &&
     (!Object.hasOwn(acquisitionLabels, acquisition) || methodsFor(id).includes(acquisition)) &&
     (!Object.hasOwn(languagePair, type) || moveElement(move) === type) &&
@@ -78,6 +81,8 @@ export function renderMovesWiki(url, language, escape, data) {
     .map(([id, move]) => {
       const element = moveElement(move)
       const labels = [get(languagePair, element, index), get(categories, moveDamageClass(move), index)]
+      const reachLabel = rangeLabels[attackRangeClass(move)]
+      if (reachLabel) labels.push(reachLabel[index])
       if (move.tags?.includes('support')) labels.push(get(categories, 'support', index))
       if (move.ultimate) labels.push(get(categories, 'ultimate', index))
       for (const tag of Object.keys(tacticalTags)) if (matchesRole(move, tag)) labels.push(get(tacticalTags, tag, index))
@@ -163,6 +168,7 @@ export function renderMovesWiki(url, language, escape, data) {
     '<label>' + l('Tipo elemental', 'Elemental type') + '<select name="tipo">' + options(languagePair, type) + '</select></label>' +
     '<label>' + l('Categoría', 'Category') + '<select name="categoria">' + options(categories, category) + '</select></label>' +
     '<label>' + l('Función', 'Role') + '<select name="funcion">' + options(roles, role) + '</select></label>' +
+    '<label>' + l('Alcance', 'Range') + '<select name="alcance">' + options(rangeLabels, reachClass) + '</select></label>' +
     '<label>' + l('Adquisición', 'Acquisition') + '<select name="origen">' + options(acquisitionLabels, acquisition) + '</select></label>' +
     '<button>' + l('Filtrar', 'Filter') + '</button></form><p role="status">' +
     (cards.length ? cards.length + l(' movimientos', ' moves') : l('Sin coincidencias', 'No matches')) + '</p>' + cards.join('') + '</section>'

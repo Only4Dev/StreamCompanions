@@ -23,6 +23,7 @@ import { kanto } from './kanto.js'
 import { baseStatsData, battleBehaviours, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves, moveStatusRule, validBattleBehaviour, withBattleData } from '../dev/battle.js'
 import { gameDataNames, readCommunityGameData } from './game-data.js'
 import { renderMovesWiki } from './move-wiki.js'
+import { attackRangeClass, rangeLabels } from './move-range.js'
 import { describeTactic, tacticalTags } from '../ui/tactical-move-details.js'
 import { browserModule, hatchAsset } from '../ui/hatch-assets.js'
 import { bindCryToggle, createPokemonCry } from '../ui/pokemon-cry.js'
@@ -480,6 +481,7 @@ function moveCard(key, selected, en, unlockLevel = 0, readOnly = false) {
   const category = { physical: ['Físico', 'Physical'], special: ['Especial', 'Special'],
     status: ['Estado', 'Status'], adaptive: ['Adaptativo', 'Adaptive'] }[moveDamageClass(move)][Number(en)]
   const power = move.power > 0 ? ' · BP ' + move.power + (move.count ? ' × ' + move.count : '') : ''
+  const distance = rangeLabels[attackRangeClass(move)]?.[Number(en)]
   const selectable = !readOnly && !ultimate && !unlockLevel
   const tag = selectable ? 'label' : 'div'
   return '<' + tag + ' class="move-card' + (unlockLevel ? ' move-locked' : '') + '">' +
@@ -489,7 +491,7 @@ function moveCard(key, selected, en, unlockLevel = 0, readOnly = false) {
     (move.tags ?? []).filter(key => ['heal', 'shield', 'buff', 'debuff'].includes(key))
       .map(key => '<small class="move-support">' + tacticalTags[key][Number(en)] + '</small>').join('') +
     '<span class="move-limits">' + (ultimate ? (en ? 'Charge' : 'Carga') : 'CD ' + moveCooldown(move).toLocaleString(en ? 'en' : 'es') + ' s') + ' · PP ' + movePp(move) + '</span>' +
-    '<small>' + category + power + ' · ' + target + '</small>' + (unlockLevel ? '<small>' + (en ? 'Unlocks at Lv. ' : 'Se aprende al Nv. ') + unlockLevel + '</small>' : note) + '</' + tag + '>'
+    '<small>' + category + power + ' · ' + (distance ? distance + ' · ' : '') + target + '</small>' + (unlockLevel ? '<small>' + (en ? 'Unlocks at Lv. ' : 'Se aprende al Nv. ') + unlockLevel + '</small>' : note) + '</' + tag + '>'
 }
 
 const cookie = (name, value, seconds) =>

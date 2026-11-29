@@ -5,6 +5,7 @@ import raidBosses from '../ui/raid-bosses.json' with { type: 'json' }
 import combatBalance from '../ui/combat-balance.json' with { type: 'json' }
 import { moveAnimation } from '../ui/move-animation.js'
 import { describeTactic } from '../ui/tactical-move-details.js'
+import { attackRangeClass, rangeLabels } from '../cloud/move-range.js'
 
 const techniques = {
   projectile: 'Dispara un proyectil hacia el rival.',
@@ -87,7 +88,8 @@ for (const [id, base] of Object.entries(moves).sort(([a], [b]) => a.localeCompar
     nombre: move.name, descripcion: describe(move), categorias: category, tipo: moveElement(move),
     clase: moveDamageClass(move), potenciaBase: move.power, pp: move.struggle ? null : movePp(move),
     ppJugadorIncursion: move.struggle ? null : battleMovePp(move, true, false),
-    alcance: moveBaseReach(move), recargaSegundos: move.ultimate ? null : moveCooldown(move),
+    alcance: moveBaseReach(move), claseAlcance: rangeLabels[attackRangeClass(move)]?.[0] ?? null,
+    recargaSegundos: move.ultimate ? null : moveCooldown(move),
     estado: move.effect ?? null, probabilidadEstado: move.effect ? move.chance ?? 0 : 0, duracionEstado: move.statusDuration,
     etiquetas: move.tags ?? [], animacion: moveAnimation(id, move), niveles: move.stages, duracionSegundos: move.duration || undefined,
     tactica: move.tactical, canalizacionSegundos: move.channel

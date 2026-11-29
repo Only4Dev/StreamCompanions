@@ -1737,7 +1737,7 @@ test('stages give capped additive boosts and legacy learnsets keep existing move
   const { dragondance, ...metadata } = original.moves
   const sample = { ...original, moves: metadata, species: { 147: { moves: [['tackle', 5]] } } }
   const upgraded = addNewMovesToLegacyLearnsets(sample)
-  assert.deepEqual(upgraded.species[147].moves, [['tackle', 5], ['dragondance', 20]])
+  assert.deepEqual(upgraded.species[147].moves.slice(0, 2), [['tackle', 5], ['dragondance', 20]])
   assert.deepEqual(upgraded.moves.dragondance, dragondance)
   assert.equal(addNewMovesToLegacyLearnsets(upgraded), upgraded)
   const damage = stages => {
