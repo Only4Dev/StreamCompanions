@@ -1030,7 +1030,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const region = url.searchParams.get('region') ?? 'kanto'
     const rules = await readCommunityGameData(env.DB, community)
     return page((community ? communityTabs(community, language, 'wiki', region) : '') +
-      withBattleData(rules, () => renderMovesWiki(url, language, escape, rules?.tmlearn, Boolean(rules?.learnsets))))
+      withBattleData(rules, () => renderMovesWiki(url, language, escape, rules)))
   }
   if (request.method === 'GET' && url.pathname === '/' && url.searchParams.get('tab') === 'live') {
     const { results } = await env.DB.prepare('SELECT community_id, seen_at, platforms FROM community_stream_status ORDER BY seen_at DESC LIMIT 100').all()

@@ -23,6 +23,119 @@ test('a battle uses only the selected passive and falls back to the primary opti
   assert.deepEqual([...ultra.abilities], ['steadfast'])
 })
 
+function tacticalScenario(fighters, log, raid = false) {
+  const battle = createBattle(fighters.map(({ species = 25, side = 'a', viewerId = side, boss = false }) =>
+    ({ ...example(species, 45), team: side, viewerId, boss })), { raid, random: () => .5, onCombatEvent: event => log.push(event) })
+  battle.actors.forEach((actor, index) => {
+    const { x, kit, health = 1, wait = 0 } = fighters[index]
+    actor.x = x
+    actor.kit = kit
+    actor.pp = Object.fromEntries(kit.map(id => [id, 5]))
+    actor.hp = Math.round(actor.maxHp * health)
+    actor.next = wait
+    actor.abilities.clear()
+  })
+  return battle
+}
+
+test('healers reserve different wounded allies instead of stacking the same heal in a frame', () => {
+  const log = []
+  const battle = tacticalScenario([
+    { x: 660, kit: ['healbeam'] }, { x: 710, kit: ['healbeam'] },
+    { x: 785, kit: ['tackle'], health: .33, wait: 99 },
+    { x: 839, kit: ['tackle'], health: .42, wait: 99 },
+    { x: 1020, kit: ['tackle'], side: 'b', wait: 99 }
+  ], log)
+  run(battle, .55)
+  const heals = log.filter(event => event.kind === 'heal')
+  assert.deepEqual(heals.map(event => event.target), [2, 3])
+  assert.equal(log.filter(event => event.kind === 'cast' && event.moveId === 'healbeam').length, 2)
+})
+
+test('a support moves into reach and heals a hurt teammate instead of chasing the enemy', () => {
+  const log = []
+  const battle = tacticalScenario([
+    { x: 590, kit: ['wish', 'psychic'] },
+    { x: 1010, kit: ['tackle'], health: .38, wait: 99 },
+    { x: 1460, kit: ['tackle'], side: 'b', wait: 99 }
+  ], log)
+  battle.actors[1].rootedUntil = 99
+  run(battle, 4)
+  assert.ok(log.some(event => event.kind === 'support-position' && event.source === 0 && event.target === 1))
+  assert.ok(log.some(event => event.kind === 'heal' && event.source === 0 && event.target === 1))
+})
+
+test('Follow Me pulls a targeted windup onto its tank and leaves the wounded ally unharmed', () => {
+  const log = []
+  const battle = tacticalScenario([
+    { x: 800, species: 143, kit: ['followme', 'tackle'] },
+    { x: 900, kit: ['tackle'], health: .40, wait: 99 },
+    { x: 1010, kit: ['psychic'], side: 'b' }
+  ], log)
+  const [, ally, opponent] = battle.actors
+  const before = ally.hp
+  assert.ok(battle.manual(2, 'psychic'))
+  assert.equal(opponent.cast.target, ally)
+  run(battle, .8)
+  assert.ok(log.some(event => event.kind === 'tactic' && event.effect === 'taunt' && event.target === 2))
+  assert.ok(log.some(event => event.kind === 'damage' && event.source === 2 && event.target === 0))
+  assert.equal(ally.hp, before)
+})
+
+test('Mofa interrupts Wish and does not spend a use trying to taunt an immune raid boss', () => {
+  const log = []
+  const duel = tacticalScenario([
+    { x: 750, kit: ['taunt', 'tackle'] },
+    { x: 950, kit: ['wish', 'tackle'], side: 'b' },
+    { x: 1030, kit: ['tackle'], side: 'b', health: .42, wait: 99 }
+  ], log)
+  assert.ok(duel.manual(1, 'wish'))
+  run(duel, .75)
+  assert.ok(log.some(event => event.kind === 'tactic' && event.effect === 'mute' && event.target === 1))
+  assert.notEqual(duel.actors[1].cast?.moveId, 'wish')
+  assert.equal(duel.manual(1, 'wish'), false)
+
+  const raid = tacticalScenario([
+    { x: 805, kit: ['followme', 'taunt', 'tackle'] },
+    { x: 905, kit: ['tackle'], health: .42, wait: 99 },
+    { x: 1000, species: 9, kit: ['psychic', 'wish'], side: 'boss', boss: true }
+  ], [], true)
+  assert.ok(raid.manual(2, 'psychic'))
+  run(raid, .7)
+  assert.equal(raid.actors[0].pp.followme, 5)
+  assert.equal(raid.actors[0].pp.taunt, 5)
+})
+
+test('a second screen waits and picks the incoming category from another Royale team', () => {
+  const log = []
+  const battle = tacticalScenario([
+    { x: 720, kit: ['reflect', 'lightscreen'] }, { x: 780, kit: ['lightscreen'] },
+    { x: 840, kit: ['tackle'], wait: 99 },
+    { x: 645, kit: ['tackle'], side: 'b', wait: 99 },
+    { x: 1010, kit: ['psychic'], side: 'c' }
+  ], log)
+  assert.ok(battle.manual(4, 'psychic'))
+  run(battle, .7)
+  assert.equal(log.filter(event => event.kind === 'cast' && event.moveId === 'lightscreen').length, 1)
+  assert.equal(log.filter(event => event.kind === 'cast' && event.moveId === 'reflect').length, 0)
+  assert.ok(log.some(event => event.kind === 'absorbed' && event.source === 4))
+})
+
+test('Energy Recycle waits for an exhausted attack and an ally in range', () => {
+  const log = []
+  const battle = tacticalScenario([
+    { x: 710, kit: ['energyrecycle', 'tackle'] },
+    { x: 825, kit: ['ember'], wait: 99 },
+    { x: 1000, kit: ['tackle'], side: 'b', wait: 99 }
+  ], log)
+  run(battle, .2)
+  assert.equal(battle.actors[0].pp.energyrecycle, 5)
+  battle.actors[1].pp.ember = 0
+  run(battle, 1.5)
+  assert.ok(log.some(event => event.kind === 'tactic' && event.effect === 'restorePp' && event.target === 1))
+  assert.equal(battle.actors[1].pp.ember, 2)
+})
+
 const passiveBattle = (abilities, options = {}) => {
   const battle = createBattle([example(25, 50), example(143, 50)], { auto: false, random: () => .5, ...options })
   battle.actors.forEach((actor, index) => {
@@ -1658,7 +1771,8 @@ test('tactical buffs expire, cannot be cast twice while active, and reserve PP w
   caster.kit = ['helpinghand', 'healbell']
   caster.pp = { helpinghand:3, healbell:2 }
   caster.next = 0
-  ally.next = enemy.next = 99
+  ally.next = 4
+  enemy.next = 99
   caster.x = 740; ally.x = 780; enemy.x = 1000
   assert.equal(battle.manual(0, 'healbell'), false)
   assert.equal(caster.pp.healbell, 2)
@@ -1669,6 +1783,7 @@ test('tactical buffs expire, cannot be cast twice while active, and reserve PP w
   assert.equal(battle.hasTeamBoost(ally), true)
   assert.equal(battle.hasTeamBoost(enemy), false)
   assert.equal(battle.manual(0, 'helpinghand'), false)
+  caster.next = ally.next = 99
   run(battle, 6)
   assert.equal(battle.hasTeamBoost(ally), false)
   assert.equal(caster.pp.helpinghand, 2)

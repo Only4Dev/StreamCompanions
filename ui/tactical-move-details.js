@@ -1,6 +1,6 @@
 const effects = {
   redirect: ["Redirige al usuario parte del daño recibido por los aliados cercanos","Redirects nearby teammates’ damage to the caster","pct"],
-  taunt: ["Hace que los rivales cercanos prioricen al usuario","Makes nearby opponents prioritize the caster"],
+  taunt: ["Atrae a los rivales cercanos que amenazan a un compañero vulnerable. Puede redirigir un ataque individual en preparación si el usuario está a su alcance. Los jefes son inmunes","Draws nearby opponents threatening a vulnerable teammate. Can redirect a single-target windup if the caster is in range. Bosses are immune"],
   reduce: ["Reduce el daño recibido","Reduces incoming damage","pct"],
   wall: ["Crea un muro contra proyectiles. Resistencia en PS máximos del usuario","Creates a projectile-blocking wall with HP based on caster max HP","pct"],
   shield: ["Absorbe daño hasta una fracción de los PS máximos","Absorbs damage up to a fraction of max HP","pct"],
@@ -21,7 +21,7 @@ const effects = {
   critical: ["Aumenta la probabilidad de crítico en puntos porcentuales","Increases critical hit chance by percentage points","pct"],
   aura: ["Aumenta el daño infligido y reduce el recibido","Increases outgoing damage and reduces incoming damage","pct"],
   defenses: ["Aumenta ambas defensas","Increases both defenses","pct"],
-  mute: ["Bloquea movimientos de apoyo y guardia","Blocks support and guard moves"],
+  mute: ["Interrumpe la preparación de movimientos de apoyo o guardia y bloquea su uso mientras dure el efecto. Los jefes son inmunes","Interrupts support or guard windups and blocks those moves for the duration. Bosses are immune"],
   antiHeal: ["Reduce la curación recibida","Reduces incoming healing","pct"],
   root: ["Impide desplazarse. Permite atacar al alcance actual","Prevents movement while allowing attacks in range"],
   antiHealZone: ["Crea una zona que reduce la curación recibida por rivales","Creates a zone that reduces enemy healing","pct"],

@@ -2338,7 +2338,7 @@
     },
     "followme": {
       "nombre": "Señuelo",
-      "descripcion": "Hace que los rivales cercanos prioricen al usuario. · Usuario o zona a su alrededor",
+      "descripcion": "Atrae a los rivales cercanos que amenazan a un compañero vulnerable. Puede redirigir un ataque individual en preparación si el usuario está a su alcance. Los jefes son inmunes. · Usuario o zona a su alrededor",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -6149,7 +6149,7 @@
     },
     "taunt": {
       "nombre": "Mofa",
-      "descripcion": "Bloquea movimientos de apoyo y guardia. · Un rival",
+      "descripcion": "Interrumpe la preparación de movimientos de apoyo o guardia y bloquea su uso mientras dure el efecto. Los jefes son inmunes. · Un rival",
       "categorias": [
         "sinAsignar"
       ],

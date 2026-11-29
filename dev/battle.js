@@ -763,33 +763,98 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   }).sort((a, b) => moves[b].power - moves[a].power)
   const enemiesNear = (actor, reach) => actors.filter(enemy => enemy.hp && rivals(actor, enemy) && distanceTo(actor, enemy) <= reach)
   const squadNear = (actor, reach) => actors.filter(ally => ally.hp && sameSquad(actor, ally) && distanceTo(actor, ally) <= reach)
-  const danger = actor => actors.some(enemy => enemy.hp && rivals(actor, enemy) &&
-    (enemy.cast?.target === actor || enemy.focusIndex === actor.index || distanceTo(enemy, actor) <= 180))
+  const provoker = actor => {
+    const source = modifier(actor, 'taunt')?.source
+    return source?.hp && rivals(actor, source) ? source : undefined
+  }
+  const aimingAt = (enemy, ally) => enemy.cast?.move.power && enemy.cast.target === ally ||
+    enemy.focusIndex === ally.index || enemy.intentIndex === ally.index
+  function attacksOn(ally) {
+    const aimed = actors.flatMap(enemy => {
+      const cast = enemy.cast
+      if (!enemy.hp || !rivals(enemy, ally) || !cast?.move.power) return []
+      const { move } = cast
+      const area = move.kind === 'area'
+      const center = cast.warning?.x ?? (enemy.boss && cast.target ? cast.target.x : enemy.x)
+      return (area ? Math.abs(ally.x - center) <= move.reach + extraReach(ally) : cast.target === ally &&
+        distanceTo(enemy, ally) <= move.reach + 70 + extraReach(ally)) ? [move] : []
+    })
+    for (const shot of projectiles) {
+      const gap = (ally.x - shot.x) * shot.direction
+      if (shot.move.power && rivals(shot.actor, ally) && gap > 0 && gap < 320 && time + gap / 720 <= shot.end) aimed.push(shot.move)
+    }
+    if (ultimate && rivals(ultimate.actor, ally) && ultimate.next - time <= .9 &&
+        (ultimate.target === ally || distanceTo(ultimate.actor, ally) <= ultimate.move.reach)) aimed.push(ultimate.move)
+    return aimed
+  }
+  const danger = target => attacksOn(target).length > 0 || actors.some(enemy => enemy.hp && rivals(enemy, target) &&
+    (aimingAt(enemy, target) && distanceTo(enemy, target) <= 450 || distanceTo(enemy, target) <= supportRules.awarenessRange))
+  const healingPossible = actor => Math.max(value(actor, 'antiHeal'), zoneValue(actor, 'antiHealZone')) < .8
   const hasShield = actor => (actor.teamShield?.until > time && actor.teamShield.hp > 0) || actor.shield > time || value(actor, 'endure')
+  const canSupport = id => moves[id]?.tags?.includes('support') || moves[id]?.kind === 'guard'
   const tacticalBlocked = (actor, move, id) =>
     (value(actor, 'mute') && (move.tags?.includes('support') || move.kind === 'guard')) || modifier(actor, 'seal')?.moveId === id
-  function candidate(actor, target, move) {
+  function supportGroup(move) {
+    if (move.healTeam || move.healAlly || move.tactical?.effect === 'heal') return 'heal'
+    if (move.teamBarrier || ['shield', 'endure'].includes(move.tactical?.effect)) return 'shield'
+    if (move.teamCleanse || move.tactical?.effect === 'cleanse') return 'cleanse'
+    return move.reviveAlly ? 'revive' : move.tactical?.effect
+  }
+  function reserved(source, recipient, move) {
+    const group = supportGroup(move)
+    return group && actors.some(actor => actor !== source && actor.hp && sameSquad(actor, source) &&
+      actor.cast?.plan?.group === group && actor.cast.plan.targets.includes(recipient.index))
+  }
+  const attackSoon = (actor, duration, category, against) => offensive(actor, category).some(id => {
+    const move = moves[id]
+    const canDamage = enemy => effectiveness(actor, enemy, move) > 0 && !enemy.abilities.has(absorbAbility[move.type])
+    const target = against ?? provoker(actor) ?? closest(actor, canDamage)
+    return target && canDamage(target) && Math.max(actor.next, actor.cooldowns[id] ?? 0) <= time + duration &&
+      distanceTo(actor, target) <= moveReach(actor, move) + supportRules.buffEngagementMargin + extraReach(target)
+  })
+  const tauntRivals = (tank, move) => enemiesNear(tank, move.reach).filter(enemy => controlScale(enemy, 'taunt') && !provoker(enemy) &&
+    (enemy.cast?.move.power || attackSoon(enemy, move.duration, null, tank)) && squadNear(tank, move.reach).some(ally =>
+      ally !== tank && health(ally) < .75 && (aimingAt(enemy, ally) ||
+        !enemy.cast && !enemy.boss && closest(enemy, () => true) === ally && distanceTo(enemy, ally) <= supportRules.awarenessRange)))
+  function candidate(actor, target, move, planning) {
     const { effect, amount } = move.tactical
     if (move.duration && modifier(target, effect, amount < 0)) return false
     if (controlledEffects.has(effect) && effect !== 'taunt' && !controlScale(target, effect)) return false
+    if (planning && reserved(actor, target, move)) return false
     switch (effect) {
-      case 'heal': return health(target) < (move.tactical.target === 'team' ? 1 : supportRules.tacticalSingleTrigger) ||
-        move.tactical.clearDrops && Object.values(target.stages).some(stage => stage < 0)
+      case 'heal': return healingPossible(target) && health(target) < (move.tactical.target === 'team' ? 1 : supportRules.tacticalSingleTrigger) ||
+        move.tactical.clearDrops && (Object.values(target.stages).some(stage => stage < 0) || value(target, 'attack') < 0 ||
+          value(target, 'defense') < 0 || value(target, 'specialDefense') < 0)
       case 'cleanse': return Boolean(target.status || target.confusion)
       case 'restorePp': return offensive(target, null, true).length > 0
       case 'shield': case 'endure': return !hasShield(target) && danger(target) && health(target) < .8
       case 'defenses': return danger(target) && health(target) < .8
-      case 'outgoing': case 'critical': case 'aura': case 'tempo': return offensive(target).length > 0
-      case 'attack': case 'specialAttack': return offensive(target, effect === 'attack' ? 'physical' : 'special').length > 0
-      case 'healZone': return squadNear(actor, move.reach).filter(ally => health(ally) < supportRules.tacticalAreaTrigger).length >= supportRules.areaMinTargets
-      case 'wall': return enemiesNear(actor, move.reach).some(enemy => offensive(enemy).some(id => moves[id].kind === 'projectile'))
-      case 'redirect': case 'taunt': return health(actor) >= supportRules.tankMinimumHp &&
-        squadNear(actor, move.reach).some(ally => ally !== actor && danger(ally) && health(ally) < .75) &&
-        (effect !== 'taunt' || enemiesNear(actor, move.reach).some(enemy => controlScale(enemy, effect)))
-      case 'reduce': case 'brace': return danger(actor)
-      case 'areaReduce': return actors.some(enemy => enemy.hp && rivals(actor, enemy) && enemy.cast?.move.kind === 'area' &&
-        distanceTo(target, enemy) <= enemy.cast.move.reach + extraReach(enemy))
-      case 'mute': return target.kit.some(id => (moves[id].tags?.includes('support') || moves[id].kind === 'guard') && target.pp[id] > 0)
+      case 'outgoing': case 'critical': case 'aura': case 'tempo': return planning ? attackSoon(target, move.duration) : offensive(target).length > 0
+      case 'movement': return !planning || !immobilized(target) && !value(target, 'root') &&
+        (target.supportIntent !== undefined || enemiesNear(target, 620).some(enemy =>
+          aimingAt(enemy, target) || attackSoon(target, move.duration, null, enemy)))
+      case 'attack': case 'specialAttack': {
+        const category = effect === 'attack' ? 'physical' : 'special'
+        return planning ? attackSoon(target, move.duration, category) : offensive(target, category).length > 0
+      }
+      case 'defense': case 'specialDefense': return !planning || squadNear(actor, 500).some(ally =>
+        attackSoon(ally, move.duration, effect === 'defense' ? 'physical' : 'special', target))
+      case 'healZone': return squadNear(actor, move.reach).filter(ally => health(ally) < supportRules.tacticalAreaTrigger &&
+        (!planning || healingPossible(ally))).length >= supportRules.areaMinTargets
+      case 'wall': return enemiesNear(actor, move.reach).some(enemy => offensive(enemy).some(id => moves[id].kind === 'projectile') &&
+        (!planning || squadNear(actor, move.reach).some(ally => aimingAt(enemy, ally) || attacksOn(ally).some(move => move.kind === 'projectile'))))
+      case 'taunt': return health(actor) >= supportRules.tankMinimumHp && tauntRivals(actor, move).length > 0
+      case 'redirect': return health(actor) >= supportRules.tankMinimumHp && squadNear(actor, move.reach).some(ally =>
+        ally !== actor && danger(ally) && health(ally) < .75 && !hasShield(ally) &&
+        !squadNear(actor, move.reach).some(guard => guard !== actor && value(guard, 'redirect') && distanceTo(guard, ally) <= move.reach))
+      case 'reduce': return danger(actor) && (!planning || !hasShield(actor) && !zoneValue(actor, 'safeZone'))
+      case 'brace': return danger(actor) && (!planning || attacksOn(actor).some(attack => attack.flinch || attack.displace ||
+        ['rush', 'maneuver'].includes(attack.kind)) || actor.kit.some(id => moves[id].channel && actor.pp[id] > 0))
+      case 'areaReduce': return attacksOn(target).some(attack => attack.kind === 'area' || attack.ultimate)
+      case 'mute': return target.kit.some(id => canSupport(id) && (target.pp[id] > 0 || target.cast?.moveId === id) &&
+        (!planning || target.cast?.moveId === id || (target.cooldowns[id] ?? time) <= time + move.duration) &&
+        (!planning || moves[id].heal || moves[id].healTeam || moves[id].healAlly || moves[id].teamBarrier ||
+          moves[id].tactical || target.cast?.moveId === id))
       case 'seal': return offensive(target).length > 0
       case 'antiHeal': case 'antiHealZone': return target.kit.some(id => moves[id].tags?.includes('heal') || moves[id].heal || moves[id].drain) ||
         squadNear(target, 400).some(ally => ally !== target && ally.kit.some(id => moves[id].tags?.includes('heal')))
@@ -798,27 +863,42 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         return rival && health(target) < .65 && health(actor) > health(target) && !value(target, 'root') &&
           distanceTo(actor, rival) > distanceTo(target, rival) + 65
       }
-      case 'safeZone': return squadNear(actor, move.reach).some(ally => danger(ally) && health(ally) < .8)
-      case 'pull': return health(actor) >= supportRules.tankMinimumHp && squadNear(actor, 400)
-        .some(ally => offensive(ally).some(id => moves[id].kind === 'area'))
+      case 'safeZone': return squadNear(actor, move.reach).some(ally => danger(ally) && health(ally) < .8 && !hasShield(ally))
+      case 'pull': return health(actor) >= supportRules.tankMinimumHp && squadNear(actor, 400).some(ally =>
+        offensive(ally).some(id => {
+          const attack = moves[id]
+          if (attack.kind !== 'area') return false
+          if (!planning) return true
+          const destination = target.x + Math.sign(actor.x - target.x) * Math.min(amount, distanceTo(actor, target))
+          return (ally.cooldowns[id] ?? time) <= time + 1.5 &&
+            distanceTo(ally, target) > attack.reach && Math.abs(ally.x - destination) <= attack.reach
+        }))
       case 'breakShield': return hasShield(target)
+      case 'root': return !planning || !attacksOn(target).length && offensive(target).some(id => moves[id].kind === 'rush') &&
+        squadNear(actor, 460).some(ally => aimingAt(target, ally) && distanceTo(target, ally) > 90)
+      case 'mark': return !planning || squadNear(actor, 500).some(ally => attackSoon(ally, move.duration, null, target))
+      case 'accuracy': return !planning || attackSoon(target, move.duration)
       case 'dispel': return Object.entries(target.tactics ?? {}).some(([key, buff]) => key.endsWith('+') && buff.until > time && !buff.harmful) ||
         Object.values(target.stages).some(stage => stage > 0) || Object.values(target.boosts).some(until => until > time) ||
         teamBoosts.get(viewerTeamOf(target))?.until > time
       case 'link': return health(target) < .8 && (actor.kit.some(id => moves[id].heal || moves[id].drain) ||
         squadNear(actor, 400).some(ally => ally.kit.some(id => moves[id].tags?.includes('heal'))))
-      default: return true
+      default: return false
     }
   }
-  function tacticalTargets(actor, move, preferred) {
+  function tacticalTargets(actor, move, preferred, planning = auto) {
     const { target, effect, cost } = move.tactical
     if (cost && actor.hp <= Math.ceil(actor.maxHp * cost)) return []
     if (['healZone', 'safeZone', 'antiHealZone'].includes(effect) && zones.some(zone =>
       zone.effect === effect && zone.until > time && sameSquad(actor, zone.source))) return []
-    if (effect === 'wall' && walls.some(wall => wall.until > time && sameSquad(actor, wall.source))) return []
+    if (effect === 'wall' && walls.some(wall => wall.hp > 0 && wall.until > time && sameSquad(actor, wall.source))) return []
+    if (planning && ['healZone', 'safeZone', 'antiHealZone', 'wall', 'redirect', 'taunt'].includes(effect) &&
+        squadNear(actor, move.reach + 120).some(ally => ally !== actor && ally.cast?.move.tactical?.effect === effect)) return []
+    const forced = target === 'enemy' && provoker(actor)
     const eligible = (target.startsWith('enem') ? enemiesNear(actor, move.reach) :
       target === 'self' ? [actor] : squadNear(actor, move.reach).filter(ally => target === 'team' || ally !== actor))
-      .filter(member => candidate(actor, member, move))
+      .filter(member => (!forced || forced === member) && candidate(actor, member, move, planning))
+      .filter(member => !planning || !cost || health(actor) - cost >= .30 || !danger(actor) && health(member) < .35)
     if (target === 'team' && effect === 'heal' &&
         eligible.filter(ally => health(ally) < supportRules.tacticalAreaTrigger).length < supportRules.areaMinTargets) return []
     if (target === 'team' || target === 'enemies') return areaTargets(actor, eligible, actor.x)
@@ -831,6 +911,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const { effect, amount, cost, clearDrops, radius } = move.tactical
     const duration = controlledEffects.has(effect) && effect !== 'taunt' ? controlDuration(target, effect, move.duration) : move.duration
     if (controlledEffects.has(effect) && !duration) return
+    if (effect !== 'taunt') onCombatEvent?.({ kind: 'tactic', time, source: actor.index, target: target.index, effect, moveId: move.moveId })
     switch (effect) {
       case 'heal':
         if (cost) actor.hp -= Math.ceil(actor.maxHp * cost)
@@ -858,7 +939,11 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       case 'rescue': target.x = bound(actor.x, target); return
       case 'pull': target.x = bound(target.x + Math.sign(actor.x - target.x) * Math.min(amount * duration / move.duration, distanceTo(actor, target)), target); return
       case 'wall': {
-        const enemy = closest(actor)
+        const incoming = projectiles.filter(shot => rivals(shot.actor, actor) && (actor.x - shot.x) * shot.direction > 0 &&
+          Math.abs(actor.x - shot.x) <= move.reach)
+          .sort((a, b) => Math.abs(actor.x - a.x) - Math.abs(actor.x - b.x))[0]
+        const enemy = incoming ?? closest(actor, target => target.cast?.move.kind === 'projectile' &&
+          sameSquad(target.cast.target ?? actor, actor)) ?? closest(actor)
         const x = bound(actor.x + Math.sign((enemy?.x ?? actor.x) - actor.x) * 55, actor)
         const cue = { kind: 'tactical-wall', type: move.type, x, at: time, expires: time + duration }
         walls.push({ source: actor, x, hp: actor.maxHp * amount, until: time + duration, cue })
@@ -871,11 +956,23 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         return
       }
       case 'taunt':
-        for (const enemy of enemiesNear(actor, move.reach)) {
+        for (const enemy of tauntRivals(actor, move)) {
           const seconds = controlDuration(enemy, effect, duration)
-          if (seconds) (enemy.tactics ??= {})['taunt+'] = { amount, source: actor, until: time + seconds, harmful: true }
+          if (!seconds) continue
+          ;(enemy.tactics ??= {})['taunt+'] = { amount, source: actor, until: time + seconds, harmful: true }
+          const cast = enemy.cast
+          if (cast?.move.power && ['target', 'rush', 'projectile', 'maneuver'].includes(cast.move.kind) &&
+              distanceTo(enemy, actor) <= cast.move.reach + extraReach(actor)) {
+            cast.target = actor
+            cast.cue = { ...cast.cue, target: actor.index, targetX: actor.x }
+            enemy.direction = Math.sign(actor.x - enemy.x) || enemy.direction
+          }
+          onCombatEvent?.({ kind: 'tactic', time, source: actor.index, target: enemy.index, effect, moveId: move.moveId })
         }
         return
+      case 'mute':
+        if (target.cast && canSupport(target.cast.moveId)) target.cast = null
+        break
       case 'root': target.dashUntil = 0; target.knockback = 0; break
       case 'brace': target.knockback = 0; break
     }
@@ -927,15 +1024,26 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     ally.hp < ally.maxHp && Math.abs(actor.x - ally.x) <= move.reach)
   const woundedSquadmates = actor => actors.filter(ally => ally !== actor && sameSquad(actor, ally) &&
     ally.hp > 0 && ally.hp < ally.maxHp * supportRules.singleTrigger)
-  function supportTarget(actor, move) {
+  function supportTarget(actor, move, planning = auto) {
     if (actor.team == null) return null
     if (move.reviveAlly) return actors.filter(ally => ally !== actor && sameSquad(ally, actor) && !ally.hp &&
-      Number.isFinite(ally.faintedAt)).sort((a, b) => b.faintedAt - a.faintedAt)[0]
-    if (move.teamCleanse) return actors.find(ally => sameSquad(ally, actor) && ally.hp && ally.status)
+      Number.isFinite(ally.faintedAt) && (!planning || !reserved(actor, ally, move))).sort((a, b) => b.faintedAt - a.faintedAt)[0]
+    if (move.teamCleanse) return actors.find(ally => sameSquad(ally, actor) && ally.hp && ally.status &&
+      (!planning || !reserved(actor, ally, move)))
     if (move.healTeam) return areaHealingTargets(actor, move)
-      .filter(ally => ally.hp < ally.maxHp * supportRules.areaTrigger).length >= supportRules.areaMinTargets ? actor : null
-    return woundedSquadmates(actor).filter(ally => Math.abs(actor.x - ally.x) <= move.reach)
-      .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]
+      .filter(ally => ally.hp < ally.maxHp * supportRules.areaTrigger &&
+        (!planning || healingPossible(ally) && !reserved(actor, ally, move))).length >= supportRules.areaMinTargets ? actor : null
+    return woundedSquadmates(actor).filter(ally => Math.abs(actor.x - ally.x) <= move.reach &&
+      (!planning || healingPossible(ally) && !reserved(actor, ally, move)))
+      .sort((a, b) => health(a) - health(b))[0]
+  }
+  function reserveSupport(actor, move, target, targets) {
+    const group = supportGroup(move)
+    if (!group) return undefined
+    const recipients = targets ?? (move.healTeam ? areaHealingTargets(actor, move) :
+      move.teamBarrier ? squadNear(actor, Infinity) :
+      move.teamCleanse ? squadNear(actor, Infinity).filter(ally => ally.status) : target ? [target] : [])
+    return { group, targets: recipients.map(member => member.index) }
   }
   for (const actor of actors) if (actors.some(enemy => rivals(actor, enemy) && enemy.abilities.has('intimidate'))) {
     actor.attack *= .9
@@ -943,8 +1051,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   }
 
   function closest(actor, eligible) {
-    const provoked = modifier(actor, 'taunt')?.source
-    if (!eligible && provoked?.hp && rivals(actor, provoked)) return provoked
+    const provoked = provoker(actor)
+    if (!eligible && provoked) return provoked
     const focus = actors[actor.focusIndex]
     if (actor.boss && !eligible && focus?.hp > 0) return focus
     if (!eligible) {
@@ -1276,8 +1384,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         (move.ultimate && ((!force && (moveId !== actor.equippedUltimate || actor.ultimateCharge < 100)) ||
           (actor.boss ? actor.nextBossUltimate > time : actor.ultimatePp <= 0 || actor.level < ultimateLevel))) ||
         (!force && actor.pp[moveId] === 0) || (move.heal && (actor.recovered || actor.hp > actor.maxHp * .2))) return false
-    const target = move.tactical ? tacticalTargets(actor, move, tacticalTarget)[0] :
-      move.kind === 'support' ? supportTarget(actor, move) : tacticalTarget ?? closest(actor)
+    const targets = move.tactical ? tacticalTargets(actor, move, tacticalTarget, !force) : undefined
+    const target = targets ? targets[0] : move.kind === 'support' ? supportTarget(actor, move, !force) :
+      provoker(actor) ?? tacticalTarget ?? closest(actor)
     if (!target && move.kind !== 'guard') return false
     if (target) actor.direction = Math.sign(target.x - actor.x) || actor.direction
     const cue = { kind: 'move-cue', source: actor.index, target: target?.index, x: actor.x, origin: actor.x,
@@ -1326,7 +1435,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       actor.stanceBlade = move.kind !== 'guard'
       updateForm(actor)
     }
-    actor.cast = { move, moveId, target, start: time, resolve: time + duration, origin: actor.x, cue }
+    actor.cast = { move, moveId, target, start: time, resolve: time + duration, origin: actor.x, cue,
+      plan: reserveSupport(actor, move, target, targets) }
     actor.repeat = moveId === actor.lastMove ? actor.repeat + 1 : 1
     actor.lastMove = moveId
     actor.motionSince = time
@@ -1360,7 +1470,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       actor.cast = null
       const wishTarget = move.tactical.effect === 'heal' && move.channel && cast.target.hp &&
         sameSquad(actor, cast.target) && distanceTo(actor, cast.target) <= move.reach ? [cast.target] : undefined
-      for (const target of wishTarget ?? tacticalTargets(actor, move, cast.target)) {
+      for (const target of wishTarget ?? tacticalTargets(actor, move, cast.target, false)) {
         applyTactic(actor, target, move)
         effects.push({ ...cast.cue, x: target.x, target: target.index, origin: actor.x, stage: 'release', at: time, expires: time + .65 })
       }
@@ -2029,7 +2139,43 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
   }
 
+  function supportPriority(move, targets) {
+    const effect = move.tactical?.effect
+    const lowest = Math.min(...targets.map(health))
+    const underFire = targets.some(target => danger(target))
+    if (move.reviveAlly) return 215
+    if (move.healAlly || move.healTeam || effect === 'heal') {
+      return 105 + (1 - lowest) * 48 + (underFire ? 15 : 0) +
+        Math.min(24, (targets.length - 1) * 12) - (move.channel && underFire ? 16 : 0)
+    }
+    if (effect === 'endure' || effect === 'shield') return 155 + (1 - lowest) * 42
+    if (['taunt', 'redirect', 'swap', 'rescue'].includes(effect)) return 165
+    if (move.teamCleanse || effect === 'cleanse') return targets.some(ally => timedControl(ally.status?.kind)) ? 198 : 140
+    if (['areaReduce', 'safeZone', 'wall'].includes(effect)) return 159
+    if (['healZone', 'reduce', 'defenses', 'brace'].includes(effect)) return 142
+    if (effect === 'mute' && targets.some(target => target.cast && canSupport(target.cast.moveId))) return 183
+    if (['breakShield', 'dispel', 'restorePp'].includes(effect)) return 138
+    return (move.tactical?.target.startsWith('enem') ? 101 : 107) + Math.min(28, (targets.length - 1) * 14)
+  }
+
+  function approachForSupport(actor, move, enemy) {
+    if (actor.boss || actor.team == null || value(actor, 'root') || attacksOn(actor).length) return
+    if (!['heal', 'shield', 'defenses'].includes(supportGroup(move)) || move.teamBarrier) return
+    const expanded = { ...move, reach: move.reach + supportRules.approachMargin }
+    const targets = move.tactical ? tacticalTargets(actor, expanded) : move.healTeam ?
+      (supportTarget(actor, expanded) ? areaHealingTargets(actor, expanded).filter(ally =>
+        health(ally) < supportRules.areaTrigger && !reserved(actor, ally, move)) : []) :
+      [supportTarget(actor, expanded)].filter(Boolean)
+    const target = targets.filter(ally => ally !== actor && health(ally) < .65 && distanceTo(actor, ally) > move.reach)
+      .sort((a, b) => health(a) - health(b))[0]
+    if (!target) return
+    const direction = Math.sign(target.x - actor.x)
+    if (Math.sign(enemy.x - actor.x) === direction && distanceTo(actor, enemy) <= 175) return
+    return { direction, target, score: 102 + (1 - health(target)) * 54 + (danger(target) ? 18 : 0) }
+  }
+
   function act(actor, enemy, dt) {
+    actor.intentIndex = enemy.index
     const distance = Math.max(0, Math.abs(enemy.x - actor.x) - extraReach(enemy))
     const toward = Math.sign(enemy.x - actor.x) || actor.direction
     if (actor.boss) {
@@ -2067,32 +2213,41 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     let meleeScore = 0
     let rangedReady = 0
     let meleeReady = 0
+    let reposition
     const available = actor.kit.filter(id => !tacticalBlocked(actor, moves[id], id) &&
       (moves[id].ultimate ? (actor.boss ? !(actor.nextBossUltimate > time) : actor.ultimatePp > 0) && actor.ultimateCharge >= 100 : actor.pp[id] > 0))
-    const choices = available.some(id => !moves[id].ultimate && (!moves[id].tactical || moves[id].power)) ? available : [...available, 'struggle']
+    const choices = available.some(id => moves[id].power > 0 && !moves[id].ultimate) ? available : [...available, 'struggle']
     let fallback
     const canSetup = time - (actor.lastSetup ?? -Infinity) >= 4.5 && actor.hp > actor.maxHp * .46
     const squad = actor.team == null ? [] : actors.filter(ally => ally.hp && sameSquad(actor, ally))
-    const incomingCast = enemy.cast?.move
-    const threatSoon = Boolean(incomingCast?.power && (
-      squad.includes(enemy.cast.target) || incomingCast.kind === 'area' && squad.some(ally => Math.abs(ally.x - enemy.x) <= incomingCast.reach + 75)
-    ))
+    const incomingAttacks = squad.flatMap(attacksOn)
+    const threatSoon = incomingAttacks.length > 0
     const bossPressure = enemy.boss && squad.some(ally => enemy.focusIndex === ally.index || Math.abs(ally.x - enemy.x) < 260)
-    const incomingClass = threatSoon ? moveDamageClass(incomingCast) : bossPressure ?
+    const incomingClass = !threatSoon && bossPressure ?
       moveDamageClass(moves[enemy.kit.find(id => moves[id].power && !moves[id].ultimate)] ?? { power: 1 }) : undefined
     for (const id of choices) {
       const move = { ...moves[id], ...moveStatusRule(id, moves[id]) }
+      const ready = !(actor.cooldowns[id] > time)
       if (move.tactical) {
-        const priority = move.tactical.target.startsWith('enem') ? 121 : 165
-        if (!(actor.cooldowns[id] > time) && bestScore < priority) {
-          const target = tacticalTargets(actor, { ...move, reach: moveReach(actor, move) })[0]
-          if (target) { best = id; bestTarget = target; bestScore = priority }
+        if (ready) {
+          const ranged = { ...move, reach: moveReach(actor, move) }
+          const targets = tacticalTargets(actor, ranged)
+          if (targets.length) {
+            const priority = supportPriority(move, targets)
+            if (bestScore < priority) { best = id; bestTarget = targets[0]; bestScore = priority }
+          } else if (!move.tactical.target.startsWith('enem')) {
+            const approach = approachForSupport(actor, ranged, enemy)
+            if (approach && (!reposition || approach.score > reposition.score)) reposition = approach
+          }
         }
         continue
       }
       if (move.stages) {
         const canRaise = Object.keys(move.stages).some(key => (actor.stages[key] ?? 0) < stageRules.max)
-        if (canRaise && canSetup && !threatSoon && distance > 165 && distance < 580 && !(actor.cooldowns[id] > time) && bestScore < 106) {
+        const improvesOffense = move.stages.attack && attackSoon(actor, 2, 'physical') || move.stages.specialAttack && attackSoon(actor, 2, 'special')
+        const defensive = move.stages.defense || move.stages.specialDefense
+        if (canRaise && canSetup && !attacksOn(actor).length && distance > 150 && distance < 580 && ready &&
+            (improvesOffense || defensive || move.stages.speed && offensive(actor).length) && bestScore < 106) {
           best = id
           bestTarget = undefined
           bestScore = 106
@@ -2100,8 +2255,17 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         continue
       }
       if (move.kind === 'support') {
-        const priority = move.reviveAlly ? 200 : move.teamCleanse ? 176 : move.healTeam ? 173 : 168
-        if (supportTarget(actor, move) && !(actor.cooldowns[id] > time) && bestScore < priority) { best = id; bestTarget = undefined; bestScore = priority }
+        if (!ready) continue
+        const target = supportTarget(actor, move)
+        if (target) {
+          const targets = move.healTeam ? areaHealingTargets(actor, move) : move.teamCleanse ?
+            squad.filter(ally => ally.status && !reserved(actor, ally, move)) : [target]
+          const priority = supportPriority(move, targets)
+          if (bestScore < priority) { best = id; bestTarget = undefined; bestScore = priority }
+        } else {
+          const approach = approachForSupport(actor, move, enemy)
+          if (approach && (!reposition || approach.score > reposition.score)) reposition = approach
+        }
         continue
       }
       if (move.power && !move.ultimate && !fallback && !(actor.cooldowns[id] > time) &&
@@ -2109,10 +2273,13 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
           !enemy.abilities.has(absorbAbility[move.type])) fallback = id
       if (move.kind === 'guard') {
         if (move.teamBarrier) {
-          const matching = move.teamBarrier === 'both' || incomingClass === move.teamBarrier || incomingClass === 'adaptive'
+          const matches = type => move.teamBarrier === 'both' || type === move.teamBarrier || type === 'adaptive'
+          const matching = threatSoon ? incomingAttacks.some(attack => matches(moveDamageClass(attack))) : matches(incomingClass)
+          const needed = squad.some(ally => !hasShield(ally) && !reserved(actor, ally, move) &&
+            (attacksOn(ally).some(attack => matches(moveDamageClass(attack))) || bossPressure && danger(ally)))
           const priority = threatSoon ? 186 : 151
           if (matching && (threatSoon || bossPressure) && !screenBusy(actor) && squad.length > 0 &&
-              !(actor.cooldowns[id] > time) && bestScore < priority) { best = id; bestTarget = undefined; bestScore = priority }
+              needed && ready && bestScore < priority) { best = id; bestTarget = undefined; bestScore = priority }
           continue
         }
         if (move.teamBoost) {
@@ -2123,8 +2290,14 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         const active = move.field ? field?.kind === move.field : move.boost ? actor.boosts[move.boost] > time : actor.shield > time
         const canBlink = actor.kit.some(key => isRanged(moves[key]) && actor.pp[key] > 0 && moves[key].power) &&
           distance < 145 && !(actor.rootedUntil > time) && (toward > 0 ? actor.x - actor.margin : arena.width - actor.margin - actor.x) > 98
-        const score = move.field ? (actor.hp < actor.maxHp * .85 ? 41 : 31) :
-          move.heal ? (actor.hp <= actor.maxHp * .2 ? 150 : 0) : move.protect ? (enemy.cast && distance < 170 ? 85 : 0) :
+        const usefulField = (move.field === 'rain' && health(actor) < .85) ||
+          (move.field === 'grass' && squad.some(ally => ally.types.includes('grass') && health(ally) < .75)) ||
+          (['sun', 'rain', 'electric', 'grass'].includes(move.field) && (squad.length ? squad : [actor]).some(ally =>
+            offensive(ally).some(key => fieldDamage[move.field]?.[moves[key].type] > 1))) ||
+          (['sandstorm', 'hail'].includes(move.field) && enemiesNear(actor, 550).filter(rival =>
+            !rival.types.some(type => move.field === 'hail' ? type === 'ice' : ['rock', 'ground', 'steel'].includes(type))).length >= 2)
+        const score = move.field ? (usefulField ? 64 : 0) :
+          move.heal ? (actor.hp <= actor.maxHp * .2 && healingPossible(actor) ? 178 : 0) : move.protect ? (attacksOn(actor).length && !hasShield(actor) ? 134 : 0) :
           move.blink ? (canBlink ? 108 : 0) : move.boost ? (canSetup && !threatSoon && distance > 150 ? 95 : 0) : 23
         if (!active && !(actor.cooldowns[id] > time) && distance < 540 && bestScore < score) {
           best = id
@@ -2133,18 +2306,24 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
         continue
       }
-      const cleanTarget = !actor.boss && !move.power && move.effect && isRanged(move) && !usefulStatus(enemy, move.effect)
-        ? closest(actor, target => usefulStatus(target, move.effect) && effectiveness(actor, target, move) > 0 &&
-          Math.abs(actor.x - target.x) <= moveReach(actor, move) + extraReach(target)) : undefined
-      const target = cleanTarget ?? enemy
-      const targetDistance = cleanTarget ? Math.max(0, Math.abs(actor.x - target.x) - extraReach(target)) : distance
+      const hasMatchup = target => effectiveness(actor, target, move) > 0 && !target.abilities.has(absorbAbility[move.type])
+      const wantsStatus = target => usefulStatus(target, move.effect) && !actors.some(ally => ally !== actor && ally.hp &&
+        sameSquad(actor, ally) && ally.cast?.target === target && ally.cast.move.effect === move.effect) &&
+        !projectiles.some(shot => sameSquad(actor, shot.actor) && shot.move.effect === move.effect &&
+          (target.x - shot.x) * shot.direction > 0 && time + Math.abs(target.x - shot.x) / 720 <= shot.end)
+      const alternate = !actor.boss && !provoker(actor) && !move.ultimate && !move.struggle &&
+        (!hasMatchup(enemy) || !move.power && move.effect && !wantsStatus(enemy)) ?
+        closest(actor, target => hasMatchup(target) && (move.power || wantsStatus(target)) &&
+          distanceTo(actor, target) <= moveReach(actor, move) + extraReach(target)) : undefined
+      const target = alternate ?? enemy
+      const targetDistance = alternate ? Math.max(0, distanceTo(actor, target) - extraReach(target)) : distance
       const absorbs = move.power && target.abilities.has(absorbAbility[move.type])
       const matchup = move.ultimate || move.struggle ? 1 : absorbs ? 0 : effectiveness(actor, target, move)
       const category = moveDamageClass(move)
       const statBias = category === 'physical' ? stagedStat(actor, 'attack') / (stagedStat(actor, 'specialAttack') || 1) :
         category === 'special' ? stagedStat(actor, 'specialAttack') / (stagedStat(actor, 'attack') || 1) : 1
-      if (move.needsSleep && enemy.status?.kind !== 'sleep') continue
-      const statusUseful = usefulStatus(target, move.effect)
+      if (move.needsSleep && target.status?.kind !== 'sleep') continue
+      const statusUseful = wantsStatus(target)
       const fatigue = actor.lastMove === id ? Math.max(.66, 1 - ((actor.repeat ?? 1) - 1) * .12) : 1
       const score = move.ultimate ? 125 : move.struggle ? 65 : move.hazard ?
         (enemy.status || immune.poison.some(type => enemy.types.includes(type)) ? 10 : 48) :
@@ -2160,10 +2339,12 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         if (move.kind === 'rush') meleeReady = Math.max(meleeReady, score)
         if (isRanged(move)) rangedReady = Math.max(rangedReady, score)
       }
-      if (targetDistance <= moveReach(actor, move) && !(actor.cooldowns[id] > time) && score > bestScore) {
+      const areaBonus = move.kind === 'area' && move.power && !move.ultimate ?
+        Math.max(0, Math.min(2, enemiesNear(actor, moveReach(actor, move)).filter(hasMatchup).length - 1)) * 13 : 0
+      if (targetDistance <= moveReach(actor, move) && ready && score + areaBonus > bestScore) {
         best = id
-        bestTarget = cleanTarget
-        bestScore = score
+        bestTarget = alternate
+        bestScore = score + areaBonus
       }
     }
     const pureRange = rangedScore > 0 && !meleeScore
@@ -2181,11 +2362,19 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       castArea || (prefersRange && distance < 150 && (threat || !enemyRanged)) ? -toward :
       closeGap || actor.boss && distance > 180 && distance < 580 ? toward : 0
     const dashSpace = dashDirection < 0 ? actor.x - actor.margin : arena.width - actor.margin - actor.x
-    const tacticalReady = best && actor.next <= time && (moves[best].blink || moves[best].kind === 'support' || moves[best].teamBarrier)
+    const tacticalReady = best && actor.next <= time && (moves[best].blink || bestScore >= 145 &&
+      (moves[best].kind === 'support' || moves[best].tactical || moves[best].teamBarrier))
     if (!tacticalReady && !value(actor, 'root') && dashDirection && (!actor.boss || !best || actor.next > time) && dashSpace > 85 && actor.dashReady <= time &&
         actor.status?.kind !== 'paralysis' && (actor.boss || incoming || castArea || threat || !best || actor.next > time)) {
       return startDash(actor, dashDirection, Boolean(incoming))
     }
+    if (reposition && !tacticalReady && reposition.score > bestScore + 10) {
+      if (actor.supportIntent !== reposition.target.index) onCombatEvent?.({ kind: 'support-position', time,
+        source: actor.index, target: reposition.target.index })
+      actor.supportIntent = reposition.target.index
+      return walk(actor, reposition.direction, dt)
+    }
+    actor.supportIntent = undefined
     const kite = clamp(rangedReach * .55, rangeRules.kiteMin, rangeRules.kiteMax)
     if (!actor.boss && prefersRange && distance < kite && actor.next > time && actor.next - time < rangeRules.kiteWindow) {
       const away = -toward

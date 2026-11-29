@@ -16,6 +16,9 @@
     "tacticalSingleTrigger": 0.60,
     "tacticalAreaTrigger": 0.70,
     "tankMinimumHp": 0.45,
+    "awarenessRange": 180,
+    "approachMargin": 165,
+    "buffEngagementMargin": 130,
     "existingPp": {
       "guard": [5, 3],
       "healbeam": [5, 3],

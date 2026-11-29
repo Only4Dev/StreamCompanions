@@ -53,6 +53,12 @@ test('the wiki keeps community tabs and exposes the categorized move catalog', a
   assert.ok(data.categorias.jefe.includes('raidcannons'))
   assert.ok(data.categorias.tmAncestral.includes('ancestralmeteor'))
   assert.ok(data.categorias.apoyo.includes('healpulse'))
+  const all = new URL('https://example.test/wiki/movimientos')
+  const full = await (await portal(new Request(all), all, {})).text()
+  const shown = [...full.matchAll(/data-move-id="([^"]+)"/g)].map(match => match[1]).sort()
+  assert.deepEqual(shown, Object.keys(moves).sort())
+  assert.match(full, /Primer pulso · Parálisis/)
+  assert.match(full, /Interrumpe la preparación de movimientos de apoyo/)
 })
 
 test('two Twitch sign-in attempts each retain their own flow cookie', async () => {

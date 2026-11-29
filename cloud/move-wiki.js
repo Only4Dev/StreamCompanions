@@ -32,7 +32,7 @@ const stageLabels = {
   specialDefense:['Defensa Especial','Special Defense'], speed:['Velocidad','Speed']
 }
 
-export function renderMovesWiki(url, language, escape, tmLearn, customLearnsets = false) {
+export function renderMovesWiki(url, language, escape, data) {
   const en = language === 'en'
   const index = Number(en)
   const l = (es, english) => en ? english : es
@@ -52,15 +52,17 @@ export function renderMovesWiki(url, language, escape, tmLearn, customLearnsets 
   const options = (items, active) => '<option value="">' + l('Todos', 'All') + '</option>' +
     Object.entries(items).map(([id, labels]) => '<option value="' + id + '"' + (id === active ? ' selected' : '') + '>' + labels[index] + '</option>').join('')
   const source = activeLearnsets().moves
-  const tmFamilies = tmLearn && Object.values(tmLearn.families)
+  const tmFamilies = data?.tmlearn && Object.values(data.tmlearn.families)
   const standard = tmFamilies && new Set(tmFamilies.flatMap(family => family.standard))
   const ancestral = tmFamilies && new Set(tmFamilies.flatMap(family => family.ancestral))
-  const species = customLearnsets ? Object.values(activeLearnsets().species) : null
+  const species = data?.learnsets ? Object.values(activeLearnsets().species) : null
   const natural = species && new Set(species.flatMap(entry => entry.moves.map(([key]) => key)))
   const signatures = species && new Set(species.filter(entry => entry.signature).map(entry => entry.signature[0]))
+  const raidBosses = data?.['raid-bosses']?.bosses ?? data?.learnsets?.raidBosses?.bosses
+  const bossMoves = raidBosses && new Set(raidBosses.flatMap(boss => [...(boss.moves ?? []), boss.ultimate]))
   function methodsFor(id) {
     const methods = new Set(catalog.ataques[id]?.categorias.filter(key => Object.hasOwn(acquisitionLabels, key) && key !== 'sinAsignar'))
-    for (const [key, assigned] of [['normal', natural], ['firma', signatures], ['tm', standard], ['tmAncestral', ancestral]]) {
+    for (const [key, assigned] of [['normal', natural], ['firma', signatures], ['tm', standard], ['tmAncestral', ancestral], ['jefe', bossMoves]]) {
       if (assigned) assigned.has(id) ? methods.add(key) : methods.delete(key)
     }
     return methods.size ? [...methods] : ['sinAsignar']
@@ -95,11 +97,17 @@ export function renderMovesWiki(url, language, escape, tmLearn, customLearnsets 
       const effects = move.tactical ? describeTactic(move, en) : []
       const methods = methodsFor(id)
       if (methods.length) stat('Adquisición', 'Acquisition', methods.map(key => get(acquisitionLabels, key, index)).join(' · '))
-      const conditions = id === 'ultimate-electric' ? ['ultimate-electric-first', 'ultimate-electric-pulse'] : [id]
+      const conditions = id === 'ultimate-electric' ? ['ultimate-electric-first', 'ultimate-electric-pulse'] :
+        id === 'spikes' ? ['spikes-trap'] : [id]
       for (const key of conditions) {
         const rule = moveStatusRule(key, move)
-        if (rule.effect) effects.push(get(states, rule.effect, index) + ' · ' + pct(rule.chance ?? 0) +
+        const phase = key === 'ultimate-electric-first' ? l('Primer pulso · ', 'First pulse · ') :
+          key === 'ultimate-electric-pulse' ? l('Pulsos siguientes · ', 'Later pulses · ') : ''
+        if (rule.effect) effects.push(phase + get(states, rule.effect, index) + ' · ' + pct(rule.chance ?? 0) +
           ' · ' + (rule.statusDuration === -1 ? l('Hasta curación o fin del combate', 'Until cured or battle ends') : seconds(rule.statusDuration)))
+      }
+      if (move.tags?.includes('crowdControl') || move.flinch || conditions.some(key => ['sleep', 'freeze'].includes(moveStatusRule(key, move).effect))) {
+        effects.push(l('El control consecutivo reduce su duración y puede activar resistencia temporal.', 'Repeated control shortens its duration and can grant temporary resistance.'))
       }
       if (move.flinch) effects.push(l('Amedrentar', 'Flinch') + ' · ' + pct(move.flinch))
       if (move.healAlly) effects.push(l('Cura a un aliado herido', 'Heals one injured ally') + ' · ' + pct(move.healAlly))
@@ -111,6 +119,7 @@ export function renderMovesWiki(url, language, escape, tmLearn, customLearnsets 
       if (move.reviveAlly) effects.push(l('Revive al último compañero caído', 'Revives the last fainted teammate') + ' · ' + pct(move.reviveAlly))
       if (move.heal) effects.push(l('Cura al usuario', 'Heals the user') + ' · ' + pct(move.heal))
       if (move.drain) effects.push(l('Recupera PS según el daño causado', 'Restores HP based on damage dealt') + ' · ' + pct(move.drain))
+      if (move.needsSleep) effects.push(l('El objetivo debe estar dormido.', 'The target must be asleep.'))
       if (move.leech) effects.push(l('Drena PS con el tiempo', 'Drains HP over time'))
       if (move.ongoing) effects.push(l('Inflige daño periódico', 'Deals damage over time'))
       if (move.protect) effects.push(l('Bloquea ataques normales brevemente', 'Briefly blocks standard attacks'))
@@ -132,7 +141,7 @@ export function renderMovesWiki(url, language, escape, tmLearn, customLearnsets 
       if (!move.tactical && move.tags?.includes('support')) effects.push(l('Solo afecta al equipo del mismo viewer.', 'Only affects the same viewer’s team.'))
       const info = move.ultimate ? l('Ataque definitivo. Requiere carga y puede tener varias fases.', 'Ultimate move. Requires charge and may have multiple phases.') :
         get(techniques, move.kind, index)
-      return '<details class="wiki-move"><summary><strong>' + escape(move.name) + '</strong><span>' + labels.join(' · ') + '</span></summary>' +
+      return '<details class="wiki-move" data-move-id="' + escape(id) + '"><summary><strong>' + escape(move.name) + '</strong><span>' + labels.join(' · ') + '</span></summary>' +
         '<p>' + escape(info) + '</p><dl class="wiki-move-stats">' + stats.join('') + '</dl>' +
         (effects.length ? '<ul>' + effects.map(effect => '<li>' + escape(effect) + '</li>').join('') + '</ul>' : '') +
         (source[id]?.notes ? '<p class="meta">' + escape(source[id].notes) + '</p>' : '') + '</details>'
