@@ -3,7 +3,7 @@ import { level, showScene } from './sprites.js?v=1.2.6'
 import { captureCategories } from '/ui/capture-rates.js'
 import { maxShopPrice, shopIconUrl, shopItems } from '/ui/shop.js'
 import { aboutCopy } from '/ui/about.js'
-import { createOverlayCry } from '/assets/pokemon-cry.js'
+import { createPokemonCry } from '/assets/pokemon-cry.js'
 import { regionalSpecies } from '/ui/regional-species.js'
 
 const $ = id => document.getElementById(id)
@@ -235,17 +235,22 @@ let viewer = 'Demo'
 let state
 Object.assign(labels.es, { shinyCue: 'Sonido shiny', chooseShinyCue: 'Elegir MP3 o WAV', resetShinyCue: 'Restablecer' })
 Object.assign(labels.en, { shinyCue: 'Shiny sound', chooseShinyCue: 'Choose MP3 or WAV', resetShinyCue: 'Reset' })
-Object.assign(labels.es, { encounterCryEnabled: 'Gritos de salvajes en OBS', encounterCryVolume: 'Volumen de los gritos', previewEncounterCry: 'Probar grito', encounterCryHelp: 'Se reproduce en la fuente Encuentros.' })
-Object.assign(labels.en, { encounterCryEnabled: 'Wild Pokémon cries in OBS', encounterCryVolume: 'Cry volume', previewEncounterCry: 'Test cry', encounterCryHelp: 'Plays in the Encounters source.' })
+Object.assign(labels.es, { encounterCryEnabled: 'Gritos de Pokémon salvajes', encounterCryVolume: 'Volumen de los gritos', previewEncounterCry: 'Probar grito', encounterCryHelp: 'La app reproduce los gritos en el audio del PC.' })
+Object.assign(labels.en, { encounterCryEnabled: 'Wild Pokémon cries', encounterCryVolume: 'Cry volume', previewEncounterCry: 'Test cry', encounterCryHelp: 'The app plays cries through your PC audio.' })
 
 Object.assign(labels.es, { adminTab: 'Administración', adminGrantType: 'Recompensa', adminCandy: 'Caramelo Raro', adminHeld: 'Objeto equipable', adminItem: 'Objeto o Pokémon', adminAmount: 'Cantidad', adminGrant: 'Entregar', adminGame: 'Controles del juego', adminGranted: 'Recompensa entregada.', adminRejected: 'No se pudo entregar. Revisa el jugador, la cantidad y su inventario.', adminSpawned: 'Encuentro iniciado.' })
 Object.assign(labels.en, { adminTab: 'Administration', adminGrantType: 'Reward', adminCandy: 'Rare Candy', adminHeld: 'Held item', adminItem: 'Item or Pokémon', adminAmount: 'Quantity', adminGrant: 'Grant reward', adminGame: 'Game controls', adminGranted: 'Reward granted.', adminRejected: 'Could not grant the reward. Check the viewer, quantity and inventory.', adminSpawned: 'Encounter started.' })
 
 let lastEncounter
 let cryWasEnabled
-const encounterCry = location.pathname === '/encounter' && new URLSearchParams(location.search).get('cry') !== 'off'
-  ? createOverlayCry() : null
-const cryPreview = panel ? createOverlayCry() : null
+const encounterCry = panel ? createPokemonCry() : null
+function playEncounterCry(id, volume) {
+  if (volume <= 0) return
+  const base = regionalSpecies.find(form => form.id === id)?.baseId
+  void encounterCry.play(id, base, volume)
+  void encounterCry.enable()
+}
+if (panel) window.streamCompanionsAudio?.onEncounterCry(({ species, volume }) => playEncounterCry(species, volume))
 const cryVolumeLabel = () => {
   $('encounter-cry-volume').value = $('event-settings').elements.encounterCryVolume.value + '%'
 }
@@ -263,8 +268,7 @@ if (panel) {
   $('preview-encounter-cry').addEventListener('click', () => {
     const name = $('spawn').elements.creature.value
     const id = Number(catalog.find(item => item.name === name)?.id ?? 25)
-    const base = regionalSpecies.find(form => form.id === id)?.baseId
-    void cryPreview.play(id, base, Number($('event-settings').elements.encounterCryVolume.value) / 100)
+    playEncounterCry(id, Number($('event-settings').elements.encounterCryVolume.value) / 100)
   })
 }
 if (panel) {
@@ -375,11 +379,6 @@ async function refresh() {
     const id = encounter?.id ?? encounter?.endsAt ?? null
     if (lastEncounter !== undefined && id !== lastEncounter && encounter?.shiny && encounter.endsAt > Date.now()) {
       playShinyCue().catch(error => console.warn('Could not play shiny cue', error))
-    }
-    if (encounterCry && state.config.encounterCryEnabled && id !== lastEncounter && encounter?.endsAt > Date.now()) {
-      const species = Number(encounter.speciesId ?? catalog.find(item => item.name === encounter.name)?.id)
-      const base = regionalSpecies.find(form => form.id === species)?.baseId
-      void encounterCry.play(species, base, state.config.encounterCryVolume / 100)
     }
     if (encounterCry && cryWasEnabled && (!state.config.encounterCryEnabled || !state.config.encounterCryVolume)) encounterCry.stop()
     cryWasEnabled = Boolean(state.config.encounterCryEnabled && state.config.encounterCryVolume)

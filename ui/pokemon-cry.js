@@ -1,9 +1,9 @@
 export function createPokemonCry() {
   const cached = new Map()
   let context, active, pending, turn = 0
-  async function play(id, base) {
+  async function play(id, base, gain = .34) {
     if (!Number.isInteger(id) || id < 1) return
-    pending = [id, base]
+    pending = [id, base, gain]
     if (context?.state !== 'running') return
     pending = undefined
     const request = ++turn
@@ -30,7 +30,7 @@ export function createPokemonCry() {
       active?.stop()
       const voice = context.createBufferSource()
       const volume = context.createGain()
-      volume.gain.value = .34
+      volume.gain.value = Math.max(0, Math.min(1, gain))
       voice.buffer = buffer
       voice.connect(volume).connect(context.destination)
       active = voice
@@ -51,33 +51,6 @@ export function createPokemonCry() {
     },
     play,
     stop() { turn++; pending = undefined; active?.stop(); active = undefined }
-  }
-}
-
-export function createOverlayCry() {
-  const audio = new Audio()
-  audio.preload = 'auto'
-  let current = 0
-  async function play(id, baseId, volume) {
-    const token = ++current
-    if (!Number.isInteger(id) || id < 1 || volume <= 0) return
-    audio.volume = Math.max(0, Math.min(1, volume))
-    const paths = ['latest/' + id, 'legacy/' + id]
-    if (baseId && baseId !== id) paths.push('latest/' + baseId)
-    for (const path of paths) {
-      if (token !== current) return
-      try {
-        audio.src = 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/' + path + '.ogg'
-        await audio.play()
-        return
-      } catch (error) {
-        if (error.name === 'NotAllowedError') return
-      }
-    }
-  }
-  return {
-    play,
-    stop() { current++; audio.pause(); audio.removeAttribute('src'); audio.load() }
   }
 }
 

@@ -4,6 +4,7 @@ import { hatchAsset } from '../ui/hatch-assets.js'
 import { app, BrowserWindow, dialog, safeStorage, session, shell } from 'electron'
 import { createHash, randomBytes } from 'node:crypto'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { cueType, maxCueBytes } from '../ui/shiny-cue.js'
 import { normalizeCommand } from './commands.js'
@@ -1204,6 +1205,7 @@ const server = createServer(async (req, res) => {
         ? { ...game.overlay(overlay), catalogVersion, bot: { language: bot.language } }
         : { ...game.snapshot(), twitchStatus, kickStatus, syncStatus, setup, bot, setupComplete, version: app.getVersion(), updateStatus,
           twitchConnected: twitchAllowed() && Boolean(disconnectTwitch?.connected()), kickConnected: Boolean(kickConnected), battleLab: !app.isPackaged, canInstallUpdate: app.isPackaged && process.platform === 'win32', activityLog, localChat, botTestStatus, canReset: syncDevice?.url === publicPortal, resettingCommunity: Boolean(pendingReset), raidBosses: raidBosses.bosses.map(boss => ({ ...boss, name: manifest.species.find(item => Number(item.id) === boss.species)?.name ?? boss.name })), live: setup.platform !== 'demo' }
+      if (overlay === 'encounter') state.config = { ...state.config, encounterCryEnabled: false }
       if (overlay === 'encounter' && state.encounter) state.encounter = { ...state.encounter,
         speciesId: game.encounterSpecies(state.encounter.name),
         difficulty: game.encounterDifficulty(state.encounter.name, bot.language) }
@@ -1621,6 +1623,9 @@ app.whenReady().then(() => {
   diagnosticsFile = join(profile, 'game-diagnostics.jsonl')
   logDiagnostic('app_started', { version: app.getVersion() })
   game = createGame({ catalog, progress: savedProgress, streamStarters: setup.platform !== 'demo',
+    onEncounter(cry) {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('encounter-cry', cry)
+    },
     onSummonChange(change) { logDiagnostic('summon_change', { change }) },
     onEvolution(viewer, forms) {
       for (const pokemon of forms) {
@@ -1774,7 +1779,9 @@ app.whenReady().then(() => {
       return
     }
     if (kickAbort.signal.aborted) return
-    mainWindow = new BrowserWindow({ width: 1040, height: 780, webPreferences: { sandbox: true } })
+    mainWindow = new BrowserWindow({ width: 1040, height: 780, webPreferences: {
+      sandbox: true, preload: fileURLToPath(new URL('./audio-preload.cjs', import.meta.url))
+    } })
     mainWindow.removeMenu()
     mainWindow.webContents.on('will-navigate', (event, url) => {
       if (new URL(url).origin !== localOrigin) event.preventDefault()

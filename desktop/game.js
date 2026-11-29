@@ -15,7 +15,7 @@ export const creatures = ['Brasa', 'Musgo', 'Gota']
 
 export { catchChance }
 
-export function createGame({ now = Date.now, random = Math.random, streamStarters = false, progress, onEvolution = () => {}, onSummonChange = () => {}, catalog = creatures.map(name => ({ name, shiny: true })) } = {}) {
+export function createGame({ now = Date.now, random = Math.random, streamStarters = false, progress, onEvolution = () => {}, onSummonChange = () => {}, onEncounter = () => {}, catalog = creatures.map(name => ({ name, shiny: true })) } = {}) {
   const species = catalog.map(item => item.name)
   const starterSpecies = catalog.filter(item => item.id && !item.legendary && !evolutionParent(item.id) && [1,4,7,152,155,158,252,255,258,387,390,393,495,498,501,650,653,656,722,725,728,810,813,816,906,909,912].includes(item.id))
   const shinySpecies = new Set(catalog.filter(item => item.shiny).map(item => item.name))
@@ -229,6 +229,9 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     encounter = { id: time + ':' + ++encounterCount, name, level: 1, legendary, specialTag, rarity,
       ...(eligible ? { eligible } : {}), shiny: shinySpecies.has(name) && random() < 1 / config.shiny, endsAt, catchUntil }
     nextAt = Math.max(trackerAt ?? time + config.interval * 60_000, catchUntil)
+    if (config.encounterCryEnabled && config.encounterCryVolume > 0) {
+      onEncounter({ species: Number(entry.id), volume: config.encounterCryVolume / 100 })
+    }
   }
 
   function tick() {

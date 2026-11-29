@@ -16,6 +16,26 @@ test('the encounter cry switch and volume persist and reject out of range settin
   assert.throws(() => restored.configure({ ...restored.config, encounterCryVolume: 101 }))
 })
 
+test('a wild spawn emits one app audio cue regardless of overlay polls and honors mute', () => {
+  const events = []
+  const game = createGame({
+    catalog: [{ id: 19, name: 'Rattata' }], now: () => 1, onEncounter: cue => events.push(cue)
+  })
+  game.spawn('Rattata')
+  game.snapshot()
+  game.overlay('encounter')
+  game.overlay('encounter')
+  assert.deepEqual(events, [{ species: 19, volume: .55 }])
+  game.configure({ ...game.config, encounterCryVolume: 0 })
+  game.spawn('Rattata')
+  game.configure({ ...game.config, encounterCryVolume: 24, encounterCryEnabled: false })
+  game.spawn('Rattata')
+  assert.equal(events.length, 1)
+  game.configure({ ...game.config, encounterCryEnabled: true })
+  game.spawn('Rattata')
+  assert.deepEqual(events.at(-1), { species: 19, volume: .24 })
+})
+
 test('imported capture rules and overlay switches survive restart; Pheromosa stays special', () => {
   const catalog = [{ id: 19, name: 'Rattata' }, { id: 795, name: 'Pheromosa' }]
   const game = createGame({ catalog, now: () => 0, random: () => .5 })
