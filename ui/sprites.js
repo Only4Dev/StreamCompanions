@@ -626,8 +626,12 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         const appearance = fighter.appearance ?? fighter
         const entry = species.get(appearance.name)
         const form = entry?.battleForms?.[appearance.form]
-        const variant = appearance.shiny ? form?.shiny ?? entry?.shiny ?? form?.normal ?? entry?.normal : form?.normal ?? entry?.normal
-        const clip = battleClip(variant?.animations, fighter.motion)
+        const mega = appearance.form?.startsWith('mega-stone-')
+        const variant = appearance.shiny ? form?.shiny ?? (mega ? form?.normal : entry?.shiny) ?? form?.normal ?? entry?.normal : form?.normal ?? entry?.normal
+        const animations = variant?.animations
+        const attackMotion = !['Idle', 'Walk', 'Run', 'Sleep', 'Hurt'].includes(fighter.motion)
+        const spin = mega && attackMotion && !animations?.[fighter.motion] && !animations?.Attack
+        const clip = spin ? animations?.Rotate ?? animations?.Twirl ?? animations?.Walk : battleClip(animations, fighter.motion)
         const start = battlePositions.get(index) ?? fighter.x
         const warped = renderTime - fighter.warpAt < .24
         const x = warped ? fighter.x : start + (fighter.x - start) * Math.min(1, elapsed * 13)
@@ -718,8 +722,10 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
             }
             context.restore()
           }
+          const spriteDirection = spin && !animations?.Rotate && !animations?.Twirl && Math.floor(motionTime / 65) % 2 ?
+            -fighter.direction : fighter.direction
           sprite(context, readyClip(clip, variant?.animations), x + speedShift + (activeHit ? (activeHit.direction ?? 1) * 4 : 0),
-            y, fighter.direction, motionTime, false, scale, oneShot, true)
+            y, spriteDirection, motionTime, false, scale, oneShot, true)
           context.restore()
           if (fighter.status === 'freeze') drawFrozenShell(context, particles, x, y, top, renderTime)
           if (!clip) label(context, fighter.name[0], x, y, 25)
@@ -794,7 +800,10 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         if (fighter.evasion || fighter.flinched) label(context, fighter.flinched ? '✦ ✦' : '≋', x + 32, top - 49, 20)
         if (fighter.boss) continue
         drawStageMarks(context, fighter.stages, x, Math.max(16, top - 40), fighter.intimidated, fighter.temporaryStats)
-        label(context, (fighter.teamIndex ? '#T' + fighter.teamIndex + ' · ' : '') + (fighter.ownerName ? fighter.ownerName + ' | ' : '') + (appearance.disguised ? appearance.name : fighter.name) + ' · Lv. ' + fighter.level, x, top - 14, 21)
+        const displayName = appearance.disguised ? appearance.name : fighter.name
+        const megaVariant = mega ? appearance.form.match(/-([xy])$/)?.[1].toUpperCase() : undefined
+        label(context, (fighter.teamIndex ? '#T' + fighter.teamIndex + ' · ' : '') + (fighter.ownerName ? fighter.ownerName + ' | ' : '') +
+          (mega ? 'Mega ' : '') + displayName + (megaVariant ? ' ' + megaVariant : '') + ' · Lv. ' + fighter.level, x, top - 14, 21)
         const hp = fighter.hp / fighter.maxHp
         if (fighter.barrierHp > 0) {
           context.fillStyle = fighter.physicalBarrier && fighter.specialBarrier ? '#56bfff' :

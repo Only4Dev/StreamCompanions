@@ -17,6 +17,7 @@ import { validTraining } from '../ui/training.js'
 import { validTmMoves } from '../ui/tm.js'
 import { abilitiesData, validAbilityRoster } from '../ui/abilities.js'
 import { featuredShopItems, normalizeShopPrices, shopItems, validShopQuantity } from '../ui/shop.js'
+import { materialIds } from '../ui/megas.js'
 
 const json = (data, status = 200) => Response.json(data, {
   status, headers: { 'Cache-Control': 'no-store' }
@@ -138,6 +139,11 @@ function viewerWrites(db, device, viewers) {
     const training = viewer.training ?? {}
     if (!training || Array.isArray(training) || typeof training !== 'object' || Object.entries(training).some(([id,row]) => !/^\d{1,5}$/.test(id) || !validTraining(row))) return json({error:'invalid training'},400)
     const pokeDollars = viewer.pokeDollars ?? 0
+    const { megaBracelet = false, materials = {} } = viewer
+    if (typeof megaBracelet !== 'boolean' || !materials || typeof materials !== 'object' || Array.isArray(materials) ||
+        Object.entries(materials).some(([id, count]) => !materialIds.has(id) || !Number.isSafeInteger(count) || count < 0)) {
+      return json({ error: 'invalid crafting inventory' }, 400)
+    }
     const dnaBoosters = viewer.dnaBoosters ?? {}
     const dexAcquired = viewer.dexAcquired ?? {}
     const shinyCaptures = viewer.shinyCaptures ?? {}
@@ -178,6 +184,7 @@ function viewerWrites(db, device, viewers) {
         JSON.stringify({ displayName: viewer.displayName, balls, collection: viewer.collection, heldItems: [...new Set(items)], rareCandies, pokeDollars, dnaBoosters, ...(legendaryTrackers ? { legendaryTrackers } : {}), ...(shinyDust ? { shinyDust } : {}), ...(vitamins ? { vitamins } : {}), ...(Object.keys(training).length ? { training } : {}),
           ...(tmDisks ? { tmDisks } : {}), ...(tmFragments ? { tmFragments } : {}), ...(Object.keys(tmMoves).length ? { tmMoves } : {}),
           ...(abilityCapsules ? { abilityCapsules } : {}), ...(Object.keys(selectedAbilities).length ? { selectedAbilities } : {}),
+          ...(megaBracelet ? { megaBracelet } : {}), ...(Object.keys(materials).length ? { materials } : {}),
           ...(eggPity ? { eggPity } : {}), ...(Object.keys(dexAcquired).length ? { dexAcquired } : {}),
           ...(Object.keys(shinyCaptures).length ? { shinyCaptures } : {}), log: log.slice(-8).map(({ at, platform, action, result, capture }) => ({
             at, platform, action, result, ...(capture ? { capture: { ball: capture.ball, remaining: capture.remaining, pokemon: capture.pokemon } } : {})
@@ -224,7 +231,7 @@ async function deviceShop(request, db, events) {
     let dna = false
     if (header !== null) {
       try {
-        const raw = header.length <= 2048 ? JSON.parse(header) : null
+        const raw = header.length <= 8192 ? JSON.parse(header) : null
         prices = normalizeShopPrices(raw)
         dna = Boolean(prices && Object.hasOwn(raw, 'dna-booster'))
         for (const item of ['master-ball', ...arenaShopItems, ...featuredShopItems]) {
@@ -242,8 +249,9 @@ async function deviceShop(request, db, events) {
     const eligible = 'FROM shop_orders WHERE community_id = ? AND result IS NULL ' +
       "AND (? IS NOT NULL OR price IS NULL) AND (? >= 3 OR species_key IS NULL) AND (quantity = 1 OR ? >= CASE WHEN item = 'poke-egg' THEN 2 ELSE 1 END) " +
       "AND (item NOT IN (SELECT value FROM json_each(?)) OR item IN (SELECT key FROM json_each(?))) " +
+      "AND (item NOT LIKE 'mega-stone-%' OR json_type(?, '$.\"mega-bracelet\"') IS NOT NULL) " +
       'ORDER BY created_at, id LIMIT 10'
-    const queue = [community, packed, dnaLevel, supportsQuantity, JSON.stringify(['master-ball', ...arenaShopItems, ...featuredShopItems]), packed]
+    const queue = [community, packed, dnaLevel, supportsQuantity, JSON.stringify(['master-ball', ...arenaShopItems, ...featuredShopItems]), packed, packed]
     const [, , , pending] = await db.batch([
       expireShopOrders(db, community, now),
       db.prepare('UPDATE shop_orders SET dispatched_at = COALESCE(dispatched_at, ?) WHERE id IN (SELECT id ' + eligible + ') AND dispatched_at IS NULL').bind(now, ...queue),

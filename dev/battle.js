@@ -12,6 +12,7 @@ import { regionalSpecies } from '../ui/regional-species.js'
 import { evolutionChildren, evolutionParent, nextEvolutionLevel } from '../ui/evolution.js'
 
 import { activeAbility, battleFormAssets } from '../ui/abilities.js'
+import { megaForms } from '../ui/megas.js'
 import { heldItems } from '../ui/held-items.js'
 import { moveAnimation } from '../ui/move-animation.js'
 
@@ -685,6 +686,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   const additionalViewers = raid ? Math.max(0, new Set(entries.filter(entry => !entry.boss && entry.viewerId != null)
     .map(entry => entry.viewerId)).size - 1) : 0
   const raidDamageScale = source => raid && source?.boss ? raidDamageMultiplier : 1
+  const activatedMegas = new Set()
   const actors = entries.map((entry, index) => {
     const profile = entry.boss && entry.raidStats
     const stats = profile ? { ...profile } : battleStatsAtLevel(entry.id, entry.stats, entry.level, entry.dna, entry.training)
@@ -694,8 +696,15 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     if (!profile && entry.boss && entry.statBoost !== undefined) {
       for (const key of ['attack', 'defense', 'specialAttack', 'specialDefense', 'speed']) stats[key] *= entry.statBoost
     }
-    const equipmentForm = heldForm(entry.id, entry.heldItem)
-    const types = equipmentForm === 'crowned' ? [...new Set([...entry.types, 'steel'])] :
+    const mega = megaForms[entry.heldItem]
+    const megaOwner = entry.viewerId ?? index
+    const megaForm = !entry.boss && entry.canMegaEvolve && mega?.id === entry.id && !activatedMegas.has(megaOwner) ? entry.heldItem : null
+    if (megaForm) {
+      activatedMegas.add(megaOwner)
+      for (const stat of ['attack', 'defense', 'specialAttack', 'specialDefense', 'speed']) stats[stat] *= 1.10
+    }
+    const equipmentForm = megaForm ?? heldForm(entry.id, entry.heldItem)
+    const types = megaForm ? mega.types : equipmentForm === 'crowned' ? [...new Set([...entry.types, 'steel'])] :
       equipmentForm && [493, 773].includes(entry.id) ? [equipmentForm] : entry.types
     const unlockedUltimates = ultimateOptions(types, entry.level)
     const equippedUltimate = entry.boss && moves[entry.bossUltimate]?.ultimate ? entry.bossUltimate :
@@ -705,7 +714,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const kit = [...chosen, ...(support ? [support] : []), ...(equippedUltimate ? [equippedUltimate] : [])]
     const margin = clamp(entry.margin ?? 75, 75, arena.width / 2)
     return {
-      ...entry, ...stats, raidBaseHp, types, equipmentForm, index, hp: stats.maxHp,
+      ...entry, ...stats, raidBaseHp, types, equipmentForm, megaForm, form: megaForm, index, hp: stats.maxHp,
       behaviour: validBattleBehaviour(entry.behaviour, chosen) ? entry.behaviour : 'auto',
       abilities: new Set(profile ? [] : [activeAbility(entry.id, entry.selectedAbility)]),
       bestBaseStat: stageStats.reduce((best, key) => stats[key] > stats[best] ? key : best),
@@ -722,7 +731,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   })
 
   function updateForm(actor) {
-    if (!battleFormAssets[actor.id]) return
+    if (actor.megaForm || !battleFormAssets[actor.id]) return
     const half = actor.hp <= actor.maxHp / 2
     const prior = actor.form
     const forms = {
@@ -1555,6 +1564,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       plan: reserveSupport(actor, move, target, targets) }
     actor.repeat = moveId === actor.lastMove ? actor.repeat + 1 : 1
     actor.lastMove = moveId
+    if (move.power && !move.ultimate && !move.struggle) actor.lastOffensiveMove = moveId
     actor.motionSince = time
     actor.motion = move.animation ?? (isRanged(move) ? 'Shoot' : move.kind === 'guard' ? 'Idle' :
       ['area', 'target'].includes(move.kind) ? 'Special0' : 'Attack')
@@ -2344,6 +2354,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const available = actor.kit.filter(id => !tacticalBlocked(actor, moves[id], id) &&
       (moves[id].ultimate ? (actor.boss ? !(actor.nextBossUltimate > time) : actor.ultimatePp > 0) && actor.ultimateCharge >= 100 : actor.pp[id] > 0))
     const choices = available.some(id => moves[id].power > 0 && !moves[id].ultimate) ? available : [...available, 'struggle']
+    const mixedAdvance = actor.behaviour === 'mixed' && distance <= 340 &&
+      moves[actor.lastOffensiveMove] && roleRanged(moves[actor.lastOffensiveMove]) &&
+      choices.some(id => isMelee(moves[id]) && !(actor.cooldowns[id] > time) && effectiveness(actor, enemy, moves[id]) > 0)
     let fallback
     const canSetup = time - (actor.lastSetup ?? -Infinity) >= 4.5 && actor.hp > actor.maxHp * .46
     const squad = actor.team == null ? [] : actors.filter(ally => ally.hp && sameSquad(actor, ally))
@@ -2471,17 +2484,19 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       }
       const areaBonus = move.kind === 'area' && move.power && !move.ultimate ?
         Math.max(0, Math.min(2, enemiesNear(actor, moveReach(actor, move)).filter(hasMatchup).length - 1)) * 13 : 0
-      if (targetDistance <= moveReach(actor, move) && ready && score + areaBonus > bestScore) {
+      const roleBonus = mixedAdvance && isMelee(move) ? 32 : 0
+      if (!(mixedAdvance && roleRanged(move) && !move.ultimate) &&
+          targetDistance <= moveReach(actor, move) && ready && score + areaBonus + roleBonus > bestScore) {
         best = id
         bestTarget = alternate
-        bestScore = score + areaBonus
+        bestScore = score + areaBonus + roleBonus
       }
     }
     const pureRange = rangedScore > 0 && !meleeScore
     const rangedRole = actor.behaviour === 'ranged' || actor.behaviour === 'support'
     const meleeRole = actor.behaviour === 'melee' || actor.behaviour === 'defender'
     const prefersRange = pureRange || (rangedRole && rangedScore > 0) ||
-      (actor.behaviour === 'mixed' ? Boolean(rangedReady || !meleeReady && rangedScore) :
+      (actor.behaviour === 'mixed' ? !mixedAdvance && Boolean(rangedReady || !meleeReady && rangedScore) :
       !meleeRole && rangedScore > 0 && rangedScore >= meleeScore * (distance < 135 ? 1.25 : .85) &&
       (rangedReady > 0 || !meleeReady || distance > 250))
     const threat = enemy.cast?.move.kind === 'rush' && distance < 195
@@ -2490,7 +2505,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const castArea = enemy.cast?.move.kind === 'area' && distance < enemy.cast.move.reach &&
       distance + 185 > enemy.cast.move.reach
     const enemyRanged = enemy.kit.some(id => isRanged(moves[id]))
-    const closeGap = !prefersRange && meleeReady > rangedReady * .9 &&
+    const closeGap = !prefersRange && (mixedAdvance || meleeReady > rangedReady * .9) &&
       distance > 130 && distance < 345 && (actor.behaviour === 'mixed' || meleeRole || enemyRanged || enemy.motion === 'Walk')
     const dashDirection = incoming ? (prefersRange ? incoming.direction : -incoming.direction) :
       castArea || (prefersRange && distance < 150 && (threat || !enemyRanged)) ? -toward :
@@ -2512,7 +2527,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     if (actor.behaviour === 'defender' && !tacticalReady && !best && squad.some(ally =>
       ally !== actor && (ally.behaviour === 'support' || ally.behaviour === 'ranged') &&
       distanceTo(ally, enemy) < distance && distanceTo(ally, actor) < 400)) return walk(actor, toward, dt)
-    const kite = rangedRole || actor.behaviour === 'mixed' ? rangedReach * .8 : clamp(rangedReach * .55, rangeRules.kiteMin, rangeRules.kiteMax)
+    const kite = actor.behaviour === 'support' ? Math.max(rangedReach * .8, 310) :
+      rangedRole || actor.behaviour === 'mixed' ? rangedReach * .8 : clamp(rangedReach * .55, rangeRules.kiteMin, rangeRules.kiteMax)
     if (!actor.boss && prefersRange && distance < kite && actor.next > time && (rangedRole || actor.next - time < rangeRules.kiteWindow)) {
       const away = -toward
       const space = away < 0 ? actor.x - actor.margin : arena.width - actor.margin - actor.x

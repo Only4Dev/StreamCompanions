@@ -858,6 +858,27 @@ test('a repeat catch gives exactly one level per encounter', () => {
   assert.equal(game.progress().viewers.a.balls.normal, 2)
 })
 
+test('Mega materials craft an equipable stone once and persist alongside the bracelet', () => {
+  const game = createGame({ progress: { viewers: {
+    a: { collection: {}, balls: { normal: 5 }, pokeDollars: 250_000 }
+  } } })
+  const order = (id, item, price) => game.fulfillOrder({ id, viewerId: 'a', item, price })
+  assert.equal(order('invalid-recipe', 'mega-stone-282', 0), 'unavailable')
+  for (const item of ['raw-mega-stone', 'gem-fairy', 'gem-psychic']) assert.equal(order(item, item, 50_000), 'purchased')
+  assert.equal(order('bracelet', 'mega-bracelet', 100_000), 'purchased')
+  assert.equal(order('duplicate-bracelet', 'mega-bracelet', 100_000), 'owned')
+  assert.equal(order('craft', 'mega-stone-282', 0), 'purchased')
+  assert.equal(order('craft', 'mega-stone-282', 0), 'purchased')
+  assert.equal(order('new-craft', 'mega-stone-282', 0), 'owned')
+  const saved = game.progress().viewers.a
+  assert.deepEqual(saved.heldItems, ['mega-stone-282'])
+  assert.deepEqual(saved.materials, { 'raw-mega-stone': 0, 'gem-fairy': 0, 'gem-psychic': 0 })
+  assert.equal(saved.megaBracelet, true)
+  assert.equal(saved.pokeDollars, 0)
+  game.setShopPrices({ 'gem-fairy': 71_000_000 })
+  assert.equal(game.config.shopPrices['gem-fairy'], 71_000_000)
+})
+
 test('repeat catch gives one level regardless of old settings', () => {
   const xpAtLevel49 = xpAtLevel(49)
   const game = createGame({

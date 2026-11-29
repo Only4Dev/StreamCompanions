@@ -2,12 +2,13 @@ import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { battleFormAssets, battleFormFallbacks } from '../ui/abilities.js'
 import { regionalSpecies } from '../ui/regional-species.js'
 import { nationalDex } from '../cloud/national-dex.js'
+import { megaForms } from '../ui/megas.js'
 
 const revision = 'ef13b72c6cd3de0c0cb5a99c50c22c9c4ace4729'
 const root = new URL('../pmd/', import.meta.url)
 const base = 'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/' + revision + '/'
 const wanted = ['Idle', 'Walk', 'Run', 'Sleep', 'Jump', 'Hop', 'Attack', 'Shoot', 'Hurt', 'Faint',
-  'Strike', 'Charge', 'Bite', 'Scratch', 'Kick', 'Roll', 'Slam', 'MultiAttack', 'Twirl', 'Special0', 'Special1', 'Special2']
+  'Strike', 'Charge', 'Bite', 'Scratch', 'Kick', 'Roll', 'Slam', 'MultiAttack', 'Twirl', 'Rotate', 'Special0', 'Special1', 'Special2']
 
 async function download(path, optional = false) {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -208,6 +209,18 @@ await Promise.all(regionalSpecies.map(async (form, index) => {
   available[species.length + index] = item
 }))
 const catalog = available.filter(Boolean)
+const catalogById = new Map(catalog.map(item => [Number(item.id), item]))
+await Promise.all(Object.entries(megaForms).map(async ([stone, form]) => {
+  const item = catalogById.get(form.id)
+  if (!item) throw Error('Missing base sprite for ' + stone)
+  const path = '/' + form.code
+  const normal = await cachedVariant(item.battleForms?.[stone]?.normal) ?? await importVariant(item.id, false, ['Idle', 'Walk'], path)
+  if (!normal) throw Error('Missing PMD Idle/Walk for ' + stone)
+  const shiny = await cachedVariant(item.battleForms?.[stone]?.shiny) ??
+    await importVariant(item.id, true, ['Idle', 'Walk'], path)
+  item.battleForms ??= {}
+  item.battleForms[stone] = { code: form.code, normal, shiny }
+}))
 await Promise.all(catalog.map(importGigantamax))
 const temporary = new URL('manifest.json.tmp', root)
 await writeFile(temporary, JSON.stringify({ revision, species: catalog,

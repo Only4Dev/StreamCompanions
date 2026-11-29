@@ -53,6 +53,21 @@ test('a battle uses only the selected passive and falls back to the primary opti
   assert.deepEqual([...ultra.abilities], ['steadfast'])
 })
 
+test('only one matching holder per bracelet owner Mega Evolves and HP stays constant', () => {
+  const setup = [
+    { ...example(282, 50), team:'a', viewerId:'first', heldItem:'mega-stone-282', canMegaEvolve:true },
+    { ...example(448, 50), team:'a', viewerId:'first', heldItem:'mega-stone-448', canMegaEvolve:true },
+    { ...example(65, 50), team:'b', viewerId:'second', heldItem:'mega-stone-282', canMegaEvolve:true },
+    { ...example(282, 50), team:'b', viewerId:'second', heldItem:'mega-stone-282' }
+  ]
+  const battle = createBattle(setup, { auto: false })
+  const plain = createBattle([example(282, 50), example(19)], { auto: false }).actors[0]
+  assert.deepEqual(battle.actors.map(actor => actor.megaForm), ['mega-stone-282', null, null, null])
+  assert.equal(battle.actors[0].form, 'mega-stone-282')
+  assert.equal(battle.actors[0].maxHp, plain.maxHp)
+  assert.equal(battle.actors[0].specialAttack, plain.specialAttack * 1.10)
+})
+
 function tacticalScenario(fighters, log, raid = false) {
   const battle = createBattle(fighters.map(({ species = 25, side = 'a', viewerId = side, boss = false }) =>
     ({ ...example(species, 45), team: side, viewerId, boss })), { raid, random: () => .5, onCombatEvent: event => log.push(event) })

@@ -420,6 +420,22 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.equal(trackerAction.status, 303)
   assert.ok((await pollWeb()).some(action => action.command === '!legendaryticket'))
   db.prepare('UPDATE shop_orders SET created_at = 1 WHERE result IS NOT NULL').run()
+  const megaPrices = { ...eggPrices, 'mega-bracelet': 100_000, 'gem-fairy': 71_000_000 }
+  assert.equal((await device('GET', undefined, megaPrices, 2)).status, 200)
+  const rawMaterials = { 'raw-mega-stone': 1, 'gem-fairy': 1, 'gem-psychic': 1 }
+  db.prepare("UPDATE viewer_progress SET payload = json_set(payload, '$.materials', json(?)) WHERE viewer_id = 'twitch:1'").run(JSON.stringify(rawMaterials))
+  const craftPage = await worker.fetch(new Request(base + '/?community=stream&tab=craft&section=keystones', { headers: cookie }), { DB: D1 })
+  assert.match(await craftPage.text(), /Mega Gardevoir[^]*?Megapiedra en bruto · 1\/1/)
+  const craftId = crypto.randomUUID()
+  const craft = await worker.fetch(new Request(base + '/shop/buy?' + new URLSearchParams({
+    community: 'stream', item: 'mega-stone-282', price: 0, order: craftId
+  }), { method: 'POST', headers: { ...cookie, Origin: base } }), { DB: D1 })
+  assert.match(craft.headers.get('Location'), /tab=craft&section=keystones&purchase=/)
+  assert.ok((await (await device('GET', undefined, megaPrices, 2)).json()).orders.some(row => row.id === craftId && row.price === 0))
+  const craftedViewer = { ...batchViewer, revision: 8, materials: {}, heldItems: ['mega-stone-282'], megaBracelet: true }
+  assert.equal((await device('POST', { viewers: [{ id: craftId, result: 'purchased', viewer: craftedViewer }] })).status, 200)
+  assert.ok(JSON.parse(db.prepare("SELECT payload FROM viewer_progress WHERE viewer_id = 'twitch:1'").get().payload).heldItems.includes('mega-stone-282'))
+  db.prepare('UPDATE shop_orders SET created_at = 1 WHERE id = ?').run(craftId)
   const oldPending = crypto.randomUUID()
   const oldDispatched = crypto.randomUUID()
   const insertOld = db.prepare('INSERT INTO shop_orders (id, community_id, viewer_id, item, created_at, dispatched_at) VALUES (?, ?, ?, ?, ?, ?)')

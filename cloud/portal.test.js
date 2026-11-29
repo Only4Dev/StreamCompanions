@@ -225,12 +225,13 @@ test('the portal uses the authenticated viewer and escapes synced display names'
     assert.equal(numbers[0], first)
     assert.equal(numbers[count - 1], last)
     assert.equal(numbers.length, count + regionalSpecies.filter(form => form.region === region && !sharesRegionalBase(form.id)).length +
-      Number(region === 'alola'))
+      Number(['alola', 'hisui'].includes(region)))
     if (region === 'alola') {
       assert.match(html, /Alolan Rattata/)
       assert.match(html, /Alolan Marowak/)
       assert.doesNotMatch(html, /Alolan Exeggutor/)
     }
+    if (region === 'hisui') assert.match(html, /portrait\/0157\/0001\/Normal\.png[^>]*><strong>Hisuian Typhlosion/)
   }
   const chooserUrl = new URL('https://example.test/?community=another')
   const chooser = await portal(new Request(chooserUrl, {

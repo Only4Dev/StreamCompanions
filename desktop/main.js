@@ -1057,6 +1057,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
       tmMoves: learnedTmMoves(id, viewer.tmMoves, battleRules.moves),
       selectedAbility: viewer.selectedAbilities?.[pokemon],
       behaviour,
+      canMegaEvolve: Boolean(viewer.megaBracelet && form.battleForms?.[heldItem]),
       heldItem: viewer.heldItems?.includes(heldItem) ? heldItem : undefined,
       name: form.name, margin: Math.max(75, ...Object.values(variant?.animations ?? {}).map(clip => clip.width * spriteScale(clip, 3) / 2 + 18)),
       ownerName: viewer.displayName,

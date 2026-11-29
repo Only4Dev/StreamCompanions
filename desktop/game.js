@@ -7,6 +7,7 @@ import { evolutionChildren, evolutionParent, familyDnaCount, familyRoot, isFirst
 import { defaultSummonXpPerSecond, level, maxLevel, maxXp, xpAtLevel } from '../ui/levels.js'
 import { captureCategories, catchChance, catchDifficulty, normalizeCapturePercentages, shinyCaptureGoal, specialEncounterTag } from '../ui/capture-rates.js'
 import { heldItems } from '../ui/held-items.js'
+import { canCraftMega, megaBracelet, megaRecipes } from '../ui/megas.js'
 import { eggPool, eggProbabilities, eggRarities, eggShinyOdds, nextEggPity, parseEggPool } from '../ui/egg-rules.js'
 import { normalizeShopPrices, shopItems, validShopPrice, validShopQuantity } from '../ui/shop.js'
 import { ancestralFragmentCost, tmCost } from '../ui/tm.js'
@@ -427,7 +428,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
 
   function grantHeldItem(viewer, roaming = false) {
     viewer.heldItems ??= []
-    const available = Object.keys(heldItems).filter(item => roaming || !viewer.heldItems.includes(item))
+    const available = Object.keys(heldItems).filter(item => !Object.hasOwn(megaRecipes, item) && (roaming || !viewer.heldItems.includes(item)))
     if (!available.length) return 0
     const item = available[Math.floor(random() * available.length)]
     if (!viewer.heldItems.includes(item)) {
@@ -508,21 +509,41 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       }
       const product = Object.hasOwn(shopItems, item) ? shopItems[item] : null
       const viewer = viewers.get(viewerId)
+      if (Object.hasOwn(megaRecipes, item)) {
+        let result = 'unavailable'
+        if (viewer && quantity === 1 && (price == null || price === 0)) {
+          if (viewer.heldItems?.includes(item)) result = 'owned'
+          else if (canCraftMega(item, viewer.materials, viewer.heldItems)) {
+            for (const [material, total] of Object.entries(megaRecipes[item])) viewer.materials[material] -= total
+            ;(viewer.heldItems ??= []).push(item)
+            result = 'purchased'
+          }
+        }
+        shopReceipts.set(id, result)
+        return result
+      }
       let result = 'unavailable'
       let hatch
       const unitPrice = config.shopPrices?.[item] ?? product?.price
       const charge = unitPrice * quantity
-      if (viewer && product && validShopPrice(unitPrice, product) && (price == null || validShopPrice(price, product)) && validShopQuantity(product, quantity) && (!product.dna || Object.hasOwn(viewer.collection, speciesKey ?? ''))) {
+      if (viewer && product && validShopPrice(unitPrice) && Number.isSafeInteger(charge) &&
+          (price == null || validShopPrice(price)) && validShopQuantity(product, quantity) && (!product.dna || Object.hasOwn(viewer.collection, speciesKey ?? ''))) {
         const keys = product.dna ? dnaKeys(viewer, speciesKey) : []
         const dna = familyDnaCount(viewer.dnaBoosters, keys)
         if (price != null && price !== unitPrice) result = 'repriced'
         else if (product.held && viewer.heldItems?.includes(item)) result = 'owned'
+        else if (item === megaBracelet && viewer.megaBracelet) result = 'owned'
         else if (product.dna && dna + quantity > maxDnaBoosters) result = 'maxed'
         else if ((viewer.pokeDollars ?? 0) < charge) result = 'funds'
         else if (item === 'poke-egg' && !eggChoices.length) result = 'unavailable'
         else {
           viewer.pokeDollars -= charge
           if (product.ball) viewer.balls[product.ball] = (viewer.balls[product.ball] ?? 0) + quantity
+          else if (item === megaBracelet) viewer.megaBracelet = true
+          else if (product.material) {
+            viewer.materials ??= {}
+            viewer.materials[item] = (viewer.materials[item] ?? 0) + quantity
+          }
           else if (product.dna) {
             viewer.dnaBoosters ??= {}
             for (const key of keys) delete viewer.dnaBoosters[key]
@@ -781,6 +802,11 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
           captures[id] = Math.max(captures[id] ?? 0, count)
         }
         target.heldItems = [...new Set([...(target.heldItems ?? []), ...(source.heldItems ?? [])])]
+        if (source.megaBracelet) target.megaBracelet = true
+        for (const [item, count] of Object.entries(source.materials ?? {})) {
+          target.materials ??= {}
+          target.materials[item] = Math.max(count, target.materials[item] ?? 0)
+        }
         target.shinyFamilies = [...new Set([...(target.shinyFamilies ?? []), ...(source.shinyFamilies ?? [])])]
         for (const root of target.shinyFamilies) syncShinyUnlocks(target, root)
         target.vitamins = Math.max(target.vitamins ?? 0, source.vitamins ?? 0)
@@ -849,8 +875,8 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         erasedViewers: [...erasedViewers],
         viewerGenerations: Object.fromEntries(viewerGenerations),
         shopReceipts: Object.fromEntries(shopReceipts),
-        viewers: Object.fromEntries([...viewers].map(([id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities }]) =>
-          [id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities }]))
+        viewers: Object.fromEntries([...viewers].map(([id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials }]) =>
+          [id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials }]))
       }
     },
     recordBattle(participants, winner, speciesKey, performances = []) {

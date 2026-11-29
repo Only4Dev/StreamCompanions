@@ -1,3 +1,5 @@
+import { megaForms, megaName } from './megas.js'
+
 export const arenaShopItems = ['toxic-orb', 'quick-claw', 'damp-rock', 'heat-rock', 'grip-claw', 'wise-glasses', 'shell-bell', 'leppa-berry', 'leftovers', 'rusted-sword', 'rusted-shield', 'douse-drive', 'shock-drive', 'burn-drive', 'chill-drive']
 
 const effects = {
@@ -26,6 +28,8 @@ const effects = {
 }
 
 export function itemEffect(item, english) {
+  if (Object.hasOwn(megaForms, item)) return english ? 'Mega Evolves its matching Pokémon in battle if you own a Mega Bracelet.' :
+    'Megaevoluciona al Pokémon correspondiente en combate si tienes Megabrazalete.'
   if (effects[item]) return effects[item][Number(english)]
   if (item.endsWith('-drive')) return english ? 'Changes Genesect’s form and Techno Blast’s type.' : 'Cambia la forma de Genesect y el tipo de Tecno Shock.'
   if (heldItems[item]?.[2]) return english ? 'Boosts damage from moves of the matching type by 10%.' : 'Aumenta un 10% el daño de los movimientos del tipo correspondiente.'
@@ -66,5 +70,6 @@ export const heldItems = {
   'never-melt-ice': ['Antiderretir', 'Never-Melt Ice', 'ice'],
   'dragon-fang': ['Colmillo Dragón', 'Dragon Fang', 'dragon'],
   'black-glasses': ['Gafas de Sol', 'Black Glasses', 'dark'],
-  'pixie-plate': ['Tabla Duende', 'Pixie Plate', 'fairy']
+  'pixie-plate': ['Tabla Duende', 'Pixie Plate', 'fairy'],
+  ...Object.fromEntries(Object.entries(megaForms).map(([stone, form]) => [stone, ['Piedra ' + megaName(form), megaName(form) + ' Stone']]))
 }

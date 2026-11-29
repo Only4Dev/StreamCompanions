@@ -1,31 +1,36 @@
 import { maxDnaBoosters } from './evolution.js'
 import { heldItems } from './held-items.js'
+import { elementalGems, gemId, megaBracelet, megaForms, rawMegaStone } from './megas.js'
 
 export const shopIconUrl = item => 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/' +
   (item === 'poke-egg' ? 'pokemon/egg.png' : 'items/' + (shopItems[item]?.icon ?? item) + '.png')
 
-export const featuredShopItems = ['poke-egg', 'legendary-tracker', 'shiny-dust', 'vitamin-complex', 'tm-disk', 'ability-capsule']
+export const featuredShopItems = ['poke-egg', 'legendary-tracker', 'shiny-dust', 'vitamin-complex', 'tm-disk',
+  'ability-capsule', megaBracelet, rawMegaStone, ...Object.keys(elementalGems).map(gemId)]
 export const eggShopQuantities = [1, 5, 10]
 export { legendaryEggChance } from './egg-rules.js'
 
 export const shopItems = {
+  [megaBracelet]: { price: 100_000, names: ['Megabrazalete', 'Mega Bracelet'], section: 'keys', icon: 'mega-bracelet', unique: true },
+  [rawMegaStone]: { price: 50_000, names: ['Megapiedra en bruto', 'Raw Mega Stone'], section: 'materials', icon: 'key-stone', material: true, bulk: true },
+  ...Object.fromEntries(Object.entries(elementalGems).map(([type, label]) => [gemId(type),
+    { price: 50_000, names: ['Gema de tipo ' + label, type[0].toUpperCase() + type.slice(1) + ' Gem'], section: 'materials', icon: type + '-gem', material: true, bulk: true }])),
   'tm-disk': { price: 20_000, names: ['Disco TM', 'TM Disk'], section: 'keys', icon: 'tm-normal' },
   'ability-capsule': { price: 10_000, names: ['Cápsula Habilidad', 'Ability Capsule'], section: 'keys' },
   'vitamin-complex': {price:2500,names:['Complejo de Vitaminas','Vitamin Complex'],section:'keys',icon:'protein',bulk:true},
-  'shiny-dust': { price: 1_000_000, maxPrice: 10_000_000, names: ['Shiny Dust', 'Shiny Dust'], section: 'keys', icon: 'stardust' },
+  'shiny-dust': { price: 1_000_000, names: ['Shiny Dust', 'Shiny Dust'], section: 'keys', icon: 'stardust' },
   'poke-egg': { price: 5_000, names: ['Poké Egg', 'Poké Egg'], section: 'eggs', quantities: eggShopQuantities },
   'legendary-tracker': { price: 100_000, names: ['Legendary Tracker', 'Legendary Tracker'], section: 'keys', icon: 'dowsing-machine' },
   'poke-ball': { price: 100, names: ['Poké Ball', 'Poké Ball'], ball: 'normal' },
   'great-ball': { price: 250, names: ['Super Ball', 'Great Ball'], ball: 'great' },
   'ultra-ball': { price: 500, names: ['Ultra Ball', 'Ultra Ball'], ball: 'ultra' },
-  'master-ball': { price: 500_000, maxPrice: 10_000_000, names: ['Master Ball', 'Master Ball'], ball: 'master' },
+  'master-ball': { price: 500_000, names: ['Master Ball', 'Master Ball'], ball: 'master' },
   'dna-booster': { price: 10000, names: ['DNA Booster', 'DNA Booster'], dna: true, icon: 'protein' },
-  ...Object.fromEntries(Object.entries(heldItems).map(([id, names]) =>
+  ...Object.fromEntries(Object.entries(heldItems).filter(([id]) => !Object.hasOwn(megaForms, id)).map(([id, names]) =>
     [id, { price: id === 'sitrus-berry' ? 2500 : 5000, names: names.slice(0, 2), held: true }]))
 }
 
-export const maxShopPrice = product => product.maxPrice ?? 100_000
-export const validShopPrice = (value, product) => Number.isSafeInteger(value) && value >= 1 && value <= maxShopPrice(product)
+export const validShopPrice = value => Number.isSafeInteger(value) && value >= 1
 
 export const maxShopQuantity = 99
 
