@@ -13,14 +13,23 @@
     "131": {"standard":["freezedry","healbeam"],"ancestral":["aurorafountain"]},
     "133": {"standard":["echoedvoice","round","snarl"],"ancestral":[]},
     "147": {"standard":["aeroblast","dragonburst"],"ancestral":["ancestraltempest"]},
+    "173": {"standard":["divineprotection"],"ancestral":[]},
     "246": {"standard":["nightdaze","riftburst"],"ancestral":["ancestralmeteor"]},
     "280": {"standard":["psychocut","purifyingwave"],"ancestral":[]},
     "371": {"standard":["dragonrush","coreenforcer"],"ancestral":["ancestraltempest"]},
-    "374": {"standard":["flashcannon","psychocut"],"ancestral":["ancestralmeteor"]},
+    "374": {"standard":["flashcannon","psychocut","sharedguard","wideguard"],"ancestral":["ancestralmeteor"]},
     "447": {"standard":["focusblast","spiritwave"],"ancestral":[]},
+    "531": {"standard":["lifeoffering"],"ancestral":[]},
     "595": {"standard":["overloadcoil","reflect"],"ancestral":[]},
     "656": {"standard":["darkpulse","liquidation"],"ancestral":["aurorafountain"]},
-    "778": {"standard":["fairyblade","poltergeist"],"ancestral":[]},
-    "868": {"standard":["purifyingwave","auroraveil"],"ancestral":[]}
+    "669": {"standard":["divineprotection"],"ancestral":[]},
+    "682": {"standard":["regenerationfield"],"ancestral":[]},
+    "684": {"standard":["regenerationfield"],"ancestral":[]},
+    "714": {"standard":["wideguard"],"ancestral":[]},
+    "755": {"standard":["regenerationfield"],"ancestral":[]},
+    "764": {"standard":["divineprotection","lifeoffering"],"ancestral":[]},
+    "778": {"standard":["fairyblade","poltergeist","spiritshield"],"ancestral":[]},
+    "868": {"standard":["purifyingwave","auroraveil","lifeoffering"],"ancestral":[]},
+    "885": {"standard":["spiritshield"],"ancestral":[]}
   }
 }

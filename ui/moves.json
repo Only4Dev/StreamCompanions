@@ -263,6 +263,7 @@
       "coreenforcer",
       "crunch",
       "darkpulse",
+      "divineprotection",
       "dragonburst",
       "dragonrush",
       "echoedvoice",
@@ -275,6 +276,7 @@
       "healbeam",
       "hurricane",
       "ironhead",
+      "lifeoffering",
       "lightscreen",
       "liquidation",
       "nightdaze",
@@ -283,14 +285,18 @@
       "psychocut",
       "purifyingwave",
       "reflect",
+      "regenerationfield",
       "riftburst",
       "round",
       "seedbomb",
       "shadowclaw",
+      "sharedguard",
       "skittersmack",
       "snarl",
+      "spiritshield",
       "spiritwave",
-      "voltswitch"
+      "voltswitch",
+      "wideguard"
     ],
     "tmAncestral": [
       "ancestralmeteor",
@@ -376,7 +382,6 @@
       "blindingsand",
       "charm",
       "crabhammer",
-      "divineprotection",
       "dragonaura",
       "electricField",
       "elementalseal",
@@ -394,7 +399,6 @@
       "lifecurse",
       "lifedew",
       "lifelink",
-      "lifeoffering",
       "lunarblessing",
       "magneticpull",
       "megahorn",
@@ -407,15 +411,12 @@
       "protectiveinstinct",
       "razorshell",
       "recover",
-      "regenerationfield",
       "rescue",
       "revivebeam",
       "safezone",
       "saltcure",
       "sandstorm",
       "screech",
-      "sharedguard",
-      "spiritshield",
       "stickyweb",
       "stonewall",
       "sun",
@@ -425,7 +426,6 @@
       "toxicmist",
       "voltTackle",
       "warcry",
-      "wideguard",
       "wish",
       "woodhammer"
     ]
@@ -1463,8 +1463,8 @@
       "nombre": "Protección Divina",
       "descripcion": "Evita un golpe letal y deja al objetivo con 1 PS. · Un compañero del mismo viewer",
       "categorias": [
-        "apoyo",
-        "sinAsignar"
+        "tm",
+        "apoyo"
       ],
       "tipo": "fairy",
       "clase": "status",
@@ -3415,8 +3415,8 @@
       "nombre": "Ofrenda Vital",
       "descripcion": "Recupera una fracción de los PS máximos · 40 % · Un compañero del mismo viewer · Coste en PS máximos del usuario · 20 %",
       "categorias": [
-        "apoyo",
-        "sinAsignar"
+        "tm",
+        "apoyo"
       ],
       "tipo": "fairy",
       "clase": "status",
@@ -4932,8 +4932,8 @@
       "nombre": "Campo Regenerativo",
       "descripcion": "Crea una zona que recupera PS máximos por segundo · 3 % · Usuario o zona a su alrededor",
       "categorias": [
-        "apoyo",
-        "sinAsignar"
+        "tm",
+        "apoyo"
       ],
       "tipo": "grass",
       "clase": "status",
@@ -5375,8 +5375,8 @@
       "nombre": "Guardia Compartida",
       "descripcion": "Redirige al usuario parte del daño recibido por los aliados cercanos · 25 % · Usuario o zona a su alrededor",
       "categorias": [
-        "apoyo",
-        "sinAsignar"
+        "tm",
+        "apoyo"
       ],
       "tipo": "steel",
       "clase": "status",
@@ -5680,8 +5680,8 @@
       "nombre": "Escudo Espiritual",
       "descripcion": "Absorbe daño hasta una fracción de los PS máximos · 20 % · Un compañero del mismo viewer",
       "categorias": [
-        "apoyo",
-        "sinAsignar"
+        "tm",
+        "apoyo"
       ],
       "tipo": "ghost",
       "clase": "status",
@@ -6851,8 +6851,8 @@
       "nombre": "Guardia Amplia",
       "descripcion": "Reduce el daño de ataques de área · 40 % · Equipo del mismo viewer dentro del alcance",
       "categorias": [
-        "apoyo",
-        "sinAsignar"
+        "tm",
+        "apoyo"
       ],
       "tipo": "fighting",
       "clase": "status",
