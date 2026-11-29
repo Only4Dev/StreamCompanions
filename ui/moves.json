@@ -1,6 +1,6 @@
 {
   "notas": "Los índices usan IDs de ataques. Una entrada puede pertenecer a varias categorías. Los datos salen del motor y de los JSON incluidos en el repositorio. Regenera con npm run moves:generate.",
-  "total": 290,
+  "total": 331,
   "categorias": {
     "normal": [
       "accelerock",
@@ -318,16 +318,43 @@
       "ultimate-water"
     ],
     "apoyo": [
+      "allyswitch",
+      "aromatherapy",
       "auroraveil",
+      "divineprotection",
+      "dragonaura",
+      "energyrecycle",
+      "followme",
+      "fortress",
       "healbeam",
+      "healbell",
       "healcircle",
       "healpulse",
       "helpinghand",
+      "inspiringdance",
+      "lifedew",
+      "lifelink",
+      "lifeoffering",
       "lightscreen",
+      "lunarblessing",
+      "mentalresonance",
+      "metalcoat",
+      "overcharge",
       "pollenpuff",
+      "protectiveinstinct",
       "purifyingwave",
       "reflect",
-      "revivebeam"
+      "regenerationfield",
+      "rescue",
+      "revivebeam",
+      "safezone",
+      "sharedguard",
+      "spiritshield",
+      "stonewall",
+      "tailwind",
+      "warcry",
+      "wideguard",
+      "wish"
     ],
     "mejora": [
       "agility",
@@ -343,22 +370,63 @@
       "struggle"
     ],
     "sinAsignar": [
+      "allyswitch",
+      "aromatherapy",
+      "barrierbreak",
+      "blindingsand",
+      "charm",
       "crabhammer",
+      "divineprotection",
+      "dragonaura",
       "electricField",
+      "elementalseal",
+      "energyrecycle",
+      "faketears",
+      "followme",
+      "fortress",
       "grassField",
+      "gravityanchor",
       "hail",
+      "haze",
+      "healbell",
       "healpulse",
+      "inspiringdance",
+      "lifecurse",
+      "lifedew",
+      "lifelink",
+      "lifeoffering",
+      "lunarblessing",
+      "magneticpull",
       "megahorn",
+      "mentaldistortion",
+      "mentalresonance",
+      "metalcoat",
+      "overcharge",
       "pollenpuff",
+      "preymark",
+      "protectiveinstinct",
       "razorshell",
       "recover",
+      "regenerationfield",
+      "rescue",
       "revivebeam",
+      "safezone",
       "saltcure",
       "sandstorm",
+      "screech",
+      "sharedguard",
+      "spiritshield",
       "stickyweb",
+      "stonewall",
       "sun",
       "synthesis",
+      "tailwind",
+      "taunt",
+      "toxicmist",
       "voltTackle",
+      "warcry",
+      "wideguard",
+      "wish",
       "woodhammer"
     ]
   },
@@ -445,13 +513,15 @@
       "tipo": "psychic",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 20,
-      "ppJugadorIncursion": 20,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
       "alcance": 0,
       "recargaSegundos": 4.5,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "buff"
+      ],
       "animacion": "agility"
     },
     "air": {
@@ -494,6 +564,34 @@
       ],
       "animacion": "claw"
     },
+    "allyswitch": {
+      "nombre": "Intercambio",
+      "descripcion": "Intercambia posiciones con un aliado en peligro. · Un compañero del mismo viewer",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "psychic",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 290,
+      "recargaSegundos": 14,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "reposition"
+      ],
+      "animacion": "restore",
+      "tactica": {
+        "target": "ally",
+        "effect": "swap",
+        "amount": 1
+      }
+    },
     "ambushgate": {
       "nombre": "Portal de Emboscada",
       "descripcion": "Apunta a un rival dentro del alcance.",
@@ -522,13 +620,15 @@
       "tipo": "psychic",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 20,
-      "ppJugadorIncursion": 20,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
       "alcance": 0,
       "recargaSegundos": 4.5,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "buff"
+      ],
       "animacion": "amnesia"
     },
     "ancestralmeteor": {
@@ -603,6 +703,35 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "water-tail"
+    },
+    "aromatherapy": {
+      "nombre": "Aromaterapia",
+      "descripcion": "Elimina estados y confusión. · Un compañero del mismo viewer · Otorga inmunidad temporal a estados",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "grass",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 350,
+      "recargaSegundos": 13,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "cleanse"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 4,
+      "tactica": {
+        "target": "ally",
+        "effect": "cleanse",
+        "amount": 1
+      }
     },
     "astonish": {
       "nombre": "Impresionar",
@@ -712,7 +841,8 @@
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
-        "support"
+        "support",
+        "shield"
       ],
       "animacion": "ward",
       "duracionSegundos": 6
@@ -734,6 +864,32 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "icefall"
+    },
+    "barrierbreak": {
+      "nombre": "Ruptura de Barrera",
+      "descripcion": "Elimina los escudos activos del rival. · Un rival",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "fighting",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 175,
+      "recargaSegundos": 12,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "dispel"
+      ],
+      "animacion": "mark",
+      "tactica": {
+        "target": "enemy",
+        "effect": "breakShield",
+        "amount": 1
+      }
     },
     "bite": {
       "nombre": "Mordisco",
@@ -772,6 +928,33 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "ripple"
+    },
+    "blindingsand": {
+      "nombre": "Arena Cegadora",
+      "descripcion": "Aumenta la probabilidad de fallar ataques normales · 25 % · Rivales dentro del alcance",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "ground",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 210,
+      "recargaSegundos": 16,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff"
+      ],
+      "animacion": "mark",
+      "duracionSegundos": 5,
+      "tactica": {
+        "target": "enemies",
+        "effect": "accuracy",
+        "amount": 0.25
+      }
     },
     "blizzard": {
       "nombre": "Ventisca",
@@ -989,11 +1172,40 @@
       "recargaSegundos": 8,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "buff"
+      ],
       "animacion": "meditate",
       "niveles": {
         "specialAttack": 1,
         "specialDefense": 1
+      }
+    },
+    "charm": {
+      "nombre": "Encanto",
+      "descripcion": "Modifica el Ataque físico · -25 % · Un rival",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "fairy",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 360,
+      "recargaSegundos": 12,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff"
+      ],
+      "animacion": "ripple",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "enemy",
+        "effect": "attack",
+        "amount": -0.25
       }
     },
     "claw": {
@@ -1068,7 +1280,9 @@
       "recargaSegundos": 8,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "buff"
+      ],
       "animacion": "stars",
       "niveles": {
         "defense": 1,
@@ -1245,6 +1459,35 @@
       "etiquetas": [],
       "animacion": "speed-strike"
     },
+    "divineprotection": {
+      "nombre": "Protección Divina",
+      "descripcion": "Evita un golpe letal y deja al objetivo con 1 PS. · Un compañero del mismo viewer",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "fairy",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 1,
+      "ppJugadorIncursion": 1,
+      "alcance": 360,
+      "recargaSegundos": 22,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "shield"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 5,
+      "tactica": {
+        "target": "ally",
+        "effect": "endure",
+        "amount": 1
+      }
+    },
     "double": {
       "nombre": "Doble Equipo",
       "descripcion": "Activa un efecto de campo, defensa o mejora. Mejora temporalmente la evasión.",
@@ -1255,13 +1498,15 @@
       "tipo": "normal",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 20,
-      "ppJugadorIncursion": 20,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
       "alcance": 0,
       "recargaSegundos": 4.5,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "buff"
+      ],
       "animacion": "echo"
     },
     "doubleedge": {
@@ -1319,6 +1564,35 @@
       "etiquetas": [],
       "animacion": "bolt"
     },
+    "dragonaura": {
+      "nombre": "Aura Dracónica",
+      "descripcion": "Aumenta el daño infligido y reduce el recibido · 10 % · Equipo del mismo viewer dentro del alcance",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "dragon",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 390,
+      "recargaSegundos": 17,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "buff"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "team",
+        "effect": "aura",
+        "amount": 0.1
+      }
+    },
     "dragonburst": {
       "nombre": "Estallido Dragón",
       "descripcion": "Dispara un proyectil hacia el rival.",
@@ -1374,7 +1648,9 @@
       "recargaSegundos": 8,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "buff"
+      ],
       "animacion": "dragon-dance",
       "niveles": {
         "attack": 1,
@@ -1635,6 +1911,34 @@
       "etiquetas": [],
       "animacion": "bolt"
     },
+    "elementalseal": {
+      "nombre": "Sello Elemental",
+      "descripcion": "Bloquea el ataque ofensivo disponible de mayor potencia. · Un rival",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "ghost",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 370,
+      "recargaSegundos": 16,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff",
+        "crowdControl"
+      ],
+      "animacion": "mark",
+      "duracionSegundos": 4,
+      "tactica": {
+        "target": "enemy",
+        "effect": "seal",
+        "amount": 1
+      }
+    },
     "ember": {
       "nombre": "Ascuas",
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar quemadura con probabilidad de 10%.",
@@ -1671,6 +1975,34 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "bolt"
+    },
+    "energyrecycle": {
+      "nombre": "Reciclaje Energético",
+      "descripcion": "Restaura PP de un ataque ofensivo agotado · 2 · Un compañero del mismo viewer",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "electric",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 350,
+      "recargaSegundos": 18,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "ppRestore"
+      ],
+      "animacion": "restore",
+      "tactica": {
+        "target": "ally",
+        "effect": "restorePp",
+        "amount": 2
+      }
     },
     "extrasensory": {
       "nombre": "Paranormal",
@@ -1746,6 +2078,33 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "tackle"
+    },
+    "faketears": {
+      "nombre": "Llanto Falso",
+      "descripcion": "Modifica la Defensa Especial · -25 % · Un rival",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "dark",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 360,
+      "recargaSegundos": 12,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff"
+      ],
+      "animacion": "mark",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "enemy",
+        "effect": "specialDefense",
+        "amount": -0.25
+      }
     },
     "fireblast": {
       "nombre": "Llamarada",
@@ -1948,7 +2307,8 @@
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [],
-      "animacion": "tackle"
+      "animacion": "tackle",
+      "canalizacionSegundos": 0.8
     },
     "focusblast": {
       "nombre": "Onda Certera",
@@ -1967,6 +2327,66 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "bolt"
+    },
+    "followme": {
+      "nombre": "Señuelo",
+      "descripcion": "Hace que los rivales cercanos prioricen al usuario. · Usuario o zona a su alrededor",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "normal",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 265,
+      "recargaSegundos": 15,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "tank",
+        "crowdControl"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 3,
+      "tactica": {
+        "target": "self",
+        "effect": "taunt",
+        "amount": 1
+      }
+    },
+    "fortress": {
+      "nombre": "Fortaleza",
+      "descripcion": "Reduce el daño recibido · 40 % · Usuario o zona a su alrededor",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "steel",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 260,
+      "recargaSegundos": 15,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "tank",
+        "buff"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 5,
+      "tactica": {
+        "target": "self",
+        "effect": "reduce",
+        "amount": 0.4
+      }
     },
     "freezedry": {
       "nombre": "Liofilización",
@@ -2060,6 +2480,33 @@
       "etiquetas": [],
       "animacion": "ripple"
     },
+    "gravityanchor": {
+      "nombre": "Ancla Gravitacional",
+      "descripcion": "Impide desplazarse. Permite atacar al alcance actual. · Un rival",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "psychic",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 370,
+      "recargaSegundos": 12,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "crowdControl"
+      ],
+      "animacion": "mark",
+      "duracionSegundos": 2,
+      "tactica": {
+        "target": "enemy",
+        "effect": "root",
+        "amount": 1
+      }
+    },
     "growth": {
       "nombre": "Desarrollo",
       "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque +1 y Ataque Especial +1 (8% por nivel).",
@@ -2076,7 +2523,9 @@
       "recargaSegundos": 8,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "buff"
+      ],
       "animacion": "sprout",
       "niveles": {
         "attack": 1,
@@ -2092,13 +2541,15 @@
       "tipo": "normal",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 5,
-      "ppJugadorIncursion": 5,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
       "alcance": 0,
       "recargaSegundos": 7,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "shield"
+      ],
       "animacion": "ward"
     },
     "gunkshot": {
@@ -2156,6 +2607,32 @@
       "etiquetas": [],
       "animacion": "ward"
     },
+    "haze": {
+      "nombre": "Niebla Negra",
+      "descripcion": "Elimina mejoras activas y niveles positivos de los rivales en el área. · Rivales dentro del alcance",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "ice",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 245,
+      "recargaSegundos": 15,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "dispel"
+      ],
+      "animacion": "mark",
+      "tactica": {
+        "target": "enemies",
+        "effect": "dispel",
+        "amount": 1
+      }
+    },
     "headbutt": {
       "nombre": "Golpe Cabeza",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 10%.",
@@ -2185,16 +2662,45 @@
       "tipo": "psychic",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 5,
-      "ppJugadorIncursion": 5,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
       "alcance": 620,
       "recargaSegundos": 9,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
-        "support"
+        "support",
+        "heal"
       ],
       "animacion": "restore"
+    },
+    "healbell": {
+      "nombre": "Campana Cura",
+      "descripcion": "Elimina estados y confusión. · Equipo del mismo viewer dentro del alcance",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "normal",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 420,
+      "recargaSegundos": 16,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "cleanse"
+      ],
+      "animacion": "restore",
+      "tactica": {
+        "target": "team",
+        "effect": "cleanse",
+        "amount": 1
+      }
     },
     "healcircle": {
       "nombre": "Círculo Curativo",
@@ -2206,14 +2712,15 @@
       "tipo": "fairy",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 4,
-      "ppJugadorIncursion": 4,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
       "alcance": 265,
       "recargaSegundos": 10,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
-        "support"
+        "support",
+        "heal"
       ],
       "animacion": "restore"
     },
@@ -2234,7 +2741,8 @@
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
-        "support"
+        "support",
+        "heal"
       ],
       "animacion": "ripple"
     },
@@ -2297,7 +2805,7 @@
     },
     "helpinghand": {
       "nombre": "Refuerzo",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Aumenta el daño del equipo un 20%.",
+      "descripcion": "Aumenta el daño del aliado con mayor estadística ofensiva · 20 % · Un compañero del mismo viewer",
       "categorias": [
         "normal",
         "apoyo"
@@ -2305,17 +2813,24 @@
       "tipo": "normal",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 5,
-      "ppJugadorIncursion": 5,
-      "alcance": 0,
-      "recargaSegundos": 10,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 390,
+      "recargaSegundos": 12,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
-        "support"
+        "status",
+        "support",
+        "buff"
       ],
-      "animacion": "ward",
-      "duracionSegundos": 6
+      "animacion": "restore",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "ally",
+        "effect": "outgoing",
+        "amount": 0.2
+      }
     },
     "hex": {
       "nombre": "Infortunio",
@@ -2577,6 +3092,35 @@
       "etiquetas": [],
       "animacion": "mark"
     },
+    "inspiringdance": {
+      "nombre": "Danza Inspiradora",
+      "descripcion": "Aumenta la probabilidad de crítico en puntos porcentuales · 15 % · Equipo del mismo viewer dentro del alcance",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "fairy",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 390,
+      "recargaSegundos": 16,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "buff"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "team",
+        "effect": "critical",
+        "amount": 0.15
+      }
+    },
     "ironhead": {
       "nombre": "Cabeza de Hierro",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
@@ -2782,6 +3326,120 @@
       "etiquetas": [],
       "animacion": "bolt"
     },
+    "lifecurse": {
+      "nombre": "Maldición Vital",
+      "descripcion": "Reduce la curación recibida · 50 % · Un rival",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "ghost",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 370,
+      "recargaSegundos": 16,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff",
+        "antiHeal"
+      ],
+      "animacion": "mark",
+      "duracionSegundos": 8,
+      "tactica": {
+        "target": "enemy",
+        "effect": "antiHeal",
+        "amount": 0.5
+      }
+    },
+    "lifedew": {
+      "nombre": "Gota Vital",
+      "descripcion": "Recupera una fracción de los PS máximos · 15 % · Equipo del mismo viewer dentro del alcance",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "water",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 400,
+      "recargaSegundos": 16,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "heal"
+      ],
+      "animacion": "restore",
+      "tactica": {
+        "target": "team",
+        "effect": "heal",
+        "amount": 0.15
+      }
+    },
+    "lifelink": {
+      "nombre": "Vínculo Vital",
+      "descripcion": "Comparte parte de la curación efectiva del usuario con el aliado · 30 % · Un compañero del mismo viewer",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "psychic",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 350,
+      "recargaSegundos": 16,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "heal"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 7,
+      "tactica": {
+        "target": "ally",
+        "effect": "link",
+        "amount": 0.3
+      }
+    },
+    "lifeoffering": {
+      "nombre": "Ofrenda Vital",
+      "descripcion": "Recupera una fracción de los PS máximos · 40 % · Un compañero del mismo viewer · Coste en PS máximos del usuario · 20 %",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "fairy",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 310,
+      "recargaSegundos": 16,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "heal"
+      ],
+      "animacion": "restore",
+      "tactica": {
+        "target": "ally",
+        "effect": "heal",
+        "amount": 0.4,
+        "cost": 0.2
+      }
+    },
     "lightning": {
       "nombre": "Trueno",
       "descripcion": "Apunta a un rival dentro del alcance. Puede causar parálisis con probabilidad de 20%.",
@@ -2820,7 +3478,8 @@
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
-        "support"
+        "support",
+        "shield"
       ],
       "animacion": "ward",
       "duracionSegundos": 6
@@ -2842,6 +3501,36 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "ripple"
+    },
+    "lunarblessing": {
+      "nombre": "Bendición Lunar",
+      "descripcion": "Recupera una fracción de los PS máximos · 20 % · Un compañero del mismo viewer · Elimina reducciones de estadísticas",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "fairy",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 370,
+      "recargaSegundos": 14,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "heal",
+        "cleanse"
+      ],
+      "animacion": "restore",
+      "tactica": {
+        "target": "ally",
+        "effect": "heal",
+        "amount": 0.2,
+        "clearDrops": true
+      }
     },
     "lunge": {
       "nombre": "Tijera X",
@@ -2897,6 +3586,34 @@
       "etiquetas": [],
       "animacion": "bolt"
     },
+    "magneticpull": {
+      "nombre": "Atracción Magnética",
+      "descripcion": "Atrae a rivales cercanos hasta la distancia indicada · 140 · Rivales dentro del alcance",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "electric",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 245,
+      "recargaSegundos": 16,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "reposition",
+        "crowdControl"
+      ],
+      "animacion": "mark",
+      "duracionSegundos": 0.55,
+      "tactica": {
+        "target": "enemies",
+        "effect": "pull",
+        "amount": 140
+      }
+    },
     "makeitrain": {
       "nombre": "Fiebre Dorada",
       "descripcion": "Ataca dentro del área de impacto.",
@@ -2932,6 +3649,62 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "horn"
+    },
+    "mentaldistortion": {
+      "nombre": "Distorsión Mental",
+      "descripcion": "Modifica la recarga de ataques ofensivos iniciados durante el efecto · +25 % · Un rival",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "psychic",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 370,
+      "recargaSegundos": 15,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff"
+      ],
+      "animacion": "mark",
+      "duracionSegundos": 5,
+      "tactica": {
+        "target": "enemy",
+        "effect": "tempo",
+        "amount": 0.25
+      }
+    },
+    "mentalresonance": {
+      "nombre": "Resonancia Mental",
+      "descripcion": "Modifica el Ataque Especial · +15 % · Equipo del mismo viewer dentro del alcance",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "psychic",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 390,
+      "recargaSegundos": 13,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "buff"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "team",
+        "effect": "specialAttack",
+        "amount": 0.15
+      }
     },
     "metalburst": {
       "nombre": "Represión Metal",
@@ -2970,6 +3743,36 @@
         "cut"
       ],
       "animacion": "claw"
+    },
+    "metalcoat": {
+      "nombre": "Capa Metálica",
+      "descripcion": "Protege contra desplazamientos e interrupciones de impacto. · Usuario o zona a su alrededor",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "steel",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 250,
+      "recargaSegundos": 16,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "tank",
+        "buff"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 5,
+      "tactica": {
+        "target": "self",
+        "effect": "brace",
+        "amount": 1
+      }
     },
     "meteor": {
       "nombre": "Puño Meteoro",
@@ -3170,7 +3973,9 @@
       "recargaSegundos": 8,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "buff"
+      ],
       "animacion": "scheme",
       "niveles": {
         "specialAttack": 2
@@ -3286,6 +4091,35 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "tackle"
+    },
+    "overcharge": {
+      "nombre": "Sobrecarga",
+      "descripcion": "Modifica la recarga de ataques ofensivos iniciados durante el efecto · -20 % · Un compañero del mismo viewer",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "electric",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 370,
+      "recargaSegundos": 15,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "buff"
+      ],
+      "animacion": "speed-strike",
+      "duracionSegundos": 5,
+      "tactica": {
+        "target": "ally",
+        "effect": "tempo",
+        "amount": -0.2
+      }
     },
     "overloadcoil": {
       "nombre": "Bobina de Rebote",
@@ -3544,7 +4378,8 @@
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
-        "support"
+        "support",
+        "heal"
       ],
       "animacion": "sprout"
     },
@@ -3601,6 +4436,63 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "tackle"
+    },
+    "preymark": {
+      "nombre": "Marca de Presa",
+      "descripcion": "El equipo del usuario prioriza al rival marcado y le hace más daño · 10 % · Un rival",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "dark",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 390,
+      "recargaSegundos": 12,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff"
+      ],
+      "animacion": "mark",
+      "duracionSegundos": 5,
+      "tactica": {
+        "target": "enemy",
+        "effect": "mark",
+        "amount": 0.1
+      }
+    },
+    "protectiveinstinct": {
+      "nombre": "Instinto Protector",
+      "descripcion": "Aumenta ambas defensas · 30 % · Un compañero del mismo viewer",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "normal",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 350,
+      "recargaSegundos": 12,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "buff",
+        "tank"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 5,
+      "tactica": {
+        "target": "ally",
+        "effect": "defenses",
+        "amount": 0.3
+      }
     },
     "psychic": {
       "nombre": "Psíquico",
@@ -3705,14 +4597,15 @@
       "tipo": "fairy",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 5,
-      "ppJugadorIncursion": 5,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
       "alcance": 0,
       "recargaSegundos": 10,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
-        "support"
+        "support",
+        "cleanse"
       ],
       "animacion": "ripple"
     },
@@ -4006,7 +4899,9 @@
       "recargaSegundos": 10,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "heal"
+      ],
       "animacion": "restore"
     },
     "reflect": {
@@ -4027,10 +4922,40 @@
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
-        "support"
+        "support",
+        "shield"
       ],
       "animacion": "ward",
       "duracionSegundos": 6
+    },
+    "regenerationfield": {
+      "nombre": "Campo Regenerativo",
+      "descripcion": "Crea una zona que recupera PS máximos por segundo · 3 % · Usuario o zona a su alrededor",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "grass",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 180,
+      "recargaSegundos": 18,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "heal"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "self",
+        "effect": "healZone",
+        "amount": 0.03
+      }
     },
     "relicsong": {
       "nombre": "Canto Arcaico",
@@ -4050,6 +4975,34 @@
       "etiquetas": [],
       "animacion": "ripple"
     },
+    "rescue": {
+      "nombre": "Rescate",
+      "descripcion": "Acerca un aliado en peligro al usuario. · Un compañero del mismo viewer",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "flying",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 350,
+      "recargaSegundos": 14,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "reposition"
+      ],
+      "animacion": "restore",
+      "tactica": {
+        "target": "ally",
+        "effect": "rescue",
+        "amount": 1
+      }
+    },
     "revivebeam": {
       "nombre": "Última Llama",
       "descripcion": "Afecta a compañeros del mismo viewer. Revive al último compañero caído con 30% de sus PS máximos.",
@@ -4067,7 +5020,8 @@
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
-        "support"
+        "support",
+        "revive"
       ],
       "animacion": "restore"
     },
@@ -4179,6 +5133,35 @@
       "etiquetas": [],
       "animacion": "bolt"
     },
+    "safezone": {
+      "nombre": "Zona Segura",
+      "descripcion": "Crea una zona de protección que reduce el daño recibido · 25 % · Usuario o zona a su alrededor",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "fairy",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 180,
+      "recargaSegundos": 18,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "shield"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "self",
+        "effect": "safeZone",
+        "amount": 0.25
+      }
+    },
     "saltcure": {
       "nombre": "Salazón",
       "descripcion": "Apunta a un rival dentro del alcance. Produce daño periódico.",
@@ -4250,6 +5233,33 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "bolt"
+    },
+    "screech": {
+      "nombre": "Chirrido",
+      "descripcion": "Modifica la Defensa física · -25 % · Un rival",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "normal",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 360,
+      "recargaSegundos": 12,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff"
+      ],
+      "animacion": "mark",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "enemy",
+        "effect": "defense",
+        "amount": -0.25
+      }
     },
     "seed": {
       "nombre": "Drenadoras",
@@ -4360,6 +5370,36 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "tackle"
+    },
+    "sharedguard": {
+      "nombre": "Guardia Compartida",
+      "descripcion": "Redirige al usuario parte del daño recibido por los aliados cercanos · 25 % · Usuario o zona a su alrededor",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "steel",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 340,
+      "recargaSegundos": 18,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "tank",
+        "damageRedirect"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "self",
+        "effect": "redirect",
+        "amount": 0.25
+      }
     },
     "silkcatapult": {
       "nombre": "Catapulta de Seda",
@@ -4524,7 +5564,8 @@
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [],
-      "animacion": "bolt"
+      "animacion": "bolt",
+      "canalizacionSegundos": 1
     },
     "soulburst": {
       "nombre": "Estallido de Almas",
@@ -4634,6 +5675,35 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "tackle"
+    },
+    "spiritshield": {
+      "nombre": "Escudo Espiritual",
+      "descripcion": "Absorbe daño hasta una fracción de los PS máximos · 20 % · Un compañero del mismo viewer",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "ghost",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 350,
+      "recargaSegundos": 12,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "shield"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "ally",
+        "effect": "shield",
+        "amount": 0.2
+      }
     },
     "spiritwave": {
       "nombre": "Onda de Espíritu",
@@ -4781,6 +5851,36 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "tackle"
+    },
+    "stonewall": {
+      "nombre": "Muro de Piedra",
+      "descripcion": "Crea un muro contra proyectiles. Resistencia en PS máximos del usuario · 30 % · Usuario o zona a su alrededor",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "rock",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 300,
+      "recargaSegundos": 18,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "tank",
+        "shield"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "self",
+        "effect": "wall",
+        "amount": 0.3
+      }
     },
     "storedpower": {
       "nombre": "Poder Reserva",
@@ -4979,7 +6079,9 @@
       "recargaSegundos": 10,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "heal"
+      ],
       "animacion": "restore"
     },
     "tackle": {
@@ -4999,6 +6101,63 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "tackle"
+    },
+    "tailwind": {
+      "nombre": "Viento Afín",
+      "descripcion": "Aumenta la velocidad de movimiento · 25 % · Equipo del mismo viewer dentro del alcance",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "flying",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 390,
+      "recargaSegundos": 13,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "buff"
+      ],
+      "animacion": "tail",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "team",
+        "effect": "movement",
+        "amount": 0.25
+      }
+    },
+    "taunt": {
+      "nombre": "Mofa",
+      "descripcion": "Bloquea movimientos de apoyo y guardia. · Un rival",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "dark",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 350,
+      "recargaSegundos": 14,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff",
+        "crowdControl"
+      ],
+      "animacion": "mark",
+      "duracionSegundos": 4,
+      "tactica": {
+        "target": "enemy",
+        "effect": "mute",
+        "amount": 1
+      }
     },
     "technoblast": {
       "nombre": "Tecno Shock",
@@ -5130,6 +6289,35 @@
       "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "punch"
+    },
+    "toxicmist": {
+      "nombre": "Niebla Tóxica",
+      "descripcion": "Crea una zona que reduce la curación recibida por rivales · 30 % · Un rival · Radio · 160",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "poison",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 390,
+      "recargaSegundos": 16,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff",
+        "antiHeal"
+      ],
+      "animacion": "mark",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "enemy",
+        "effect": "antiHealZone",
+        "amount": 0.3,
+        "radius": 160
+      }
     },
     "twister": {
       "nombre": "Ciclón",
@@ -5576,6 +6764,35 @@
       "etiquetas": [],
       "animacion": "tackle"
     },
+    "warcry": {
+      "nombre": "Grito de Guerra",
+      "descripcion": "Modifica el Ataque físico · +15 % · Equipo del mismo viewer dentro del alcance",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "fighting",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 390,
+      "recargaSegundos": 13,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "buff"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "team",
+        "effect": "attack",
+        "amount": 0.15
+      }
+    },
     "water": {
       "nombre": "Pistola Agua",
       "descripcion": "Dispara un proyectil hacia el rival.",
@@ -5630,6 +6847,36 @@
       "etiquetas": [],
       "animacion": "bolt"
     },
+    "wideguard": {
+      "nombre": "Guardia Amplia",
+      "descripcion": "Reduce el daño de ataques de área · 40 % · Equipo del mismo viewer dentro del alcance",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "fighting",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
+      "alcance": 380,
+      "recargaSegundos": 17,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "tank",
+        "shield"
+      ],
+      "animacion": "restore",
+      "duracionSegundos": 5,
+      "tactica": {
+        "target": "team",
+        "effect": "areaReduce",
+        "amount": 0.4
+      }
+    },
     "wildcharge": {
       "nombre": "Voltio Cruel",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
@@ -5665,6 +6912,35 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "wing-sweep"
+    },
+    "wish": {
+      "nombre": "Deseo",
+      "descripcion": "Recupera una fracción de los PS máximos · 30 % · Un compañero del mismo viewer",
+      "categorias": [
+        "apoyo",
+        "sinAsignar"
+      ],
+      "tipo": "normal",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 370,
+      "recargaSegundos": 12,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "heal"
+      ],
+      "animacion": "restore",
+      "tactica": {
+        "target": "ally",
+        "effect": "heal",
+        "amount": 0.3,
+        "channel": 2
+      }
     },
     "wisp": {
       "nombre": "Fuego Fatuo",

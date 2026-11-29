@@ -1086,6 +1086,7 @@ const routes = new Map([
   ['/ui/learnsets.json', ['learnsets.json', 'application/json']],
   ['/ui/moves.json', ['moves.json', 'application/json']],
   ['/ui/battle-moves.json', ['battle-moves.json', 'application/json']],
+  ['/ui/tactical-moves.json', ['tactical-moves.json', 'application/json']],
   ['/ui/combat-balance.json', ['combat-balance.json', 'application/json']],
   ['/ui/move-tags.json', ['move-tags.json', 'application/json']],
   ['/ui/tmlearn.json', ['tmlearn.json', 'application/json']],

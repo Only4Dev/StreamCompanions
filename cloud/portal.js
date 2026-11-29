@@ -20,6 +20,7 @@ import { nationalDex } from './national-dex.js'
 import { kanto } from './kanto.js'
 import { baseStatsData, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves } from '../dev/battle.js'
 import { renderMovesWiki } from './move-wiki.js'
+import { describeTactic, tacticalTags } from '../ui/tactical-move-details.js'
 import { browserModule, hatchAsset } from '../ui/hatch-assets.js'
 import { bindCryToggle, createPokemonCry } from '../ui/pokemon-cry.js'
 import { hatchDialog } from '../ui/hatch-ui.js'
@@ -457,7 +458,7 @@ function moveCard(key, selected, en, unlockLevel = 0, readOnly = false) {
     move.healTeam ? (en ? 'Heals nearby teammates' : 'Cura a compañeros cercanos') + ' · ' + Math.round(move.healTeam * 100) + '%' :
     move.healAlly ? (en ? 'Restores ally HP' : 'Recupera PS de un aliado') :
     move.hazard === 'web' ? (en ? 'Roots grounded rivals' : 'Inmoviliza a los rivales en tierra') : ''
-  const note = support ? '<small>' + support + '</small>' : move.effect || !(move.power > 0) && !ultimate
+  const note = move.tactical ? '<small>' + escape(describeTactic(move, en)[0]) + '</small>' : support ? '<small>' + support + '</small>' : move.effect || !(move.power > 0) && !ultimate
     ? '<small>' + effect[Number(en)] + (move.chance ? ' · ' + Math.round(move.chance * 100) + ' %' : '') + '</small>' :
     move.ongoing ? '<small>' + (en ? 'Damage over time' : 'Daño con el tiempo') + '</small>' :
     move.flinch ? '<small>' + (en ? 'Flinch' : 'Amedrentar') + ' · ' + Math.round(move.flinch * 100) + ' %</small>' : ''
@@ -470,6 +471,8 @@ function moveCard(key, selected, en, unlockLevel = 0, readOnly = false) {
     (selectable ? '<input type="checkbox" name="move" value="' + escape(key) + '"' + (selected ? ' checked' : '') + '>' : '') +
     '<span class="move-title">' + typeIcon(type, en) + '<strong>' + escape(move.name) + '</strong></span>' +
     (move.tags?.includes('support') ? '<small class="move-support">' + (en ? 'Support' : 'Apoyo') + '</small>' : '') +
+    (move.tags ?? []).filter(key => ['heal', 'shield', 'buff', 'debuff'].includes(key))
+      .map(key => '<small class="move-support">' + tacticalTags[key][Number(en)] + '</small>').join('') +
     '<span class="move-limits">' + (ultimate ? (en ? 'Charge' : 'Carga') : 'CD ' + moveCooldown(move).toLocaleString(en ? 'en' : 'es') + ' s') + ' · PP ' + movePp(move) + '</span>' +
     '<small>' + category + power + ' · ' + target + '</small>' + (unlockLevel ? '<small>' + (en ? 'Unlocks at Lv. ' : 'Se aprende al Nv. ') + unlockLevel + '</small>' : note) + '</' + tag + '>'
 }
@@ -488,7 +491,7 @@ function renderPage(body, status, language, theme, url) {
   if (wikiRoute) viewQuery.set('tab', 'wiki')
   for (const key of [...viewQuery.keys()]) {
     if (!['community', 'tab', 'region', 'pokemon', 'account', 'lang', 'theme', 'pocket'].includes(key) &&
-        !(viewQuery.get('tab') === 'wiki' && ['q', 'tipo', 'categoria'].includes(key))) viewQuery.delete(key)
+        !(viewQuery.get('tab') === 'wiki' && ['q', 'tipo', 'categoria', 'funcion', 'origen'].includes(key))) viewQuery.delete(key)
   }
   const wikiQuery = new URLSearchParams({ tab: 'wiki' })
   for (const key of ['community', 'region']) if (viewQuery.has(key)) wikiQuery.set(key, viewQuery.get(key))

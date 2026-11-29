@@ -4,6 +4,7 @@ import { tmLearn } from '../ui/tm.js'
 import raidBosses from '../ui/raid-bosses.json' with { type: 'json' }
 import combatBalance from '../ui/combat-balance.json' with { type: 'json' }
 import { moveAnimation } from '../ui/move-animation.js'
+import { describeTactic } from '../ui/tactical-move-details.js'
 
 const techniques = {
   projectile: 'Dispara un proyectil hacia el rival.',
@@ -29,6 +30,7 @@ const tm = new Set(families.flatMap(family => family.standard))
 const ancestral = new Set(families.flatMap(family => family.ancestral))
 
 function describe(move) {
+  if (move.tactical) return describeTactic(move).join(' · ')
   const text = [move.ultimate ? 'Ataque definitivo que requiere llenar el medidor de carga.' : techniques[move.kind]]
   if (move.count > 1) text.push('Ejecuta ' + move.count + ' golpes.')
   if (move.pulses > 1) text.push('Se desarrolla en ' + move.pulses + ' pulsos.')
@@ -84,7 +86,8 @@ for (const [id, base] of Object.entries(moves).sort(([a], [b]) => a.localeCompar
     ppJugadorIncursion: move.struggle ? null : battleMovePp(move, true, false),
     alcance: moveBaseReach(move), recargaSegundos: move.ultimate ? null : moveCooldown(move),
     estado: move.effect ?? null, probabilidadEstado: move.effect ? move.chance ?? 0 : 0, duracionEstado: move.statusDuration,
-    etiquetas: move.tags ?? [], animacion: moveAnimation(id, move), niveles: move.stages, duracionSegundos: move.duration
+    etiquetas: move.tags ?? [], animacion: moveAnimation(id, move), niveles: move.stages, duracionSegundos: move.duration || undefined,
+    tactica: move.tactical, canalizacionSegundos: move.channel
   }
 }
 

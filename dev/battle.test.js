@@ -291,7 +291,7 @@ test('Recover is limited to low HP, with the configured battle HP multiplier', (
   const [actor] = battle.actors
   assert.equal(actor.maxHp, base * 2)
   assert.equal(moves.recover.pp, 1)
-  assert.equal(moves.guard.pp, 5)
+  assert.equal(moves.guard.pp, 3)
   assert.equal(battle.manual(0, 'recover'), false)
   actor.hp = Math.floor(actor.maxHp * .2)
   const before = actor.hp
@@ -1000,7 +1000,7 @@ test('Helping Hand boosts only attackers belonging to the same viewer during rai
     const battle = createBattle([{ ...example(242), team: 'party', viewerId: 'a' }, { ...example(19), team: 'party', viewerId: viewer },
       { ...example(9), team: 'boss', boss: true }], { raid: true, auto: false, random: () => .5, onCombatEvent: event => log.push(event) })
     battle.actors.forEach((actor, index) => { actor.x = [280, 630, 690][index] })
-    if (withBoost) assert.ok(battle.manual(0, 'helpinghand'))
+    if (withBoost) assert.equal(battle.manual(0, 'helpinghand'), viewer === 'a')
     run(battle, 1)
     assert.ok(battle.manual(1, 'tackle'))
     run(battle, 1)
@@ -1324,6 +1324,23 @@ test('every move can emit a typed animation cue through the shared combat engine
     other.status = { kind: 'burn', ends: 10 }
     if (move.heal) caster.hp = Math.round(caster.maxHp * .15)
     if (move.needsSleep) target.status = { kind: 'sleep', ends: 10 }
+    if (move.tactical) {
+      target.kit = ['ember', 'tackle', 'healbeam', 'guard']
+      target.pp = { ember: 3, tackle: 3, healbeam: 2, guard: 2 }
+      target.teamShield = { hp: 15, until: 10, kind: 'both' }
+      target.stages.attack = 1
+      target.cast = { move: moves.surf, target: ally, resolve: 10 }
+      caster.kit = ['surf', 'healbeam']
+      caster.pp = { surf: 3, healbeam: 2 }
+      ally.kit = ['tackle', 'ember', 'surf']
+      ally.pp = { tackle: 0, ember: 2, surf: 2 }
+      ally.status = { kind: 'burn', ends: 10 }
+      if (['swap', 'rescue'].includes(move.tactical.effect)) {
+        caster.x = 680
+        ally.x = other.x = 790
+      }
+      if (move.tactical.effect === 'areaReduce') target.x = 805
+    }
     assert.ok(battle.manual(0, id), id)
     const cue = battle.effects.find(effect => effect.kind === 'move-cue')
     assert.equal(cue?.style, move.kind, id)
@@ -1332,6 +1349,148 @@ test('every move can emit a typed animation cue through the shared combat engine
     assert.equal(cue?.source, 0, id)
     assert.match(cue?.type ?? '', /^[a-z]+$/, id)
   }
+})
+
+test('hard control diminishes across attackers and different moves, then resets', () => {
+  const battle = createBattle([{ ...example(25), team:'a' }, { ...example(143), team:'b' },
+    { ...example(122), team:'c' }], { auto:false, random:() => .5 })
+  const [a, target, c] = battle.actors
+  a.x = 750; target.x = 840; c.x = 1260
+  const castRoot = (actor, expected) => {
+    assert.equal(battle.manual(actor.index, 'gravityanchor'), expected)
+    if (expected) run(battle, .62)
+  }
+  castRoot(a, true)
+  assert.ok(target.tactics['root+'].until - battle.time > 1.9)
+  a.x = 1480; c.x = 950
+  castRoot(c, false)
+  run(battle, 2.65)
+  castRoot(c, true)
+  assert.ok(Math.abs(target.tactics['root+'].until - battle.time - 1.2) < .04)
+  run(battle, 1.85)
+  castRoot(c, true)
+  assert.ok(Math.abs(target.tactics['root+'].until - battle.time - .6) < .04)
+  run(battle, 1.3)
+  castRoot(c, false)
+  run(battle, 10)
+  castRoot(c, true)
+  assert.equal(target.control.count, 1)
+})
+
+test('Gota Vital and PP restoration respect raid ownership and the tactical PP budget', () => {
+  const entries = [25, 19, 35, 39].map((id, index) => ({ ...example(id), team:'party', viewerId:index === 3 ? 'other' : 'same' }))
+  const battle = createBattle([...entries, { ...example(9), boss:true, team:'boss' }], { auto:false, raid:true, random:() => .5 })
+  const [healer, ally, member, stranger, boss] = battle.actors
+  battle.actors.forEach((actor, i) => { actor.x = 700 + i * 60 })
+  for (const actor of [ally, member, stranger]) actor.hp = actor.maxHp / 2
+  const previous = stranger.hp
+  assert.ok(battle.manual(0, 'lifedew'))
+  run(battle, .55)
+  assert.ok(ally.hp / ally.maxHp > .63)
+  assert.ok(member.hp / member.maxHp > .63)
+  assert.equal(stranger.hp, previous)
+  ally.kit = ['tackle', 'energyrecycle']; ally.pp = { tackle:0, energyrecycle:0 }
+  assert.ok(battle.manual(0, 'energyrecycle'))
+  run(battle, .55)
+  assert.equal(ally.pp.tackle, 2)
+  assert.equal(ally.pp.energyrecycle, 0)
+  assert.equal(battle.manual(0, 'energyrecycle'), false)
+  assert.equal(battle.manual(0, 'gravityanchor'), false)
+  assert.equal(boss.control, undefined)
+  assert.equal(battleMovePp(moves.lifedew, true, false), 2)
+})
+
+test('tactical wall intercepts an enemy projectile on its path', () => {
+  const log = []
+  const battle = createBattle([{ ...example(25), team:'a' }, { ...example(143), team:'b' }],
+    { auto:false, random:() => .5, onCombatEvent:event => log.push(event) })
+  const [caster, enemy] = battle.actors
+  caster.x = 720; enemy.x = 945
+  enemy.kit = ['ember']; enemy.pp = { ember:3 }
+  assert.ok(battle.manual(0, 'stonewall'))
+  run(battle, .5)
+  assert.ok(battle.manual(1, 'ember'))
+  run(battle, 1)
+  assert.equal(caster.hp, caster.maxHp)
+  assert.ok(log.some(event => event.reason === 'barrier'))
+})
+
+test('tactical damage redirection takes priority over Friend Guard, and divine protection triggers once', () => {
+  const battle = createBattle([25, 143, 35, 122, 6].map((id, index) =>
+    ({ ...example(id), team:index === 4 ? 'b' : 'a' })), { auto:false, random:() => .5 })
+  const [tank, ally, friend, support, enemy] = battle.actors
+  battle.actors.forEach((actor, i) => { actor.x = [680, 770, 700, 705, 900][i] })
+  friend.abilities.add('friend-guard')
+  ally.hp = 15
+  assert.ok(battle.manual(0, 'sharedguard'))
+  assert.ok(battle.manual(3, 'divineprotection'))
+  run(battle, .5)
+  const tankHp = tank.hp
+  const friendHp = friend.hp
+  assert.ok(battle.manual(4, 'flamethrower') || battle.manual(4, 'ember'))
+  run(battle, 1)
+  assert.equal(ally.hp, 1)
+  assert.ok(tank.hp < tankHp)
+  assert.equal(friend.hp, friendHp)
+  assert.ok(battle.manual(4, 'ember'))
+  run(battle, 1)
+  assert.equal(ally.hp, 0)
+})
+
+test('tactical buffs expire, cannot be cast twice while active, and reserve PP with no valid target', () => {
+  const battle = createBattle([{ ...example(25), team:'a' }, { ...example(19), team:'a' },
+    { ...example(143), team:'b' }], { random:() => .5 })
+  const [caster, ally, enemy] = battle.actors
+  caster.kit = ['helpinghand', 'healbell']
+  caster.pp = { helpinghand:3, healbell:2 }
+  caster.next = 0
+  ally.next = enemy.next = 99
+  caster.x = 740; ally.x = 780; enemy.x = 1000
+  assert.equal(battle.manual(0, 'healbell'), false)
+  assert.equal(caster.pp.healbell, 2)
+  assert.equal(caster.cooldowns.healbell, undefined)
+  assert.ok(battle.manual(0, 'helpinghand'))
+  assert.equal(caster.pp.helpinghand, 2)
+  run(battle, .55)
+  assert.equal(battle.hasTeamBoost(ally), true)
+  assert.equal(battle.hasTeamBoost(enemy), false)
+  assert.equal(battle.manual(0, 'helpinghand'), false)
+  run(battle, 6)
+  assert.equal(battle.hasTeamBoost(ally), false)
+  assert.equal(caster.pp.helpinghand, 2)
+})
+
+test('lifecurse reduces healing, and Haze clears positive stages without removing debuffs', () => {
+  const battle = createBattle([94, 19, 242].map((id, index) =>
+    ({ ...example(id), team:index ? 'b' : 'a' })), { auto:false, random:() => .5 })
+  const [caster, target, healer] = battle.actors
+  caster.x = 740; target.x = 865; healer.x = 925
+  healer.kit = ['healbeam']; healer.pp = { healbeam:2 }
+  target.hp = target.maxHp * .4
+  target.stages = { attack:2, defense:-1 }
+  assert.ok(battle.manual(0, 'lifecurse'))
+  run(battle, .65)
+  const before = target.hp
+  assert.ok(battle.manual(2, 'healbeam'))
+  run(battle, .55)
+  assert.equal(target.hp - before, Math.round(target.maxHp * .35) * .5)
+  assert.ok(battle.manual(0, 'haze'))
+  run(battle, .65)
+  assert.deepEqual(target.stages, { defense:-1 })
+  assert.ok(target.tactics['antiHeal+'].until > battle.time)
+})
+
+test('Ally Switch trades positions only when the swap offers a safer position', () => {
+  const battle = createBattle([122, 35, 143].map((id, index) =>
+    ({ ...example(id), team:index === 2 ? 'b' : 'a' })), { auto:false, random:() => .5 })
+  const [caster, ally, enemy] = battle.actors
+  caster.x = 800; ally.x = 700; enemy.x = 860
+  ally.hp = ally.maxHp / 2
+  assert.equal(battle.manual(0, 'allyswitch'), false)
+  caster.x = 700; ally.x = 800
+  assert.ok(battle.manual(0, 'allyswitch'))
+  run(battle, .5)
+  assert.deepEqual([caster.x, ally.x], [800, 700])
 })
 
 test('Alud and Avalancha fall over their target without making the attacker charge', () => {

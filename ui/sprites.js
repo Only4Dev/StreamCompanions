@@ -560,6 +560,35 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         else if (effect.kind === 'charge') drawChannel(context, effect.x, floor - 40, renderTime, color)
         else if (effect.kind === 'pierce') drawPiercingBeam(context, particles, effect, floor - 42, renderTime)
         else if (effect.kind === 'clash') drawClash(context, effect.x, floor, renderTime - effect.at)
+        else if (effect.kind === 'tactical-wall') {
+          context.save()
+          context.translate(effect.x, floor)
+          context.shadowColor = color
+          context.shadowBlur = 12
+          for (let row = 0; row < 4; row++) for (let block = 0; block < 2; block++) {
+            const left = -17 + block * 17 + (row % 2 ? 5 : 0)
+            const top = -16 * (row + 1)
+            context.fillStyle = (row + block) % 2 ? '#777480' : '#a49ca0'
+            context.strokeStyle = '#403a46'
+            context.fillRect(left, top, 17, 16)
+            context.strokeRect(left, top, 17, 16)
+          }
+          context.restore()
+        }
+        else if (effect.kind === 'tactical-zone') {
+          context.save()
+          context.beginPath()
+          context.ellipse(effect.x, floor - 2, effect.reach, 14 + 3 * Math.sin(renderTime * 5), 0, 0, Math.PI * 2)
+          context.fillStyle = context.strokeStyle = color
+          context.globalAlpha = .20
+          context.fill()
+          context.globalAlpha = .85
+          context.lineWidth = 2
+          context.shadowColor = color
+          context.shadowBlur = 12
+          context.stroke()
+          context.restore()
+        }
         else if (effect.kind === 'hazard' && effect.visual === 'web') drawWeb(context, effect.x, floor - 7, 80, 29)
         else if (effect.kind === 'hazard') {
           drawPoisonHazard(context, effect, floor, renderTime)

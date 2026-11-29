@@ -1,5 +1,7 @@
 import { activeLearnsets, battleMovePp, moveBaseReach, moveCooldown, moveDamageClass, moveElement, movePp, moveStatusRule, moves } from '../dev/battle.js'
 import combatBalance from '../ui/combat-balance.json' with { type: 'json' }
+import catalog from '../ui/moves.json' with { type: 'json' }
+import { acquisitionLabels, describeTactic, tacticalTags } from '../ui/tactical-move-details.js'
 
 const languagePair = {
   normal:['Normal','Normal'], fighting:['Lucha','Fighting'], flying:['Volador','Flying'], poison:['Veneno','Poison'],
@@ -40,11 +42,19 @@ export function renderMovesWiki(url, language, escape) {
   const query = (url.searchParams.get('q') ?? '').trim().slice(0, 80)
   const type = url.searchParams.get('tipo') ?? ''
   const category = url.searchParams.get('categoria') ?? ''
+  const role = url.searchParams.get('funcion') ?? ''
+  const acquisition = url.searchParams.get('origen') ?? ''
+  const roles = { ...tacticalTags, support: categories.support, utility: ['Utilidad', 'Utility'] }
+  const utility = ['reposition', 'ppRestore', 'dispel', 'cleanse', 'revive']
+  const matchesRole = (move, key) => key === 'damage' ? move.power > 0 :
+    key === 'utility' ? utility.some(tag => move.tags?.includes(tag)) : move.tags?.includes(key)
   const normalize = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
   const options = (items, active) => '<option value="">' + l('Todos', 'All') + '</option>' +
     Object.entries(items).map(([id, labels]) => '<option value="' + id + '"' + (id === active ? ' selected' : '') + '>' + labels[index] + '</option>').join('')
   const source = activeLearnsets().moves
   const cards = Object.entries(moves).filter(([id, move]) =>
+    (!Object.hasOwn(roles, role) || matchesRole(move, role)) &&
+    (!Object.hasOwn(acquisitionLabels, acquisition) || catalog.ataques[id]?.categorias.includes(acquisition)) &&
     (!Object.hasOwn(languagePair, type) || moveElement(move) === type) &&
     (!Object.hasOwn(categories, category) || (category === 'support' ? move.tags?.includes('support') :
       category === 'ultimate' ? move.ultimate : moveDamageClass(move) === category)) &&
@@ -55,6 +65,7 @@ export function renderMovesWiki(url, language, escape) {
       const labels = [get(languagePair, element, index), get(categories, moveDamageClass(move), index)]
       if (move.tags?.includes('support')) labels.push(get(categories, 'support', index))
       if (move.ultimate) labels.push(get(categories, 'ultimate', index))
+      for (const tag of Object.keys(tacticalTags)) if (matchesRole(move, tag)) labels.push(get(tacticalTags, tag, index))
       const stats = []
       const stat = (es, english, value) => stats.push('<div><dt>' + l(es, english) + '</dt><dd>' + escape(String(value)) + '</dd></div>')
       stat('Potencia base (BP)', 'Base power (BP)', move.power + (move.count ? ' × ' + move.count : ''))
@@ -68,7 +79,9 @@ export function renderMovesWiki(url, language, escape) {
       if (move.channel) stat('Canalización', 'Channel time', seconds(move.channel))
       if (move.duration) stat('Duración', 'Duration', seconds(move.duration))
       if (move.pulses > 1) stat('Pulsos', 'Pulses', move.pulses)
-      const effects = []
+      const effects = move.tactical ? describeTactic(move, en) : []
+      const methods = catalog.ataques[id]?.categorias.filter(key => Object.hasOwn(acquisitionLabels, key)) ?? []
+      if (methods.length) stat('Adquisición', 'Acquisition', methods.map(key => get(acquisitionLabels, key, index)).join(' · '))
       const conditions = id === 'ultimate-electric' ? ['ultimate-electric-first', 'ultimate-electric-pulse'] : [id]
       for (const key of conditions) {
         const rule = moveStatusRule(key, move)
@@ -102,7 +115,7 @@ export function renderMovesWiki(url, language, escape) {
       if (move.tags?.includes('cut')) effects.push(l('Ataque de corte', 'Cutting move'))
       if (move.tags?.includes('bite')) effects.push(l('Ataque de mordida', 'Biting move'))
       if (move.struggle) effects.push(l('Hace un 20% de los PS de referencia del rival y provoca retroceso al usuario.', 'Deals 20% of the opponent’s reference HP and causes recoil to the user.'))
-      if (move.tags?.includes('support')) effects.push(l('Solo afecta al equipo del mismo viewer.', 'Only affects the same viewer’s team.'))
+      if (!move.tactical && move.tags?.includes('support')) effects.push(l('Solo afecta al equipo del mismo viewer.', 'Only affects the same viewer’s team.'))
       const info = move.ultimate ? l('Ataque definitivo. Requiere carga y puede tener varias fases.', 'Ultimate move. Requires charge and may have multiple phases.') :
         get(techniques, move.kind, index)
       return '<details class="wiki-move"><summary><strong>' + escape(move.name) + '</strong><span>' + labels.join(' · ') + '</span></summary>' +
@@ -126,6 +139,8 @@ export function renderMovesWiki(url, language, escape) {
     '<label>' + l('Buscar movimiento', 'Search moves') + '<input type="search" name="q" maxlength="80" value="' + escape(query) + '"></label>' +
     '<label>' + l('Tipo elemental', 'Elemental type') + '<select name="tipo">' + options(languagePair, type) + '</select></label>' +
     '<label>' + l('Categoría', 'Category') + '<select name="categoria">' + options(categories, category) + '</select></label>' +
+    '<label>' + l('Función', 'Role') + '<select name="funcion">' + options(roles, role) + '</select></label>' +
+    '<label>' + l('Adquisición', 'Acquisition') + '<select name="origen">' + options(acquisitionLabels, acquisition) + '</select></label>' +
     '<button>' + l('Filtrar', 'Filter') + '</button></form><p role="status">' +
     (cards.length ? cards.length + l(' movimientos', ' moves') : l('Sin coincidencias', 'No matches')) + '</p>' + cards.join('') + '</section>'
 }

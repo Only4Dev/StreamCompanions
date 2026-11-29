@@ -12,7 +12,26 @@
   "support": {
     "singleTrigger": 0.7,
     "areaTrigger": 0.78,
-    "areaMinTargets": 2
+    "areaMinTargets": 2,
+    "tacticalSingleTrigger": 0.60,
+    "tacticalAreaTrigger": 0.70,
+    "tankMinimumHp": 0.45,
+    "existingPp": {
+      "guard": [5, 3],
+      "healbeam": [5, 3],
+      "healcircle": [4, 2],
+      "purifyingwave": [5, 2],
+      "agility": [20, 3],
+      "amnesia": [20, 3],
+      "double": [20, 3]
+    }
+  },
+  "control": {
+    "durationScales": [1, 0.6, 0.3],
+    "resetSeconds": 10,
+    "recoverySeconds": 0.6,
+    "impactRecoverySeconds": 1.2,
+    "bossImmune": ["sleep", "freeze", "flinch", "root", "pull", "taunt", "mute", "seal"]
   },
   "ultimate": {
     "perSecond": 4.6,
