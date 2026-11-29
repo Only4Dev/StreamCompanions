@@ -1258,6 +1258,8 @@ const routes = new Map([
   ['/ui/training.js', ['training.js', 'text/javascript']],
   ['/ui/training.json', ['training.json', 'application/json']],
   ['/ui/shop.js', ['shop.js', 'text/javascript']],
+  ['/ui/megas.js', ['megas.js', 'text/javascript']],
+  ['/ui/mega-forms.json', ['mega-forms.json', 'application/json']],
   ['/ui/catch-rates.json', ['catch-rates.json', 'application/json']],
   ['/ui/encounter-rarities.json', ['encounter-rarities.json', 'application/json']],
   ['/ui/capture-rates.js', ['capture-rates.js', 'text/javascript']],
