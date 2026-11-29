@@ -18,6 +18,7 @@ const hudCache = new Map()
 let hudAtlas
 export const battleFxColor = type => palette[type] ?? palette.normal
 const clamp = value => Math.max(0, Math.min(1, value))
+const volumeForms = { halo: 0, dome: 1, shock: 2, slash: 3, orb: 4, wall: 5 }
 
 function arc(context, x, y, rx, ry, start = 0, end = tau, rotation = 0) {
   context.beginPath()
@@ -58,12 +59,14 @@ function hudTile(name, color) {
 
 export function createBattleParticles(anchor) {
   const items = []
+  const volumes = []
   let surface, pending, unavailable = false, generation = 0
   let water
   const ease = age => surface ? surface.ease(age) : 1 - (1 - age) ** 3
   return {
     begin() {
       items.length = 0
+      volumes.length = 0
       water = undefined
       if (surface || pending || unavailable) return
       const requested = generation
@@ -72,6 +75,12 @@ export function createBattleParticles(anchor) {
       }).catch(() => { unavailable = true }).finally(() => { pending = undefined })
     },
     wave(t, floor, time, pulse) { water = { t, floor, time, pulse } },
+    volume(shape, x, y, radius, height, type, opacity, phase, rotation = 0, direction = 1) {
+      if (!surface?.available || volumes.length >= 80 || opacity < .025) return false
+      volumes.push({ shape: volumeForms[shape], x, y, radius, height, phase, rotation, direction,
+        opacity: clamp(opacity), rgb: rgb[battleFxColor(type)] })
+      return true
+    },
     add(x, y, radius, type, opacity, cell = 0, rotation = 0) {
       if (items.length >= 360 || opacity <= .01) return
       const color = battleFxColor(type)
@@ -92,8 +101,8 @@ export function createBattleParticles(anchor) {
       }
     },
     paint(context, width, height) {
-      if (!items.length && !water) { surface?.hide(); return }
-      try { if (surface?.draw(items, width, height, water)) return } catch {
+      if (!items.length && !water && !volumes.length) { surface?.hide(); return }
+      try { if (surface?.draw(items, width, height, water, volumes)) return } catch {
         surface?.dispose()
         surface = undefined
         unavailable = true
@@ -129,6 +138,20 @@ export function drawMoveCue(context, particles, effect, x, y, time) {
   if (age < 0 || age > 1) return
   const color = battleFxColor(effect.type)
   const released = effect.stage === 'release'
+  if (effect.animationProfile?.startsWith('tactic-')) {
+    drawTacticalCue(context, particles, effect, x, y, age, released)
+    return
+  }
+  if (released && effect.animationProfile?.startsWith('ancestral-')) {
+    const earth = effect.animationProfile === 'ancestral-earth'
+    const water = effect.animationProfile === 'ancestral-water'
+    for (let i = 0; i < 3; i++) {
+      const px = x + (i - 1) * (33 + age * 54)
+      const py = y + (earth ? -40 + age * 46 : 27 - age * 48)
+      particles.volume(earth ? 'wall' : water ? 'orb' : 'slash', px, py, 17 + age * 36, 45 + i * 11, effect.type,
+        (1 - age) * .82, age * 2 + i, (i - 1) * .45)
+    }
+  }
   const fade = 1 - age
   context.save()
   context.strokeStyle = color
@@ -201,6 +224,78 @@ export function drawMoveCue(context, particles, effect, x, y, time) {
   context.restore()
 }
 
+export function drawMeleeVolume(particles, effect, x, y, time) {
+  const age = (time - effect.at) / (effect.expires - effect.at)
+  if (age < 0 || age > 1 || effect.stage !== 'release' || !['rush', 'maneuver'].includes(effect.style)) return
+  const profile = effect.animationProfile
+  const slash = ['claw', 'wing-sweep', 'speed-strike', 'fangs', 'water-tail', 'tail'].includes(profile)
+  const shape = slash ? 'slash' : ['punch', 'slam', 'kick', 'tackle'].includes(profile) ? 'orb' : 'shock'
+  const rotation = .34 + age * .9
+  particles.volume(shape, x, y, 37 + age * (slash ? 47 : 30), 27 + age * 25, effect.type, 1 - age,
+    age * 2, rotation, effect.direction)
+}
+
+const tacticalLook = {
+  heal: 'heal', revive: 'revive', cleanse: 'cleanse', healZone: 'zone', restorePp: 'restore', link: 'heal',
+  shield: 'ward', endure: 'ward', areaReduce: 'ward', redirect: 'ward', reduce: 'ward', defenses: 'ward',
+  brace: 'ward', wall: 'wall', safeZone: 'zone',
+  outgoing: 'buff', critical: 'buff', aura: 'buff', tempo: 'buff', movement: 'movement', attack: 'buff',
+  specialAttack: 'buff', defense: 'debuff', specialDefense: 'debuff', antiHeal: 'debuff', antiHealZone: 'zone',
+  root: 'control', taunt: 'control', mute: 'control', seal: 'control', mark: 'control', accuracy: 'debuff',
+  swap: 'movement', rescue: 'movement', pull: 'movement', breakShield: 'break', dispel: 'break'
+}
+
+function drawTacticalCue(context, particles, effect, x, y, age, released) {
+  const kind = effect.animationProfile.slice(7)
+  const appearance = effect.type === 'fairy' || effect.type === 'dark' ? effect.type : undefined
+  let look = tacticalLook[kind] ?? 'buff'
+  if (kind === 'attack' || kind === 'tempo') look = effect.style === 'target' ? 'debuff' : 'buff'
+  const tint = ({ heal: 'grass', revive: 'normal', cleanse: 'fairy', restore: 'electric', control: 'psychic',
+    movement: 'flying', debuff: 'poison', ward: effect.type === 'ghost' ? 'ghost' : 'water' })[look] ?? appearance ?? effect.type
+  const fade = 1 - age
+  const shape = ({ ward: 'dome', zone: 'halo', buff: 'halo', movement: 'slash',
+    control: 'shock', debuff: 'shock', break: 'shock', wall: 'dome' })[look] ?? 'orb'
+  const floorCue = look === 'zone' || look === 'buff'
+  const center = y + (floorCue ? 29 : 0)
+  const size = released ? 24 + age * 38 : 15 + age * 14
+  const opacity = fade * (released ? .82 : .52)
+  const orientation = look === 'movement' ? .78 : 0
+  const gpu = particles.volume(shape, x, center, size, floorCue ? 29 : size * .87, tint, opacity,
+    age * (look === 'control' ? 2 : 1), orientation, effect.direction)
+  particles.add(x, center, size * 1.25, tint, opacity * .38, 2)
+  if (released && look === 'revive') {
+    particles.volume('halo', x, y + 27 - age * 73, size, 24, tint, opacity, age * 3)
+    particles.volume('halo', x, y + 44 - age * 43, size * .72, 22, 'fairy', opacity, -age * 3)
+  }
+  if (released && ['heal', 'cleanse', 'restore', 'movement', 'ward'].includes(look) &&
+      Number.isFinite(effect.origin) && Math.abs(effect.origin - x) > 35) {
+    for (let i = 0; i < 4; i++) {
+      const t = clamp(age * 1.45 - i * .12)
+      const px = effect.origin + (x - effect.origin) * t
+      const py = y - Math.sin(t * Math.PI) * 32
+      particles.add(px, py, 8 + i, tint, opacity * .9, 0, age * 4)
+      if (i % 2 === 0) particles.volume('orb', px, py, 7 + i, 8 + i, tint, opacity, age)
+    }
+  }
+  context.save()
+  context.strokeStyle = battleFxColor(tint)
+  context.globalAlpha = opacity * (gpu ? .67 : 1)
+  context.lineWidth = 2.5
+  if (!gpu || ['control', 'heal', 'restore', 'cleanse'].includes(look)) {
+    arc(context, x, center, size, floorCue ? size * .28 : size * .65, age * 2, tau + age * 2 - .4, orientation)
+  }
+  if (released && ['heal', 'cleanse', 'restore'].includes(look)) {
+    const px = x + Math.sin(age * 6) * 9, py = y - age * 32
+    context.beginPath()
+    context.moveTo(px - 7, py)
+    context.lineTo(px + 7, py)
+    context.moveTo(px, py - 7)
+    context.lineTo(px, py + 7)
+    context.stroke()
+  }
+  context.restore()
+}
+
 export function drawSpellProjectile(context, particles, shot, y, time) {
   const { x, direction, move } = shot
   const dx = direction || 1
@@ -265,6 +360,10 @@ export function drawImpact(context, particles, x, y, hit, time) {
   const type = hit.bossImpact ? 'fairy' : hit.type
   const strength = hit.critical || hit.visual === 'dreepy' ? 1.38 : hit.superEffective ? 1.17 : .92
   const radius = strength * (10 + 82 * (1 - (1 - phase) ** 3))
+  const melee = hit.style === 'rush' || hit.style === 'maneuver'
+  particles.volume('shock', x, y, radius, radius * .76, type, (1 - phase) ** 2 * .72, phase, -.2)
+  if (melee && phase < .72) particles.volume('slash', x, y, radius * .74, radius * .61, type,
+    (1 - phase / .72) * .92, phase * 2, .52, hit.direction)
   particles.burst(x, y, type, phase, strength, true)
   context.save()
   context.globalAlpha = (1 - phase) ** 2
@@ -305,16 +404,17 @@ export function drawStageAura(context, particles, fighter, x, y, time) {
   const values = Object.values(fighter.stages ?? {})
   const types = []
   if (fighter.buffed || values.some(value => value > 0)) types.push(['grass', '#9effa4', 1])
-  if (fighter.slowed || fighter.intimidated || values.some(value => value < 0)) types.push(['fire', '#ff817d', -1])
+  if (fighter.debuffed || fighter.slowed || fighter.intimidated || values.some(value => value < 0)) types.push(['fire', '#ff817d', -1])
   context.save()
   for (const [type, color, direction] of types) {
     const r = 37 + (direction < 0 ? 9 : 0)
     context.globalAlpha = .65
     context.strokeStyle = color
     context.lineWidth = 3
-    arc(context, x, y - 4, r, 10, direction * time * 3.5, direction * time * 3.5 + 3.8)
+    const gpu = particles.volume('halo', x, y - 5, r * 1.14, 32, type, .71, time * direction)
+    if (!gpu) arc(context, x, y - 4, r, 10, direction * time * 3.5, direction * time * 3.5 + 3.8)
     const texture = hudTile('aura', color)
-    if (texture) {
+    if (texture && !gpu) {
       const span = Math.sin(time * 3 * direction) * 7
       context.drawImage(texture, x - r * 1.45 + span, y - 21, r * 2.9, 33)
     }
@@ -397,6 +497,7 @@ export function drawBarrier(context, particles, x, y, top, time, physical, speci
   context.save()
   for (const [type, color, direction] of screens) {
     const r = radius + (direction < 0 && physical ? 7 : 0)
+    if (particles.volume('dome', x, cy, r * 1.07, r * 1.18, type, .46, time * direction)) continue
     const dome = context.createRadialGradient(x, cy, r * .22, x, cy, r * 1.17)
     dome.addColorStop(0, color + '05')
     dome.addColorStop(.72, color + '18')

@@ -1,6 +1,6 @@
 import { level, maxLevel, xpAtLevel } from './levels.js'
 import { drawArea, drawBattleContact, drawChannel, drawClash, drawDigMound, drawField, drawHyper, drawOngoing, drawPoisonHazard, drawProjectile, drawStatus, drawTarget, drawUltimate } from '../dev/battle-vfx.js'
-import { battleFxColor, createBattleParticles, drawBarrier, drawImpact, drawMoveCue, drawPiercingBeam, drawSpellProjectile,
+import { battleFxColor, createBattleParticles, drawBarrier, drawImpact, drawMeleeVolume, drawMoveCue, drawPiercingBeam, drawSpellProjectile,
   drawStageAura, drawStageMarks, drawStatusParticles } from './battle-fx.js'
 import { drawEarthImpact, drawElementalUltimate, drawFrozenShell, drawRainLayers, drawWarp } from './battle-elemental.js'
 import { drawSignatureCue, drawSignatureImpact, drawSignatureProjectile } from './battle-signatures.js'
@@ -501,6 +501,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           const y = floor - (subject?.boss ? 98 : 41)
           if (effect.animationProfile === 'agility' && !aroundCaster) agilityPoses.set(effect.source, effect)
           if (effect.animationProfile === 'speed-strike' && aroundCaster && effect.style === 'rush') agilityPoses.set(effect.source, effect)
+          drawMeleeVolume(particles, effect, x, y, renderTime)
           if (!drawSignatureCue(context, particles, effect, x, y, renderTime)) drawMoveCue(context, particles, effect, x, y, renderTime)
         } else if (effect.kind === 'muzzle') drawBattleContact(context, effect.x, floor - 40, effect, renderTime)
         else if (effect.kind === 'geyser') {
@@ -516,6 +517,8 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
             context.stroke()
           } else {
             const rise = Math.sin(Math.min(1, age / .55) * Math.PI)
+            particles.volume('orb', effect.x, floor - 15 - rise * 55, 29 + rise * 18, 25 + rise * 79,
+              'water', rise * .72, age * 3)
             const plume = context.createLinearGradient(0, floor - rise * 125 - 12, 0, floor - 12)
             plume.addColorStop(0, '#e8fbff00')
             plume.addColorStop(.25, '#e2fbff')
@@ -561,6 +564,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         else if (effect.kind === 'pierce') drawPiercingBeam(context, particles, effect, floor - 42, renderTime)
         else if (effect.kind === 'clash') drawClash(context, effect.x, floor, renderTime - effect.at)
         else if (effect.kind === 'tactical-wall') {
+          if (particles.volume('wall', effect.x, floor - 33, 26, 35, 'rock', .88, renderTime * .65)) continue
           context.save()
           context.translate(effect.x, floor)
           context.shadowColor = color
@@ -576,6 +580,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           context.restore()
         }
         else if (effect.kind === 'tactical-zone') {
+          if (particles.volume('halo', effect.x, floor - 2, effect.reach * 1.1, 47, effect.type, .76, renderTime)) continue
           context.save()
           context.beginPath()
           context.ellipse(effect.x, floor - 2, effect.reach, 14 + 3 * Math.sin(renderTime * 5), 0, 0, Math.PI * 2)

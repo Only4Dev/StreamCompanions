@@ -585,7 +585,7 @@
         "support",
         "reposition"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-swap",
       "tactica": {
         "target": "ally",
         "effect": "swap",
@@ -647,7 +647,7 @@
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [],
-      "animacion": "stars"
+      "animacion": "ancestral-earth"
     },
     "ancestraltempest": {
       "nombre": "Vendaval Ancestral",
@@ -665,7 +665,7 @@
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [],
-      "animacion": "eruption"
+      "animacion": "ancestral-wind"
     },
     "ancientpower": {
       "nombre": "Poder Pasado",
@@ -725,7 +725,7 @@
         "support",
         "cleanse"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-cleanse",
       "duracionSegundos": 4,
       "tactica": {
         "target": "ally",
@@ -821,7 +821,7 @@
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [],
-      "animacion": "eruption"
+      "animacion": "ancestral-water"
     },
     "auroraveil": {
       "nombre": "Velo Aurora",
@@ -844,7 +844,7 @@
         "support",
         "shield"
       ],
-      "animacion": "ward",
+      "animacion": "tactic-shield",
       "duracionSegundos": 6
     },
     "avalanche": {
@@ -884,7 +884,7 @@
         "status",
         "dispel"
       ],
-      "animacion": "mark",
+      "animacion": "tactic-breakShield",
       "tactica": {
         "target": "enemy",
         "effect": "breakShield",
@@ -948,7 +948,7 @@
         "status",
         "debuff"
       ],
-      "animacion": "mark",
+      "animacion": "tactic-accuracy",
       "duracionSegundos": 5,
       "tactica": {
         "target": "enemies",
@@ -1202,7 +1202,7 @@
         "status",
         "debuff"
       ],
-      "animacion": "ripple",
+      "animacion": "tactic-attack",
       "duracionSegundos": 6,
       "tactica": {
         "target": "enemy",
@@ -1482,7 +1482,7 @@
         "support",
         "shield"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-endure",
       "duracionSegundos": 5,
       "tactica": {
         "target": "ally",
@@ -1587,7 +1587,7 @@
         "support",
         "buff"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-aura",
       "duracionSegundos": 6,
       "tactica": {
         "target": "team",
@@ -1935,7 +1935,7 @@
         "debuff",
         "crowdControl"
       ],
-      "animacion": "mark",
+      "animacion": "tactic-seal",
       "duracionSegundos": 4,
       "tactica": {
         "target": "enemy",
@@ -2001,7 +2001,7 @@
         "support",
         "ppRestore"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-restorePp",
       "tactica": {
         "target": "ally",
         "effect": "restorePp",
@@ -2102,7 +2102,7 @@
         "status",
         "debuff"
       ],
-      "animacion": "mark",
+      "animacion": "tactic-specialDefense",
       "duracionSegundos": 6,
       "tactica": {
         "target": "enemy",
@@ -2358,7 +2358,7 @@
         "tank",
         "crowdControl"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-taunt",
       "duracionSegundos": 3,
       "tactica": {
         "target": "self",
@@ -2388,7 +2388,7 @@
         "tank",
         "buff"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-reduce",
       "duracionSegundos": 5,
       "tactica": {
         "target": "self",
@@ -2507,7 +2507,7 @@
         "status",
         "crowdControl"
       ],
-      "animacion": "mark",
+      "animacion": "tactic-root",
       "duracionSegundos": 2,
       "tactica": {
         "target": "enemy",
@@ -2634,7 +2634,7 @@
         "status",
         "dispel"
       ],
-      "animacion": "mark",
+      "animacion": "tactic-dispel",
       "tactica": {
         "target": "enemies",
         "effect": "dispel",
@@ -2680,7 +2680,7 @@
         "support",
         "heal"
       ],
-      "animacion": "restore"
+      "animacion": "tactic-heal"
     },
     "healbell": {
       "nombre": "Campana Cura",
@@ -2703,7 +2703,7 @@
         "support",
         "cleanse"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-cleanse",
       "tactica": {
         "target": "team",
         "effect": "cleanse",
@@ -2730,7 +2730,7 @@
         "support",
         "heal"
       ],
-      "animacion": "restore"
+      "animacion": "tactic-heal"
     },
     "healpulse": {
       "nombre": "Pulso Cura",
@@ -2752,7 +2752,7 @@
         "support",
         "heal"
       ],
-      "animacion": "ripple"
+      "animacion": "tactic-heal"
     },
     "heat": {
       "nombre": "Onda Ígnea",
@@ -2832,7 +2832,7 @@
         "support",
         "buff"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-outgoing",
       "duracionSegundos": 6,
       "tactica": {
         "target": "ally",
@@ -3123,7 +3123,7 @@
         "support",
         "buff"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-critical",
       "duracionSegundos": 6,
       "tactica": {
         "target": "team",
@@ -3356,7 +3356,7 @@
         "debuff",
         "antiHeal"
       ],
-      "animacion": "mark",
+      "animacion": "tactic-antiHeal",
       "duracionSegundos": 8,
       "tactica": {
         "target": "enemy",
@@ -3385,7 +3385,7 @@
         "support",
         "heal"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-heal",
       "tactica": {
         "target": "team",
         "effect": "heal",
@@ -3413,7 +3413,7 @@
         "support",
         "heal"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-link",
       "duracionSegundos": 7,
       "tactica": {
         "target": "ally",
@@ -3442,7 +3442,7 @@
         "support",
         "heal"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-heal",
       "tactica": {
         "target": "ally",
         "effect": "heal",
@@ -3491,7 +3491,7 @@
         "support",
         "shield"
       ],
-      "animacion": "ward",
+      "animacion": "tactic-shield",
       "duracionSegundos": 6
     },
     "liquidation": {
@@ -3534,7 +3534,7 @@
         "heal",
         "cleanse"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-heal",
       "tactica": {
         "target": "ally",
         "effect": "heal",
@@ -3618,7 +3618,7 @@
         "reposition",
         "crowdControl"
       ],
-      "animacion": "mark",
+      "animacion": "tactic-pull",
       "duracionSegundos": 0.55,
       "tactica": {
         "target": "enemies",
@@ -3681,7 +3681,7 @@
         "status",
         "debuff"
       ],
-      "animacion": "mark",
+      "animacion": "tactic-tempo",
       "duracionSegundos": 5,
       "tactica": {
         "target": "enemy",
@@ -3710,7 +3710,7 @@
         "support",
         "buff"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-specialAttack",
       "duracionSegundos": 6,
       "tactica": {
         "target": "team",
@@ -3778,7 +3778,7 @@
         "tank",
         "buff"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-brace",
       "duracionSegundos": 5,
       "tactica": {
         "target": "self",
@@ -4127,7 +4127,7 @@
         "support",
         "buff"
       ],
-      "animacion": "speed-strike",
+      "animacion": "tactic-tempo",
       "duracionSegundos": 5,
       "tactica": {
         "target": "ally",
@@ -4395,7 +4395,7 @@
         "support",
         "heal"
       ],
-      "animacion": "sprout"
+      "animacion": "tactic-heal"
     },
     "poltergeist": {
       "nombre": "Poltergeist",
@@ -4470,7 +4470,7 @@
         "status",
         "debuff"
       ],
-      "animacion": "mark",
+      "animacion": "tactic-mark",
       "duracionSegundos": 5,
       "tactica": {
         "target": "enemy",
@@ -4500,7 +4500,7 @@
         "buff",
         "tank"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-defenses",
       "duracionSegundos": 5,
       "tactica": {
         "target": "ally",
@@ -4623,7 +4623,7 @@
         "support",
         "cleanse"
       ],
-      "animacion": "ripple"
+      "animacion": "tactic-cleanse"
     },
     "quake": {
       "nombre": "Terremoto",
@@ -4941,7 +4941,7 @@
         "support",
         "shield"
       ],
-      "animacion": "ward",
+      "animacion": "tactic-shield",
       "duracionSegundos": 6
     },
     "regenerationfield": {
@@ -4965,7 +4965,7 @@
         "support",
         "heal"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-healZone",
       "duracionSegundos": 6,
       "tactica": {
         "target": "self",
@@ -5012,7 +5012,7 @@
         "support",
         "reposition"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-rescue",
       "tactica": {
         "target": "ally",
         "effect": "rescue",
@@ -5039,7 +5039,7 @@
         "support",
         "revive"
       ],
-      "animacion": "restore"
+      "animacion": "tactic-revive"
     },
     "riftburst": {
       "nombre": "Estallido Sísmico",
@@ -5170,7 +5170,7 @@
         "support",
         "shield"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-safeZone",
       "duracionSegundos": 6,
       "tactica": {
         "target": "self",
@@ -5269,7 +5269,7 @@
         "status",
         "debuff"
       ],
-      "animacion": "mark",
+      "animacion": "tactic-defense",
       "duracionSegundos": 6,
       "tactica": {
         "target": "enemy",
@@ -5409,7 +5409,7 @@
         "tank",
         "damageRedirect"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-redirect",
       "duracionSegundos": 6,
       "tactica": {
         "target": "self",
@@ -5713,7 +5713,7 @@
         "support",
         "shield"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-shield",
       "duracionSegundos": 6,
       "tactica": {
         "target": "ally",
@@ -5890,7 +5890,7 @@
         "tank",
         "shield"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-wall",
       "duracionSegundos": 6,
       "tactica": {
         "target": "self",
@@ -6139,7 +6139,7 @@
         "support",
         "buff"
       ],
-      "animacion": "tail",
+      "animacion": "tactic-movement",
       "duracionSegundos": 6,
       "tactica": {
         "target": "team",
@@ -6167,7 +6167,7 @@
         "debuff",
         "crowdControl"
       ],
-      "animacion": "mark",
+      "animacion": "tactic-mute",
       "duracionSegundos": 4,
       "tactica": {
         "target": "enemy",
@@ -6328,7 +6328,7 @@
         "debuff",
         "antiHeal"
       ],
-      "animacion": "mark",
+      "animacion": "tactic-antiHealZone",
       "duracionSegundos": 6,
       "tactica": {
         "target": "enemy",
@@ -6803,7 +6803,7 @@
         "support",
         "buff"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-attack",
       "duracionSegundos": 6,
       "tactica": {
         "target": "team",
@@ -6887,7 +6887,7 @@
         "tank",
         "shield"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-areaReduce",
       "duracionSegundos": 5,
       "tactica": {
         "target": "team",
@@ -6952,7 +6952,7 @@
         "support",
         "heal"
       ],
-      "animacion": "restore",
+      "animacion": "tactic-heal",
       "tactica": {
         "target": "ally",
         "effect": "heal",

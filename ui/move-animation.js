@@ -4,7 +4,8 @@ const specific = {
   drainingkiss: 'heart-drain', giga: 'life-drain', dream: 'life-drain', seed: 'sprout',
   dragondarts: 'darts', tackle: 'tackle', struggle: 'tackle',
   dragondance: 'dragon-dance', calmmind: 'meditate', cosmicpower: 'stars', nastyplot: 'scheme',
-  growth: 'sprout', double: 'echo', recover: 'restore', synthesis: 'restore'
+  growth: 'sprout', double: 'echo', recover: 'restore', synthesis: 'restore',
+  aurorafountain: 'ancestral-water', ancestralmeteor: 'ancestral-earth', ancestraltempest: 'ancestral-wind'
 }
 
 const named = [
@@ -30,6 +31,11 @@ const defaults = {
 }
 
 export function moveAnimation(id, move) {
+  if (move.tactical) return 'tactic-' + move.tactical.effect
+  if (move.teamBarrier) return 'tactic-shield'
+  if (move.reviveAlly) return 'tactic-revive'
+  if (move.teamCleanse) return 'tactic-cleanse'
+  if (move.healAlly || move.healTeam) return 'tactic-heal'
   return specific[id] ?? (move.teamBarrier || move.protect ? 'ward' : move.heal ? 'restore' :
     named.find(([, pattern]) => pattern.test(id + ' ' + move.name))?.[0] ?? defaults[move.kind] ?? 'mark')
 }

@@ -991,6 +991,7 @@ function publicBattle(battle) {
         ultimateCharge: actor.hasUltimate && actor.ultimatePp > 0 ? actor.ultimateCharge : undefined,
         motionSince: actor.motionSince, stages: actor.stages, warpAt: actor.warpAt,
         buffed: battle.hasTeamBoost(actor) || Object.values(boosts).some(until => until > battle.time),
+        debuffed: battle.hasTacticalDebuff(actor),
         slowed: actor.slowUntil > battle.time, intimidated: actor.intimidated,
         temporaryStats: [
           boosts.speed > battle.time ? 'speed' : '',

@@ -1363,7 +1363,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     if (defender.hp && statusLands) {
       applyTimedStatus(defender, move.effect, move.statusDuration, actor.index)
     }
-    effects.push({ kind: 'hit', type, visual: move.visual, moveId: move.moveId, animationProfile: move.animationProfile,
+    effects.push({ kind: 'hit', type, visual: move.visual, moveId: move.moveId, animationProfile: move.animationProfile, style: move.kind,
       x: defender.x, target: defender.index, source: actor.index, direction, damage: dealt,
       critical: Boolean(dealt && critical), superEffective: Boolean(dealt && !move.struggle && matchup > 1),
       bossImpact: Boolean(actor.boss && dealt), at: time, expires: time + (critical || matchup > 1 ? .95 : .74) })
@@ -2401,6 +2401,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     aromaRange: actor => actor.abilities.has('aroma-fetido') ? abilityRules.aromaRange : 0,
     hasTeamBoost: actor => teamBoosts.get(viewerTeamOf(actor))?.until > time ||
       Object.entries(actor.tactics ?? {}).some(([key, buff]) => key.endsWith('+') && !buff.harmful && buff.until > time),
+    hasTacticalDebuff: actor => Object.values(actor.tactics ?? {}).some(effect => effect.harmful && effect.until > time),
     get time() { return time },
     raid,
     get remaining() { return Math.max(0, roundEnd - time) },

@@ -1702,6 +1702,7 @@ test('every move can emit a typed animation cue through the shared combat engine
     const cue = battle.effects.find(effect => effect.kind === 'move-cue')
     assert.equal(cue?.style, move.kind, id)
     assert.ok(cue?.animationProfile, id)
+    if (move.tactical) assert.equal(cue.animationProfile, 'tactic-' + move.tactical.effect, id)
     assert.equal(cue?.moveId, id)
     assert.equal(cue?.source, 0, id)
     assert.match(cue?.type ?? '', /^[a-z]+$/, id)
