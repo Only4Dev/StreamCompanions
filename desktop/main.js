@@ -72,14 +72,14 @@ function upgradeStockBlastoise(data) {
 }
 let raidBosses = defaultRaidBosses
 let queuedRaid
-let lastRaidRoll = 0
+let queuedCycleEvent
+let battleRetryAt = 0
 const raidDifficulties = { easy: ['Fácil', 'Easy'], medium: ['Media', 'Medium'], hard: ['Difícil', 'Hard'], expert: ['Experta', 'Expert'] }
 let communityBattle
 let lastTeamWinner
 let previewBattle
 const attackPreviews = new Map()
 let battleTimer
-let lastBattleEncounter = 0
 let battleDueAt = 0
 let battleBannerUntil = 0
 let battleStarting = false
@@ -528,6 +528,12 @@ function queueManualBattle() {
   return 204
 }
 
+function clearQueuedBattle() {
+  battleDueAt = 0
+  queuedRaid = undefined
+  queuedCycleEvent = undefined
+}
+
 async function processAdminActions(actions) {
   const receipts = []
   for (const action of actions.slice(0, 5)) {
@@ -697,7 +703,8 @@ function finishCommunityReset() {
       clearInterval(battleTimer)
       game.setBattleActive(false)
       communityBattle = undefined
-      battleDueAt = battleBannerUntil = 0
+      clearQueuedBattle()
+      battleBannerUntil = battleRetryAt = 0
       game.resetCommunity()
       lastTeamWinner = undefined
       activityLog.length = 0
@@ -1002,13 +1009,13 @@ const sheets = new Set(manifest.species.flatMap(item => [item, ...Object.values(
   item.portrait, item.shinyPortrait,
   ...[item.normal, item.shiny].filter(Boolean).flatMap(variant => Object.values(variant.animations).map(animation => animation.url))
 ].filter(path => /^\/pmd\/[a-z0-9-]+\/[a-z0-9_-]+\.(?:png|webp)$/i.test(path))))
-async function startCommunityBattle(waitForBanner = false, raidBoss, manual = false) {
+async function startCommunityBattle(waitForBanner = false, raidBoss, manual = false, cycleEvent) {
   if (battleStarting || !manual && !raidBoss && !game.config.battleEnabled) return 409
   battleStarting = true
-  try { return await runCommunityBattle(waitForBanner, raidBoss, manual) } finally { battleStarting = false }
+  try { return await runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) } finally { battleStarting = false }
 }
 
-async function runCommunityBattle(waitForBanner, raidBoss, manual) {
+async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
   if (!battleRules || (!twitchClientId && !syncDevice) || game.config.running === false || (communityBattle && !communityBattle.battle.over)) {
     return 409
   }
@@ -1081,6 +1088,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual) {
     battleBannerUntil = 0
   }
   if (kickAbort.signal.aborted || !manual && !raidBoss && !game.config.battleEnabled || game.config.running === false || (communityBattle && !communityBattle.battle.over)) return 409
+  if (cycleEvent && cycleEvent !== game.nextCycleEvent()) return 409
   const active = game.overlay('companions').viewers
   const currentViewers = game.snapshot().viewers
   entries = entries.filter(entry => active[entry.viewerId] && Object.hasOwn(currentViewers[entry.viewerId].collection, entry.speciesKey))
@@ -1109,6 +1117,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual) {
     communityBattle.finishedAt = Date.now()
     clearInterval(battleTimer)
     game.setBattleActive(false)
+    if (cycleEvent) game.completeCycleEvent(cycleEvent)
     if (raidBoss) {
       const boss = entries.find(entry => entry.boss)
       if (battle.winner && !battle.winner.boss) {
@@ -1117,7 +1126,6 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual) {
         if (game.config.raidCatch) {
           game.setWildPaused(false)
           game.spawnRaidPrize(boss.name, participants)
-          lastRaidRoll = game.encounterCount()
         }
         announceInLiveChats(botSignature(bot, bot.language === 'en' ? 'The Dynamax boss was defeated!' : '¡Derrotaron al jefe Dinamax!'))
       } else {
@@ -1133,51 +1141,44 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual) {
     logDiagnostic('battle_finished', { winner: Boolean(battle.winner), money })
     persistGame()
   })
-  lastBattleEncounter = game.encounterCount()
   return 204
 }
 
 function tickBattleSchedule() {
-  const every = game.config.battleEveryEncounters
-  if (game.config.running === false || (queuedRaid ? !game.config.raidEnabled || !game.config.raidChance : !game.config.battleEnabled)) {
-    battleDueAt = 0
-    queuedRaid = undefined
-  }
-  game.setWildPaused(Boolean(battleDueAt || battleStarting || (communityBattle && !communityBattle.battle.over)))
-  if (game.config.running === false || battleStarting || (communityBattle && !communityBattle.battle.over)) return
+  const running = game.config.running !== false
+  const due = running ? game.nextCycleEvent() : null
+  const inBattle = communityBattle && !communityBattle.battle.over
+  if (!running || !game.config.battleEnabled || queuedCycleEvent && queuedCycleEvent !== due) clearQueuedBattle()
+  game.setWildPaused(Boolean(due || battleDueAt || battleStarting || inBattle))
+  if (!running || battleStarting || inBattle || game.hasEncounter()) return
+  const active = Object.keys(game.overlay('companions').viewers).filter(id => /^(twitch|kick):\d+$/.test(id))
+  const now = Date.now()
   if (battleDueAt) {
-    if (Date.now() < battleDueAt || game.hasEncounter()) return
-    battleDueAt = 0
-    const raid = queuedRaid
-    queuedRaid = undefined
-    startCommunityBattle(true, raid).catch(() => {})
+    if (now < battleDueAt) return
+    const raid = queuedRaid, event = queuedCycleEvent
+    clearQueuedBattle()
+    if (active.length < (raid ? 1 : 2)) return
+    const delayRetry = () => { battleRetryAt = Date.now() + 15_000 }
+    startCommunityBattle(true, raid, false, event).then(result => {
+      if (result !== 204) delayRetry()
+    }).catch(delayRetry)
     return
   }
-  if (game.hasEncounter()) return
-  const active = Object.keys(game.overlay('companions').viewers).filter(id => /^(twitch|kick):\d+$/.test(id))
-  const count = game.encounterCount()
-  if (count > lastRaidRoll) {
-    lastRaidRoll = count
-    if (game.config.raidEnabled && active.length > 0 && Math.random() * 100 < game.config.raidChance) {
-      const pool = raidBosses.bosses.filter(boss => manifest.species.some(item => Number(item.id) === boss.species))
-      queuedRaid = pool[Math.floor(Math.random() * pool.length)]
-      if (queuedRaid) {
-        const english = bot.language === 'en'
-        const difficulty = raidDifficulties[queuedRaid.difficulty][Number(english)]
-        const name = manifest.species.find(item => Number(item.id) === queuedRaid.species).name
-        battleDueAt = Date.now() + 60_000
-        game.setWildPaused(true)
-        announceInLiveChats(botSignature(bot, english ? 'A Dynamax boss approaches! ' + name + ' · ' + difficulty
-          : '¡Se aproxima un jefe Dinamax! ' + name + ' · dificultad ' + difficulty))
-        return
-      }
-    }
+  if (!due || now < battleRetryAt || active.length < (due === 'raid' ? 1 : 2)) return
+  const english = bot.language === 'en'
+  let message = english ? 'Battle royale starts in 1 minute!' : '¡La batalla campal empieza en 1 minuto!'
+  if (due === 'raid') {
+    const pool = raidBosses.bosses.filter(boss => manifest.species.some(item => Number(item.id) === boss.species))
+    queuedRaid = pool[Math.floor(Math.random() * pool.length)]
+    if (!queuedRaid) return
+    const difficulty = raidDifficulties[queuedRaid.difficulty][Number(english)]
+    const name = manifest.species.find(item => Number(item.id) === queuedRaid.species).name
+    message = english ? 'A Dynamax boss approaches! ' + name + ' · ' + difficulty :
+      '¡Se aproxima un jefe Dinamax! ' + name + ' · dificultad ' + difficulty
   }
-  if (!game.config.battleEnabled || active.length < 2 || !every || count - lastBattleEncounter < every) return
-  battleDueAt = Date.now() + 300_000
-  game.setWildPaused(true)
-  const message = botSignature(bot, bot.language === 'en' ? 'Battle royale starts in 5 minutes!' : '¡La batalla campal empieza en 5 minutos!')
-  announceInLiveChats(message)
+  queuedCycleEvent = due
+  battleDueAt = now + 60_000
+  void announceInLiveChats(botSignature(bot, message))
 }
 
 const feedSpecies = new Map(manifest.species.map(entry => [entry.name, entry]))
@@ -1486,7 +1487,7 @@ const server = createServer(async (req, res) => {
         const boss = raidBosses.bosses.find(item => item.species === action.startRaid && manifest.species.some(entry => Number(entry.id) === item.species))
         if (!boss) return res.writeHead(404).end()
         const result = await startCommunityBattle(false, boss)
-        if (result === 204) { battleDueAt = 0; queuedRaid = undefined }
+        if (result === 204) clearQueuedBattle()
         return res.writeHead(result).end()
       }
       if (action.forceBattle) return res.writeHead(launchBattlePreview(action.forceBattle, action.species)).end()
@@ -1502,7 +1503,7 @@ const server = createServer(async (req, res) => {
       }
       if (action.startEventBattle === true) {
         const result = await startCommunityBattle(false, undefined, true)
-        if (result === 204) { battleDueAt = 0; queuedRaid = undefined }
+        if (result === 204) clearQueuedBattle()
         return res.writeHead(result).end()
       }
       if (action.startCommunityBattle === true) return res.writeHead(queueManualBattle()).end()
@@ -1603,9 +1604,8 @@ const server = createServer(async (req, res) => {
           clearInterval(battleTimer)
           game.setBattleActive(false)
           communityBattle = undefined
-          battleDueAt = 0
+          clearQueuedBattle()
           battleBannerUntil = 0
-          lastBattleEncounter = game.encounterCount()
         }
       }
       else if (action.queueLegendary) {
@@ -1665,13 +1665,8 @@ const server = createServer(async (req, res) => {
       else if (action.capturePercentages) game.setCapturePercentages(action.capturePercentages)
       else if (action.shopPrices) game.setShopPrices(action.shopPrices)
       else if (action.config) {
-        const enabled = game.config.battleEnabled
         if (action.raidRewards) game.setRaidRewards(action.raidRewards)
         game.configure({ ...game.config, ...action.config })
-        if (enabled !== game.config.battleEnabled && !queuedRaid) {
-          lastBattleEncounter = game.encounterCount()
-          battleDueAt = 0
-        }
       }
       else if (twitchClientId) {
         res.writeHead(403).end()

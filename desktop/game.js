@@ -69,8 +69,23 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     config.battleXpPercentPerWin >= 0 && config.battleXpPercentPerWin <= 100 ? config.battleXpPercentPerWin : 25
   config.battleMoneyPerWin ??= 0
   config.summonMoneyPerMinute ??= 50
-  config.battleEveryEncounters ??= 5
+  if (savedConfig.raidEveryRoyales === undefined) {
+    config.battleEveryEncounters = 3
+    config.raidEveryRoyales = 3
+    config.battleEnabled = 1
+    config.raidEnabled = true
+  }
+  delete config.raidChance
+  config.battleEveryEncounters ??= 3
   config.battleEnabled ??= 0
+  const cycleCount = count => Number.isSafeInteger(count) && count >= 0 ? Math.min(100, count) : 0
+  let cycleWilds = cycleCount(progress?.eventCycle?.wilds)
+  let cycleRoyales = cycleCount(progress?.eventCycle?.royales)
+  const nextCycleEvent = () => {
+    if (!config.battleEnabled || !config.battleEveryEncounters) return null
+    if (config.raidEnabled && config.raidEveryRoyales && cycleRoyales >= config.raidEveryRoyales) return 'raid'
+    return cycleWilds >= config.battleEveryEncounters ? 'royale' : null
+  }
   config.battleHpMultiplier ??= 1
   config.raidBossOpacity ??= 80
   config.raidDamageMultiplier ??= 3
@@ -231,6 +246,9 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     const catchUntil = endsAt + config.catchGraceSeconds * 1000
     encounter = { id: time + ':' + ++encounterCount, name, level: 1, legendary, specialTag, rarity,
       ...(eligible ? { eligible } : {}), shiny: shinySpecies.has(name) && random() < 1 / config.shiny, endsAt, catchUntil }
+    if (!eligible && config.battleEnabled && config.battleEveryEncounters) {
+      cycleWilds = Math.min(config.battleEveryEncounters, cycleWilds + 1)
+    }
     nextAt = Math.max(trackerAt ?? time + config.interval * 60_000, catchUntil)
     if (config.encounterCryEnabled && config.encounterCryVolume > 0) {
       onEncounter({ species: Number(entry.id), volume: config.encounterCryVolume / 100 })
@@ -241,7 +259,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     if (config.running === false) return
     const time = now()
     if (encounter?.catchUntil <= time) encounter = null
-    if (!wildPaused && (!trackerAt || !battleActive) && !encounter && nextAt <= time) {
+    if (!wildPaused && !nextCycleEvent() && (!trackerAt || !battleActive) && !encounter && nextAt <= time) {
       if (nextLegendary) {
         trackerAt = undefined
         spawn(nextLegendary)
@@ -648,6 +666,13 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       }
     },
     encounterCount: () => encounterCount,
+    nextCycleEvent,
+    completeCycleEvent(kind) {
+      if (kind === 'royale') {
+        cycleWilds = 0
+        cycleRoyales = Math.min(config.raidEveryRoyales || 100, cycleRoyales + 1)
+      } else if (kind === 'raid') cycleWilds = cycleRoyales = 0
+    },
     clearStatistics() {
       savedEncounters = 0
       savedCaptures = 0
@@ -712,6 +737,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       shopReceipts.clear()
       recentCaptures.length = 0
       encounter = null
+      cycleWilds = cycleRoyales = 0
       nextLegendary = undefined
       trackerAt = undefined
       notice = ''
@@ -791,7 +817,8 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       const visibleEncounter = encounter && now() < encounter.endsAt ? encounter : null
       return structuredClone({ config, encounter: visibleEncounter, nextAt: wildPaused || (!config.wildEnabled && !nextLegendary) ? null : nextAt, nextLegendary, notice, recentCaptures,
         encounterCount: encounterCount - encounterBaseline, captureCount: captureSequence - captureBaseline,
-        statistics: statistics(), viewers: Object.fromEntries(viewers) })
+        statistics: statistics(), eventCycle: { wilds: cycleWilds, royales: cycleRoyales, due: nextCycleEvent() },
+        viewers: Object.fromEntries(viewers) })
     },
     overlay(kind) {
       tick()
@@ -810,6 +837,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       tick()
       return {
         config, catchOverrides, rarityOverrides,
+        eventCycle: { wilds: cycleWilds, royales: cycleRoyales },
         statistics: statistics(),
         nextLegendary,
         trackerAt,
@@ -858,6 +886,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     configure(values) {
       const { summonMoneyPerMinute = config.summonMoneyPerMinute, summonXpPerSecond = config.summonXpPerSecond, battleXpPercentPerWin = config.battleXpPercentPerWin } = values
       const { battleEveryEncounters = config.battleEveryEncounters, battleMoneyPerWin = config.battleMoneyPerWin } = values
+      const { raidEveryRoyales = config.raidEveryRoyales } = values
       const { battleEnabled = config.battleEnabled, battleHpMultiplier = config.battleHpMultiplier } = values
       const { ultimateChargePercent = config.ultimateChargePercent } = values
       const { interval, duration, catchGraceSeconds = config.catchGraceSeconds, legendaryChancePercent = config.legendaryChancePercent, shiny, nameLimit = config.nameLimit, visibleLimit = config.visibleLimit, spriteScale = config.spriteScale } = values
@@ -874,6 +903,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
           !Number.isSafeInteger(battleMoneyPerWin) || battleMoneyPerWin < 0 || battleMoneyPerWin > 1_000_000 ||
           !Number.isFinite(battleXpPercentPerWin) || battleXpPercentPerWin < 0 || battleXpPercentPerWin > 100 ||
           !Number.isSafeInteger(battleEveryEncounters) || battleEveryEncounters < 0 || battleEveryEncounters > 100 ||
+          !Number.isSafeInteger(raidEveryRoyales) || raidEveryRoyales < 0 || raidEveryRoyales > 100 ||
           ![0, 1].includes(battleEnabled) || ![1, 1.5, 2].includes(battleHpMultiplier) ||
           !Number.isInteger(ultimateChargePercent) || ultimateChargePercent < 25 || ultimateChargePercent > 250) throw new Error('Invalid configuration')
       if (values.raidSizePercent !== undefined && (!Number.isInteger(values.raidSizePercent) || values.raidSizePercent < 100 || values.raidSizePercent > 600)) throw new Error('Invalid boss size')
@@ -883,7 +913,6 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       }
       if (values.encounterCryVolume !== undefined && (!Number.isInteger(values.encounterCryVolume) || values.encounterCryVolume < 0 || values.encounterCryVolume > 100)) throw new Error('Invalid cry volume')
       Object.assign(config, { interval, duration, catchGraceSeconds, legendaryChancePercent, shiny, nameLimit, visibleLimit, spriteScale })
-      if (Number.isFinite(values.raidChance) && values.raidChance >= 0 && values.raidChance <= 100) config.raidChance = values.raidChance
       if (Number.isFinite(values.raidTmChance) && values.raidTmChance >= 0 && values.raidTmChance <= 100) config.raidTmChance = values.raidTmChance
       if (values.raidSizePercent !== undefined) config.raidSizePercent = values.raidSizePercent
       if (values.raidBossOpacity !== undefined) config.raidBossOpacity = values.raidBossOpacity
@@ -893,7 +922,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       if (values.encounterCryVolume !== undefined) config.encounterCryVolume = values.encounterCryVolume
       if (Number.isInteger(values.raidDuration) && values.raidDuration >= 30 && values.raidDuration <= 600) config.raidDuration = values.raidDuration
       for (const name of ['showPokemonName', 'showViewerName', 'raidCatch', 'wildEnabled', 'raidEnabled', 'encounterCryEnabled']) if (typeof values[name] === 'boolean') config[name] = values[name]
-      Object.assign(config, { summonMoneyPerMinute, summonXpPerSecond, battleXpPercentPerWin, battleMoneyPerWin, battleEveryEncounters, battleEnabled, battleHpMultiplier })
+      Object.assign(config, { summonMoneyPerMinute, summonXpPerSecond, battleXpPercentPerWin, battleMoneyPerWin, battleEveryEncounters, raidEveryRoyales, battleEnabled, battleHpMultiplier })
       config.ultimateChargePercent = ultimateChargePercent
       if (typeof values.battleFocusSpread === 'boolean') config.battleFocusSpread = values.battleFocusSpread
       if (Object.hasOwn(values, 'summonXpPerSecond')) config.summonXpTuned = true

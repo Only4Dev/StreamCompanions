@@ -6,6 +6,38 @@ import { captureCategories } from '../ui/capture-rates.js'
 import { xpAtLevel } from '../ui/levels.js'
 import { abilitiesFor, activeAbility, activeAbilityData, applyAbilities } from '../ui/abilities.js'
 
+test('the automatic cycle runs three wilds per royale and three royales per raid', () => {
+  const catalog = [{ id: 19, name: 'Rattata' }]
+  let now = 0
+  let game = createGame({ catalog, now: () => now, random: () => .5, progress: {
+    config: { raidChance: 30, battleEveryEncounters: 5 }
+  } })
+  assert.equal(game.config.battleEveryEncounters, 3)
+  assert.equal(game.config.raidEveryRoyales, 3)
+  assert.equal(game.config.battleEnabled, 1)
+  assert.equal(game.config.raidEnabled, true)
+  for (let royale = 0; royale < 3; royale++) {
+    for (let wild = 0; wild < 3; wild++) {
+      assert.equal(game.nextCycleEvent(), null)
+      game.spawn('Rattata')
+    }
+    assert.equal(game.nextCycleEvent(), 'royale')
+    const count = game.encounterCount()
+    now += 60 * 60_000
+    game.snapshot()
+    assert.equal(game.encounterCount(), count)
+    game.completeCycleEvent('royale')
+  }
+  assert.equal(game.nextCycleEvent(), 'raid')
+  game = createGame({ catalog, now: () => now, progress: game.progress() })
+  assert.deepEqual(game.snapshot().eventCycle, { wilds:0, royales:3, due:'raid' })
+  game.completeCycleEvent('raid')
+  game.spawnRaidPrize('Rattata', ['twitch:1'])
+  assert.deepEqual(game.snapshot().eventCycle, { wilds:0, royales:0, due:null })
+  game.spawn('Rattata')
+  assert.deepEqual(game.snapshot().eventCycle, { wilds:1, royales:0, due:null })
+})
+
 test('a capsule purchase and exact-variant ability change survive reload without a duplicate charge', () => {
   const viewerId = 'twitch:4'
   const catalog = [{ id: 35, name: 'Clefairy', shiny: true }]
