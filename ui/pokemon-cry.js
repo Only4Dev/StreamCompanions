@@ -87,7 +87,6 @@ export function bindCryToggle(button, player, onEnable) {
   try { on = localStorage.getItem(key) === '1' } catch {}
   function render() {
     button.setAttribute('aria-pressed', String(on))
-    button.textContent = on ? button.dataset.on : button.dataset.off
   }
   render()
   button.addEventListener('click', async () => {

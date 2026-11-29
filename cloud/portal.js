@@ -51,10 +51,11 @@ const rarityLabels = {
   legendary: ['Legendario', 'Legendary'], mythical: ['Singular', 'Mythical'], ultraBeast: ['Ultraente', 'Ultra Beast'], paradox: ['Paradoja', 'Paradox']
 }
 
-const cryToggleHtml = en => '<button type="button" class="cry-toggle" data-cry-toggle aria-pressed="false" data-on="' +
-  (en ? 'Pokémon cries · On' : 'Gritos Pokémon · Activados') + '" data-off="' +
-  (en ? 'Pokémon cries · Off' : 'Gritos Pokémon · Desactivados') + '">' +
-  (en ? 'Pokémon cries · Off' : 'Gritos Pokémon · Desactivados') + '</button>'
+const cryToggleHtml = en => {
+  const label = en ? 'Pokémon cries' : 'Gritos Pokémon'
+  return '<button type="button" class="cry-toggle" data-cry-toggle aria-pressed="false" aria-label="' +
+    label + '" title="' + label + '"></button>'
+}
 
 const webGameScript = browserModule(createPokemonCry, bindCryToggle) + `
 (() => {
@@ -356,8 +357,8 @@ async function renderLiveGame(request, db, url, language) {
   return '<section class="sheet" id="play-web" data-web-game data-waiting="' + (en ? 'Sending action…' : 'Enviando acción…') +
     '" data-failed="' + (en ? 'Could not send the action. Try again.' : 'No se pudo enviar la acción. Intenta de nuevo.') +
     '" data-offline="' + (en ? 'Waiting for the streamer to start the app…' : 'Esperando a que el streamer inicie la app…') +
-    '" data-no-encounter="' + noEncounter + '"><h2>' + (en ? 'Controls' : 'Controles') +
-    '</h2><p class="live-game-status" role="status">' + escape(state.message) + '</p><div class="live-game-grid">' +
+    '" data-no-encounter="' + noEncounter + '"><header class="cry-section-heading"><h2>' + (en ? 'Controls' : 'Controles') +
+    '</h2>' + cryToggleHtml(en) + '</header><p class="live-game-status" role="status">' + escape(state.message) + '</p><div class="live-game-grid">' +
     '<section class="live-game-card"><header class="capture-heading"><div><h3>' + (en ? 'Catch' : 'Captura') + '</h3><p class="meta" data-capture-difficulty>' +
     escape(state.difficulty ?? noEncounter) + '</p><p class="meta" data-encounter-rarity>' + escape(state.rarity ?? '') + '</p></div>' +
     '<div class="capture-portrait-frame"><img data-encounter-portrait width="96" height="96" alt="' + escape(state.species?.name ?? '') + '"' +
@@ -379,7 +380,7 @@ async function renderLiveGame(request, db, url, language) {
     (legendaryTrackers ? disabled : ' disabled') + '>' + (en ? 'Use Legendary Tracker' : 'Usar Legendary Tracker') + '</button></form>' + open('shiny') + '<p class="meta live-item-count">' + itemIcon('stardust') + ' Shiny Dust <strong data-shiny-dust-count>×' + shinyDust + '</strong></p><button data-shiny-use' +
     (shinyDust ? disabled : ' disabled') + '>' + (en ? 'Use Shiny Dust' : 'Usar Shiny Dust') + '</button></form></section>' +
     '</div><label><input type="checkbox" data-shiny-audio> ' + (en ? 'Play shiny sounds' : 'Reproducir sonidos shiny') + '</label> ' +
-    cryToggleHtml(en) + '<details class="live-activity" open><summary>' + (en ? 'Your game activity' : 'Tu actividad de juego') +
+    '<details class="live-activity" open><summary>' + (en ? 'Your game activity' : 'Tu actividad de juego') +
     '</summary><ol data-live-activity></ol></details></section><script type="module" src="/assets/web-game.js?v=14"></script>'
 
 }
@@ -1646,8 +1647,9 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const eggOdds = section === 'eggs' ? '<p class="meta">' + (en
       ? 'First-stage Pokémon only. Base legendary chance: ' + legendaryOdds + '. Increases after 100 misses and is guaranteed on egg 200.'
       : 'Solo Pokémon en primera etapa. Probabilidad legendaria base: ' + legendaryOdds + '. Aumenta tras 100 intentos sin legendario y se garantiza en el huevo 200.') + '</p>' : ''
-    shopPage = '<section class="sheet"><h2>' + shopLabel + '</h2><p>Pokédólares · <strong data-shop-wallet="' + escape(pokeDollars) + '">$' + escape(pokeDollars) + '</strong></p>' + shopTabs + eggOdds +
-      (section === 'eggs' ? '<p data-egg-cry>' + cryToggleHtml(en) + '</p>' : '') +
+    shopPage = '<section class="sheet"><header class="cry-section-heading"><h2>' + shopLabel + '</h2>' +
+      (section === 'eggs' ? '<span data-egg-cry>' + cryToggleHtml(en) + '</span>' : '') +
+      '</header><p>Pokédólares · <strong data-shop-wallet="' + escape(pokeDollars) + '">$' + escape(pokeDollars) + '</strong></p>' + shopTabs + eggOdds +
       (url.searchParams.has('repriced') ? '<p role="status">' + (en ? 'The price changed. Check it before buying again.' : 'El precio cambió. Revísalo antes de volver a comprar.') + '</p>' : '') +
       (purchaseWarning ? '<p role="status" class="empty">' + escape(purchaseWarning) + '</p>' : '') +
       '<p role="status" class="empty" data-shop-availability data-offline="' + escape(offlineText) + '" data-upgrade="' +

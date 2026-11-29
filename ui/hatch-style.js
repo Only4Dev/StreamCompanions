@@ -1,7 +1,14 @@
 export const hatchStyles = `
 .egg-dialog{--glow:#fbebc1;--edge:#987d4f;--beam:.09;--aura:.29;--wave-opacity:.43;--hatch-time:1450ms;text-align:center;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:clamp(16px,5vw,30px);border:1px solid color-mix(in srgb,var(--glow) 48%,#29203e);border-radius:24px;background:radial-gradient(ellipse at 50% 46%,#29213e,#171322 72%);color:#fff8ec;box-shadow:0 16px 65px #080411ad;overflow:auto}
 .egg-dialog::backdrop{background:#100b21d1}
+.egg-dialog[open]{display:flex;flex-direction:column;align-items:center;box-sizing:border-box;max-width:calc(100% - max(10px,env(safe-area-inset-left)) - max(10px,env(safe-area-inset-right)));max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));margin:auto;overflow:auto;overscroll-behavior:contain}
+.egg-dialog [hidden]{display:none!important}
 .egg-dialog h2{margin-bottom:.6rem;color:#fff8ec}
+.egg-dialog[open]>h2{margin-top:0;flex:none}
+.egg-dialog[open]>.egg-stage{width:100%;flex:0 1 auto;min-height:0}
+.egg-dialog[open]>.egg-summary{width:100%;min-height:0;flex:0 1 auto}
+.egg-dialog[open]>form{display:flex;flex:none;flex-wrap:wrap;justify-content:center;gap:.4rem;width:100%;margin:0}
+.egg-dialog[open]>form button{min-height:44px;max-width:100%;white-space:normal}
 .egg-dialog [data-hatch-result]{min-height:1.4em;margin:.8rem 0;font-weight:850;color:var(--hatch-name,#FFFFFF)}
 .egg-purchase-options{display:flex;flex-wrap:wrap;gap:.5rem}
 .egg-summary{padding:0;margin:.75rem 0;list-style:none;max-height:54vh;overflow:auto}
@@ -72,4 +79,20 @@ export const hatchStyles = `
 .hatch-shiny-halo i:nth-child(4n){background:#fff}
 @keyframes hatch-shiny-star{0%{opacity:0;transform:translate(-50%,-50%) scale(.15)}28%{opacity:1;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(25deg) scale(1.2)}63%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x) * 1.2),calc(-50% + var(--y) * 1.2)) rotate(90deg) scale(.4)}}
 @keyframes hatch-golden-fog{0%{opacity:0;transform:scale(.7)}25%{opacity:1}100%{opacity:0;transform:scale(1.3)}}
+@media(max-width:480px){
+  .egg-dialog[open]{padding:clamp(10px,4vw,20px)}
+  .egg-summary li{grid-template-columns:36px minmax(0,1fr) auto;gap:.4rem}
+  .egg-summary li strong{overflow-wrap:anywhere}
+}
+@media(max-height:480px){
+  .egg-dialog[open]{padding:clamp(6px,2.2dvh,14px);border-radius:16px}
+  .egg-dialog[open]>h2{font-size:clamp(1rem,5.3dvh,1.45rem);line-height:1.15;margin-bottom:.35rem}
+  .egg-dialog[open]>.egg-rarity{padding:.15rem .55rem;line-height:1.1;font-size:.7rem;margin-bottom:.2rem}
+  .egg-dialog[open]>.egg-stage{height:clamp(50px,39dvh,170px);border-radius:12px}
+  .egg-stage img{width:min(135px,39dvh);max-height:100%;object-fit:contain}
+  .egg-dialog [data-hatch-result]{margin:.35rem 0;min-height:0;line-height:1.15}
+  .egg-dialog [data-hatch-result]:empty{display:none}
+  .egg-dialog[open]>.egg-summary{margin:.2rem 0 .4rem}
+  .egg-dialog[open]>form button{padding:.35rem .7rem}
+}
 `
