@@ -1,4 +1,4 @@
-import { megaForms, megaName } from './megas.js'
+import { megaForms } from './megas.js'
 
 export const arenaShopItems = ['toxic-orb', 'quick-claw', 'damp-rock', 'heat-rock', 'grip-claw', 'wise-glasses', 'shell-bell', 'leppa-berry', 'leftovers', 'rusted-sword', 'rusted-shield', 'douse-drive', 'shock-drive', 'burn-drive', 'chill-drive']
 
@@ -71,5 +71,5 @@ export const heldItems = {
   'dragon-fang': ['Colmillo Dragón', 'Dragon Fang', 'dragon'],
   'black-glasses': ['Gafas de Sol', 'Black Glasses', 'dark'],
   'pixie-plate': ['Tabla Duende', 'Pixie Plate', 'fairy'],
-  ...Object.fromEntries(Object.entries(megaForms).map(([stone, form]) => [stone, ['Piedra ' + megaName(form), megaName(form) + ' Stone']]))
+  ...Object.fromEntries(Object.entries(megaForms).map(([stone, form]) => [stone, form.stoneNames]))
 }

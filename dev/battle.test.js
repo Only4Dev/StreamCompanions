@@ -53,19 +53,31 @@ test('a battle uses only the selected passive and falls back to the primary opti
   assert.deepEqual([...ultra.abilities], ['steadfast'])
 })
 
-test('only one matching holder per bracelet owner Mega Evolves and HP stays constant', () => {
+test('Mega Evolution queues matching holders before the battle clock starts', () => {
   const setup = [
     { ...example(282, 50), team:'a', viewerId:'first', heldItem:'mega-stone-282', canMegaEvolve:true },
     { ...example(448, 50), team:'a', viewerId:'first', heldItem:'mega-stone-448', canMegaEvolve:true },
     { ...example(65, 50), team:'b', viewerId:'second', heldItem:'mega-stone-282', canMegaEvolve:true },
-    { ...example(282, 50), team:'b', viewerId:'second', heldItem:'mega-stone-282' }
+    { ...example(282, 50), team:'b', viewerId:'second', heldItem:'mega-stone-282', canMegaEvolve:true },
+    { ...example(282, 50), team:'b', viewerId:'third', heldItem:'mega-stone-282' }
   ]
   const battle = createBattle(setup, { auto: false })
   const plain = createBattle([example(282, 50), example(19)], { auto: false }).actors[0]
-  assert.deepEqual(battle.actors.map(actor => actor.megaForm), ['mega-stone-282', null, null, null])
+  assert.equal(battle.megaIntro.index, 0)
+  assert.equal(battle.manual(0, 'psychic'), false)
+  run(battle, 1.1)
+  assert.equal(battle.time, 0)
+  assert.equal(battle.actors[3].megaForm, undefined)
   assert.equal(battle.actors[0].form, 'mega-stone-282')
   assert.equal(battle.actors[0].maxHp, plain.maxHp)
-  assert.equal(battle.actors[0].specialAttack, plain.specialAttack * 1.10)
+  assert.equal(battle.actors[0].specialAttack, plain.specialAttack * 1.16)
+  assert.deepEqual([...battle.actors[0].abilities], ['serene-grace'])
+  run(battle, .6)
+  assert.equal(battle.megaIntro.index, 3)
+  assert.equal(battle.time, 0)
+  run(battle, 1.7)
+  assert.deepEqual(battle.actors.map(actor => actor.megaForm), ['mega-stone-282', undefined, undefined, 'mega-stone-282', undefined])
+  assert.ok(battle.time > 0)
 })
 
 function tacticalScenario(fighters, log, raid = false) {
@@ -101,13 +113,40 @@ test('a support moves into reach and heals a hurt teammate instead of chasing th
   const log = []
   const battle = tacticalScenario([
     { x: 590, kit: ['wish', 'psychic'] },
-    { x: 1010, kit: ['tackle'], health: .38, wait: 99 },
+    { x: 1110, kit: ['tackle'], health: .38, wait: 99 },
     { x: 1460, kit: ['tackle'], side: 'b', wait: 99 }
   ], log)
   battle.actors[1].rootedUntil = 99
   run(battle, 4)
   assert.ok(log.some(event => event.kind === 'support-position' && event.source === 0 && event.target === 1))
   assert.ok(log.some(event => event.kind === 'heal' && event.source === 0 && event.target === 1))
+})
+
+test('a backline support can heal at 460 px and retreats after a contact attack', () => {
+  const log = []
+  const battle = tacticalScenario([
+    { x: 730, kit: ['healpulse','renewal','tackle'] },
+    { x: 1190, kit: ['tackle'], health: .38, wait: 99 },
+    { x: 1450, kit: ['tackle'], side:'b', wait: 99 }
+  ], log)
+  const [healer, ally, enemy] = battle.actors
+  healer.behaviour = 'support'
+  ally.rootedUntil = enemy.rootedUntil = 99
+  run(battle, .8)
+  assert.ok(log.some(event => event.kind === 'heal' && event.source === 0 && event.target === 1))
+  healer.x = 1100
+  ally.x = 1100
+  enemy.x = 1375
+  healer.pp.healpulse = healer.pp.renewal = 0
+  let retreatDistance = 0
+  for (let tick = 0; tick < 180; tick++) {
+    battle.step(1 / 60)
+    if (log.some(event => event.kind === 'cast' && event.source === 0 && event.moveId === 'tackle')) {
+      retreatDistance = Math.max(retreatDistance, enemy.x - healer.x)
+    }
+  }
+  assert.ok(log.some(event => event.kind === 'cast' && event.source === 0 && event.moveId === 'tackle'))
+  assert.ok(retreatDistance > 245)
 })
 
 test('Follow Me pulls a targeted windup onto its tank and leaves the wounded ally unharmed', () => {

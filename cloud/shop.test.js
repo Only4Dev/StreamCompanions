@@ -380,7 +380,9 @@ test('a signed-in viewer can submit one shop order while their device is online'
     { pokemon: 'Mewtwo', heldItem: 'leftovers' }, { pokemon: '' }, { pokemon: 'Rattata', heldItem: '' }
   ])
   const creature = await worker.fetch(new Request(base + '/?community=stream&pokemon=Mewtwo', { headers: cookie }), { DB: D1 })
-  assert.doesNotMatch(await creature.text(), /choose-held|\/held-item\?/)
+  const creatureHtml = await creature.text()
+  assert.doesNotMatch(creatureHtml, /choose-held|\/held-item\?/)
+  assert.match(creatureHtml, /Ver estadísticas Mega[^]*Mega Mewtwo Y/)
   assert.equal(JSON.parse(db.prepare('SELECT hatch FROM shop_orders WHERE id = ?').get(legendaryEgg).hatch).rarity, 'legendary')
   assert.match((await order(egg, 5000, 1, 'poke-egg')).headers.get('Location'), new RegExp('purchase=' + egg))
   const consumables = await worker.fetch(new Request(base + '/?community=stream&tab=inventory&pocket=key', { headers: cookie }), { DB: D1 })
@@ -422,10 +424,11 @@ test('a signed-in viewer can submit one shop order while their device is online'
   db.prepare('UPDATE shop_orders SET created_at = 1 WHERE result IS NOT NULL').run()
   const megaPrices = { ...eggPrices, 'mega-bracelet': 100_000, 'gem-fairy': 71_000_000 }
   assert.equal((await device('GET', undefined, megaPrices, 2)).status, 200)
+  assert.equal((await order(crypto.randomUUID(), 50_000, 1, 'raw-mega-stone')).status, 400)
   const rawMaterials = { 'raw-mega-stone': 1, 'gem-fairy': 1, 'gem-psychic': 1 }
   db.prepare("UPDATE viewer_progress SET payload = json_set(payload, '$.materials', json(?)) WHERE viewer_id = 'twitch:1'").run(JSON.stringify(rawMaterials))
   const craftPage = await worker.fetch(new Request(base + '/?community=stream&tab=craft&section=keystones', { headers: cookie }), { DB: D1 })
-  assert.match(await craftPage.text(), /Mega Gardevoir[^]*?Megapiedra en bruto · 1\/1/)
+  assert.match(await craftPage.text(), /Gardevoirita[^]*?Megapiedra en bruto<\/span><strong>1\/1/)
   const craftId = crypto.randomUUID()
   const craft = await worker.fetch(new Request(base + '/shop/buy?' + new URLSearchParams({
     community: 'stream', item: 'mega-stone-282', price: 0, order: craftId

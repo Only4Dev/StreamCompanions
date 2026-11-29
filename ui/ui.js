@@ -2,6 +2,7 @@ import { botCopy } from './bot-copy.js'
 import { level, showScene } from './sprites.js?v=1.2.6'
 import { captureCategories } from '/ui/capture-rates.js'
 import { shopIconUrl, shopItems } from '/ui/shop.js'
+import { rawMegaStone, rawMegaStoneInfo } from '/ui/megas.js'
 import { aboutCopy } from '/ui/about.js'
 import { regionalSpecies } from '/ui/regional-species.js'
 
@@ -1039,7 +1040,7 @@ if (panel) {
     const english = $('language').value === 'en'
     try {
       const mode = button.dataset.forceBattle
-      const species = Number($(mode === 'raid' ? 'preview-only-raid-species' : 'preview-raid-species').value)
+      const species = $(mode === 'raid' ? 'preview-only-raid-species' : 'preview-raid-species').value
       const real = button.id === 'start-raid-now'
       const team = button.id === 'start-event-battle'
       const status = $(team ? 'event-battle-status' : mode === 'team' ? 'team-test-status' : mode === 'raid' ? 'raid-preview-status' : real ? 'raid-test-status' : 'balance-status')
@@ -1106,7 +1107,7 @@ function updateBossChoices(roster = []) {
     const field = $(id)
     if (version === field.dataset.version) continue
     const selected = field.value || '9'
-    field.replaceChildren(...roster.map(boss => new Option(boss.name, boss.species)))
+    field.replaceChildren(...roster.map(boss => new Option(boss.name, boss.id ?? boss.species)))
     if ([...field.options].some(option => option.value === selected)) field.value = selected
     field.dataset.version = version
   }
@@ -1136,11 +1137,13 @@ function addRaidReward(reward) {
   item.setAttribute('aria-label', english ? 'Item' : 'Objeto')
   remove.setAttribute('aria-label', english ? 'Remove reward' : 'Quitar premio')
   for (const [id, es, en] of [['money','Pokédólares','Pokédollars'],['candy','Caramelo Raro','Rare Candy'],['tracker','Legendary Tracker','Legendary Tracker'],
-    ['dust','Shiny Dust','Shiny Dust'],['balls','Poké Balls','Poké Balls'],['held','Objeto equipable','Held item']]) kind.add(new Option(english ? en : es, id))
+    ['dust','Shiny Dust','Shiny Dust'],['balls','Poké Balls','Poké Balls'],['held','Objeto equipable','Held item'],
+    ['material','Material','Material']]) kind.add(new Option(english ? en : es, id))
   kind.value = reward.kind
   const updateItems = () => {
     const options = kind.value === 'held' ? Object.entries(shopItems).filter(([, product]) => product.held).map(([id, product]) => [id, product.names[Number(english)]]) :
-      kind.value === 'balls' ? Object.values(shopItems).filter(product => product.ball).map(product => [product.ball, product.names[Number(english)]]) : []
+      kind.value === 'balls' ? Object.values(shopItems).filter(product => product.ball).map(product => [product.ball, product.names[Number(english)]]) :
+      kind.value === 'material' ? [[rawMegaStone, rawMegaStoneInfo.names[Number(english)]]] : []
     item.replaceChildren(...options.map(([id, name]) => new Option(name, id)))
     item.hidden = !options.length
     amount.max = kind.value === 'held' ? 1 : kind.value === 'money' ? 1000000 : 999

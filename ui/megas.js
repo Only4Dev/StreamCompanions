@@ -1,8 +1,28 @@
 import megaForms from './mega-forms.json' with { type: 'json' }
+import megaBalance from './mega-balance.json' with { type: 'json' }
+import { abilitiesData } from './abilities.js'
 
 export { megaForms }
 export const megaBracelet = 'mega-bracelet'
 export const rawMegaStone = 'raw-mega-stone'
+export const rawMegaStoneInfo = { names: ['Megapiedra en bruto', 'Raw Mega Stone'], icon: 'key-stone' }
+export const megaStatKeys = ['attack', 'defense', 'specialAttack', 'specialDefense', 'speed']
+let activeBalance = megaBalance
+export const activeMegaBalance = () => activeBalance
+export function validateMegaBalance(data) {
+  if (!data || Object.keys(data).length !== Object.keys(megaForms).length ||
+      Object.keys(megaForms).some(id => {
+        const row = data[id]
+        return !row || !Object.hasOwn(abilitiesData.definitions, row.ability) || !row.stats ||
+          !Object.keys(row.stats).length || Object.entries(row.stats).some(([stat, factor]) =>
+            !megaStatKeys.includes(stat) || !Number.isFinite(factor) || factor < .75 || factor > 1.35)
+      })) throw Error('Invalid Mega balance')
+  return data
+}
+export const applyMegaBalance = data => { activeBalance = validateMegaBalance(data) }
+export function megaStats(stats, balance) {
+  return Object.fromEntries(megaStatKeys.map(key => [key, stats[key] * (balance.stats[key] ?? 1)]))
+}
 export const elementalGems = {
   normal: 'Normal', fire: 'Fuego', water: 'Agua', electric: 'Eléctrico', grass: 'Planta', ice: 'Hielo',
   fighting: 'Lucha', poison: 'Veneno', ground: 'Tierra', flying: 'Volador', psychic: 'Psíquico',

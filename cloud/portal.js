@@ -35,7 +35,7 @@ import { portalStyles, dexStyles, providerStyles, languageStyles, helpStyles, da
 import { level, maxLevel, ultimateLevel, xpAtLevel } from '../ui/levels.js'
 import { arenaShopItems, heldItems, itemEffect } from '../ui/held-items.js'
 import { featuredShopItems, legendaryEggChance, maxShopQuantity, shopIconUrl, shopItems, validShopQuantity } from '../ui/shop.js'
-import { canCraftMega, megaBracelet, megaForms, megaName, megaRecipes } from '../ui/megas.js'
+import { activeMegaBalance, canCraftMega, megaBracelet, megaForms, megaName, megaRecipes, megaStats, rawMegaStone, rawMegaStoneInfo, validateMegaBalance } from '../ui/megas.js'
 
 function communityTabs(community, language, current, region = 'kanto') {
   const en = language === 'en'
@@ -435,7 +435,7 @@ const abilitySummary = (choices, active, en) => choices.map(ability =>
   escape(ability.name) + '</div><p>' + escape(ability.effect) + '</p></div>').join('')
 
 const itemIcon = item => '<img class="bag-icon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/' +
-  (Object.hasOwn(megaForms, item) ? 'key-stone' : item) + '.png" alt="" width="30" height="30">'
+  (megaForms[item]?.icon ?? item) + '.png" alt="" width="30" height="30">'
 function typeIcon(type, en) {
   const id = typeIds.indexOf(type) + 1
   if (!id) return ''
@@ -1065,6 +1065,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   }
   if (request.method === 'GET' && url.pathname === '/data/tmlearn.json') return Response.json(tmLearn)
   if (request.method === 'GET' && url.pathname === '/data/moves.json') return Response.json(moveCatalog)
+  if (request.method === 'GET' && url.pathname === '/data/mega-balance.json') return Response.json(activeMegaBalance())
   if (request.method === 'GET' && url.pathname === '/data/statusmoves.json') return Response.json(statusMoves)
   if (request.method === 'GET' && url.pathname === '/data/raid-bosses.json') return Response.json(raidBossData)
   if (request.method === 'GET' && data) return Response.json(data)
@@ -1731,13 +1732,26 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       (abilityState.pending && !trainingSection.includes('/assets/training.js') && !tmSection.includes('/assets/training.js') ?
         '<script src="/assets/training.js?v=3" defer></script>' : '')
     const sprite = encounterSprite(detail.id, speciesKey.endsWith(' ✦'))
+    let megaBalance = activeMegaBalance()
+    try { if (gameData?.['mega-balance']) megaBalance = validateMegaBalance(gameData['mega-balance']) } catch {}
+    const megaVariants = Object.entries(megaForms).filter(([, form]) => form.id === detail.id)
+    const megaPreview = !megaVariants.length ? '' : '<details class="held-frame"><summary class="button">' +
+      (en ? 'View Mega stats' : 'Ver estadísticas Mega') + '</summary>' + megaVariants.map(([id, form]) => {
+        const balance = megaBalance[id]
+        const effective = { ...detail.stats, ...megaStats(detail.stats, balance) }
+        const ability = abilitiesData.definitions[balance.ability]
+        return '<h3>' + escape(megaName(form)) + form.types.map(type => typeIcon(type, en)).join('') + '</h3><dl class="battle-stats">' +
+          stats.map(([es, english, key]) => '<div><dt>' + (en ? english : es) + '</dt><dd>' +
+            Math.round(effective[key]) + '</dd></div>').join('') + '</dl><p><strong>' +
+          escape(ability.names[Number(en)]) + '</strong> · ' + escape(ability.effects[Number(en)]) + '</p>'
+      }).join('') + '</details>'
     return page(communityTabs(selected.community_id, language, 'dex', url.searchParams.get('region') ?? 'kanto') + '<section class="sheet creature-summary"><p><a href="' + escape(returnToDex) + '">' +
       (en ? 'Back to Pokédex' : 'Volver a la Pokédex') + '</a></p>' + familyNav + '<div class="summary-profile"><img alt="" width="120" height="120" src="' + sprite +
       '"><div><h1>' + escape(speciesKey) + '</h1><p class="summary-meta">#' + String(regionalBase.get(detail.id) ?? detail.id).padStart(3, '0') + ' · Lv. ' + detail.rank +
       detail.types.map(type => typeIcon(type, en)).join('') + '</p>' + (description ? '<p>' + escape(description) + '</p>' : '') +
       (detail.form === detail.id ? '' : '<p>' + (en ? 'Battle form · ' : 'Forma en combate · ') + escape(speciesName(detail.form)) + '</p>') +
       abilitySection + xpBar + '</div></div><dl class="battle-stats">' + stats.map(([es, english, key]) => '<div><dt>' + (en ? english : es) +
-        '</dt><dd data-trained-stat="' + key + '">' + Math.round(detail.stats[key]) + '</dd></div>').join('') + '</dl>' + (supportsVitamins ? trainingSection : dnaSection) +
+        '</dt><dd data-trained-stat="' + key + '">' + Math.round(detail.stats[key]) + '</dd></div>').join('') + '</dl>' + megaPreview + (supportsVitamins ? trainingSection : dnaSection) +
       '<div class="section-with-help"><h2>' + (en ? 'Moveset' : 'Ataques activos') + '</h2>' + helpHint(en ? 'About cooldowns and PP' : 'Sobre recarga y PP', en ? 'CD is the cooldown in seconds after the move finishes. PP is how many times the move can be used per battle. Ultimates use a charge meter.' : 'CD es la recarga en segundos después del ataque. PP indica cuántas veces puedes usarlo por batalla. Los ataques definitivos requieren carga.') + '</div><form class="moveset-form" method="post" action="' + escape(action) +
       '"><fieldset><legend>' + (en ? 'Choose up to four' : 'Elige hasta cuatro') + ' · <output>' + active.length + ' / 4</output></legend><div class="move-options">' +
       withBattleData(gameData, () => [...detail.unlockedAt].map(([key, rank]) => moveCard(key, active.includes(key), en, rank > detail.rank ? rank : 0)).join('')) +
@@ -1834,18 +1848,25 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const receipt = order && (order.result ? order.result === 'purchased' ?
       (en ? 'Mega Stone crafted.' : 'Megapiedra fabricada.') : (en ? 'Crafting could not be completed.' : 'No se pudo fabricar.') :
       (en ? 'Waiting for the app to confirm…' : 'Esperando confirmación de la app…'))
-    craftPage = '<section class="sheet"><h2>' + heading + '</h2><nav class="tabs" aria-label="' + heading +
+    craftPage = '<style>.craft-list,.craft-materials{list-style:none;padding:0;margin:0}.craft-list{display:grid;gap:12px}.craft-row{display:grid;grid-template-columns:minmax(145px,1fr) minmax(175px,2fr) auto;gap:16px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--paper)}.craft-stone,.craft-materials li{display:flex;align-items:center;gap:8px}.craft-stone img{width:52px;height:52px;object-fit:contain;image-rendering:pixelated}.craft-stone small{display:block}.craft-materials{display:grid;gap:3px}.craft-materials img{width:25px;height:25px}.craft-materials strong{margin-inline-start:auto}.craft-row form{margin:0}@media(max-width:580px){.craft-row{grid-template-columns:1fr auto}.craft-materials{grid-row:2;grid-column:1/-1}.craft-stone img{width:40px;height:40px}}</style>' +
+      '<section class="sheet"><h2>' + heading + '</h2><nav class="tabs" aria-label="' + heading +
       '"><a href="' + escape(keyUrl) + '" aria-current="page">Keystones</a></nav>' +
       '<p>' + (en ? 'Craft a Mega Stone, equip it in Team and use a Mega Bracelet to Mega Evolve.' :
         'Fabrica una megapiedra, equípala en Equipo y usa un Megabrazalete para megaevolucionar.') + '</p>' +
       (receipt ? '<p role="status" data-order-receipt data-craft-receipt' + (!order.result ? pendingPurchase(en) : '') + '>' + receipt + '</p>' : '') +
-      '<ul class="held-grid">' + Object.entries(megaRecipes).map(([stone, recipe]) => {
+      '<ul class="craft-list">' + Object.entries(megaRecipes).map(([stone, recipe]) => {
         const owned = ownedItems.includes(stone)
         const available = shopOpen && Object.hasOwn(published ?? {}, megaBracelet) && canCraftMega(stone, materials, ownedItems)
         const action = '/shop/buy?' + new URLSearchParams({ community: selected.community_id, item: stone, price: 0, order: crypto.randomUUID() })
-        const requirements = Object.entries(recipe).map(([item, count]) => escape(shopItems[item].names[Number(en)]) +
-          ' · ' + (materials[item] ?? 0) + '/' + count).join('<br>')
-        return '<li><strong>' + escape(megaName(megaForms[stone])) + '</strong><span>' + requirements + '</span>' +
+        const requirements = Object.entries(recipe).map(([item, count]) => {
+          const info = item === rawMegaStone ? rawMegaStoneInfo : shopItems[item]
+          return '<li>' + itemIcon(info.icon) + '<span>' + escape(info.names[Number(en)]) + '</span><strong>' +
+            (materials[item] ?? 0) + '/' + count + '</strong></li>'
+        }).join('')
+        const form = megaForms[stone]
+        return '<li class="craft-row"><div class="craft-stone">' + itemIcon(stone) + '<div><strong>' +
+          escape(form.stoneNames[Number(en)]) + '</strong><small>' + escape(megaName(form)) + '</small></div></div>' +
+          '<ul class="craft-materials">' + requirements + '</ul>' +
           '<form method="post" action="' + escape(action) + '"><button' + (available ? '' : ' disabled') + '>' +
           (owned ? en ? 'Unlocked' : 'Desbloqueada' : en ? 'Craft' : 'Fabricar') + '</button></form></li>'
       }).join('') + '</ul></section>' +

@@ -1,5 +1,5 @@
 {
-  "notes": "Each boss uses fixed 100000 HP, level 50 and independent combat stats. damageScale moderates outgoing damage; damageReceivedScale tunes hit damage taken, without changing HP. All bosses use the same AI and enrage at 20% HP. Moves and ultimate refer to learnsets.json IDs.",
+  "notes": "Each boss uses fixed 100000 HP, level 50 and independent combat stats. damageScale moderates outgoing damage; damageReceivedScale tunes hit damage taken, without changing HP. All bosses use the same AI and enrage at 20% HP. Moves and ultimate refer to learnsets.json IDs. A boss can add independent per-viewer drops under dropTable. Set replaceGlobalDrops to true to use only that table. Material: raw-mega-stone.",
   "bosses": [
     {
       "species": 1,
@@ -187,6 +187,40 @@
         "damageReceivedScale": 4.1,
         "chipHp": 1300
       }
+    },
+    {
+      "species": 6,
+      "name": "Mega Charizard X",
+      "difficulty": "hard",
+      "gigantamax": false,
+      "moves": [
+        "raidwildfire",
+        "heat",
+        "fireblast",
+        "dragonclaw"
+      ],
+      "ultimate": "ultimate-fire",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 127,
+        "defense": 158,
+        "specialAttack": 140,
+        "specialDefense": 158,
+        "speed": 145,
+        "damageScale": 0.58,
+        "damageReceivedScale": 3.9,
+        "chipHp": 1300
+      },
+      "id": "mega-charizard-x",
+      "megaForm": "mega-stone-6-x",
+      "dropTable": [
+        {
+          "kind": "material",
+          "item": "raw-mega-stone",
+          "amount": 1,
+          "chance": 5
+        }
+      ]
     }
   ]
 }

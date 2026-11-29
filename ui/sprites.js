@@ -730,6 +730,40 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           if (fighter.status === 'freeze') drawFrozenShell(context, particles, x, y, top, renderTime)
           if (!clip) label(context, fighter.name[0], x, y, 25)
         }
+        const megaIntro = battle.megaIntro
+        if (megaIntro?.index === index) {
+          const charging = megaIntro.elapsed < megaIntro.reveal
+          const phase = charging ? megaIntro.elapsed / megaIntro.reveal :
+            (megaIntro.elapsed - megaIntro.reveal) / (megaIntro.duration - megaIntro.reveal)
+          const radius = (charging ? 36 + 30 * phase : 38 + 105 * phase) * zoom
+          const coreY = (top + y) / 2
+          context.save()
+          context.globalCompositeOperation = 'lighter'
+          const aura = context.createRadialGradient(x, coreY, 1, x, coreY, radius)
+          aura.addColorStop(0, charging ? 'rgba(204,175,255,.5)' : 'rgba(255,255,255,.95)')
+          aura.addColorStop(.48, 'rgba(175,85,255,.42)')
+          aura.addColorStop(1, 'rgba(175,85,255,0)')
+          context.globalAlpha = charging ? .45 + .55 * phase : 1 - phase
+          context.fillStyle = aura
+          context.fillRect(x - radius, coreY - radius, radius * 2, radius * 2)
+          context.strokeStyle = charging ? '#dcb5ff' : '#fff3bd'
+          context.shadowColor = '#ca8aff'
+          context.shadowBlur = 14
+          context.beginPath()
+          context.ellipse(x, coreY, radius * .9, radius * .55, phase * 2, 0, Math.PI * 2)
+          context.stroke()
+          context.fillStyle = '#fff7dd'
+          for (let spark = 0; spark < 21; spark++) {
+            const angle = spark * 2.39996 + phase * (charging ? 7 : 1.2)
+            const spread = radius * (.65 + (spark % 6) * .1)
+            const sx = x + Math.cos(angle) * spread
+            const sy = coreY + Math.sin(angle) * spread * .7
+            const size = 2 + spark % 4
+            context.fillRect(sx - size, sy, size * 2, 2)
+            context.fillRect(sx, sy - size, 2, size * 2)
+          }
+          context.restore()
+        }
         if (hits) hits.slice(-4).forEach((hit, slot) => {
           const age = Math.max(0, feedbackTime - hit.at)
           const anchor = top > 100 ? top - 28 : Math.min(height - 28, top + 55)

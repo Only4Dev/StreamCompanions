@@ -860,11 +860,13 @@ test('a repeat catch gives exactly one level per encounter', () => {
 
 test('Mega materials craft an equipable stone once and persist alongside the bracelet', () => {
   const game = createGame({ progress: { viewers: {
-    a: { collection: {}, balls: { normal: 5 }, pokeDollars: 250_000 }
+    a: { collection: {}, balls: { normal: 5 }, pokeDollars: 200_000 }
   } } })
   const order = (id, item, price) => game.fulfillOrder({ id, viewerId: 'a', item, price })
   assert.equal(order('invalid-recipe', 'mega-stone-282', 0), 'unavailable')
-  for (const item of ['raw-mega-stone', 'gem-fairy', 'gem-psychic']) assert.equal(order(item, item, 50_000), 'purchased')
+  assert.equal(order('stone-purchase', 'raw-mega-stone', 50_000), 'unavailable')
+  game.grantRaidRewards(['a', 'a'], [{kind:'material', item:'raw-mega-stone', amount:1, chance:100}], true)
+  for (const item of ['gem-fairy', 'gem-psychic']) assert.equal(order(item, item, 50_000), 'purchased')
   assert.equal(order('bracelet', 'mega-bracelet', 100_000), 'purchased')
   assert.equal(order('duplicate-bracelet', 'mega-bracelet', 100_000), 'owned')
   assert.equal(order('craft', 'mega-stone-282', 0), 'purchased')

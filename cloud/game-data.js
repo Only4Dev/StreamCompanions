@@ -3,7 +3,7 @@ import { validateTmLearn } from '../ui/tm.js'
 import { normalizeSpeciesRules } from '../ui/species-rules.js'
 import { parseEggPool } from '../ui/egg-rules.js'
 
-export const gameDataNames = new Set(['learnsets', 'base-stats', 'statusmoves', 'egg-pool', 'catch-rates', 'encounter-rarities', 'raid-bosses', 'tmlearn'])
+export const gameDataNames = new Set(['learnsets', 'base-stats', 'statusmoves', 'egg-pool', 'catch-rates', 'encounter-rarities', 'raid-bosses', 'tmlearn', 'mega-balance'])
 export const maxPackedData = 700_000
 const maxUnpackedData = 12_000_000
 

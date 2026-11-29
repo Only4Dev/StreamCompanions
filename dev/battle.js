@@ -12,7 +12,7 @@ import { regionalSpecies } from '../ui/regional-species.js'
 import { evolutionChildren, evolutionParent, nextEvolutionLevel } from '../ui/evolution.js'
 
 import { activeAbility, battleFormAssets } from '../ui/abilities.js'
-import { megaForms } from '../ui/megas.js'
+import { activeMegaBalance, megaForms, megaStats } from '../ui/megas.js'
 import { heldItems } from '../ui/held-items.js'
 import { moveAnimation } from '../ui/move-animation.js'
 
@@ -539,8 +539,15 @@ const { range: rangeRules, support: supportRules, abilities: abilityRules, ultim
 const stageStats = ['attack', 'defense', 'specialAttack', 'specialDefense', 'speed']
 const stageMultiplier = (actor, key) => 1 + (actor.stages[key] ?? 0) * stageRules.perStage
 const stagedStat = (actor, key) => actor[key] * stageMultiplier(actor, key)
-export const moveBaseReach = move => move.ultimate ? move.reach :
-  Math.min(move.reach ?? 0, ({ projectile: rangeRules.projectileMax, target: rangeRules.targetMax, pierce: rangeRules.pierceMax })[move.kind] ?? arena.width)
+export function moveBaseReach(move) {
+  if (move.ultimate) return move.reach
+  const base = Math.min(move.reach ?? 0, ({ projectile: rangeRules.projectileMax, target: rangeRules.targetMax, pierce: rangeRules.pierceMax })[move.kind] ?? arena.width)
+  if (base && (move.healAlly || move.healTeam ||
+      (['ally', 'team'].includes(move.tactical?.target) && move.tags?.includes('support')))) {
+    return Math.max(base, supportRules.backlineSupportReach)
+  }
+  return base
+}
 const moveReach = (actor, move) => {
   const base = moveBaseReach(move)
   if (!actor.boss || move.ultimate || move.struggle) return base
@@ -687,6 +694,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     .map(entry => entry.viewerId)).size - 1) : 0
   const raidDamageScale = source => raid && source?.boss ? raidDamageMultiplier : 1
   const activatedMegas = new Set()
+  const megaQueue = []
+  let introElapsed = 0
+  let introIndex = 0
   const actors = entries.map((entry, index) => {
     const profile = entry.boss && entry.raidStats
     const stats = profile ? { ...profile } : battleStatsAtLevel(entry.id, entry.stats, entry.level, entry.dna, entry.training)
@@ -701,10 +711,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const megaForm = !entry.boss && entry.canMegaEvolve && mega?.id === entry.id && !activatedMegas.has(megaOwner) ? entry.heldItem : null
     if (megaForm) {
       activatedMegas.add(megaOwner)
-      for (const stat of ['attack', 'defense', 'specialAttack', 'specialDefense', 'speed']) stats[stat] *= 1.10
+      megaQueue.push({ index, form: megaForm, balance: activeMegaBalance()[megaForm] })
     }
-    const equipmentForm = megaForm ?? heldForm(entry.id, entry.heldItem)
-    const types = megaForm ? mega.types : equipmentForm === 'crowned' ? [...new Set([...entry.types, 'steel'])] :
+    const equipmentForm = heldForm(entry.id, entry.heldItem)
+    const types = equipmentForm === 'crowned' ? [...new Set([...entry.types, 'steel'])] :
       equipmentForm && [493, 773].includes(entry.id) ? [equipmentForm] : entry.types
     const unlockedUltimates = ultimateOptions(types, entry.level)
     const equippedUltimate = entry.boss && moves[entry.bossUltimate]?.ultimate ? entry.bossUltimate :
@@ -714,7 +724,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const kit = [...chosen, ...(support ? [support] : []), ...(equippedUltimate ? [equippedUltimate] : [])]
     const margin = clamp(entry.margin ?? 75, 75, arena.width / 2)
     return {
-      ...entry, ...stats, raidBaseHp, types, equipmentForm, megaForm, form: megaForm, index, hp: stats.maxHp,
+      ...entry, ...stats, raidBaseHp, types, equipmentForm, index, hp: stats.maxHp,
       behaviour: validBattleBehaviour(entry.behaviour, chosen) ? entry.behaviour : 'auto',
       abilities: new Set(profile ? [] : [activeAbility(entry.id, entry.selectedAbility)]),
       bestBaseStat: stageStats.reduce((best, key) => stats[key] > stats[best] ? key : best),
@@ -730,6 +740,24 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
   })
 
+  const introDuration = 1.55
+  const introReveal = .95
+  function advanceMegaIntro(dt) {
+    const current = megaQueue[introIndex]
+    const actor = actors[current.index]
+    introElapsed += dt
+    if (introElapsed >= introReveal && !actor.megaForm) {
+      const currentForm = megaForms[current.form]
+      Object.assign(actor, megaStats(actor, current.balance), { megaForm: current.form, form: current.form, types: currentForm.types })
+      actor.abilities = new Set([current.balance.ability])
+      onCombatEvent?.({ kind: 'mega', time, source: actor.index, form: current.form })
+    }
+    if (introElapsed >= introDuration) {
+      introElapsed = 0
+      introIndex++
+      if (introIndex === megaQueue.length) applyIntimidation()
+    }
+  }
   function updateForm(actor) {
     if (actor.megaForm || !battleFormAssets[actor.id]) return
     const half = actor.hp <= actor.maxHp / 2
@@ -876,7 +904,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   const tacticalBlocked = (actor, move, id) =>
     (value(actor, 'mute') && (move.tags?.includes('support') || move.kind === 'guard')) || modifier(actor, 'seal')?.moveId === id
   function supportGroup(move) {
-    if (move.healTeam || move.healAlly || move.tactical?.effect === 'heal') return 'heal'
+    if (move.healTeam || move.healAlly || ['heal', 'healOverTime', 'healZone'].includes(move.tactical?.effect)) return 'heal'
     if (move.teamBarrier || ['shield', 'endure'].includes(move.tactical?.effect)) return 'shield'
     if (move.teamCleanse || move.tactical?.effect === 'cleanse') return 'cleanse'
     return move.reviveAlly ? 'revive' : move.tactical?.effect
@@ -1160,10 +1188,13 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       move.teamCleanse ? squadNear(actor, Infinity).filter(ally => ally.status) : target ? [target] : [])
     return { group, targets: recipients.map(member => member.index) }
   }
-  for (const actor of actors) if (actors.some(enemy => rivals(actor, enemy) && enemy.abilities.has('intimidate'))) {
-    actor.attack *= .9
-    actor.intimidated = true
+  function applyIntimidation() {
+    for (const actor of actors) if (actors.some(enemy => rivals(actor, enemy) && enemy.abilities.has('intimidate'))) {
+      actor.attack *= .9
+      actor.intimidated = true
+    }
   }
+  if (!megaQueue.length) applyIntimidation()
 
   function closest(actor, eligible) {
     const provoked = provoker(actor)
@@ -2358,6 +2389,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       moves[actor.lastOffensiveMove] && roleRanged(moves[actor.lastOffensiveMove]) &&
       choices.some(id => isMelee(moves[id]) && !(actor.cooldowns[id] > time) && effectiveness(actor, enemy, moves[id]) > 0)
     let fallback
+    let offensiveApproach
     const canSetup = time - (actor.lastSetup ?? -Infinity) >= 4.5 && actor.hp > actor.maxHp * .46
     const squad = actor.team == null ? [] : actors.filter(ally => ally.hp && sameSquad(actor, ally))
     const incomingAttacks = squad.flatMap(attacksOn)
@@ -2396,14 +2428,15 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       }
       if (move.kind === 'support') {
         if (!ready) continue
-        const target = supportTarget(actor, move)
+        const adjusted = { ...move, reach: moveReach(actor, move) }
+        const target = supportTarget(actor, adjusted)
         if (target) {
-          const targets = move.healTeam ? areaHealingTargets(actor, move) : move.teamCleanse ?
+          const targets = move.healTeam ? areaHealingTargets(actor, adjusted) : move.teamCleanse ?
             squad.filter(ally => ally.status && !reserved(actor, ally, move)) : [target]
           const priority = supportPriority(move, targets)
           if (bestScore < priority) { best = id; bestTarget = undefined; bestScore = priority }
         } else {
-          const approach = approachForSupport(actor, move, enemy)
+          const approach = approachForSupport(actor, adjusted, enemy)
           if (approach && (!reposition || approach.score > reposition.score)) reposition = approach
         }
         continue
@@ -2485,6 +2518,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       const areaBonus = move.kind === 'area' && move.power && !move.ultimate ?
         Math.max(0, Math.min(2, enemiesNear(actor, moveReach(actor, move)).filter(hasMatchup).length - 1)) * 13 : 0
       const roleBonus = mixedAdvance && isMelee(move) ? 32 : 0
+      if (actor.behaviour === 'support' && ready && move.power && !move.ultimate && !move.struggle && matchup > 0 &&
+          target === enemy && targetDistance > moveReach(actor, move) && targetDistance - moveReach(actor, move) <= supportRules.attackSortie &&
+          (!offensiveApproach || score > offensiveApproach.score)) offensiveApproach = { score }
       if (!(mixedAdvance && roleRanged(move) && !move.ultimate) &&
           targetDistance <= moveReach(actor, move) && ready && score + areaBonus + roleBonus > bestScore) {
         best = id
@@ -2529,6 +2565,12 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       distanceTo(ally, enemy) < distance && distanceTo(ally, actor) < 400)) return walk(actor, toward, dt)
     const kite = actor.behaviour === 'support' ? Math.max(rangedReach * .8, 310) :
       rangedRole || actor.behaviour === 'mixed' ? rangedReach * .8 : clamp(rangedReach * .55, rangeRules.kiteMin, rangeRules.kiteMax)
+    if (actor.behaviour === 'support' && actor.supportRetreat && !tacticalReady && distance < kite) {
+      const away = -toward
+      const space = away < 0 ? actor.x - actor.margin : arena.width - actor.margin - actor.x
+      if (space > 4) return walk(actor, away, dt)
+    }
+    actor.supportRetreat = false
     if (!actor.boss && prefersRange && distance < kite && actor.next > time && (rangedRole || actor.next - time < rangeRules.kiteWindow)) {
       const away = -toward
       const space = away < 0 ? actor.x - actor.margin : arena.width - actor.margin - actor.x
@@ -2536,15 +2578,23 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
     if (best && actor.next <= time) {
       if (actor.status?.kind === 'paralysis' && random() < .25) actor.next = time + .55
-      else if (cast(actor, best, false, bestTarget)) return actor.motion
+      else if (cast(actor, best, false, bestTarget)) {
+        if (actor.behaviour === 'support') actor.supportRetreat = true
+        return actor.motion
+      }
     }
     if (!best && fallback && actor.next <= time && cast(actor, fallback)) return actor.motion
+    if (!best && offensiveApproach && actor.next <= time) return walk(actor, toward, dt)
     if (distance > (actor.boss ? 180 : prefersRange ? Math.max(kite, rangedReach * .8) : rangeRules.meleeChase)) return walk(actor, toward, dt)
     return 'Idle'
   }
 
   return {
     actors, projectiles, effects, knockouts,
+    get megaIntro() {
+      const current = megaQueue[introIndex]
+      return current && { index: current.index, elapsed: introElapsed, reveal: introReveal, duration: introDuration }
+    },
     aromaRange: actor => actor.abilities.has('aroma-fetido') ? abilityRules.aromaRange : 0,
     hasTeamBoost: actor => teamBoosts.get(viewerTeamOf(actor))?.until > time ||
       Object.entries(actor.tactics ?? {}).some(([key, buff]) => key.endsWith('+') && !buff.harmful && buff.until > time),
@@ -2559,10 +2609,14 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     get ultimate() { return ultimate ? { index: ultimate.actor.index, type: ultimate.move.type, visual: ultimate.move.visual,
       name: ultimate.move.name, charging: ultimate.pulse === 0, started: ultimate.start } : null },
     manual(index, moveId) {
-      return actors[index] ? cast(actors[index], moveId, !auto) : false
+      return actors[index] && introIndex >= megaQueue.length ? cast(actors[index], moveId, !auto) : false
     },
     step(dt) {
       if (over) return
+      if (introIndex < megaQueue.length) {
+        advanceMegaIntro(dt)
+        return
+      }
       const medics = actors.filter(actor => actor.hp && !actor.firstAidUsed && actor.abilities.has('first-aid'))
       const previousHp = medics.length ? actors.map(actor => actor.hp) : null
       time += dt

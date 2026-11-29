@@ -16,7 +16,7 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { botCategory, chatBotEnabled, botCopy, botResponse, botSignature, defaultBot, formatBotReply, validateBot } from '../ui/bot-copy.js'
 import { createEncounterNotices } from './notices.js'
-import { createGame, creatures } from './game.js'
+import { createGame, creatures, validRaidRewards } from './game.js'
 import { level } from '../ui/levels.js'
 import { spriteScale } from '../ui/sprites.js'
 import { specialEncounterTag } from '../ui/capture-rates.js'
@@ -40,19 +40,27 @@ app.on('second-instance', () => {
 const battleRules = await import('../dev/battle.js')
 const battleStats = battleRules.battleSpecies
 const { activeAbilityData, abilityRoster, applyAbilities, parseAbilityCommand } = await import('../ui/abilities.js')
+const { activeMegaBalance, applyMegaBalance, megaForms, megaName } = await import('../ui/megas.js')
 const { raidBossEntry, simEntry, simulateMatchup } = await import('./balance-sim.js')
 let simulating = false
 const defaultRaidBosses = JSON.parse(await readFile(new URL('../ui/raid-bosses.json', import.meta.url)))
+const raidBossKey = boss => String(boss.id ?? boss.species)
 function validateRaidBosses(data) {
   if (!Array.isArray(data?.bosses) || !data.bosses.length || data.bosses.length > 100 ||
       data.bosses.some(boss => !battleStats(boss?.species) || !manifest.species.some(item => Number(item.id) === boss.species) ||
-        !['easy', 'medium', 'hard', 'expert'].includes(boss.difficulty))) throw new Error('Invalid raid boss roster')
+        !['easy', 'medium', 'hard', 'expert'].includes(boss.difficulty) ||
+        (boss.id !== undefined && (typeof boss.id !== 'string' || !/^[a-z0-9-]{1,60}$/.test(boss.id))) ||
+        (boss.megaForm && (megaForms[boss.megaForm]?.id !== boss.species || !boss.id)) ||
+        (boss.dropTable !== undefined && !validRaidRewards(boss.dropTable)) ||
+        (boss.replaceGlobalDrops !== undefined && typeof boss.replaceGlobalDrops !== 'boolean')) ||
+      new Set(data.bosses.map(raidBossKey)).size !== data.bosses.length) throw new Error('Invalid raid boss roster')
   const bosses = data.bosses.map(boss => {
-    const defaults = defaultRaidBosses.bosses.find(entry => entry.species === boss.species)
+    const defaults = defaultRaidBosses.bosses.find(entry => raidBossKey(entry) === raidBossKey(boss)) ??
+      defaultRaidBosses.bosses.find(entry => entry.species === boss.species)
     return { ...defaults, ...boss, stats: { ...(defaults ?? defaultRaidBosses.bosses[0]).stats, ...boss.stats, maxHp: 100_000 } }
   })
-  for (const gmax of defaultRaidBosses.bosses.filter(boss => boss.gigantamax)) {
-    if (!bosses.some(boss => boss.species === gmax.species)) bosses.push(gmax)
+  for (const stock of defaultRaidBosses.bosses.filter(boss => boss.gigantamax || boss.megaForm)) {
+    if (!bosses.some(boss => raidBossKey(boss) === raidBossKey(stock))) bosses.push(stock)
   }
   if (bosses.some(boss => ['attack','defense','specialAttack','specialDefense','speed','damageScale','damageReceivedScale','chipHp']
     .some(key => !Number.isFinite(boss.stats[key]) || boss.stats[key] <= 0) ||
@@ -219,7 +227,7 @@ async function syncGameData() {
 }
 
 const configDirectory = () => join(process.env.PORTABLE_EXECUTABLE_DIR ?? (app.isPackaged ? dirname(app.getPath('exe')) : process.cwd()), 'data')
-const configFiles = ['learnsets', 'base-stats', 'pokemon-abilities', 'statusmoves', 'egg-pool', 'catch-rates', 'encounter-rarities', 'raid-bosses', 'tmlearn']
+const configFiles = ['learnsets', 'base-stats', 'pokemon-abilities', 'statusmoves', 'egg-pool', 'catch-rates', 'encounter-rarities', 'raid-bosses', 'tmlearn', 'mega-balance']
 function applyConfigFile(name, data, legacy = false) {
   switch (name) {
     case 'learnsets': {
@@ -238,6 +246,7 @@ function applyConfigFile(name, data, legacy = false) {
     case 'encounter-rarities': game.setSpeciesRules('rarity', data); break
     case 'raid-bosses': data = raidBosses = validateRaidBosses(upgradeStockBlastoise(data)); break
     case 'tmlearn': applyTmLearn(data, battleRules.moves); data = activeTmLearn(); break
+    case 'mega-balance': applyMegaBalance(data); break
     default: throw new Error('Unsupported configuration')
   }
   gameDataOverrides[name] = data
@@ -891,7 +900,7 @@ function raidBattleOptions() {
 function makeRaidBoss(boss) {
   const art = manifest.species.find(entry => Number(entry.id) === boss.species)
   return { ...raidBossEntry(boss), name: art.name,
-    bossForm: art.battleForms?.gigantamax ? 'gigantamax' : null, bossScale: game.config.raidSizePercent / 100,
+    bossForm: boss.megaForm ?? (art.battleForms?.gigantamax ? 'gigantamax' : null), bossScale: game.config.raidSizePercent / 100,
     bossOpacity: game.config.raidBossOpacity / 100 }
 }
 
@@ -955,7 +964,7 @@ function launchBattlePreview(mode, species) {
   }))
   let entries = party
   if (mode === 'raid') {
-    const boss = raidBosses.bosses.find(item => item.species === species && names.has(item.species))
+    const boss = raidBosses.bosses.find(item => raidBossKey(item) === String(species) && names.has(item.species))
     if (!boss) return 404
     entries = [...party, makeRaidBoss(boss)]
   } else entries = [...party.slice(0,3), ...[94, 130, 65].map((id,index) => info(id, 45, 'b', { support: index === 1 ? 'pollenpuff' : null }))]
@@ -979,7 +988,7 @@ function publicBattle(battle) {
   const teams = [...new Set(battle.actors.map(actor => actor.team).filter(Boolean))]
   const ultimate = battle.ultimate
   return { over: battle.over, winner: battle.winner?.ownerName || battle.winner?.name,
-    time: battle.time, raid: battle.raid, remaining: battle.remaining, field: battle.field, effects: battle.effects,
+    time: battle.time, raid: battle.raid, remaining: battle.remaining, megaIntro: battle.megaIntro, field: battle.field, effects: battle.effects,
     projectiles: battle.projectiles.map(({ x, origin, at, end, move, direction, actor }) => ({
       x, origin, at, end, move: { type: move.type, effect: move.effect, visual: move.visual, animationProfile: move.animationProfile },
       direction, actor: { types: actor.types }
@@ -1131,7 +1140,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
       const boss = entries.find(entry => entry.boss)
       if (battle.winner && !battle.winner.boss) {
         const participants = [...new Set(entries.filter(entry => !entry.boss).map(entry => entry.viewerId))]
-        game.grantRaidRewards(participants)
+        game.grantRaidRewards(participants, raidBoss.dropTable, raidBoss.replaceGlobalDrops)
         if (game.config.raidCatch) {
           game.setWildPaused(false)
           game.spawnRaidPrize(boss.name, participants)
@@ -1266,10 +1275,11 @@ const server = createServer(async (req, res) => {
       res.end(asset.source)
       return
     }
-    if (req.method === 'GET' && /^\/ui\/(base-stats|statusmoves|tmlearn|raid-bosses|egg-pool|catch-rates|encounter-rarities)\.json$/.test(pathname)) {
+    if (req.method === 'GET' && /^\/ui\/(base-stats|statusmoves|tmlearn|raid-bosses|egg-pool|catch-rates|encounter-rarities|mega-balance)\.json$/.test(pathname)) {
       const name = pathname.slice(4, -5)
       const data = name === 'tmlearn' ? activeTmLearn() : name === 'base-stats' ? battleRules.activeBaseStats() :
-        name === 'statusmoves' ? battleRules.activeStatusMoves() : name === 'raid-bosses' ? raidBosses : gameDataOverrides[name]
+        name === 'statusmoves' ? battleRules.activeStatusMoves() : name === 'raid-bosses' ? raidBosses :
+          name === 'mega-balance' ? activeMegaBalance() : gameDataOverrides[name]
       if (data) {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
         return res.end(JSON.stringify(data, null, 2))
@@ -1338,7 +1348,8 @@ const server = createServer(async (req, res) => {
       const active = battleStarting || battleBannerUntil > now || Boolean(battle && !battle.over)
       const raidBoss = battle?.raid && !battle.over ? battle.actors.find(actor => actor.boss) : undefined
       const boss = preview === 'raid' ? { name: 'Blastoise', hp: 1474, maxHp: 2100, remaining: 89 } :
-        !preview && raidBoss ? { name: raidBoss.name, hp: Math.ceil(raidBoss.hp), maxHp: raidBoss.maxHp, remaining: battle.remaining } : undefined
+        !preview && raidBoss ? { name: raidBoss.bossForm?.startsWith('mega-stone-') ? megaName(megaForms[raidBoss.bossForm]) : raidBoss.name,
+          hp: Math.ceil(raidBoss.hp), maxHp: raidBoss.maxHp, remaining: battle.remaining } : undefined
       res.end(JSON.stringify({ rows, boss, language: bot.language, active,
         winner: preview === '1' ? 'Viewer 1' : preview || active ? undefined : lastTeamWinner?.name }))
       return
@@ -1350,7 +1361,7 @@ const server = createServer(async (req, res) => {
       const state = ['encounter', 'companions'].includes(overlay)
         ? { ...game.overlay(overlay), catalogVersion, bot: { language: bot.language } }
         : { ...game.snapshot(), twitchStatus, kickStatus, syncStatus, setup, bot, setupComplete, version: app.getVersion(), updateStatus,
-          twitchConnected: twitchAllowed() && Boolean(disconnectTwitch?.connected()), kickConnected: Boolean(kickConnected), battleLab: !app.isPackaged, canInstallUpdate: app.isPackaged && process.platform === 'win32', activityLog, localChat, botTestStatus, canReset: syncDevice?.url === publicPortal, resettingCommunity: Boolean(pendingReset), raidBosses: raidBosses.bosses.map(boss => ({ ...boss, name: manifest.species.find(item => Number(item.id) === boss.species)?.name ?? boss.name })), live: setup.platform !== 'demo' }
+          twitchConnected: twitchAllowed() && Boolean(disconnectTwitch?.connected()), kickConnected: Boolean(kickConnected), battleLab: !app.isPackaged, canInstallUpdate: app.isPackaged && process.platform === 'win32', activityLog, localChat, botTestStatus, canReset: syncDevice?.url === publicPortal, resettingCommunity: Boolean(pendingReset), raidBosses: raidBosses.bosses.map(boss => ({ ...boss, name: boss.megaForm ? megaName(megaForms[boss.megaForm]) : manifest.species.find(item => Number(item.id) === boss.species)?.name ?? boss.name })), live: setup.platform !== 'demo' }
       if (!overlay) state.nextEvent = nextScheduledEvent(state.nextAt)
       if (overlay === 'encounter') state.config = { ...state.config, encounterCryEnabled: false }
       if (overlay === 'encounter' && state.encounter) state.encounter = { ...state.encounter,
@@ -1505,7 +1516,7 @@ const server = createServer(async (req, res) => {
         return
       }
       if (action.startRaid) {
-        const boss = raidBosses.bosses.find(item => item.species === action.startRaid && manifest.species.some(entry => Number(entry.id) === item.species))
+        const boss = raidBosses.bosses.find(item => raidBossKey(item) === String(action.startRaid) && manifest.species.some(entry => Number(entry.id) === item.species))
         if (!boss) return res.writeHead(404).end()
         const result = await startCommunityBattle(false, boss)
         if (result === 204) clearQueuedBattle()

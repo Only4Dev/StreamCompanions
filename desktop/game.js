@@ -7,7 +7,7 @@ import { evolutionChildren, evolutionParent, familyDnaCount, familyRoot, isFirst
 import { defaultSummonXpPerSecond, level, maxLevel, maxXp, xpAtLevel } from '../ui/levels.js'
 import { captureCategories, catchChance, catchDifficulty, normalizeCapturePercentages, shinyCaptureGoal, specialEncounterTag } from '../ui/capture-rates.js'
 import { heldItems } from '../ui/held-items.js'
-import { canCraftMega, megaBracelet, megaRecipes } from '../ui/megas.js'
+import { canCraftMega, materialIds, megaBracelet, megaRecipes } from '../ui/megas.js'
 import { eggPool, eggProbabilities, eggRarities, eggShinyOdds, nextEggPity, parseEggPool } from '../ui/egg-rules.js'
 import { normalizeShopPrices, shopItems, validShopPrice, validShopQuantity } from '../ui/shop.js'
 import { ancestralFragmentCost, tmCost } from '../ui/tm.js'
@@ -15,6 +15,14 @@ import { ancestralFragmentCost, tmCost } from '../ui/tm.js'
 export const creatures = ['Brasa', 'Musgo', 'Gota']
 
 export { catchChance }
+export const validRaidRewards = rewards => Array.isArray(rewards) && rewards.length <= 10 &&
+  rewards.every(reward => reward && typeof reward === 'object') && rewards.every(({kind, item, amount, chance = 100}) =>
+    Number.isFinite(chance) && chance >= 0 && chance <= 100 &&
+    ['money', 'candy', 'tracker', 'balls', 'held', 'dust', 'material'].includes(kind) &&
+    Number.isSafeInteger(amount) && amount >= 1 && amount <= (kind === 'money' ? 1_000_000 : 999) &&
+    (kind !== 'balls' || ['normal', 'great', 'ultra', 'master'].includes(item)) &&
+    (kind !== 'held' || Object.hasOwn(heldItems, item) && amount === 1) &&
+    (kind !== 'material' || materialIds.has(item)))
 
 export function createGame({ now = Date.now, random = Math.random, streamStarters = false, progress, onEvolution = () => {}, onSummonChange = () => {}, onEncounter = () => {}, catalog = creatures.map(name => ({ name, shiny: true })) } = {}) {
   const species = catalog.map(item => item.name)
@@ -476,16 +484,12 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     },
     setEggPool: input => updateEggPool(input, true),
     setRaidRewards(rewards) {
-      if (!Array.isArray(rewards) || rewards.length > 10 || rewards.some(({kind, item, amount, chance = 100}) =>
-        !Number.isFinite(chance) || chance < 0 || chance > 100 ||
-        !['money', 'candy', 'tracker', 'balls', 'held', 'dust'].includes(kind) || !Number.isSafeInteger(amount) || amount < 1 ||
-        amount > (kind === 'money' ? 1_000_000 : 999) ||
-        kind === 'balls' && !['normal', 'great', 'ultra', 'master'].includes(item) ||
-        kind === 'held' && (!Object.hasOwn(heldItems, item) || amount !== 1))) throw new Error('Invalid raid rewards')
+      if (!validRaidRewards(rewards)) throw new Error('Invalid raid rewards')
       config.raidRewards = rewards.map(reward => ({ ...reward, chance: reward.chance ?? 100 }))
     },
-    grantRaidRewards(viewerIds) {
-      for (const viewerId of new Set(viewerIds)) for (const reward of config.raidRewards) {
+    grantRaidRewards(viewerIds, bossDrops = [], replaceGlobalDrops = false) {
+      const rewards = [...(replaceGlobalDrops ? [] : config.raidRewards), ...bossDrops]
+      for (const viewerId of new Set(viewerIds)) for (const reward of rewards) {
         const chance = reward.chance ?? 100
         if (chance === 100 || chance > 0 && random() * 100 < chance) this.grantAdmin({ ...reward, viewerId })
       }
@@ -605,6 +609,14 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         if (amount > 999 || !['normal', 'great', 'ultra', 'master'].includes(item)) return false
         viewer.balls ??= { normal: 0, great: 0, ultra: 0, master: 0 }
         viewer.balls[item] = (viewer.balls[item] ?? 0) + amount
+        return true
+      }
+      if (kind === 'material') {
+        if (!materialIds.has(item) || amount > 999) return false
+        viewer.materials ??= {}
+        const total = (viewer.materials[item] ?? 0) + amount
+        if (!Number.isSafeInteger(total)) return false
+        viewer.materials[item] = total
         return true
       }
       const counter = { money: 'pokeDollars', candy: 'rareCandies', tracker: 'legendaryTrackers', dust: 'shinyDust' }
