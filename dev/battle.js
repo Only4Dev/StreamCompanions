@@ -608,7 +608,8 @@ function heldForm(id, item) {
   return null
 }
 
-export function createBattle(entries, { auto = true, random = Math.random, hpMultiplier = 1, duration = 60, raid = false, spreadFocus = false, ultimateChargePercent = 100, onMoveReward = () => {}, onCombatEvent } = {}) {
+export function createBattle(entries, { auto = true, random = Math.random, hpMultiplier = 1, duration = 60, raid = false,
+  raidDamageMultiplier = 1, raidHpMultiplier = 1, raidHpPerViewer = 1, spreadFocus = false, ultimateChargePercent = 100, onMoveReward = () => {}, onCombatEvent } = {}) {
   let time = 0
   let winner = null
   let over = false
@@ -623,11 +624,15 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   const hazards = []
   const knockouts = []
   const raidPressure = raid ? Math.max(1, entries.filter(entry => !entry.boss).length / 3) : 1
+  const additionalViewers = raid ? Math.max(0, new Set(entries.filter(entry => !entry.boss && entry.viewerId != null)
+    .map(entry => entry.viewerId)).size - 1) : 0
+  const raidDamageScale = source => raid && source?.boss ? raidDamageMultiplier : 1
   const actors = entries.map((entry, index) => {
     const profile = entry.boss && entry.raidStats
     const stats = profile ? { ...profile } : battleStatsAtLevel(entry.id, entry.stats, entry.level, entry.dna, entry.training)
     const raidBaseHp = entry.boss ? profile?.chipHp ?? stats.maxHp : undefined
     if (!profile) stats.maxHp = Math.round(stats.maxHp * (entry.boss ? entry.hpBoost ?? 1 : hpMultiplier * (entry.hpBoost ?? 1)))
+    if (raid && entry.boss) stats.maxHp = clamp(Math.round(stats.maxHp * raidHpMultiplier * raidHpPerViewer ** additionalViewers), 1, Number.MAX_SAFE_INTEGER)
     if (!profile && entry.boss && entry.statBoost !== undefined) {
       for (const key of ['attack', 'defense', 'specialAttack', 'specialDefense', 'speed']) stats[key] *= entry.statBoost
     }
@@ -1245,8 +1250,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const stab = actor.types.includes(type) ? 1.25 : 1
     const itemMultiplier = type && heldItems[actor.heldItem]?.[2] === type || actor.heldItem === 'wise-glasses' && !usesPhysical ? 1.1 : 1
     const boost = teamBoosts.get(viewerTeamOf(actor))
-    const bossDamage = actor.raidStats ? actor.damageScale * (actor.enteredEnrage || actor.hp <= actor.maxHp * .2 ? 1.25 : 1) :
-      actor.boss ? move.ultimate ? 1.28 : 1.24 : 1
+    const raidDamage = raidDamageScale(actor)
+    const bossDamage = (actor.raidStats ? actor.damageScale * (actor.enteredEnrage || actor.hp <= actor.maxHp * .2 ? 1.25 : 1) :
+      actor.boss ? move.ultimate ? 1.28 : 1.24 : 1) * raidDamage
     const mark = modifier(defender, 'mark')
     const abilityMultiplier = abilityDamage(actor, defender, move, type, usesPhysical, matchup) * bossDamage *
       (1 + Math.max(value(actor, 'outgoing'), value(actor, 'aura')) + (mark && sameSquad(actor, mark.source) ? mark.amount : 0)) *
@@ -1258,7 +1264,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const ultimateDamage = Math.min(move.power, 78) * (.65 + actor.level / 100) * statRatio *
       Math.min(matchup, 2) * stab * fieldMultiplier * itemMultiplier * abilityMultiplier * variance * execution
     const rawDamage = move.ultimate ? Math.min(Math.round(ultimateDamage), Math.floor(defender.maxHp * .6)) :
-      move.struggle ? Math.ceil(damageHealth(defender) * .2 * (actor.raidStats ? bossDamage : 1) * fallenAllyMultiplier(actor) * execution *
+      move.struggle ? Math.ceil(damageHealth(defender) * .2 * (actor.raidStats ? bossDamage : raidDamage) * fallenAllyMultiplier(actor) * execution *
         (actor.abilities.has('berserker') && actor.hp <= actor.maxHp * abilityRules.berserkerThreshold ? abilityRules.berserkerDamage : 1)) :
       Math.round(move.power * (0.5 + actor.level / 100) * statRatio * reduced * stab *
         (solarCharge ? .7 : 1) * sleepMultiplier * fieldMultiplier * criticalDamage * itemMultiplier * abilityMultiplier * variance * execution)
@@ -1732,7 +1738,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
         continue
       }
-      const damage = preventLethal(actor, redirectDamage(owner, actor, Math.min(actor.hp, 4), 'poison'))
+      const damage = preventLethal(actor, redirectDamage(owner, actor, Math.min(actor.hp, Math.round(4 * raidDamageScale(owner))), 'poison'))
       actor.hp -= damage
       creditDamage(owner, actor, damage, 'Espinas')
       if (!actor.hp) faint(actor)
@@ -1997,7 +2003,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   function dealChip(actor, fraction, type, visual, source, useMaxHp = false) {
     if (source && !rivals(source, actor)) return
     const hp = useMaxHp ? actor.maxHp : damageHealth(actor)
-    const multiplier = source ? fallenAllyMultiplier(source) : 1
+    const multiplier = source ? fallenAllyMultiplier(source) * raidDamageScale(source) : 1
     const raw = Math.min(actor.hp, Math.max(1, Math.round(hp * fraction * multiplier / (!useMaxHp && actor.boss && !actor.raidStats ? raidPressure : 1))))
     const damage = preventLethal(actor, redirectDamage(source, actor, raw, type))
     actor.hp -= damage

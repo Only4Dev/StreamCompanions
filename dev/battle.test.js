@@ -12,6 +12,36 @@ const run = (battle, seconds) => {
   for (let i = 0; i < seconds * 30; i++) battle.step(1 / 30)
 }
 
+test('raid HP counts each unique viewer once and does not scale the party', () => {
+  const boss = { ...example(9, 50), boss: true, team: 'boss',
+    raidStats: { maxHp:100000, attack:100, specialAttack:100, defense:100, specialDefense:100, speed:100, chipHp:1000 } }
+  const player = { ...example(25, 45), team: 'party', viewerId: 'a' }
+  for (const [viewers, expected] of [[['a', 'a', 'a'], 100000], [['a', 'a', 'b'], 125000], [['a', 'b', 'c'], 156250]]) {
+    const entries = [...viewers.map(viewerId => ({ ...player, viewerId })), boss]
+    const baseline = createBattle(entries, { raid:true })
+    const scaled = createBattle(entries, { raid:true, raidHpPerViewer:1.25 })
+    assert.equal(scaled.actors.at(-1).maxHp, expected)
+    assert.deepEqual(scaled.actors.slice(0,-1).map(actor => actor.maxHp), baseline.actors.slice(0,-1).map(actor => actor.maxHp))
+    assert.equal(scaled.actors.at(-1).raidBaseHp, 1000)
+  }
+})
+
+test('raid damage multiplier increases boss hits without increasing player hits', () => {
+  function damage(attacker, multiplier) {
+    const battle = createBattle([{ ...example(25, 45), team:'party' }, {
+      ...example(9, 50), boss:true, team:'boss',
+      raidStats:{maxHp:100000,attack:100,specialAttack:100,defense:100,specialDefense:100,speed:100,chipHp:1000,damageScale:.5,damageReceivedScale:1}
+    }], { raid:true, auto:false, random:() => .5, raidDamageMultiplier:multiplier })
+    battle.actors.forEach((actor, i) => { actor.x = 750 + i * 70; actor.abilities.clear() })
+    assert.ok(battle.manual(attacker, 'tackle'))
+    run(battle, 1)
+    const target = battle.actors[1 - attacker]
+    return target.maxHp - target.hp
+  }
+  assert.ok(Math.abs(damage(1, 3) - damage(1, 1) * 3) <= 2)
+  assert.equal(damage(0, 3), damage(0, 1))
+})
+
 test('a battle uses only the selected passive and falls back to the primary option', () => {
   const [primary, selected, fallback, ultra] = createBattle([
     example(35), { ...example(35), selectedAbility: 'friend-guard' },

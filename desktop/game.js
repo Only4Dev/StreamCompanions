@@ -73,6 +73,9 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   config.battleEnabled ??= 0
   config.battleHpMultiplier ??= 1
   config.raidBossOpacity ??= 80
+  config.raidDamageMultiplier ??= 3
+  config.raidHpMultiplier ??= 1
+  config.raidHpPerViewer ??= 1.25
   config.encounterCryEnabled ??= true
   config.encounterCryVolume ??= 55
   config.ultimateChargePercent ??= 100
@@ -875,12 +878,18 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
           !Number.isInteger(ultimateChargePercent) || ultimateChargePercent < 25 || ultimateChargePercent > 250) throw new Error('Invalid configuration')
       if (values.raidSizePercent !== undefined && (!Number.isInteger(values.raidSizePercent) || values.raidSizePercent < 100 || values.raidSizePercent > 600)) throw new Error('Invalid boss size')
       if (values.raidBossOpacity !== undefined && (!Number.isInteger(values.raidBossOpacity) || values.raidBossOpacity < 20 || values.raidBossOpacity > 100)) throw new Error('Invalid boss opacity')
+      for (const [key, min, max] of [['raidDamageMultiplier', .1, 10], ['raidHpMultiplier', .1, 10], ['raidHpPerViewer', 1, 2]]) {
+        if (values[key] !== undefined && (!Number.isFinite(values[key]) || values[key] < min || values[key] > max)) throw new Error('Invalid raid multiplier: ' + key)
+      }
       if (values.encounterCryVolume !== undefined && (!Number.isInteger(values.encounterCryVolume) || values.encounterCryVolume < 0 || values.encounterCryVolume > 100)) throw new Error('Invalid cry volume')
       Object.assign(config, { interval, duration, catchGraceSeconds, legendaryChancePercent, shiny, nameLimit, visibleLimit, spriteScale })
       if (Number.isFinite(values.raidChance) && values.raidChance >= 0 && values.raidChance <= 100) config.raidChance = values.raidChance
       if (Number.isFinite(values.raidTmChance) && values.raidTmChance >= 0 && values.raidTmChance <= 100) config.raidTmChance = values.raidTmChance
       if (values.raidSizePercent !== undefined) config.raidSizePercent = values.raidSizePercent
       if (values.raidBossOpacity !== undefined) config.raidBossOpacity = values.raidBossOpacity
+      for (const key of ['raidDamageMultiplier', 'raidHpMultiplier', 'raidHpPerViewer']) {
+        if (values[key] !== undefined) config[key] = values[key]
+      }
       if (values.encounterCryVolume !== undefined) config.encounterCryVolume = values.encounterCryVolume
       if (Number.isInteger(values.raidDuration) && values.raidDuration >= 30 && values.raidDuration <= 600) config.raidDuration = values.raidDuration
       for (const name of ['showPokemonName', 'showViewerName', 'raidCatch', 'wildEnabled', 'raidEnabled', 'encounterCryEnabled']) if (typeof values[name] === 'boolean') config[name] = values[name]

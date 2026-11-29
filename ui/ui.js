@@ -64,6 +64,8 @@ labels.es.battleFocusSpread = 'Repartir el foco entre rivales cercanos'
 labels.en.battleFocusSpread = 'Spread focus among nearby opponents'
 labels.es.raidBossOpacity = 'Opacidad del jefe (%)'
 labels.en.raidBossOpacity = 'Boss opacity (%)'
+Object.assign(labels.es, { raidDamageMultiplier: 'Daño del jefe (×)', raidHpMultiplier: 'PS base del jefe (×)', raidHpPerViewer: 'PS por viewer adicional (×)' })
+Object.assign(labels.en, { raidDamageMultiplier: 'Boss damage (×)', raidHpMultiplier: 'Boss base HP (×)', raidHpPerViewer: 'HP per additional viewer (×)' })
 labels.es.ultimateChargePercent = 'Velocidad de carga de la ulti (%)'
 labels.en.ultimateChargePercent = 'Ultimate charge rate (%)'
 

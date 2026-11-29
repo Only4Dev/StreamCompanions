@@ -875,6 +875,11 @@ function battleTicker(battle, onFrame) {
   }, 1000 / 60)
 }
 
+function raidBattleOptions() {
+  const { raidDuration, raidDamageMultiplier, raidHpMultiplier, raidHpPerViewer } = game.config
+  return { raid: true, duration: raidDuration, raidDamageMultiplier, raidHpMultiplier, raidHpPerViewer }
+}
+
 function makeRaidBoss(boss) {
   const art = manifest.species.find(entry => Number(entry.id) === boss.species)
   return { ...raidBossEntry(boss), name: art.name,
@@ -937,7 +942,9 @@ function launchBattlePreview(mode, species) {
   if (battleStarting || communityBattle && !communityBattle.battle.over) return 409
   const names = new Map(manifest.species.map(item => [Number(item.id), item.name]))
   const info = (id, rank, team, extras) => ({ ...simEntry(id, rank, 2), name: names.get(id), team, ...extras })
-  const party = [3, 6, 9, 149].map((id,index) => info(id, 45, mode === 'raid' ? 'party' : 'a', { support: index === 0 ? 'healpulse' : null }))
+  const party = [3, 6, 9, 149].map((id,index) => info(id, 45, mode === 'raid' ? 'party' : 'a', {
+    support: index === 0 ? 'healpulse' : null, ...(mode === 'raid' ? { viewerId: 'preview-' + Math.floor(index / 3) } : {})
+  }))
   let entries = party
   if (mode === 'raid') {
     const boss = raidBosses.bosses.find(item => item.species === species && names.has(item.species))
@@ -946,7 +953,7 @@ function launchBattlePreview(mode, species) {
   } else entries = [...party.slice(0,3), ...[94, 130, 65].map((id,index) => info(id, 45, 'b', { support: index === 1 ? 'pollenpuff' : null }))]
   const battle = battleRules.createBattle(entries, {
     ultimateChargePercent: game.config.ultimateChargePercent,
-    ...(mode === 'raid' ? { raid: true, duration: game.config.raidDuration } :
+    ...(mode === 'raid' ? raidBattleOptions() :
       { hpMultiplier: game.config.battleHpMultiplier, spreadFocus: game.config.battleFocusSpread })
   })
   const current = { battle, finishedAt: 0 }
@@ -1081,7 +1088,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual) {
   if (raidBoss) entries.push(makeRaidBoss(raidBoss))
   const battle = battleRules.createBattle(entries, {
     ultimateChargePercent: game.config.ultimateChargePercent,
-    ...(raidBoss ? { raid: true, duration: game.config.raidDuration } :
+    ...(raidBoss ? raidBattleOptions() :
       { hpMultiplier: game.config.battleHpMultiplier, spreadFocus: game.config.battleFocusSpread }),
     onMoveReward(actor, amount) {
       if (game.creditBattleMove(actor.viewerId, amount)) {
