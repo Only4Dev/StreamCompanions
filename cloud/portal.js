@@ -54,7 +54,7 @@ const rarityLabels = {
 const cryToggleHtml = en => {
   const label = en ? 'Pokémon cries' : 'Gritos Pokémon'
   return '<button type="button" class="cry-toggle" data-cry-toggle aria-pressed="false" aria-label="' +
-    label + '" title="' + label + '"></button>'
+    label + '" title="' + label + '"><span aria-hidden="true">' + label + '</span></button>'
 }
 
 const webGameScript = browserModule(createPokemonCry, bindCryToggle) + `
