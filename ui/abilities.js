@@ -58,7 +58,13 @@ export function applyAbilities(data, { legacy = false } = {}) {
     [id, { ...entry, abilities: Array.isArray(entry?.abilities) ?
       (entry.abilities.length ? entry.abilities.slice(0, maxAbilityOptions) : abilitiesData.species[id]?.abilities) : null }])) : data?.species
   if (!validAbilityRoster(species)) throw new Error('Invalid ability file')
-  customAbilities = species
+  customAbilities = { ...species }
+  for (const id of [924, 925]) {
+    const entry = species[id]
+    if (entry.abilities.length < maxAbilityOptions && !entry.abilities.includes('ojo-de-loca')) {
+      customAbilities[id] = { ...entry, abilities: [...entry.abilities, 'ojo-de-loca'] }
+    }
+  }
 }
 export const activeAbilityData = () => ({ ...abilitiesData, species: customAbilities })
 export const abilityRoster = () => customAbilities

@@ -1,13 +1,17 @@
 {
   "notas": "Probabilidades de 0 a 1. Duraciones en segundos. -1 dura hasta curación o fin del combate. duracion por movimiento es opcional. Ajusta los efectos ricos en fases con las claves especiales. Las inmunidades y habilidades todavía se aplican.",
   "estados": {
-    "paralysis": -1,
+    "paralysis": 6,
     "freeze": 5,
     "sleep": 7,
-    "poison": -1,
-    "burn": -1
+    "poison": 6,
+    "burn": 6
   },
   "movimientos": {
+    "toxic": {
+      "estado": "poison",
+      "probabilidad": 0.5
+    },
     "blizzard": {
       "estado": "freeze",
       "probabilidad": 0.1

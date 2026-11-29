@@ -13,6 +13,7 @@
     "singleTrigger": 0.7,
     "areaTrigger": 0.78,
     "areaMinTargets": 2,
+    "screenCooldown": 15,
     "tacticalSingleTrigger": 0.60,
     "tacticalAreaTrigger": 0.70,
     "tankMinimumHp": 0.45,
@@ -21,20 +22,38 @@
     "buffEngagementMargin": 130,
     "existingPp": {
       "guard": [5, 3],
-      "healbeam": [5, 3],
-      "healcircle": [4, 2],
+      "healbeam": [5, 15],
+      "healcircle": [4, 15],
       "purifyingwave": [5, 2],
       "agility": [20, 3],
       "amnesia": [20, 3],
       "double": [20, 3]
     }
   },
+  "power": {
+    "quickSeconds": 1.6,
+    "heavySeconds": 4,
+    "quickCap": 45,
+    "standardCap": 80,
+    "heavyCap": 120,
+    "utilityCost": 6
+  },
   "control": {
     "durationScales": [1, 0.6, 0.3],
     "resetSeconds": 10,
     "recoverySeconds": 0.6,
     "impactRecoverySeconds": 1.2,
-    "bossImmune": ["sleep", "freeze", "flinch", "root", "pull", "taunt", "mute", "seal"]
+    "bossImmune": ["sleep", "freeze", "flinch", "root", "pull", "mute", "seal"]
+  },
+  "status": {
+    "toxicPoisonChance": 0.8,
+    "damageSeconds": 6,
+    "maxPoisonStacks": 5,
+    "confusionSeconds": 6,
+    "confusionSelfHit": 0.4,
+    "wetSeconds": 6,
+    "wetDamage": 1.1,
+    "thawDamage": 1.3
   },
   "ultimate": {
     "perSecond": 4.6,

@@ -774,11 +774,40 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           drawStatus(context, fighter.status, x, top - 56, renderTime, 26, 24)
           drawStatusParticles(particles, fighter.status, x, y - 35, renderTime)
         }
+        fighter.secondaryStatuses?.forEach((status, slot) => {
+          drawStatus(context, status, x + 28 * (slot + 1), top - 56, renderTime, 26, 24)
+          drawStatusParticles(particles, status, x, y - 35, renderTime)
+        })
+        if (fighter.healingAura) {
+          context.save()
+          context.strokeStyle = '#65f6d8'
+          context.shadowColor = '#65f6d8'
+          context.shadowBlur = 12
+          const phase = renderTime % 1
+          context.globalAlpha = .65 * (1 - phase)
+          context.lineWidth = 3
+          context.beginPath()
+          context.ellipse(x, y - 6, 25 + phase * 21, 8 + phase * 5, 0, 0, Math.PI * 2)
+          context.stroke()
+          context.restore()
+        }
         if (fighter.evasion || fighter.flinched) label(context, fighter.flinched ? '✦ ✦' : '≋', x + 32, top - 49, 20)
         if (fighter.boss) continue
         drawStageMarks(context, fighter.stages, x, Math.max(16, top - 40), fighter.intimidated, fighter.temporaryStats)
         label(context, (fighter.teamIndex ? '#T' + fighter.teamIndex + ' · ' : '') + (fighter.ownerName ? fighter.ownerName + ' | ' : '') + (appearance.disguised ? appearance.name : fighter.name) + ' · Lv. ' + fighter.level, x, top - 14, 21)
         const hp = fighter.hp / fighter.maxHp
+        if (fighter.barrierHp > 0) {
+          context.fillStyle = fighter.physicalBarrier && fighter.specialBarrier ? '#56bfff' :
+            fighter.physicalBarrier ? '#9a5dca' : '#cb9dff'
+          context.fillRect(x - 44, top - 12, 88 * Math.min(1, fighter.barrierHp / fighter.maxHp), 3)
+        }
+        const heal = battle.effects?.findLast(effect => effect.kind === 'heal-feedback' && effect.target === index && effect.expires > feedbackTime)
+        if (heal) {
+          context.save()
+          context.globalAlpha = Math.min(1, (heal.expires - feedbackTime) * 5)
+          label(context, '+' + Math.round(heal.amount), x + 30, Math.max(25, top - 42 - (feedbackTime - heal.at) * 42), 23, '#8bffaa', 4)
+          context.restore()
+        }
         context.fillStyle = '#131b22'
         context.fillRect(x - 46, top - 8, 92, 9)
         context.fillStyle = hp <= .2 ? '#ed5863' : hp <= .5 ? '#ffce66' : '#65e595'

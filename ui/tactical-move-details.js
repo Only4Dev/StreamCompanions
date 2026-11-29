@@ -1,6 +1,6 @@
 const effects = {
   redirect: ["Redirige al usuario parte del daño recibido por los aliados cercanos","Redirects nearby teammates’ damage to the caster","pct"],
-  taunt: ["Atrae a los rivales cercanos que amenazan a un compañero vulnerable. Puede redirigir un ataque individual en preparación si el usuario está a su alcance. Los jefes son inmunes","Draws nearby opponents threatening a vulnerable teammate. Can redirect a single-target windup if the caster is in range. Bosses are immune"],
+  taunt: ["Atrae a los rivales cercanos que amenazan a un compañero vulnerable. Puede redirigir un ataque individual en preparación si el usuario está a su alcance. Afecta a jefes","Draws nearby opponents threatening a vulnerable teammate. Can redirect a single-target windup if the caster is in range. Affects bosses"],
   reduce: ["Reduce el daño recibido","Reduces incoming damage","pct"],
   wall: ["Crea un muro contra proyectiles. Resistencia en PS máximos del usuario","Creates a projectile-blocking wall with HP based on caster max HP","pct"],
   shield: ["Absorbe daño hasta una fracción de los PS máximos","Absorbs damage up to a fraction of max HP","pct"],
@@ -8,6 +8,8 @@ const effects = {
   areaReduce: ["Reduce el daño de ataques de área","Reduces damage from area attacks","pct"],
   brace: ["Protege contra desplazamientos e interrupciones de impacto","Protects against displacement and impact interruptions"],
   heal: ["Recupera una fracción de los PS máximos","Restores a fraction of max HP","pct"],
+  healOverTime: ["Recupera PS máximos de cada objetivo por segundo","Restores each target’s max HP each second","pct"],
+  physicalDebuff: ["Reduce el Ataque físico","Reduces physical Attack","signed"],
   healZone: ["Crea una zona que recupera PS máximos por segundo","Creates a zone that restores max HP each second","pct"],
   cleanse: ["Elimina estados y confusión","Clears statuses and confusion"],
   restorePp: ["Restaura PP de un ataque ofensivo agotado","Restores PP to a depleted offensive move","raw"],
@@ -63,6 +65,8 @@ export function describeTactic(move, en = false) {
   }
   const magnitude = unit === 'raw' ? amount : unit ? (unit === 'signed' && amount > 0 ? '+' : '') + pct(amount) : ''
   const details = [l(es, english) + (magnitude === '' ? '.' : ' · ' + magnitude), targets[target]]
+  if (move.name === 'Mofa') details.push(l('Interrumpe la preparación de movimientos de apoyo en rivales normales.',
+    'Interrupts support windups on regular opponents.'))
   if (cost) details.push(l('Coste en PS máximos del usuario', 'Cost in caster max HP') + ' · ' + pct(cost))
   if (radius) details.push(l('Radio', 'Radius') + ' · ' + radius)
   if (clearDrops) details.push(l('Elimina reducciones de estadísticas', 'Clears stat reductions'))

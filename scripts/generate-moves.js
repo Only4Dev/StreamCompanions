@@ -32,9 +32,12 @@ const ancestral = new Set(families.flatMap(family => family.ancestral))
 function describe(move) {
   if (move.tactical) return describeTactic(move).join(' · ')
   const text = [move.ultimate ? 'Ataque definitivo que requiere llenar el medidor de carga.' : techniques[move.kind]]
-  if (move.count > 1) text.push('Ejecuta ' + move.count + ' golpes.')
+  if (move.maxCount) text.push('Dispara entre ' + move.count + ' y ' + move.maxCount + ' golpes. Ojo de Loca siempre dispara diez e ignora la evasión aleatoria.')
+  else if (move.count > 1) text.push('Ejecuta ' + move.count + ' golpes.')
+  if (move.confuse) text.push('Confunde al objetivo durante hasta ' + combatBalance.status.confusionSeconds + ' s.')
   if (move.pulses > 1) text.push('Se desarrolla en ' + move.pulses + ' pulsos.')
   if (move.effect && move.chance) text.push('Puede causar ' + states[move.effect] + ' con probabilidad de ' + pct(move.chance) + '.')
+  if (move.name === 'Tóxico') text.push('Los usuarios de tipo Veneno aplican el estado con un ' + pct(combatBalance.status.toxicPoisonChance) + ' de probabilidad base.')
   if (move.flinch) text.push('Puede amedrentar con probabilidad de ' + pct(move.flinch) + '.')
   if (move.stages) {
     text.push('Sube ' + Object.entries(move.stages).map(([stat, value]) => stats[stat] + ' +' + value).join(' y ') +

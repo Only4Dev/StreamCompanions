@@ -141,7 +141,7 @@ test('twenty successful wild catches unlock the exact shiny even at max level', 
     assert.equal(game.chat(id, '!catch normal'), 'escaped')
     for (let i = 0; i < 19; i++) {
       game.spawn('Rattata')
-      assert.equal(game.chat(id, '!catch master'), 'caught')
+      assert.equal(game.chat(id, '!catch master'), 'duplicateReward')
       assert.equal(game.chat(id, '!catch master'), 'alreadyCaught')
     }
     game.spawn('Bulbasaur')
@@ -151,10 +151,11 @@ test('twenty successful wild catches unlock the exact shiny even at max level', 
     const restarted = createGame({ ...options, progress: db.load() })
     assert.ok(!Object.hasOwn(restarted.progress().viewers[id].collection, 'Rattata ✦'))
     restarted.spawn('Rattata')
-    assert.equal(restarted.chat(id, '!catch master'), 'caught')
+    assert.equal(restarted.chat(id, '!catch master'), 'duplicateReward')
     const viewer = restarted.progress().viewers[id]
     assert.equal(viewer.collection['Rattata ✦'], maxXp)
     assert.equal(viewer.shinyCaptures[19], 20)
+    assert.equal(viewer.pokeDollars, 20_000)
     assert.ok(!Object.hasOwn(viewer.collection, 'Bulbasaur ✦'))
   } finally {
     db.close()

@@ -236,7 +236,7 @@ export function drawMeleeVolume(particles, effect, x, y, time) {
 }
 
 const tacticalLook = {
-  heal: 'heal', revive: 'revive', cleanse: 'cleanse', healZone: 'zone', restorePp: 'restore', link: 'heal',
+  heal: 'heal', healOverTime: 'heal', physicalDebuff: 'debuff', revive: 'revive', cleanse: 'cleanse', healZone: 'zone', restorePp: 'restore', link: 'heal',
   shield: 'ward', endure: 'ward', areaReduce: 'ward', redirect: 'ward', reduce: 'ward', defenses: 'ward',
   brace: 'ward', wall: 'wall', safeZone: 'zone',
   outgoing: 'buff', critical: 'buff', aura: 'buff', tempo: 'buff', movement: 'movement', attack: 'buff',

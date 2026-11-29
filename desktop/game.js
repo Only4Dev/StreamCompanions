@@ -385,7 +385,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       const species = byName.get(encounter.name)
       const shinyKey = encounter.name + ' ✦'
       const canProgressShiny = !encounter.shiny && species?.id && !Object.hasOwn(viewer.collection, shinyKey)
-      if (viewer.caughtEncounter === encounter.id || (owned && level(familyXp(viewer, key)) >= maxLevel && !canProgressShiny)) return 'alreadyCaught'
+      if (viewer.caughtEncounter === encounter.id) return 'alreadyCaught'
       if (!Object.hasOwn(viewer.balls, ball)) return 'invalidBall'
       if (!viewer.balls[ball]) return 'noBalls'
       viewer.balls[ball]--
@@ -405,12 +405,13 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       } else if (canLevel) {
         shareFamily(viewer, key, xpAtLevel(Math.min(maxLevel, level(viewer.collection[key]) + 1)))
       }
+      if (owned) viewer.pokeDollars = (viewer.pokeDollars ?? 0) + 1000
       if (canProgressShiny && viewer.shinyCaptures[species.id] === shinyCaptureGoal) {
         viewer.collection[shinyKey] ??= familyXp(viewer, key)
         ;(viewer.dexAcquired ??= {})[shinyKey] ??= now()
         shareFamily(viewer, shinyKey, viewer.collection[shinyKey])
       }
-      return canLevel ? 'duplicateReward' : 'caught'
+      return owned ? 'duplicateReward' : 'caught'
     }
     if (command === '!summon' || command === '!summonshiny') {
       const name = species.find(item => item.toLowerCase() === argument)

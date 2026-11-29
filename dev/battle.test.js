@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { activeLearnsets, addNewMovesToLegacyLearnsets, battleMovePp, battleSpecies, arenaBaseStats, createBattle, formAtLevel, moveOptions, movePp, moves, movesFor, hpColor, ultimateOptions } from './battle.js'
+import { activeLearnsets, addNewMovesToLegacyLearnsets, battleMovePp, battleSpecies, arenaBaseStats, createBattle, formAtLevel, moveOptions, movePp, moves, movesFor, hpColor, ultimateOptions, validBattleBehaviour, withBattleData } from './battle.js'
 import { nationalStats } from './national-stats.js'
 import { activeStatusMoves, applyStatusMoves } from './battle.js'
 
@@ -112,7 +112,7 @@ test('Follow Me pulls a targeted windup onto its tank and leaves the wounded all
   assert.equal(ally.hp, before)
 })
 
-test('Mofa interrupts Wish and does not spend a use trying to taunt an immune raid boss', () => {
+test('Mofa interrupts Wish and Señuelo redirects a raid boss without spending Mofa', () => {
   const log = []
   const duel = tacticalScenario([
     { x: 750, kit: ['taunt', 'tackle'] },
@@ -121,7 +121,7 @@ test('Mofa interrupts Wish and does not spend a use trying to taunt an immune ra
   ], log)
   assert.ok(duel.manual(1, 'wish'))
   run(duel, .75)
-  assert.ok(log.some(event => event.kind === 'tactic' && event.effect === 'mute' && event.target === 1))
+  assert.ok(log.some(event => event.kind === 'tactic' && event.effect === 'mute' && event.target === 1), JSON.stringify(log))
   assert.notEqual(duel.actors[1].cast?.moveId, 'wish')
   assert.equal(duel.manual(1, 'wish'), false)
 
@@ -132,7 +132,8 @@ test('Mofa interrupts Wish and does not spend a use trying to taunt an immune ra
   ], [], true)
   assert.ok(raid.manual(2, 'psychic'))
   run(raid, .7)
-  assert.equal(raid.actors[0].pp.followme, 5)
+  assert.equal(raid.actors[0].pp.followme, 4)
+  assert.equal(raid.actors[2].tactics['taunt+'].source, raid.actors[0])
   assert.equal(raid.actors[0].pp.taunt, 5)
 })
 
@@ -149,6 +150,101 @@ test('a second screen waits and picks the incoming category from another Royale 
   assert.equal(log.filter(event => event.kind === 'cast' && event.moveId === 'lightscreen').length, 1)
   assert.equal(log.filter(event => event.kind === 'cast' && event.moveId === 'reflect').length, 0)
   assert.ok(log.some(event => event.kind === 'absorbed' && event.source === 4))
+})
+
+test('a second taunt waits until the first expires and keeps the boss focus unchanged', () => {
+  const battle = tacticalScenario([
+    { x: 855, kit: ['followme'] }, { x: 900, kit: ['taunt'] },
+    { x: 945, kit: ['tackle'], health: .42, wait: 99 },
+    { x: 1000, species: 9, kit: ['psychic'], side: 'boss', boss: true, wait: 99 }
+  ], [], true)
+  const [first, second, ally, boss] = battle.actors
+  boss.focusIndex = ally.index
+  boss.next = 0
+  assert.ok(battle.manual(boss.index, 'psychic'))
+  boss.next = 99
+  first.next = second.next = 99
+  assert.equal(battle.manual(first.index, 'followme'), false)
+  first.next = 0
+  assert.ok(battle.manual(first.index, 'followme'))
+  second.next = 0
+  assert.equal(battle.manual(second.index, 'taunt'), false)
+  second.next = 99
+  run(battle, .5)
+  assert.equal(boss.tactics['taunt+'].source, first)
+  assert.equal(boss.tactics['taunt+'].until - battle.time > 2.8, true)
+  assert.equal(battle.manual(second.index, 'taunt'), false)
+  second.next = 99
+  run(battle, 3.1)
+  assert.equal(boss.focusIndex, ally.index)
+  second.next = 0
+  assert.ok(battle.manual(second.index, 'taunt'))
+  run(battle, .4)
+  assert.equal(boss.tactics['taunt+'].source, second)
+})
+
+test('tactical PP can be set from learnsets and roles validate equipped move types', () => {
+  const data = activeLearnsets()
+  withBattleData({ learnsets: { ...data, moves: { ...data.moves, lifedew: { name: 'Gota Vital', mechanics: { pp: 20 } } } } },
+    () => assert.equal(movePp(moves.lifedew), 20))
+  assert.equal(movePp(moves.lifedew), 15)
+  assert.ok(validBattleBehaviour('ranged', ['ember', 'psychic']))
+  assert.ok(validBattleBehaviour('mixed', ['ember', 'tackle']))
+  assert.ok(validBattleBehaviour('support', ['lifedew', 'aquaring']))
+  assert.ok(validBattleBehaviour('defender', ['reflect']))
+  assert.equal(validBattleBehaviour('melee', ['ember', 'tackle']), false)
+})
+
+test('Acua Aro heals wounded allies over time and emits healing feedback', () => {
+  const battle = createBattle([
+    { ...example(134), team:'party', viewerId:'same' },
+    { ...example(19), team:'party', viewerId:'same' },
+    { ...example(35), team:'party', viewerId:'other' },
+    { ...example(9), team:'boss', boss:true }
+  ], { auto:false, raid:true, random:() => .5 })
+  const [caster, ally, outsider] = battle.actors
+  battle.actors.forEach((actor, index) => { actor.x = 650 + index * 80 })
+  ally.hp = outsider.hp = 30
+  assert.ok(battle.manual(caster.index, 'aquaring'))
+  run(battle, .9)
+  assert.equal(ally.hp, 30)
+  run(battle, .7)
+  assert.ok(ally.hp > 30)
+  assert.equal(outsider.hp, 30)
+  assert.ok(battle.effects.some(effect => effect.kind === 'heal-feedback' && effect.target === ally.index))
+})
+
+test('Tóxico has a higher application rate for poison users and can coexist with burn', () => {
+  function apply(species) {
+    const battle = createBattle([example(species), example(19)], { auto:false, random:() => .65 })
+    const [caster, target] = battle.actors
+    caster.x = 750
+    target.x = 860
+    target.status = { kind:'burn', tick: 1, ends: 6, severity: 0 }
+    assert.ok(battle.manual(caster.index, 'toxic'))
+    run(battle, .7)
+    assert.equal(target.status.kind, 'burn')
+    return target.damageStatuses?.poison?.severity ?? 0
+  }
+  assert.equal(apply(25), 0)
+  assert.equal(apply(23), 1)
+})
+
+test('thawing a frozen target adds fire damage and clears freeze on impact', () => {
+  function damage(frozen) {
+    const battle = createBattle([example(6), example(19)], { auto:false, random:() => .5 })
+    const [caster, target] = battle.actors
+    caster.abilities.clear()
+    target.abilities.clear()
+    caster.x = 750
+    target.x = 860
+    if (frozen) target.status = { kind:'freeze', ends:5 }
+    assert.ok(battle.manual(caster.index, 'ember'))
+    run(battle, 1)
+    assert.equal(target.status, null)
+    return target.maxHp - target.hp
+  }
+  assert.ok(Math.abs(damage(true) - damage(false) * 1.3) <= 1)
 })
 
 test('Energy Recycle waits for an exhausted attack and an ally in range', () => {
@@ -404,7 +500,7 @@ test('team support heals allies and area attacks cannot hurt them', () => {
   enemy.x = 650
   ally.hp = Math.floor(ally.maxHp / 2)
   const hp = ally.hp
-  assert.equal(healer.pp.healpulse, 2)
+  assert.equal(healer.pp.healpulse, 15)
   assert.ok(battle.manual(0, 'healpulse'))
   run(battle, 1)
   assert.ok(ally.hp > hp)
@@ -651,7 +747,7 @@ test('Recover is limited to low HP, with the configured battle HP multiplier', (
   const battle = createBattle(entries, { auto: false, hpMultiplier: 2, random: () => .5 })
   const [actor] = battle.actors
   assert.equal(actor.maxHp, base * 2)
-  assert.equal(moves.recover.pp, 1)
+  assert.equal(moves.recover.pp, 15)
   assert.equal(moves.guard.pp, 3)
   assert.equal(battle.manual(0, 'recover'), false)
   actor.hp = Math.floor(actor.maxHp * .2)
@@ -864,7 +960,7 @@ test('Impactrueno rolls its status and freeze prevents actions for five seconds'
   assert.equal(frozen.manual(1, 'tackle'), true)
 })
 
-test('sleep can break on a hit and poison ramps up', () => {
+test('sleep can break on a hit and successive poison applications add a stack', () => {
   const battle = createBattle([example(46), example(19)], { auto: false, random: () => .29 })
   const [actor, target] = battle.actors
   actor.x = 800
@@ -878,10 +974,12 @@ test('sleep can break on a hit and poison ramps up', () => {
   battle.manual(0, 'poison')
   run(battle, .8)
   const initial = target.hp
-  run(battle, 2)
+  run(battle, 1)
   const lightDamage = initial - target.hp
-  run(battle, 2)
-  assert.ok(initial - target.hp - lightDamage > lightDamage)
+  battle.manual(0, 'poison')
+  run(battle, .8)
+  assert.equal(target.status.severity, 2)
+  assert.ok(lightDamage > 0)
 })
 
 test('rain heals its caster for nine ticks and sunny day replaces it immediately', () => {
@@ -1352,6 +1450,8 @@ test('team screens have two PP, absorb damage by class, and cannot overlap', () 
   assert.ok(log.some(event => event.kind === 'absorbed' && event.target === caster.index))
   assert.equal(battle.manual(1, 'lightscreen'), false)
   run(battle, 5)
+  assert.equal(battle.manual(1, 'lightscreen'), false)
+  run(battle, 10)
   assert.ok(battle.manual(1, 'lightscreen'))
 })
 
@@ -1687,7 +1787,7 @@ test('every move can emit a typed animation cue through the shared combat engine
     if (!ally.hp) ally.faintedAt = 0
     other.hp = Math.round(other.maxHp * .4)
     other.status = { kind: 'burn', ends: 10 }
-    if (move.heal) caster.hp = Math.round(caster.maxHp * .15)
+    if (move.heal || move.tactical?.target === 'self' && move.tactical.effect === 'healOverTime') caster.hp = Math.round(caster.maxHp * .15)
     if (move.needsSleep) target.status = { kind: 'sleep', ends: 10 }
     if (move.tactical) {
       target.kit = ['ember', 'tackle', 'healbeam', 'guard']
@@ -1763,7 +1863,7 @@ test('Gota Vital and PP restoration respect raid ownership and the tactical PP b
   assert.equal(battle.manual(0, 'energyrecycle'), false)
   assert.equal(battle.manual(0, 'gravityanchor'), false)
   assert.equal(boss.control, undefined)
-  assert.equal(battleMovePp(moves.lifedew, true, false), 2)
+  assert.equal(battleMovePp(moves.lifedew, true, false), 15)
 })
 
 test('tactical wall intercepts an enemy projectile on its path', () => {
@@ -1890,7 +1990,7 @@ test('automatic status moves pick a healthy alternative and Teleport preserves r
   caster.pp = { hypnosis: 5 }
   caster.next = 0
   afflicted.next = healthy.next = 99
-  afflicted.status = {kind:'burn', ends:10, tick:10}
+  afflicted.status = {kind:'paralysis', ends:10, tick:10}
   statuses.step(1/60)
   assert.equal(caster.cast?.target, healthy)
 

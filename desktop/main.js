@@ -223,7 +223,7 @@ const configFiles = ['learnsets', 'base-stats', 'pokemon-abilities', 'statusmove
 function applyConfigFile(name, data, legacy = false) {
   switch (name) {
     case 'learnsets': {
-      const sets = data
+      const sets = battleRules.addNewMovesToLegacyLearnsets(data)
       const bosses = sets.raidBosses === undefined ? null : validateRaidBosses(sets.raidBosses)
       battleRules.applyLearnsets(sets)
       if (bosses) raidBosses = bosses
@@ -1001,6 +1001,9 @@ function publicBattle(battle) {
         ].filter(Boolean),
         ongoing: ongoing?.kind, maneuver: battleRules.battleManeuver(actor, battle.time),
         physicalBarrier: actor.teamShield?.hp > 0 && actor.teamShield.until > battle.time && actor.teamShield.kind !== 'special',
+        barrierHp: actor.teamShield?.until > battle.time ? actor.teamShield.hp : 0,
+        secondaryStatuses: Object.keys(actor.damageStatuses ?? {}),
+        healingAura: actor.tactics?.['healOverTime+']?.until > battle.time,
         specialBarrier: actor.teamShield?.hp > 0 && actor.teamShield.until > battle.time && actor.teamShield.kind !== 'physical',
         enraged: Boolean(actor.enteredEnrage), ghost: actor.ghostUntil > battle.time, aromaRange: battle.aromaRange(actor), rooted: actor.rootedUntil > battle.time,
         evasion: boosts.evasion > battle.time, flinched: flinchUntil > battle.time }
@@ -1037,7 +1040,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
       } catch { /* single summon fallback for this batch */ }
     }
   }
-  const entriesForViewer = (viewerId, pokemon, heldItem) => {
+  const entriesForViewer = (viewerId, pokemon, heldItem, behaviour) => {
     const viewer = viewers[viewerId]
     if (!Object.hasOwn(viewer.collection, pokemon)) return null
     const species = byName.get(pokemon.replace(/ ✦$/, '').toLowerCase())
@@ -1053,6 +1056,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
       training: game.battleTraining(viewer, pokemon, id),
       tmMoves: learnedTmMoves(id, viewer.tmMoves, battleRules.moves),
       selectedAbility: viewer.selectedAbilities?.[pokemon],
+      behaviour,
       heldItem: viewer.heldItems?.includes(heldItem) ? heldItem : undefined,
       name: form.name, margin: Math.max(75, ...Object.values(variant?.animations ?? {}).map(clip => clip.width * spriteScale(clip, 3) / 2 + 18)),
       ownerName: viewer.displayName,
@@ -1060,7 +1064,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
   }
   let entries = activeIds.flatMap(viewerId => {
     const slots = savedTeams[viewerId] ?? []
-    const team = slots.slice(0, 3).map(slot => entriesForViewer(viewerId, slot.pokemon, slot.heldItem)).filter(Boolean)
+    const team = slots.slice(0, 3).map(slot => entriesForViewer(viewerId, slot.pokemon, slot.heldItem, slot.behaviour)).filter(Boolean)
     return team.length ? team : [entriesForViewer(viewerId, viewers[viewerId].active.key, slots[0]?.heldItem)].filter(Boolean)
   })
   if (new Set(entries.map(entry => entry.viewerId)).size < (raidBoss ? 1 : 2)) {

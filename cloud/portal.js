@@ -20,7 +20,7 @@ import { webEnglish } from "./web-copy.js"
 import { authorizeUrl, eraseAccount, platformIdentity, providerConfig, sessionKey, signIn, unlinkIdentity } from './auth.js'
 import { nationalDex } from './national-dex.js'
 import { kanto } from './kanto.js'
-import { baseStatsData, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves, moveStatusRule, withBattleData } from '../dev/battle.js'
+import { baseStatsData, battleBehaviours, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves, moveStatusRule, validBattleBehaviour, withBattleData } from '../dev/battle.js'
 import { gameDataNames, readCommunityGameData } from './game-data.js'
 import { renderMovesWiki } from './move-wiki.js'
 import { describeTactic, tacticalTags } from '../ui/tactical-move-details.js'
@@ -1383,6 +1383,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     if (body.length > 2048) return new Response(null, { status: 413 })
     const form = new URLSearchParams(body)
     const slots = [0, 1, 2].map(index => ({ pokemon: form.get('pokemon' + index) ?? '',
+      ...(form.has('behaviour' + index) && form.get('behaviour' + index) !== 'auto' ? { behaviour: form.get('behaviour' + index) } : {}),
       ...(form.has('item' + index) ? { heldItem: form.get('item' + index) } : {}) }))
     const team = slots.filter(slot => slot.pokemon)
     const teams = team.map(slot => battleTeamFamily(slot.pokemon))
@@ -1390,6 +1391,16 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       !teams[index] || !Object.hasOwn(collection, pokemon))) return redirect(teamUrl + '&team=invalid', [])
     if (slots.some(({ heldItem }) => heldItem && (!Object.hasOwn(heldItems, heldItem) || !ownedItems.includes(heldItem)))) {
       return redirect(teamUrl + '&team=item', [])
+    }
+    for (const { pokemon, behaviour = 'auto' } of team) {
+      if (behaviour === 'auto') continue
+      const creature = creatureMoves(pokemon, collection[pokemon], 0, undefined, tmMoves)
+      if (!creature || !Object.hasOwn(battleBehaviours, behaviour)) return redirect(teamUrl + '&team=behaviour', [])
+      const saved = await env.DB.prepare('SELECT moves FROM viewer_movesets WHERE community_id = ? AND viewer_id = ? AND species_key = ?')
+        .bind(selected.community_id, selected.viewer_id, pokemon).first()
+      const loadout = parseLoadout(saved?.moves)
+      const kit = equippedMoves(creature.form, creature.types, creature.final, creature.rank, loadout.moves, loadout.selectedAt, creature.learned)
+      if (!validBattleBehaviour(behaviour, kit)) return redirect(teamUrl + '&team=behaviour', [])
     }
     while (slots.length && !slots.at(-1).pokemon && !slots.at(-1).heldItem) slots.pop()
     await env.DB.prepare('INSERT INTO viewer_battle_teams (community_id, account_id, slots) VALUES (?, ?, ?) ON CONFLICT (community_id, account_id) DO UPDATE SET slots = excluded.slots')
@@ -1866,6 +1877,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const mode = url.searchParams.get('team')
     const message = mode === 'invalid' ? (en ? 'Choose Pokémon from different evolutionary lines.' : 'Elige Pokémon de líneas evolutivas distintas.') :
       mode === 'item' ? (en ? 'Choose an item from your inventory.' : 'Elige un objeto de tu inventario.') :
+      mode === 'behaviour' ? (en ? 'The equipped moves do not meet the selected behaviour requirements.' : 'Los ataques equipados no cumplen los requisitos del comportamiento elegido.') :
       mode === 'saved' ? (en ? 'Team saved.' : 'Equipo guardado.') : ''
     const teamSprites = new Map(Object.keys(collection).sort().flatMap(name => {
       const id = dexByName.get(name.replace(/ ✦$/, ''))
@@ -1891,7 +1903,12 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
             '>' + escape(option) + '</option>').join('') + '</select></label>' +
           '<label>' + (en ? 'Held item' : 'Objeto equipable') + '<select form="save-battle-team" name="item' + index + '"><option value="">' +
           (en ? 'None' : 'Ninguno') + '</option>' + availableItems.map(item => '<option value="' + escape(item) + '"' +
-            (slots[index]?.heldItem === item ? ' selected' : '') + '>' + itemName(item) + '</option>').join('') + '</select></label></section>'
+            (slots[index]?.heldItem === item ? ' selected' : '') + '>' + itemName(item) + '</option>').join('') + '</select></label>' +
+          '<label>' + (en ? 'Battle behaviour' : 'Comportamiento en batalla') +
+          '<select form="save-battle-team" name="behaviour' + index + '">' +
+          Object.entries(battleBehaviours).map(([id, names]) => '<option value="' + id + '"' +
+            (slots[index]?.behaviour === id ? ' selected' : '') + '>' + escape(names[Number(en)]) + '</option>').join('') +
+          '</select></label></section>'
       }).join('') + '</div><button form="save-battle-team">' + (en ? 'Save team' : 'Guardar equipo') + '</button><script src="/assets/battle-team.js?v=2" defer></script></section>'
   }
   const nav = communityTabs(selected.community_id, language, tab, region[0])

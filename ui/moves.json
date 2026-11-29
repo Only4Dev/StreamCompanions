@@ -1,6 +1,6 @@
 {
   "notas": "Los índices usan IDs de ataques. Una entrada puede pertenecer a varias categorías. Los datos salen del motor y de los JSON incluidos en el repositorio. Regenera con npm run moves:generate.",
-  "total": 331,
+  "total": 338,
   "categorias": {
     "normal": [
       "accelerock",
@@ -9,8 +9,10 @@
       "agility",
       "air",
       "aircutter",
+      "alpharoar",
       "amnesia",
       "ancientpower",
+      "aquaring",
       "aquatail",
       "astonish",
       "astralstrike",
@@ -31,6 +33,7 @@
       "buzz",
       "calmmind",
       "claw",
+      "confuseray",
       "confusion",
       "cosmicpower",
       "crosschop",
@@ -137,6 +140,7 @@
       "poisonpowder",
       "poisontail",
       "pollenblast",
+      "populationbomb",
       "powergem",
       "powerwhip",
       "psychic",
@@ -148,6 +152,7 @@
       "rain",
       "razorwind",
       "reflect",
+      "renewal",
       "rockblast",
       "rocks",
       "rockslide",
@@ -191,6 +196,8 @@
       "thunder",
       "thunderfang",
       "thunderpunch",
+      "tickle",
+      "toxic",
       "twister",
       "uproar",
       "vacuumwave",
@@ -325,6 +332,7 @@
     ],
     "apoyo": [
       "allyswitch",
+      "aquaring",
       "aromatherapy",
       "auroraveil",
       "divineprotection",
@@ -351,6 +359,7 @@
       "purifyingwave",
       "reflect",
       "regenerationfield",
+      "renewal",
       "rescue",
       "revivebeam",
       "safezone",
@@ -532,7 +541,7 @@
       ],
       "tipo": "flying",
       "clase": "special",
-      "potenciaBase": 43,
+      "potenciaBase": 39,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 335,
@@ -590,6 +599,33 @@
         "target": "ally",
         "effect": "swap",
         "amount": 1
+      }
+    },
+    "alpharoar": {
+      "nombre": "Rugido Alfa",
+      "descripcion": "Reduce el Ataque físico · -10 % · Rivales dentro del alcance",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "normal",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
+      "alcance": 300,
+      "recargaSegundos": 12,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff"
+      ],
+      "animacion": "tactic-physicalDebuff",
+      "duracionSegundos": 5,
+      "tactica": {
+        "target": "enemies",
+        "effect": "physicalDebuff",
+        "amount": -0.1
       }
     },
     "ambushgate": {
@@ -684,6 +720,35 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "eruption"
+    },
+    "aquaring": {
+      "nombre": "Acua Aro",
+      "descripcion": "Recupera PS máximos de cada objetivo por segundo · 3 % · Equipo del mismo viewer dentro del alcance",
+      "categorias": [
+        "normal",
+        "apoyo"
+      ],
+      "tipo": "water",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
+      "alcance": 380,
+      "recargaSegundos": 14,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "heal"
+      ],
+      "animacion": "tactic-healOverTime",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "team",
+        "effect": "healOverTime",
+        "amount": 0.025
+      }
     },
     "aquatail": {
       "nombre": "Acua Cola",
@@ -813,7 +878,7 @@
       ],
       "tipo": "water",
       "clase": "special",
-      "potenciaBase": 150,
+      "potenciaBase": 120,
       "pp": 2,
       "ppJugadorIncursion": 6,
       "alcance": 640,
@@ -899,7 +964,7 @@
       ],
       "tipo": "dark",
       "clase": "physical",
-      "potenciaBase": 47,
+      "potenciaBase": 39,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 140,
@@ -1218,7 +1283,7 @@
       ],
       "tipo": "dragon",
       "clase": "physical",
-      "potenciaBase": 57,
+      "potenciaBase": 45,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 170,
@@ -1229,6 +1294,24 @@
         "cut"
       ],
       "animacion": "claw"
+    },
+    "confuseray": {
+      "nombre": "Rayo Confuso",
+      "descripcion": "Apunta a un rival dentro del alcance. Confunde al objetivo durante hasta 6 s.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "ghost",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 12,
+      "ppJugadorIncursion": 12,
+      "alcance": 340,
+      "recargaSegundos": 8,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "mark"
     },
     "confusion": {
       "nombre": "Confusión",
@@ -1457,7 +1540,7 @@
       "recargaSegundos": 3.4,
       "estado": "paralysis",
       "probabilidadEstado": 0.2,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "speed-strike"
     },
@@ -1555,14 +1638,14 @@
       ],
       "tipo": "dragon",
       "clase": "special",
-      "potenciaBase": 44,
+      "potenciaBase": 39,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 355,
       "recargaSegundos": 1.1,
       "estado": "paralysis",
       "probabilidadEstado": 0.15,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -1667,7 +1750,7 @@
       ],
       "tipo": "dragon",
       "clase": "physical",
-      "potenciaBase": 26,
+      "potenciaBase": 22,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 395,
@@ -1911,7 +1994,7 @@
       "recargaSegundos": 3,
       "estado": "paralysis",
       "probabilidadEstado": 0.18,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -1958,7 +2041,7 @@
       "recargaSegundos": 1.1,
       "estado": "burn",
       "probabilidadEstado": 0.1,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -2126,7 +2209,7 @@
       "recargaSegundos": 5,
       "estado": "burn",
       "probabilidadEstado": 0.1,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -2145,7 +2228,7 @@
       "recargaSegundos": 2.3,
       "estado": "burn",
       "probabilidadEstado": 0.18,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [
         "bite"
       ],
@@ -2338,7 +2421,7 @@
     },
     "followme": {
       "nombre": "Señuelo",
-      "descripcion": "Atrae a los rivales cercanos que amenazan a un compañero vulnerable. Puede redirigir un ataque individual en preparación si el usuario está a su alcance. Los jefes son inmunes. · Usuario o zona a su alrededor",
+      "descripcion": "Atrae a los rivales cercanos que amenazan a un compañero vulnerable. Puede redirigir un ataque individual en preparación si el usuario está a su alcance. Afecta a jefes. · Usuario o zona a su alrededor",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -2575,7 +2658,7 @@
       "recargaSegundos": 2.3,
       "estado": "poison",
       "probabilidadEstado": 0.18,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "tackle"
     },
@@ -2649,7 +2732,7 @@
       ],
       "tipo": "normal",
       "clase": "physical",
-      "potenciaBase": 52,
+      "potenciaBase": 39,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 160,
@@ -2670,8 +2753,8 @@
       "tipo": "psychic",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 3,
-      "ppJugadorIncursion": 3,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
       "alcance": 620,
       "recargaSegundos": 9,
       "estado": null,
@@ -2720,8 +2803,8 @@
       "tipo": "fairy",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 2,
-      "ppJugadorIncursion": 2,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
       "alcance": 265,
       "recargaSegundos": 10,
       "estado": null,
@@ -2742,8 +2825,8 @@
       "tipo": "psychic",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 2,
-      "ppJugadorIncursion": 2,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
       "alcance": 500,
       "recargaSegundos": 11,
       "estado": null,
@@ -2770,7 +2853,7 @@
       "recargaSegundos": 3.4,
       "estado": "burn",
       "probabilidadEstado": 0.1,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "eruption"
     },
@@ -2789,7 +2872,7 @@
       "recargaSegundos": 2.3,
       "estado": "burn",
       "probabilidadEstado": 0.18,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "slam"
     },
@@ -2821,8 +2904,8 @@
       "tipo": "normal",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 3,
-      "ppJugadorIncursion": 3,
+      "pp": 5,
+      "ppJugadorIncursion": 5,
       "alcance": 390,
       "recargaSegundos": 12,
       "estado": null,
@@ -3080,7 +3163,7 @@
       "recargaSegundos": 3,
       "estado": "burn",
       "probabilidadEstado": 0.18,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -3175,14 +3258,14 @@
       ],
       "tipo": "poison",
       "clase": "physical",
-      "potenciaBase": 50,
+      "potenciaBase": 39,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 150,
       "recargaSegundos": 1.1,
       "estado": "poison",
       "probabilidadEstado": 0.25,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "punch"
     },
@@ -3194,7 +3277,7 @@
       ],
       "tipo": "normal",
       "clase": "special",
-      "potenciaBase": 56,
+      "potenciaBase": 45,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 430,
@@ -3212,7 +3295,7 @@
       ],
       "tipo": "fighting",
       "clase": "physical",
-      "potenciaBase": 49,
+      "potenciaBase": 45,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 160,
@@ -3374,8 +3457,8 @@
       "tipo": "water",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 2,
-      "ppJugadorIncursion": 2,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
       "alcance": 400,
       "recargaSegundos": 16,
       "estado": null,
@@ -3431,8 +3514,8 @@
       "tipo": "fairy",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 2,
-      "ppJugadorIncursion": 2,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
       "alcance": 310,
       "recargaSegundos": 16,
       "estado": null,
@@ -3466,7 +3549,7 @@
       "recargaSegundos": 4.8,
       "estado": "paralysis",
       "probabilidadEstado": 0.2,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "mark"
     },
@@ -3522,8 +3605,8 @@
       "tipo": "fairy",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 2,
-      "ppJugadorIncursion": 2,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
       "alcance": 370,
       "recargaSegundos": 14,
       "estado": null,
@@ -3550,7 +3633,7 @@
       ],
       "tipo": "bug",
       "clase": "physical",
-      "potenciaBase": 55,
+      "potenciaBase": 45,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 170,
@@ -3795,7 +3878,7 @@
       ],
       "tipo": "steel",
       "clase": "physical",
-      "potenciaBase": 55,
+      "potenciaBase": 45,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 160,
@@ -3943,7 +4026,7 @@
       ],
       "tipo": "normal",
       "clase": "physical",
-      "potenciaBase": 53,
+      "potenciaBase": 45,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 170,
@@ -4066,7 +4149,7 @@
       "recargaSegundos": 2.3,
       "estado": "paralysis",
       "probabilidadEstado": 0.18,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "tackle"
     },
@@ -4234,7 +4317,7 @@
       ],
       "tipo": "bug",
       "clase": "physical",
-      "potenciaBase": 16,
+      "potenciaBase": 15,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 265,
@@ -4295,7 +4378,7 @@
       "recargaSegundos": 1.1,
       "estado": "poison",
       "probabilidadEstado": 0.3,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -4314,7 +4397,7 @@
       "recargaSegundos": 2.3,
       "estado": "poison",
       "probabilidadEstado": 0.18,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [
         "bite"
       ],
@@ -4335,7 +4418,7 @@
       "recargaSegundos": 10,
       "estado": "poison",
       "probabilidadEstado": 0.65,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "sprout"
     },
@@ -4414,6 +4497,24 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "tackle"
+    },
+    "populationbomb": {
+      "nombre": "Proliferación",
+      "descripcion": "Dispara un proyectil hacia el rival. Dispara entre 5 y 10 golpes. Ojo de Loca siempre dispara diez e ignora la evasión aleatoria. Desplaza al objetivo.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "normal",
+      "clase": "physical",
+      "potenciaBase": 7,
+      "pp": 10,
+      "ppJugadorIncursion": 30,
+      "alcance": 260,
+      "recargaSegundos": 5.5,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "bolt"
     },
     "powergem": {
       "nombre": "Joya de Luz",
@@ -4839,7 +4940,7 @@
       "recargaSegundos": 7,
       "estado": "burn",
       "probabilidadEstado": 0.18,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "eruption"
     },
@@ -4909,8 +5010,8 @@
       "tipo": "normal",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 1,
-      "ppJugadorIncursion": 1,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
       "alcance": 0,
       "recargaSegundos": 10,
       "estado": null,
@@ -4954,8 +5055,8 @@
       "tipo": "grass",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 2,
-      "ppJugadorIncursion": 2,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
       "alcance": 180,
       "recargaSegundos": 18,
       "estado": null,
@@ -4990,6 +5091,35 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "ripple"
+    },
+    "renewal": {
+      "nombre": "Renovación",
+      "descripcion": "Recupera PS máximos de cada objetivo por segundo · 4 % · Usuario o zona a su alrededor",
+      "categorias": [
+        "normal",
+        "apoyo"
+      ],
+      "tipo": "grass",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
+      "alcance": 0,
+      "recargaSegundos": 14,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "support",
+        "heal"
+      ],
+      "animacion": "tactic-healOverTime",
+      "duracionSegundos": 6,
+      "tactica": {
+        "target": "self",
+        "effect": "healOverTime",
+        "amount": 0.04
+      }
     },
     "rescue": {
       "nombre": "Rescate",
@@ -5121,7 +5251,7 @@
       ],
       "tipo": "rock",
       "clase": "physical",
-      "potenciaBase": 50,
+      "potenciaBase": 45,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 185,
@@ -5616,7 +5746,7 @@
       "recargaSegundos": 2.3,
       "estado": "paralysis",
       "probabilidadEstado": 0.18,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "tackle"
     },
@@ -5828,7 +5958,7 @@
       "recargaSegundos": 1.4,
       "estado": "poison",
       "probabilidadEstado": 0.22,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -5985,7 +6115,7 @@
       "recargaSegundos": 10,
       "estado": "paralysis",
       "probabilidadEstado": 0.55,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "sprout"
     },
@@ -6149,7 +6279,7 @@
     },
     "taunt": {
       "nombre": "Mofa",
-      "descripcion": "Interrumpe la preparación de movimientos de apoyo o guardia y bloquea su uso mientras dure el efecto. Los jefes son inmunes. · Un rival",
+      "descripcion": "Atrae a los rivales cercanos que amenazan a un compañero vulnerable. Puede redirigir un ataque individual en preparación si el usuario está a su alcance. Afecta a jefes. · Un rival · Interrumpe la preparación de movimientos de apoyo en rivales normales.",
       "categorias": [
         "sinAsignar"
       ],
@@ -6165,13 +6295,14 @@
       "etiquetas": [
         "status",
         "debuff",
+        "tank",
         "crowdControl"
       ],
-      "animacion": "tactic-mute",
-      "duracionSegundos": 4,
+      "animacion": "tactic-taunt",
+      "duracionSegundos": 3,
       "tactica": {
         "target": "enemy",
-        "effect": "mute",
+        "effect": "taunt",
         "amount": 1
       }
     },
@@ -6183,7 +6314,7 @@
       ],
       "tipo": "normal",
       "clase": "special",
-      "potenciaBase": 56,
+      "potenciaBase": 45,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 375,
@@ -6262,7 +6393,7 @@
       "recargaSegundos": 1.1,
       "estado": "paralysis",
       "probabilidadEstado": 0.1,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -6302,11 +6433,57 @@
       "recargaSegundos": 2.8,
       "estado": "paralysis",
       "probabilidadEstado": 0.12,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [
         "punch"
       ],
       "animacion": "punch"
+    },
+    "tickle": {
+      "nombre": "Cosquillas",
+      "descripcion": "Reduce el Ataque físico · -18 % · Un rival",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "normal",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
+      "alcance": 270,
+      "recargaSegundos": 10,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff"
+      ],
+      "animacion": "tactic-physicalDebuff",
+      "duracionSegundos": 5,
+      "tactica": {
+        "target": "enemy",
+        "effect": "physicalDebuff",
+        "amount": -0.18
+      }
+    },
+    "toxic": {
+      "nombre": "Tóxico",
+      "descripcion": "Apunta a un rival dentro del alcance. Puede causar veneno con probabilidad de 50%. Los usuarios de tipo Veneno aplican el estado con un 80% de probabilidad base.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "poison",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
+      "alcance": 350,
+      "recargaSegundos": 7,
+      "estado": "poison",
+      "probabilidadEstado": 0.5,
+      "duracionEstado": 6,
+      "etiquetas": [],
+      "animacion": "mark"
     },
     "toxicmist": {
       "nombre": "Niebla Tóxica",
@@ -6483,7 +6660,7 @@
       "recargaSegundos": null,
       "estado": "burn",
       "probabilidadEstado": 0.3,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "ultimate"
     },
@@ -6613,7 +6790,7 @@
       "recargaSegundos": null,
       "estado": "poison",
       "probabilidadEstado": 0.75,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "ultimate"
     },
@@ -6742,7 +6919,7 @@
       "recargaSegundos": 3,
       "estado": "poison",
       "probabilidadEstado": 0.18,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -6941,8 +7118,8 @@
       "tipo": "normal",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 3,
-      "ppJugadorIncursion": 3,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
       "alcance": 370,
       "recargaSegundos": 12,
       "estado": null,
@@ -6975,7 +7152,7 @@
       "recargaSegundos": 7,
       "estado": "burn",
       "probabilidadEstado": 0.8,
-      "duracionEstado": -1,
+      "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "mark"
     },
