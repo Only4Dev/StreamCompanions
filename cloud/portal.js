@@ -1862,7 +1862,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   const dexQuery = (url.searchParams.get('q') ?? '').trim().slice(0, 80)
   const terms = dexSearchText(dexQuery).split(/\s+/).filter(Boolean)
   const regionSpecies = [...nationalDex.slice(terms.length ? 0 : region[2] - 1, terms.length ? nationalDex.length : region[3]), ...dexEntries.slice(nationalDex.length)
-    .filter(([id, formRegion]) => !sharesRegionalBase(id) && (terms.length || region[0] === 'all' || formRegion === region[0]))]
+    .filter(([id, formRegion]) => (id === 10115 || !sharesRegionalBase(id)) &&
+      (terms.length || region[0] === 'all' || formRegion === region[0]))]
   const borders = tab === 'dex' ? '<style>' + [...new Set(regionSpecies.map(([dex]) => familyRoot(dex)))].map(root =>
     '.dex-grid:has([data-family="' + root + '"]:is(:hover,:focus-within)) [data-family="' + root + '"]{outline:2px solid #6664ac;outline-offset:1px}'
   ).join('') + '</style>' : ''

@@ -364,6 +364,8 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.ok(mewtwoRoles.roles.includes('auto'))
   assert.ok(!mewtwoRoles.roles.includes('support'))
   assert.equal((await rolesFor('Alolan Marowak')).status, 404)
+  const alolaDex = await worker.fetch(new Request(base + '/?community=stream&tab=dex&region=alola', { headers: cookie }), { DB: D1 })
+  assert.match(await alolaDex.text(), /portrait\/0105\/0001\/Normal\.png[^>]*><strong>Alolan Marowak/)
   assert.match((await saveSlots({ pokemon0: 'Mewtwo', behaviour0: 'support' })).headers.get('Location'), /team=behaviour/)
   const fetchSlots = () => worker.fetch(new Request(base + '/api/movesets', {
     method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify({ teams: ['twitch:1'] })

@@ -224,9 +224,11 @@ test('the portal uses the authenticated viewer and escapes synced display names'
     const numbers = [...html.matchAll(/class="dex-number">#(\d+)/g)].map(match => match[1])
     assert.equal(numbers[0], first)
     assert.equal(numbers[count - 1], last)
-    assert.equal(numbers.length, count + regionalSpecies.filter(form => form.region === region && !sharesRegionalBase(form.id)).length)
+    assert.equal(numbers.length, count + regionalSpecies.filter(form => form.region === region && !sharesRegionalBase(form.id)).length +
+      Number(region === 'alola'))
     if (region === 'alola') {
       assert.match(html, /Alolan Rattata/)
+      assert.match(html, /Alolan Marowak/)
       assert.doesNotMatch(html, /Alolan Exeggutor/)
     }
   }
