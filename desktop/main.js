@@ -222,7 +222,7 @@ const configFiles = ['learnsets', 'base-stats', 'pokemon-abilities', 'statusmove
 function applyConfigFile(name, data, legacy = false) {
   switch (name) {
     case 'learnsets': {
-      const sets = battleRules.addNewMovesToLegacyLearnsets(data)
+      const sets = legacy ? battleRules.addNewMovesToLegacyLearnsets(data) : data
       const bosses = sets.raidBosses === undefined ? null : validateRaidBosses(sets.raidBosses)
       battleRules.applyLearnsets(sets)
       if (bosses) raidBosses = bosses
@@ -262,7 +262,7 @@ function reloadGameData(startup = false) {
     if (name === 'raid-bosses' && available[0].file.mtimeMs < embeddedBossesAt) continue
     try {
       const data = parseConfig(name, readFileSync(available[0].path))
-      applyConfigFile(name, data, startup)
+      applyConfigFile(name, data, startup && available[0].path === paths[1])
       if (name === 'learnsets' && data.raidBosses) embeddedBossesAt = available[0].file.mtimeMs
       loaded.push(name + '.json')
     } catch (error) { errors.push(name + '.json — ' + error.message) }
