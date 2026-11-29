@@ -531,6 +531,25 @@ const fieldDamage = {
 }
 export { baseStatsData }
 let customBaseStats = baseStatsData.species
+export const activeBaseStats = () => ({ ...baseStatsData, species: customBaseStats })
+
+// A worker may serve different communities in the same isolate. This scope must stay synchronous.
+export function withBattleData(data, read) {
+  if (!data) return read()
+  const previousLearnsets = learnsets
+  const previousStats = customBaseStats
+  const previousStatuses = statusMoves
+  try {
+    if (data.learnsets) applyLearnsets(data.learnsets)
+    if (data['base-stats']) applyBaseStats(data['base-stats'])
+    if (data.statusmoves) applyStatusMoves(data.statusmoves)
+    return read()
+  } finally {
+    if (learnsets !== previousLearnsets) applyLearnsets(previousLearnsets)
+    customBaseStats = previousStats
+    statusMoves = previousStatuses
+  }
+}
 
 export function applyBaseStats(data) {
   if (!data?.species || Object.keys(data.species).length !== battleRoster.length) throw new Error('Invalid base stats file')

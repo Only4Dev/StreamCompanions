@@ -7,6 +7,7 @@ import { battleSpecies } from '../dev/battle.js'
 import { regionalSpecies } from '../ui/regional-species.js'
 import { abilitiesFor, activeAbility } from '../ui/abilities.js'
 import { readAbilityRoster } from './ability-roster.js'
+import { readCommunityGameData } from './game-data.js'
 
 const regionalBase = new Map(regionalSpecies.map(form => [form.id, form.baseId]))
 export function encounterPokemon(id) {
@@ -131,7 +132,9 @@ export async function enqueueWebGame(db, account, community, platform, form) {
   } else if (tm) {
     const pokemon = form.get('pokemon') ?? ''
     const move = form.get('move')
-    if (!Object.hasOwn(progress.collection, pokemon) || !tmCost(pokemonId(pokemon), move)) return null
+    if (!Object.hasOwn(progress.collection, pokemon)) return null
+    const data = await readCommunityGameData(db, community)
+    if (!tmCost(pokemonId(pokemon), move, data?.tmlearn)) return null
     const client = await db.prepare('SELECT prices FROM shop_online WHERE community_id = ?').bind(community).first()
     if (!Object.hasOwn(JSON.parse(client?.prices ?? '{}'), 'tm-disk')) return 'offline'
     command = '!learntm ' + move + ' ' + pokemon

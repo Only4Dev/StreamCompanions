@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import worker from './worker.js'
 import { signIn } from './auth.js'
 import { abilitiesData } from '../ui/abilities.js'
+import defaultLearnsets from '../ui/learnsets.json' with { type: 'json' }
 
 test('a signed-in viewer can submit one shop order while their device is online', async t => {
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
   for (const migration of ['0001_sync', '0002_portal', '0003_viewer_login', '0004_accounts', '0005_movesets', '0006_kick',
-    '0007_held_items', '0008_community_owners', '0009_shop', '0010_shop_prices', '0011_unlink', '0012_account_erasure', '0013_dna_boosters', '0014_viewer_generations', '0015_stream_status', '0018_shop_quantity', '0019_web_game', '0020_portal_announcements', '0021_shiny_cue', '0022_shop_hatch', '0023_shop_expiry', '0024_dex_seen', '0025_admin', '0026_web_encounter_portrait', '0027_web_action_cooldown', '0028_battle_teams', '0029_ability_rosters']) {
+    '0007_held_items', '0008_community_owners', '0009_shop', '0010_shop_prices', '0011_unlink', '0012_account_erasure', '0013_dna_boosters', '0014_viewer_generations', '0015_stream_status', '0018_shop_quantity', '0019_web_game', '0020_portal_announcements', '0021_shiny_cue', '0022_shop_hatch', '0023_shop_expiry', '0024_dex_seen', '0025_admin', '0026_web_encounter_portrait', '0027_web_action_cooldown', '0028_battle_teams', '0029_ability_rosters', '0030_game_data']) {
     db.exec(await readFile(new URL('./migrations/' + migration + '.sql', import.meta.url), 'utf8'))
   }
   const D1 = {
@@ -256,8 +258,25 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const capsuleShop = await worker.fetch(new Request(base + '/?community=stream&tab=shop&section=keys', { headers: cookie }), { DB: D1 })
   assert.match(await capsuleShop.text(), /data-shop-product="ability-capsule"/)
   const card = () => worker.fetch(new Request(base + '/?community=stream&pokemon=Clefairy', { headers: cookie }), { DB: D1 })
+  const sets = { ...defaultLearnsets, species: { ...defaultLearnsets.species, 35: {
+    ...defaultLearnsets.species[35], moves: [...defaultLearnsets.species[35].moves, ['gravityanchor', 1]]
+  } } }
+  const custom = { learnsets: sets, tmlearn: { families: { 173: { standard: ['lifeoffering'], ancestral: [] } } } }
+  const uploadConfig = (data, authorization = 'Bearer ' + token) => worker.fetch(new Request(base + '/api/game-data', {
+    method: 'PUT', headers: { Authorization: authorization },
+    body: JSON.stringify({ packed: gzipSync(JSON.stringify(data)).toString('base64') })
+  }), { DB: D1 })
+  assert.equal((await uploadConfig(custom, '')).status, 401)
+  assert.equal((await uploadConfig({ learnsets: { species: {} } })).status, 400)
+  assert.equal((await uploadConfig(custom)).status, 204)
+  const liveSets = await worker.fetch(new Request(base + '/data/learnsets.json?community=stream'), { DB: D1 })
+  assert.ok((await liveSets.json()).species[35].moves.some(([id]) => id === 'gravityanchor'))
+  const otherSets = await worker.fetch(new Request(base + '/data/learnsets.json?community=other'), { DB: D1 })
+  assert.deepEqual((await otherSets.json()).species[35], defaultLearnsets.species[35])
   const cardHtml = await (await card()).text()
   assert.match(cardHtml, /Habilidad activa[^]*<option value="first-aid">/)
+  assert.match(cardHtml, /Ancla Gravitacional/)
+  assert.match(cardHtml, /name="move" value="lifeoffering"/)
   const change = crypto.randomUUID()
   const changeAbility = ability => worker.fetch(new Request(base + '/live/action?community=stream&platform=twitch', {
     method: 'POST', headers: { ...cookie, Origin: base },
@@ -277,6 +296,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   overwrite.run(beforeAbility, 'twitch:1')
   db.prepare("UPDATE viewer_progress SET revision = 3 WHERE viewer_id = 'twitch:1'").run()
   db.prepare('DELETE FROM web_game_actions WHERE id = ?').run(change)
+  db.prepare('DELETE FROM community_game_data WHERE community_id = ?').run('stream')
   db.prepare("UPDATE viewer_progress SET payload = json_set(payload, '$.pokeDollars', 120000, '$.rareCandies', 3) WHERE viewer_id = ?").run('twitch:1')
   await device('GET', undefined, { 'poke-egg': 5000, 'legendary-tracker': 100000 })
   const channels = db.prepare('SELECT platforms FROM community_stream_status WHERE community_id = ?').get('stream').platforms

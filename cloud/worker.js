@@ -9,7 +9,8 @@ import { readBattleTeams, readMovesets } from './movesets.js'
 import { completeKickLink, kickDevice, kickWebhook, seal, startKickLink } from './kick.js'
 import { arenaShopItems, heldItems } from '../ui/held-items.js'
 import { isFirstStage } from '../ui/evolution.js'
-import { battleSpecies } from '../dev/battle.js'
+import { battleSpecies, moves } from '../dev/battle.js'
+import { decodeGameData, validateGameData } from './game-data.js'
 import { eggRarities } from '../ui/egg-rules.js'
 import { eggRarity, shinyCaptureGoal, specialEncounterTag } from '../ui/capture-rates.js'
 import { validTraining } from '../ui/training.js'
@@ -123,7 +124,7 @@ function viewerWrites(db, device, viewers) {
     const shinyDust = viewer.shinyDust ?? 0
     const vitamins = viewer.vitamins ?? 0
     const { tmDisks = 0, tmFragments = 0, tmMoves = {}, abilityCapsules = 0, selectedAbilities = {} } = viewer
-    if (!validTmMoves(tmMoves)) return json({ error: 'invalid TM moves' }, 400)
+    if (!validTmMoves(tmMoves, moves)) return json({ error: 'invalid TM moves' }, 400)
     if (!selectedAbilities || typeof selectedAbilities !== 'object' || Array.isArray(selectedAbilities) ||
         Object.entries(selectedAbilities).some(([pokemon, ability]) =>
           !Object.hasOwn(viewer.collection, pokemon) || typeof ability !== 'string' || !Object.hasOwn(abilitiesData.definitions, ability))) {
@@ -406,6 +407,24 @@ export default {
         !/^[a-f0-9]{32}$/.test(event?.id ?? '') || typeof event.message !== 'string' ||
         !event.message.trim() || event.message.length > 500)) return json({ error: 'invalid announcements' }, 400)
       return json({ received: events.length })
+    }
+    if (path === '/api/game-data') {
+      const device = await authorizedDevice(request, env.DB)
+      if (!device) return json({ error: 'unauthorized' }, 401)
+      if (request.method !== 'PUT') return new Response(null, { status: 405 })
+      let packed
+      try {
+        packed = await readBatch(request, 'packed')
+        validateGameData(await decodeGameData(packed))
+      } catch { return json({ error: 'invalid game data' }, 400) }
+      const authorized = 'EXISTS (SELECT 1 FROM devices WHERE key_hash = ? AND revoked_at IS NULL)'
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM community_game_data WHERE community_id = ? AND ' + authorized).bind(device.community_id, device.key_hash),
+        ...packed.match(/.{1,48000}/g).map((part, index) =>
+          env.DB.prepare('INSERT INTO community_game_data SELECT ?, ?, ? WHERE ' + authorized)
+            .bind(device.community_id, index, part, device.key_hash))
+      ])
+      return new Response(null, { status: 204 })
     }
     if (path === '/api/ability-roster') {
       const device = await authorizedDevice(request, env.DB)

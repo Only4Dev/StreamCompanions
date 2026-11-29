@@ -39,7 +39,8 @@ test('the public move wiki filters by type and category and reports actual engin
 
 test('the wiki keeps community tabs and exposes the categorized move catalog', async () => {
   const wiki = new URL('https://example.test/wiki/movimientos?community=tempo&region=alola&q=calmmind')
-  const html = await (await portal(new Request(wiki), wiki, {})).text()
+  const DB = { prepare: () => ({ bind: () => ({ all: async () => ({ results: [] }) }) }) }
+  const html = await (await portal(new Request(wiki), wiki, { DB })).text()
   assert.match(html, /community=tempo&amp;tab=dex&amp;region=alola/)
   assert.match(html, /name="community" value="tempo"/)
   assert.match(html, /name="region" value="alola"/)
@@ -70,6 +71,7 @@ test('a signed-in viewer can save unlocked moves for an owned variant only', asy
   const env = { DB: { prepare(sql) {
     return { bind(...args) {
       if (sql.startsWith('SELECT s.viewer_id')) return { first: async () => ({ viewer_id: 'twitch:123', account_id: 'owner' }) }
+      if (sql.includes('community_game_data')) return { all: async () => ({ results: [] }) }
       if (sql.includes('shop_online') || sql.includes('community_ability_rosters')) return { first: async () => null }
       if (sql.includes('row_number')) return { all: async () => ({ results: [{
         community_id: 'channel', viewer_id: 'twitch:123',

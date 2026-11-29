@@ -47,7 +47,7 @@ export function creatureMoves(speciesKey, xp, dna = 0, training, tmMoves) {
       if (!moves[key].ultimate && !unlockedAt.has(key)) unlockedAt.set(key, rank)
     }
   }
-  const learned = learnedTmMoves(id, tmMoves)
+  const learned = learnedTmMoves(id, tmMoves, moves)
   for (const key of learned) unlockedAt.set(key, 1)
   return {
     id, form, rank, types, final, stats: battleStatsAtLevel(id, stats, rank, dna, training),

@@ -6,6 +6,7 @@ import moveCatalog from '../ui/moves.json' with { type: 'json' }
 import { normalizeTraining, trainingKey, trainingRules } from '../ui/training.js'
 import { eggPool } from '../ui/egg-rules.js'
 import statusMoves from '../ui/statusmoves.json' with { type: 'json' }
+import raidBossData from '../ui/raid-bosses.json' with { type: 'json' }
 import { shinyCaptureGoal } from '../ui/capture-rates.js'
 import { catchRates } from '../ui/capture-rates.js'
 import { encounterRarities } from '../ui/species-rules.js'
@@ -19,7 +20,8 @@ import { webEnglish } from "./web-copy.js"
 import { authorizeUrl, eraseAccount, platformIdentity, providerConfig, sessionKey, signIn, unlinkIdentity } from './auth.js'
 import { nationalDex } from './national-dex.js'
 import { kanto } from './kanto.js'
-import { baseStatsData, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves } from '../dev/battle.js'
+import { baseStatsData, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves, moveStatusRule, withBattleData } from '../dev/battle.js'
+import { gameDataNames, readCommunityGameData } from './game-data.js'
 import { renderMovesWiki } from './move-wiki.js'
 import { describeTactic, tacticalTags } from '../ui/tactical-move-details.js'
 import { browserModule, hatchAsset } from '../ui/hatch-assets.js'
@@ -437,7 +439,7 @@ function typeIcon(type, en) {
 const helpHint = (label, copy) => '<details class="portal-hint"><summary aria-label="' + escape(label) + '">?</summary><p>' + escape(copy) + '</p></details>'
 
 function moveCard(key, selected, en, unlockLevel = 0, readOnly = false) {
-  const move = moves[key]
+  const move = { ...moves[key], ...moveStatusRule(key, moves[key]) }
   const ultimate = Boolean(move.ultimate)
   const type = moveElement(move)
   const target = move.teamBarrier || move.teamCleanse || move.teamBoost ? (en ? 'Team' : 'Equipo') :
@@ -1001,9 +1003,21 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
 }
 `, { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } })
   const data = url.pathname === '/data/training.json' ? trainingRules : url.pathname === '/data/base-stats.json' ? baseStatsData : url.pathname === '/data/learnsets.json' ? learnsetData : url.pathname === '/data/pokemon-abilities.json' ? abilitiesData : url.pathname === '/data/egg-pool.json' ? eggPool : url.pathname === '/data/catch-rates.json' ? catchRates : url.pathname === '/data/encounter-rarities.json' ? encounterRarities : null
+  const dataName = url.pathname.startsWith('/data/') ? url.pathname.slice(6, -5) : ''
+  const dataCommunity = url.searchParams.get('community')
+  if (request.method === 'GET' && dataCommunity && gameDataNames.has(dataName)) {
+    const override = (await readCommunityGameData(env.DB, dataCommunity))?.[dataName]
+    if (override) return Response.json(override)
+  }
+  if (request.method === 'GET' && dataCommunity && dataName === 'pokemon-abilities') {
+    const roster = await readAbilityRoster(env.DB, dataCommunity)
+    if (roster) return Response.json({ ...abilitiesData, species: Object.fromEntries(Object.entries(abilitiesData.species)
+      .map(([id, entry]) => [id, { ...entry, ...roster[id] }])) })
+  }
   if (request.method === 'GET' && url.pathname === '/data/tmlearn.json') return Response.json(tmLearn)
   if (request.method === 'GET' && url.pathname === '/data/moves.json') return Response.json(moveCatalog)
   if (request.method === 'GET' && url.pathname === '/data/statusmoves.json') return Response.json(statusMoves)
+  if (request.method === 'GET' && url.pathname === '/data/raid-bosses.json') return Response.json(raidBossData)
   if (request.method === 'GET' && data) return Response.json(data)
   const requested = url.searchParams.get('lang') ?? getCookie(request, 'sc_lang')
   const language = requested === 'en' ? 'en' : 'es'
@@ -1014,7 +1028,9 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       url.pathname === '/' && url.searchParams.get('tab') === 'wiki')) {
     const community = url.searchParams.get('community')
     const region = url.searchParams.get('region') ?? 'kanto'
-    return page((community ? communityTabs(community, language, 'wiki', region) : '') + renderMovesWiki(url, language, escape))
+    const rules = await readCommunityGameData(env.DB, community)
+    return page((community ? communityTabs(community, language, 'wiki', region) : '') +
+      withBattleData(rules, () => renderMovesWiki(url, language, escape, rules?.tmlearn, Boolean(rules?.learnsets))))
   }
   if (request.method === 'GET' && url.pathname === '/' && url.searchParams.get('tab') === 'live') {
     const { results } = await env.DB.prepare('SELECT community_id, seen_at, platforms FROM community_stream_status ORDER BY seen_at DESC LIMIT 100').all()
@@ -1204,7 +1220,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       const id = dexByName.get(trainingPokemon.replace(/ ✦$/, ''))
       if (id) {
         const learned = normalizeTraining(progress.training?.[trainingKey(id)], sharedDna(progress.dnaBoosters, trainingPokemon))
-        const detail = creatureMoves(trainingPokemon, progress.collection[trainingPokemon], 0, learned.stats)
+        const rules = await readCommunityGameData(env.DB, community)
+        const detail = withBattleData(rules, () => creatureMoves(trainingPokemon, progress.collection[trainingPokemon], 0, learned.stats))
         return Response.json({ ...webGameState(null, row, language), training: {
           points: learned.points, vitamins: progress.vitamins ?? 0,
           allocation: trainingRules.stats.map(stat => learned.stats[stat] ?? 0),
@@ -1464,7 +1481,9 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   const speciesId = speciesKey && dexByName.get(speciesKey.replace(/ ✦$/, ''))
   const learned = speciesId ? normalizeTraining(training[trainingKey(speciesId)], dna) : null
   const supportsVitamins = Object.hasOwn(published ?? {}, 'vitamin-complex')
-  const detail = speciesKey && Object.hasOwn(collection, speciesKey) ? creatureMoves(speciesKey, collection[speciesKey], dna, supportsVitamins ? learned?.stats : undefined, tmMoves) : null
+  const gameData = speciesKey || url.searchParams.get('tab') === 'shop' ? await readCommunityGameData(env.DB, selected.community_id) : undefined
+  const detail = speciesKey && Object.hasOwn(collection, speciesKey) ? withBattleData(gameData, () =>
+    creatureMoves(speciesKey, collection[speciesKey], dna, supportsVitamins ? learned?.stats : undefined, tmMoves)) : null
   if (editing) {
     if (!detail || !selected.viewer_id) return new Response(null, { status: 404 })
     const raw = await request.text()
@@ -1514,7 +1533,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const saved = await env.DB.prepare('SELECT moves FROM viewer_movesets WHERE community_id = ? AND viewer_id = ? AND species_key = ?')
       .bind(selected.community_id, selected.viewer_id, speciesKey).first()
     const choices = parseLoadout(saved?.moves)
-    const active = equippedMoves(detail.form, detail.types, detail.final, detail.rank, choices.moves, choices.selectedAt, detail.learned)
+    const active = withBattleData(gameData, () => equippedMoves(detail.form, detail.types, detail.final, detail.rank, choices.moves, choices.selectedAt, detail.learned))
     const ultimate = detail.ultimates.includes(choices.ultimate) ? choices.ultimate : detail.ultimates[0]
     const descriptions = {
       1: en ? 'The bulb on its back stores energy as it grows.' : 'El bulbo de su lomo acumula energía a medida que crece.',
@@ -1596,7 +1615,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const tmRow = tmReceipt && await webGameStatus(env.DB, identity.account_id, selected.community_id, tmReceipt)
     const tmState = webGameState(null, tmRow || (tmReceipt ? { result: /^[a-f0-9-]{36}$/.test(tmReceipt) ? 'expired' : tmReceipt } : null), language)
     const tmStatus = '/live/status?' + new URLSearchParams({community:selected.community_id, platform:tmPlatform, game:tmReceipt ?? ''})
-    const tmCards = Object.entries(tmOptions(detail.id)).flatMap(([kind, keys]) => keys.map(key => {
+    const tmCards = withBattleData(gameData, () => Object.entries(tmOptions(detail.id, gameData?.tmlearn)).flatMap(([kind, keys]) => keys.map(key => {
       const ancestral = kind === 'ancestral'
       const cost = ancestral ? tmFragments >= ancestralFragmentCost : tmDisks > 0
       const known = detail.learned.includes(key) || detail.unlockedAt.has(key)
@@ -1606,7 +1625,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
         '<input type="hidden" name="id" value="' + crypto.randomUUID() + '"><input type="hidden" name="action" value="learnTm">' +
         '<input type="hidden" name="pokemon" value="' + escape(speciesKey) + '"><input type="hidden" name="move" value="' + escape(key) + '">' +
         '<button' + (disabled ? ' disabled' : '') + '>' + (known ? (en ? 'Learned' : 'Aprendido') : (en ? 'Unlock · ' : 'Desbloquear · ') + material) + '</button></form></div>'
-    })).join('')
+    })).join(''))
     const tmSection = tmCards ? '<section class="tm-section"><h2>' + (en ? 'Unlockable TM moves' : 'Ataques TM desbloqueables') + '</h2><p class="meta">' +
       (en ? 'TM Disks' : 'Discos TM') + ' ×' + tmDisks + ' · ' + (en ? 'Ancestral fragments' : 'Fragmentos ancestrales') + ' ×' + tmFragments + '</p>' +
       (tmState.message ? '<p role="status"' + (tmState.pending ? ' data-training-receipt="' + escape(tmStatus) + '"' : '') + '>' + escape(tmState.message) + '</p>' : '') +
@@ -1644,11 +1663,11 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
         '</dt><dd data-trained-stat="' + key + '">' + Math.round(detail.stats[key]) + '</dd></div>').join('') + '</dl>' + (supportsVitamins ? trainingSection : dnaSection) +
       '<div class="section-with-help"><h2>' + (en ? 'Moveset' : 'Ataques activos') + '</h2>' + helpHint(en ? 'About cooldowns and PP' : 'Sobre recarga y PP', en ? 'CD is the cooldown in seconds after the move finishes. PP is how many times the move can be used per battle. Ultimates use a charge meter.' : 'CD es la recarga en segundos después del ataque. PP indica cuántas veces puedes usarlo por batalla. Los ataques definitivos requieren carga.') + '</div><form class="moveset-form" method="post" action="' + escape(action) +
       '"><fieldset><legend>' + (en ? 'Choose up to four' : 'Elige hasta cuatro') + ' · <output>' + active.length + ' / 4</output></legend><div class="move-options">' +
-      [...detail.unlockedAt].map(([key, rank]) => moveCard(key, active.includes(key), en, rank > detail.rank ? rank : 0)).join('') +
+      withBattleData(gameData, () => [...detail.unlockedAt].map(([key, rank]) => moveCard(key, active.includes(key), en, rank > detail.rank ? rank : 0)).join('')) +
       '</div></fieldset><fieldset class="ultimate-slot"><legend>' + (en ? 'Ultimate' : 'Ataque definitivo') + '</legend>' +
       (ultimate ? (detail.ultimates.length > 1 ? '<select name="ultimate" aria-label="' + (en ? 'Ultimate' : 'Ataque definitivo') + '">' +
         detail.ultimates.map(key => '<option value="' + escape(key) + '"' + (key === ultimate ? ' selected' : '') + '>' + escape(moves[key].name) + '</option>').join('') + '</select>' :
-        '<div class="move-options">' + moveCard(ultimate, true, en) + '</div><input type="hidden" name="ultimate" value="' + escape(ultimate) + '">') :
+        '<div class="move-options">' + withBattleData(gameData, () => moveCard(ultimate, true, en)) + '</div><input type="hidden" name="ultimate" value="' + escape(ultimate) + '">') :
         '<p class="meta">' + (en ? 'Unlocks at Lv. ' : 'Se aprende al Nv. ') + ultimateLevel + '</p>') + '</fieldset>' +
       '<button type="submit"' + (active.length ? '' : ' disabled') + '>' + (en ? 'Save moves' : 'Guardar ataques') + '</button></form>' +
       (url.searchParams.has('saved') ? '<p role="status">' + (en ? 'Moves saved.' : 'Ataques guardados.') + '</p>' : '') +
@@ -1677,7 +1696,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       maxed: en ? 'That Pokémon is at the DNA limit' : 'Ese Pokémon ya alcanzó el máximo de DNA' }
     const pending = order && !order.result
     const eggDialog = section === 'eggs' ? hatchDialog(en) : ''
-    const legendaryOdds = new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 8 }).format(legendaryEggChance)
+    const legendaryOdds = new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 8 }).format(
+      gameData?.['egg-pool'] ? gameData['egg-pool'].tiers.legendary.percent / 100 : legendaryEggChance)
     const eggOdds = section === 'eggs' ? '<p class="meta">' + (en
       ? 'First-stage Pokémon only. Base legendary chance: ' + legendaryOdds + '. Increases after 100 misses and is guaranteed on egg 200.'
       : 'Solo Pokémon en primera etapa. Probabilidad legendaria base: ' + legendaryOdds + '. Aumenta tras 100 intentos sin legendario y se garantiza en el huevo 200.') + '</p>' : ''

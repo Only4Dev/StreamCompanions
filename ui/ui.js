@@ -236,6 +236,8 @@ Object.assign(labels.es, { shinyCue: 'Sonido shiny', chooseShinyCue: 'Elegir MP3
 Object.assign(labels.en, { shinyCue: 'Shiny sound', chooseShinyCue: 'Choose MP3 or WAV', resetShinyCue: 'Reset' })
 Object.assign(labels.es, { encounterCryEnabled: 'Gritos de Pokémon salvajes', encounterCryVolume: 'Volumen de los gritos', previewEncounterCry: 'Probar grito', encounterCryHelp: 'La app reproduce los gritos en el audio del PC.' })
 Object.assign(labels.en, { encounterCryEnabled: 'Wild Pokémon cries', encounterCryVolume: 'Cry volume', previewEncounterCry: 'Test cry', encounterCryHelp: 'The app plays cries through your PC audio.' })
+Object.assign(labels.es, { reloadGameData: 'Recargar JSON de la carpeta data' })
+Object.assign(labels.en, { reloadGameData: 'Reload JSON from the data folder' })
 
 Object.assign(labels.es, { adminTab: 'Administración', adminGrantType: 'Recompensa', adminCandy: 'Caramelo Raro', adminHeld: 'Objeto equipable', adminItem: 'Objeto o Pokémon', adminAmount: 'Cantidad', adminGrant: 'Entregar', adminGame: 'Controles del juego', adminGranted: 'Recompensa entregada.', adminRejected: 'No se pudo entregar. Revisa el jugador, la cantidad y su inventario.', adminSpawned: 'Encuentro iniciado.' })
 Object.assign(labels.en, { adminTab: 'Administration', adminGrantType: 'Reward', adminCandy: 'Rare Candy', adminHeld: 'Held item', adminItem: 'Item or Pokémon', adminAmount: 'Quantity', adminGrant: 'Grant reward', adminGame: 'Game controls', adminGranted: 'Reward granted.', adminRejected: 'Could not grant the reward. Check the viewer, quantity and inventory.', adminSpawned: 'Encounter started.' })
@@ -243,6 +245,7 @@ Object.assign(labels.en, { adminTab: 'Administration', adminGrantType: 'Reward',
 let lastEncounter
 let cryWasEnabled
 let cryAudio, cryRequest
+const cryGain = volume => .20 * Math.max(0, Math.min(1, volume)) ** 2
 function stopEncounterCry() {
   cryRequest?.abort()
   cryAudio?.pause()
@@ -264,7 +267,7 @@ async function playEncounterCry(id, volume) {
       if (request.signal.aborted) return
       const url = URL.createObjectURL(clip)
       const audio = cryAudio = new Audio(url)
-      audio.volume = Math.min(1, volume)
+      audio.volume = cryGain(volume)
       audio.addEventListener('ended', () => {
         URL.revokeObjectURL(url)
         if (cryAudio === audio) cryAudio = undefined
@@ -301,7 +304,20 @@ let setupLoaded = false
 let translateLab
 const { species: catalog, catalogVersion } = await (await fetch('/catalog', { cache: 'no-store' })).json()
 if (panel) {
-  $('event-settings').elements.encounterCryVolume.addEventListener('input', cryVolumeLabel)
+  const slider = $('event-settings').elements.encounterCryVolume
+  slider.addEventListener('input', () => {
+    cryVolumeLabel()
+    if (cryAudio) cryAudio.volume = cryGain(Number(slider.value) / 100)
+  })
+  slider.addEventListener('change', async () => {
+    try {
+      const response = await fetch('/demo', { method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({config:{encounterCryVolume:Number(slider.value)}}) })
+      if (!response.ok) throw new Error('Volume update rejected')
+    } catch {
+      $('encounter-cry-status').textContent = labels[$('language').value].invalidSettings
+    }
+  })
   $('preview-encounter-cry').addEventListener('click', async () => {
     const name = $('spawn').elements.creature.value
     const id = Number(catalog.find(item => item.name === name)?.id ?? 25)
@@ -971,7 +987,35 @@ if (panel) {
   function testAction(action) {
     return fetch('/demo', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(action) })
   }
-  for (const button of document.querySelectorAll('[data-force-battle], [data-balance-data], #start-raid-now, #start-event-battle')) button.addEventListener('click', async () => {
+  async function showDataImport(action, button) {
+    const status = $('balance-status')
+    const en = $('language').value === 'en'
+    button.disabled = true
+    try {
+      const response = await testAction(action)
+      if (response.status === 204) return
+      if (response.status === 409) {
+        status.textContent = en ? 'Wait until the current battle finishes.' : 'Espera a que termine la batalla actual.'
+        return
+      }
+      if (!response.ok) throw new Error('Import failed')
+      const { loaded, errors, synced } = await response.json()
+      status.textContent = [
+        loaded.length ? (en ? 'Loaded: ' : 'Cargados: ') + loaded.join(', ') : '',
+        ...errors,
+        synced ? (en ? 'Portal updated.' : 'Portal actualizado.') :
+          (en ? 'Portal sync pending.' : 'Sincronización con el portal pendiente.')
+      ].filter(Boolean).join(' · ')
+      if (loaded.length) await refresh()
+    } catch {
+      status.textContent = en ? 'Could not reload the JSON files.' : 'No se pudieron recargar los JSON.'
+    } finally { button.disabled = false }
+  }
+  for (const button of document.querySelectorAll('[data-balance-data]')) {
+    button.addEventListener('click', () => showDataImport({ balanceData: button.dataset.balanceData }, button))
+  }
+  $('reload-game-data').addEventListener('click', event => showDataImport({ reloadGameData: true }, event.currentTarget))
+  for (const button of document.querySelectorAll('[data-force-battle], #start-raid-now, #start-event-battle')) button.addEventListener('click', async () => {
     button.disabled = true
     const english = $('language').value === 'en'
     try {
@@ -1014,8 +1058,7 @@ if (panel) {
   })
   $('add-raid-reward').addEventListener('click', () => addRaidReward({kind: 'money', amount: 2500}))
   for (const [button, key] of [['load-raid-bosses', 'raidBosses'], ['load-learnsets', 'learnsets']]) $(button).addEventListener('click', async () => {
-    const result = await fetch('/demo', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({[key]:'choose'})})
-    $('balance-status').textContent = result.ok ? labels[$('language').value].saved : labels[$('language').value].invalidSettings
+    await showDataImport({ [key]: 'choose' }, $(button))
   })
   for (const id of ['settings', 'event-settings', 'spawn', 'chat', 'legendary-event']) {
     $(id).addEventListener('submit', async event => {

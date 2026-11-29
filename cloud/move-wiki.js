@@ -32,7 +32,7 @@ const stageLabels = {
   specialDefense:['Defensa Especial','Special Defense'], speed:['Velocidad','Speed']
 }
 
-export function renderMovesWiki(url, language, escape) {
+export function renderMovesWiki(url, language, escape, tmLearn, customLearnsets = false) {
   const en = language === 'en'
   const index = Number(en)
   const l = (es, english) => en ? english : es
@@ -52,9 +52,22 @@ export function renderMovesWiki(url, language, escape) {
   const options = (items, active) => '<option value="">' + l('Todos', 'All') + '</option>' +
     Object.entries(items).map(([id, labels]) => '<option value="' + id + '"' + (id === active ? ' selected' : '') + '>' + labels[index] + '</option>').join('')
   const source = activeLearnsets().moves
+  const tmFamilies = tmLearn && Object.values(tmLearn.families)
+  const standard = tmFamilies && new Set(tmFamilies.flatMap(family => family.standard))
+  const ancestral = tmFamilies && new Set(tmFamilies.flatMap(family => family.ancestral))
+  const species = customLearnsets ? Object.values(activeLearnsets().species) : null
+  const natural = species && new Set(species.flatMap(entry => entry.moves.map(([key]) => key)))
+  const signatures = species && new Set(species.filter(entry => entry.signature).map(entry => entry.signature[0]))
+  function methodsFor(id) {
+    const methods = new Set(catalog.ataques[id]?.categorias.filter(key => Object.hasOwn(acquisitionLabels, key) && key !== 'sinAsignar'))
+    for (const [key, assigned] of [['normal', natural], ['firma', signatures], ['tm', standard], ['tmAncestral', ancestral]]) {
+      if (assigned) assigned.has(id) ? methods.add(key) : methods.delete(key)
+    }
+    return methods.size ? [...methods] : ['sinAsignar']
+  }
   const cards = Object.entries(moves).filter(([id, move]) =>
     (!Object.hasOwn(roles, role) || matchesRole(move, role)) &&
-    (!Object.hasOwn(acquisitionLabels, acquisition) || catalog.ataques[id]?.categorias.includes(acquisition)) &&
+    (!Object.hasOwn(acquisitionLabels, acquisition) || methodsFor(id).includes(acquisition)) &&
     (!Object.hasOwn(languagePair, type) || moveElement(move) === type) &&
     (!Object.hasOwn(categories, category) || (category === 'support' ? move.tags?.includes('support') :
       category === 'ultimate' ? move.ultimate : moveDamageClass(move) === category)) &&
@@ -80,7 +93,7 @@ export function renderMovesWiki(url, language, escape) {
       if (move.duration) stat('Duración', 'Duration', seconds(move.duration))
       if (move.pulses > 1) stat('Pulsos', 'Pulses', move.pulses)
       const effects = move.tactical ? describeTactic(move, en) : []
-      const methods = catalog.ataques[id]?.categorias.filter(key => Object.hasOwn(acquisitionLabels, key)) ?? []
+      const methods = methodsFor(id)
       if (methods.length) stat('Adquisición', 'Acquisition', methods.map(key => get(acquisitionLabels, key, index)).join(' · '))
       const conditions = id === 'ultimate-electric' ? ['ultimate-electric-first', 'ultimate-electric-pulse'] : [id]
       for (const key of conditions) {

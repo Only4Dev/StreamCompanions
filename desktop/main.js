@@ -1,10 +1,11 @@
 import { parseTrainingCommand } from '../ui/training.js'
-import { learnedTmMoves, parseTmCommand } from '../ui/tm.js'
+import { activeTmLearn, applyTmLearn, learnedTmMoves, parseTmCommand } from '../ui/tm.js'
 import { hatchAsset } from '../ui/hatch-assets.js'
 import { app, BrowserWindow, dialog, safeStorage, session, shell } from 'electron'
 import { createHash, randomBytes } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
 import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { cueType, maxCueBytes } from '../ui/shiny-cue.js'
 import { normalizeCommand } from './commands.js'
@@ -172,6 +173,10 @@ let syncedShinyCue
 let syncingShinyCue = false
 let syncedAbilityRoster
 let syncingAbilityRoster = false
+const gameDataOverrides = {}
+let gameDataRevision = 0
+let syncedGameData
+let syncingGameData = false
 const shinyCueFile = () => join(app.getPath('userData'), 'shiny-cue')
 
 async function syncAbilityRoster() {
@@ -189,6 +194,80 @@ async function syncAbilityRoster() {
   } finally {
     syncingAbilityRoster = false
   }
+}
+
+async function syncGameData() {
+  if (!syncDevice || syncingGameData) return false
+  const device = syncDevice
+  const revision = gameDataRevision
+  if (syncedGameData?.device === device && syncedGameData.revision === revision) return true
+  syncingGameData = true
+  try {
+    const packed = gzipSync(JSON.stringify(gameDataOverrides)).toString('base64')
+    if (packed.length > 700_000) return false
+    const response = await fetch(new URL('/api/game-data', device.url), {
+      method: 'PUT', headers: { Authorization: 'Bearer ' + device.token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ packed }), signal: AbortSignal.timeout(10000), redirect: 'error'
+    })
+    if (response.ok) syncedGameData = { device, revision }
+    return response.ok
+  } finally {
+    syncingGameData = false
+    if (device !== syncDevice || revision !== gameDataRevision) void syncGameData().catch(() => {})
+  }
+}
+
+const configDirectory = () => join(process.env.PORTABLE_EXECUTABLE_DIR ?? (app.isPackaged ? dirname(app.getPath('exe')) : process.cwd()), 'data')
+const configFiles = ['learnsets', 'base-stats', 'pokemon-abilities', 'statusmoves', 'egg-pool', 'catch-rates', 'encounter-rarities', 'raid-bosses', 'tmlearn']
+function applyConfigFile(name, data, legacy = false) {
+  switch (name) {
+    case 'learnsets': {
+      const sets = battleRules.addNewMovesToLegacyLearnsets(data)
+      const bosses = sets.raidBosses === undefined ? null : validateRaidBosses(sets.raidBosses)
+      battleRules.applyLearnsets(sets)
+      if (bosses) raidBosses = bosses
+      data = sets
+      break
+    }
+    case 'base-stats': battleRules.applyBaseStats(data); break
+    case 'pokemon-abilities': applyAbilities(data, { legacy }); return
+    case 'statusmoves': battleRules.applyStatusMoves(data); break
+    case 'egg-pool': game.setEggPool(data); break
+    case 'catch-rates': game.setSpeciesRules('catch', data); break
+    case 'encounter-rarities': game.setSpeciesRules('rarity', data); break
+    case 'raid-bosses': data = raidBosses = validateRaidBosses(upgradeStockBlastoise(data)); break
+    case 'tmlearn': applyTmLearn(data, battleRules.moves); data = activeTmLearn(); break
+    default: throw new Error('Unsupported configuration')
+  }
+  gameDataOverrides[name] = data
+  if (name === 'learnsets' || name === 'raid-bosses') {
+    if (gameDataOverrides.learnsets) gameDataOverrides.learnsets = { ...gameDataOverrides.learnsets, raidBosses }
+  }
+  gameDataRevision++
+}
+
+function parseConfig(name, bytes) {
+  if (bytes.length > (name === 'learnsets' ? 10_000_000 : 1_000_000)) throw new Error('JSON exceeds size limit')
+  return JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''))
+}
+
+function reloadGameData(startup = false) {
+  const loaded = [], errors = []
+  let embeddedBossesAt = -1
+  for (const name of configFiles) {
+    const paths = [join(configDirectory(), name + '.json'), join(app.getPath('userData'), name + '.json')]
+    const available = paths.map(path => ({ path, file: statSync(path, { throwIfNoEntry: false }) })).filter(({ file }) => file?.isFile())
+    if (startup) available.sort((a, b) => b.file.mtimeMs - a.file.mtimeMs)
+    if (!available.length) continue
+    if (name === 'raid-bosses' && available[0].file.mtimeMs < embeddedBossesAt) continue
+    try {
+      const data = parseConfig(name, readFileSync(available[0].path))
+      applyConfigFile(name, data, startup)
+      if (name === 'learnsets' && data.raidBosses) embeddedBossesAt = available[0].file.mtimeMs
+      loaded.push(name + '.json')
+    } catch (error) { errors.push(name + '.json — ' + error.message) }
+  }
+  return { loaded, errors }
 }
 
 async function syncShinyCue() {
@@ -353,6 +432,7 @@ async function pollShop() {
       await refreshLiveChannels()
       void syncShinyCue().catch(() => {})
       void syncAbilityRoster().catch(() => {})
+      void syncGameData().catch(() => {})
       if (!stopSync) return
       const privacy = await fetch(new URL('/api/privacy', syncDevice.url), {
         headers: { Authorization: 'Bearer ' + syncDevice.token }, redirect: 'error',
@@ -952,7 +1032,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual) {
     const variant = pokemon.endsWith(' ✦') ? form.shiny ?? form.normal : form.normal
     return { viewerId, speciesKey: pokemon, team: teamMode ? viewerId : 'raid-party', id, stats, types, final, level: rank,
       training: game.battleTraining(viewer, pokemon, id),
-      tmMoves: learnedTmMoves(id, viewer.tmMoves),
+      tmMoves: learnedTmMoves(id, viewer.tmMoves, battleRules.moves),
       selectedAbility: viewer.selectedAbilities?.[pokemon],
       heldItem: viewer.heldItems?.includes(heldItem) ? heldItem : undefined,
       name: form.name, margin: Math.max(75, ...Object.values(variant?.animations ?? {}).map(clip => clip.width * spriteScale(clip, 3) / 2 + 18)),
@@ -1157,10 +1237,14 @@ const server = createServer(async (req, res) => {
       res.end(asset.source)
       return
     }
-    if (req.method === 'GET' && pathname === '/ui/statusmoves.json') {
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-      res.end(JSON.stringify(battleRules.activeStatusMoves(), null, 2))
-      return
+    if (req.method === 'GET' && /^\/ui\/(base-stats|statusmoves|tmlearn|raid-bosses|egg-pool|catch-rates|encounter-rarities)\.json$/.test(pathname)) {
+      const name = pathname.slice(4, -5)
+      const data = name === 'tmlearn' ? activeTmLearn() : name === 'base-stats' ? battleRules.activeBaseStats() :
+        name === 'statusmoves' ? battleRules.activeStatusMoves() : name === 'raid-bosses' ? raidBosses : gameDataOverrides[name]
+      if (data) {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+        return res.end(JSON.stringify(data, null, 2))
+      }
     }
     if (req.method === 'GET' && pathname === '/animation-preview/options') {
       if (!hasLocalControl(req)) return res.writeHead(403).end()
@@ -1528,7 +1612,12 @@ const server = createServer(async (req, res) => {
       }
       else if (action.clearStatistics === true) game.clearStatistics()
       else if (['catch', 'rarity'].includes(action.speciesRules)) {
-        if (action.reset === true) game.setSpeciesRules(action.speciesRules, null)
+        const name = action.speciesRules === 'catch' ? 'catch-rates' : 'encounter-rarities'
+        if (action.reset === true) {
+          game.setSpeciesRules(action.speciesRules, null)
+          delete gameDataOverrides[name]
+          gameDataRevision++
+        }
         else {
           const selected = await dialog.showOpenDialog(mainWindow, {
             properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }]
@@ -1537,43 +1626,33 @@ const server = createServer(async (req, res) => {
           const [file] = selected.filePaths
           const bytes = await readFile(file)
           if (bytes.length > 256_000) throw new Error('Species rules exceed size limit')
-          game.setSpeciesRules(action.speciesRules, JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, '')))
+          applyConfigFile(name, parseConfig(name, bytes))
         }
+        void syncGameData().catch(() => {})
       }
-      else if (['base-stats', 'pokemon-abilities', 'egg-pool', 'statusmoves'].includes(action.balanceData)) {
-        const selection = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] })
-        if (selection.canceled) { res.writeHead(204).end(); return }
-        const bytes = await readFile(selection.filePaths[0])
-        if (bytes.length > 1_000_000 || simulating || communityBattle && !communityBattle.battle.over) throw new Error('Balance settings unavailable')
-        const data = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''))
-        const apply = { 'base-stats': battleRules.applyBaseStats, 'pokemon-abilities': applyAbilities, 'egg-pool': game.setEggPool,
-          statusmoves: battleRules.applyStatusMoves }
-        apply[action.balanceData](data)
-        writeFileSync(join(app.getPath('userData'), action.balanceData + '.json'), JSON.stringify(data))
-        if (action.balanceData === 'pokemon-abilities') void syncAbilityRoster().catch(() => {})
-      }
-      else if (action.learnsets === 'choose') {
-        const selection = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] })
-        if (selection.canceled) { res.writeHead(204).end(); return }
-        const bytes = await readFile(selection.filePaths[0])
-        if (bytes.length > 10_000_000 || simulating || communityBattle && !communityBattle.battle.over) throw new Error('Learnsets unavailable')
-        const data = battleRules.addNewMovesToLegacyLearnsets(JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, '')))
-        const bosses = data.raidBosses === undefined ? null : validateRaidBosses(data.raidBosses)
-        battleRules.applyLearnsets(data)
-        writeFileSync(join(app.getPath('userData'), 'learnsets.json'), JSON.stringify(data))
-        if (bosses) {
-          writeFileSync(join(app.getPath('userData'), 'raid-bosses.json'), JSON.stringify(bosses))
-          raidBosses = bosses
+      else if (action.reloadGameData === true || configFiles.includes(action.balanceData) || action.learnsets === 'choose' || action.raidBosses === 'choose') {
+        if (simulating || battleStarting || communityBattle && !communityBattle.battle.over) { res.writeHead(409).end(); return }
+        let report
+        if (action.reloadGameData === true) report = reloadGameData()
+        else {
+          const name = action.learnsets === 'choose' ? 'learnsets' : action.raidBosses === 'choose' ? 'raid-bosses' : action.balanceData
+          const selection = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] })
+          if (selection.canceled) { res.writeHead(204).end(); return }
+          if (simulating || battleStarting || communityBattle && !communityBattle.battle.over) { res.writeHead(409).end(); return }
+          try {
+            const data = parseConfig(name, await readFile(selection.filePaths[0]))
+            applyConfigFile(name, data)
+            writeFileSync(join(app.getPath('userData'), name + '.json'), JSON.stringify(data))
+            report = { loaded: [name + '.json'], errors: [] }
+          } catch (error) { report = { loaded: [], errors: [name + '.json — ' + error.message] } }
         }
-      }
-      else if (action.raidBosses === 'choose') {
-        const selection = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] })
-        if (selection.canceled) { res.writeHead(204).end(); return }
-        const bytes = await readFile(selection.filePaths[0])
-        if (bytes.length > 128_000) throw new Error('Raid roster too large')
-        const bosses = validateRaidBosses(JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, '')))
-        writeFileSync(join(app.getPath('userData'), 'raid-bosses.json'), JSON.stringify(bosses))
-        raidBosses = bosses
+        persistGame()
+        await Promise.allSettled([syncAbilityRoster(), syncGameData()])
+        res.writeHead(200, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ ...report, synced: Boolean(syncDevice && syncedGameData?.device === syncDevice &&
+          syncedGameData.revision === gameDataRevision && syncedAbilityRoster?.device === syncDevice &&
+          syncedAbilityRoster.roster === abilityRoster()) }))
+        return
       }
       else if (action.capturePercentages) game.setCapturePercentages(action.capturePercentages)
       else if (action.shopPrices) game.setShopPrices(action.shopPrices)
@@ -1632,17 +1711,6 @@ const server = createServer(async (req, res) => {
 app.whenReady().then(() => {
   const profile = app.getPath('userData')
   mkdirSync(profile, { recursive: true })
-  try { battleRules.applyBaseStats(JSON.parse(readFileSync(join(profile, 'base-stats.json'), 'utf8'))) } catch { /* bundled stats */ }
-  try { applyAbilities(JSON.parse(readFileSync(join(profile, 'pokemon-abilities.json'), 'utf8')), { legacy: true }) } catch { /* bundled abilities */ }
-  try { battleRules.applyStatusMoves(JSON.parse(readFileSync(join(profile, 'statusmoves.json'), 'utf8'))) } catch { /* bundled status moves */ }
-  try {
-    const data = JSON.parse(readFileSync(join(profile, 'learnsets.json'), 'utf8'))
-    battleRules.applyLearnsets(battleRules.addNewMovesToLegacyLearnsets(data))
-  } catch { /* use bundled learnsets */ }
-  try {
-    const savedBosses = JSON.parse(readFileSync(join(profile, 'raid-bosses.json'), 'utf8'))
-    raidBosses = validateRaidBosses(upgradeStockBlastoise(savedBosses))
-  } catch { /* use the bundled lineup */ }
   try { setShinyCue(readFileSync(shinyCueFile())) } catch { /* use the built-in cue */ }
   if (useInstalledUpdate(profile)) return
   setupFile = join(profile, 'startup.json')
@@ -1689,7 +1757,8 @@ app.whenReady().then(() => {
         announceInLiveChats(botSignature(bot, (viewer ? '@' + viewer + ' · ' : '') + message))
       }
     } })
-  try { game.setEggPool(JSON.parse(readFileSync(join(profile, 'egg-pool.json'), 'utf8'))) } catch { /* bundled eggs */ }
+  const bootConfig = reloadGameData(true)
+  for (const error of bootConfig.errors) console.warn(error)
   if (savedProgress) persistGame()
   else game.setRunning(false)
   if (setup.platform !== 'demo' && safeStorage.isEncryptionAvailable()) {
