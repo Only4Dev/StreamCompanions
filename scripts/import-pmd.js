@@ -122,15 +122,16 @@ if (process.argv.includes('--gigantamax-only')) {
 }
 
 const ids = nationalDex.map(([id, , name]) => ({ id: String(id).padStart(4, '0'), name }))
-async function importPortrait(id, shiny, known) {
+async function importPortrait(id, shiny, known, sourceId = id, form = '') {
   if (known !== undefined) {
     if (!known) return null
     try { await access(new URL('..' + known, root)); return known } catch {}
   }
-  const variant = shiny ? '/0000/0001' : ''
-  const png = await download('portrait/' + id + variant + '/Normal.png', true)
+  const variant = shiny ? (form || '/0000') + '/0001' : form
+  const png = await download('portrait/' + sourceId + variant + '/Normal.png', true)
   if (!png) return null
   const folder = id + (shiny ? '-shiny' : '') + '/'
+  await mkdir(new URL(folder, root), { recursive: true })
   await writeFile(new URL(folder + 'Portrait.png', root), png)
   return '/pmd/' + folder + 'Portrait.png'
 }
@@ -197,6 +198,12 @@ await Promise.all(regionalSpecies.map(async (form, index) => {
   const shiny = await cachedVariant(old?.shiny) ?? (path ? await importVariant(sourceId, true, required, path) : null) ??
     await importStill(id + '-shiny', form.id, true, true)
   const item = { id, name: form.name, baseId: sourceId, pmdForm: form.pmdForm, region: form.region, normal, shiny }
+  if (path) {
+    [item.portrait, item.shinyPortrait] = await Promise.all([
+      importPortrait(id, false, old?.portrait, sourceId, path),
+      shiny ? importPortrait(id, true, old?.shinyPortrait, sourceId, path) : null
+    ])
+  }
   if (battleFormAssets[form.id]) await withBattleForms(item, sourceId, old)
   available[species.length + index] = item
 }))

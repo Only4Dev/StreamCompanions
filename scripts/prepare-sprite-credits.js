@@ -42,7 +42,7 @@ for (const entry of species) {
   ]) {
     if (variant?.source === 'pokeapi') parts.push('- ' + label + ' sprite: [PokéAPI](' + variant.credits + ')')
     else if (variant) parts.push('- ' + label + ' sprites: ' + contributors(credit?.sprite_credit) + ' · [artist history](' + source + 'sprite/' + sourceId + suffix + '/credits.txt)')
-    if (portrait) parts.push('- ' + label + ' portrait: ' + contributors(credit?.portrait_credit) + ' · [artist history](' + source + 'portrait/' + id + suffix + '/credits.txt)')
+    if (portrait) parts.push('- ' + label + ' portrait: ' + contributors(credit?.portrait_credit) + ' · [artist history](' + source + 'portrait/' + sourceId + suffix + '/credits.txt)')
   }
   for (const [form, assets] of Object.entries(entry.battleForms ?? {})) {
     const credit = normal?.subgroups?.[assets.code]

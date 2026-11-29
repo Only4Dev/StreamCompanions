@@ -356,6 +356,15 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const saveSlots = fields => worker.fetch(new Request(base + '/battle-team?community=stream', {
     method: 'POST', headers: { ...cookie, Origin: base }, body: new URLSearchParams(fields)
   }), { DB: D1 })
+  assert.match(teamHtml, /<select data-team-behaviour disabled/)
+  const rolesFor = pokemon => worker.fetch(new Request(base + '/?' + new URLSearchParams({
+    community: 'stream', pokemon, roles: '1'
+  }), { headers: cookie }), { DB: D1 })
+  const mewtwoRoles = await (await rolesFor('Mewtwo')).json()
+  assert.ok(mewtwoRoles.roles.includes('auto'))
+  assert.ok(!mewtwoRoles.roles.includes('support'))
+  assert.equal((await rolesFor('Alolan Marowak')).status, 404)
+  assert.match((await saveSlots({ pokemon0: 'Mewtwo', behaviour0: 'support' })).headers.get('Location'), /team=behaviour/)
   const fetchSlots = () => worker.fetch(new Request(base + '/api/movesets', {
     method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify({ teams: ['twitch:1'] })
   }), { DB: D1 }).then(response => response.json())
