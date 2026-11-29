@@ -14,6 +14,7 @@ import { eggRarities } from '../ui/egg-rules.js'
 import { eggRarity, shinyCaptureGoal, specialEncounterTag } from '../ui/capture-rates.js'
 import { validTraining } from '../ui/training.js'
 import { validTmMoves } from '../ui/tm.js'
+import { abilitiesData, validAbilityRoster } from '../ui/abilities.js'
 import { featuredShopItems, normalizeShopPrices, shopItems, validShopQuantity } from '../ui/shop.js'
 
 const json = (data, status = 200) => Response.json(data, {
@@ -57,7 +58,7 @@ async function registerDevice(request, db) {
   return device ? json({ community: device.community_id }) : json({ error: 'community already paired' }, 409)
 }
 
-async function readBatch(request) {
+async function readBatch(request, key = 'viewers') {
   const reader = request.body?.getReader()
   if (!reader) return null
   const decoder = new TextDecoder()
@@ -73,7 +74,7 @@ async function readBatch(request) {
     }
     text += decoder.decode(value, { stream: true })
   }
-  return JSON.parse(text + decoder.decode())?.viewers
+  return JSON.parse(text + decoder.decode())?.[key]
 }
 
 async function authorizedDevice(request, db, authorization = request.headers.get('Authorization')) {
@@ -121,8 +122,13 @@ function viewerWrites(db, device, viewers) {
     const legendaryTrackers = viewer.legendaryTrackers ?? 0
     const shinyDust = viewer.shinyDust ?? 0
     const vitamins = viewer.vitamins ?? 0
-    const { tmDisks = 0, tmFragments = 0, tmMoves = {} } = viewer
+    const { tmDisks = 0, tmFragments = 0, tmMoves = {}, abilityCapsules = 0, selectedAbilities = {} } = viewer
     if (!validTmMoves(tmMoves)) return json({ error: 'invalid TM moves' }, 400)
+    if (!selectedAbilities || typeof selectedAbilities !== 'object' || Array.isArray(selectedAbilities) ||
+        Object.entries(selectedAbilities).some(([pokemon, ability]) =>
+          !Object.hasOwn(viewer.collection, pokemon) || typeof ability !== 'string' || !Object.hasOwn(abilitiesData.definitions, ability))) {
+      return json({ error: 'invalid selected abilities' }, 400)
+    }
     const eggPity = viewer.eggPity
     if (eggPity !== undefined && (!eggPity || Array.isArray(eggPity) || Object.keys(eggPity).length !== 3 ||
         !['rare', 'epic', 'legendary'].every(tier => Number.isSafeInteger(eggPity[tier]) && eggPity[tier] >= 0))) {
@@ -142,7 +148,7 @@ function viewerWrites(db, device, viewers) {
       !Object.hasOwn(viewer.collection, name) || !Number.isSafeInteger(at) || at < 0)) return json({ error: 'invalid dex acquisitions' }, 400)
     if (typeof dnaBoosters !== 'object' || Array.isArray(dnaBoosters) || Object.entries(dnaBoosters).some(([key, count]) =>
       !Object.hasOwn(viewer.collection, key) || !Number.isInteger(count) || count < 0 || count > 10)) return json({ error: 'invalid DNA boosters' }, 400)
-    if (![rareCandies, legendaryTrackers, shinyDust, vitamins, pokeDollars, tmDisks, tmFragments].every(value => Number.isSafeInteger(value) && value >= 0)) return json({ error: 'invalid rewards' }, 400)
+    if (![rareCandies, legendaryTrackers, shinyDust, vitamins, pokeDollars, tmDisks, tmFragments, abilityCapsules].every(value => Number.isSafeInteger(value) && value >= 0)) return json({ error: 'invalid rewards' }, 400)
     if (!Array.isArray(items) || items.length > Object.keys(heldItems).length ||
         items.some(item => typeof item !== 'string' || !Object.hasOwn(heldItems, item))) return json({ error: 'invalid items' }, 400)
     const generation = viewer.generation ?? 0
@@ -170,6 +176,7 @@ function viewerWrites(db, device, viewers) {
     ).bind(device.community_id, viewer.id, viewer.revision,
         JSON.stringify({ displayName: viewer.displayName, balls, collection: viewer.collection, heldItems: [...new Set(items)], rareCandies, pokeDollars, dnaBoosters, ...(legendaryTrackers ? { legendaryTrackers } : {}), ...(shinyDust ? { shinyDust } : {}), ...(vitamins ? { vitamins } : {}), ...(Object.keys(training).length ? { training } : {}),
           ...(tmDisks ? { tmDisks } : {}), ...(tmFragments ? { tmFragments } : {}), ...(Object.keys(tmMoves).length ? { tmMoves } : {}),
+          ...(abilityCapsules ? { abilityCapsules } : {}), ...(Object.keys(selectedAbilities).length ? { selectedAbilities } : {}),
           ...(eggPity ? { eggPity } : {}), ...(Object.keys(dexAcquired).length ? { dexAcquired } : {}),
           ...(Object.keys(shinyCaptures).length ? { shinyCaptures } : {}), log: log.slice(-8).map(({ at, platform, action, result, capture }) => ({
             at, platform, action, result, ...(capture ? { capture: { ball: capture.ball, remaining: capture.remaining, pokemon: capture.pokemon } } : {})
@@ -399,6 +406,19 @@ export default {
         !/^[a-f0-9]{32}$/.test(event?.id ?? '') || typeof event.message !== 'string' ||
         !event.message.trim() || event.message.length > 500)) return json({ error: 'invalid announcements' }, 400)
       return json({ received: events.length })
+    }
+    if (path === '/api/ability-roster') {
+      const device = await authorizedDevice(request, env.DB)
+      if (!device) return json({ error: 'unauthorized' }, 401)
+      if (request.method !== 'PUT') return new Response(null, { status: 405 })
+      let roster
+      try { roster = await readBatch(request, 'roster') } catch { return json({ error: 'invalid ability roster' }, 400) }
+      if (!validAbilityRoster(roster)) return json({ error: 'invalid ability roster' }, 400)
+      const packed = JSON.stringify(Object.fromEntries(Object.entries(roster).map(([id, { abilities }]) => [id, { abilities }])))
+      await env.DB.prepare('INSERT INTO community_ability_rosters (community_id, roster) SELECT ?, ? WHERE EXISTS ' +
+        '(SELECT 1 FROM devices WHERE key_hash = ? AND revoked_at IS NULL) ON CONFLICT (community_id) DO UPDATE SET roster = excluded.roster ' +
+        'WHERE community_ability_rosters.roster IS NOT excluded.roster').bind(device.community_id, packed, device.key_hash).run()
+      return new Response(null, { status: 204 })
     }
     if (path === '/api/shiny-cue') {
       const device = await authorizedDevice(request, env.DB)

@@ -5,12 +5,13 @@ import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import worker from './worker.js'
 import { signIn } from './auth.js'
+import { abilitiesData } from '../ui/abilities.js'
 
 test('a signed-in viewer can submit one shop order while their device is online', async t => {
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
   for (const migration of ['0001_sync', '0002_portal', '0003_viewer_login', '0004_accounts', '0005_movesets', '0006_kick',
-    '0007_held_items', '0008_community_owners', '0009_shop', '0010_shop_prices', '0011_unlink', '0012_account_erasure', '0013_dna_boosters', '0014_viewer_generations', '0015_stream_status', '0018_shop_quantity', '0019_web_game', '0020_portal_announcements', '0021_shiny_cue', '0022_shop_hatch', '0023_shop_expiry', '0024_dex_seen', '0025_admin', '0026_web_encounter_portrait', '0027_web_action_cooldown', '0028_battle_teams']) {
+    '0007_held_items', '0008_community_owners', '0009_shop', '0010_shop_prices', '0011_unlink', '0012_account_erasure', '0013_dna_boosters', '0014_viewer_generations', '0015_stream_status', '0018_shop_quantity', '0019_web_game', '0020_portal_announcements', '0021_shiny_cue', '0022_shop_hatch', '0023_shop_expiry', '0024_dex_seen', '0025_admin', '0026_web_encounter_portrait', '0027_web_action_cooldown', '0028_battle_teams', '0029_ability_rosters']) {
     db.exec(await readFile(new URL('./migrations/' + migration + '.sql', import.meta.url), 'utf8'))
   }
   const D1 = {
@@ -240,6 +241,42 @@ test('a signed-in viewer can submit one shop order while their device is online'
     headers: { Cookie: 'sc_session=' + session }
   }), { DB: D1 })
   assert.doesNotMatch(await logPage.text(), /Registro de actividad/)
+  const capsuleRoster = { ...abilitiesData.species, 35: { abilities: ['steadfast', 'friend-guard', 'first-aid'] } }
+  const rosterRequest = (roster, authorization = 'Bearer ' + token) => worker.fetch(new Request(base + '/api/ability-roster', {
+    method: 'PUT', headers: { Authorization: authorization }, body: JSON.stringify({ roster })
+  }), { DB: D1 })
+  assert.equal((await rosterRequest(capsuleRoster, '')).status, 401)
+  assert.equal((await rosterRequest({ 35: capsuleRoster[35] })).status, 400)
+  assert.equal((await rosterRequest(capsuleRoster)).status, 204)
+  const beforeAbility = db.prepare('SELECT payload FROM viewer_progress WHERE viewer_id = ?').get('twitch:1').payload
+  const capsuleViewer = { ...JSON.parse(beforeAbility), id: 'twitch:1', revision: 4,
+    abilityCapsules: 1, pokeDollars: 20_000, collection: { Clefairy: 0 } }
+  overwrite.run(JSON.stringify(capsuleViewer), 'twitch:1')
+  await device('GET', undefined, { 'ability-capsule': 10_000 })
+  const capsuleShop = await worker.fetch(new Request(base + '/?community=stream&tab=shop&section=keys', { headers: cookie }), { DB: D1 })
+  assert.match(await capsuleShop.text(), /data-shop-product="ability-capsule"/)
+  const card = () => worker.fetch(new Request(base + '/?community=stream&pokemon=Clefairy', { headers: cookie }), { DB: D1 })
+  const cardHtml = await (await card()).text()
+  assert.match(cardHtml, /Habilidad activa[^]*<option value="first-aid">/)
+  const change = crypto.randomUUID()
+  const changeAbility = ability => worker.fetch(new Request(base + '/live/action?community=stream&platform=twitch', {
+    method: 'POST', headers: { ...cookie, Origin: base },
+    body: new URLSearchParams({ id: change, action: 'changeAbility', pokemon: 'Clefairy', ability })
+  }), { DB: D1 })
+  assert.match((await changeAbility('sniper')).headers.get('Location'), /ability=abilityUnavailable/)
+  assert.match((await changeAbility('first-aid')).headers.get('Location'), new RegExp('ability=' + change))
+  assert.ok((await pollWeb()).some(action => action.command === '!ability first-aid Clefairy'))
+  const abilityReceipt = await worker.fetch(new Request(base + '/api/web-game', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ viewers: [{ id: change, result: 'abilityChanged',
+      viewer: { ...capsuleViewer, abilityCapsules: 0, selectedAbilities: { Clefairy: 'first-aid' } } }] })
+  }), { DB: D1 })
+  assert.equal(abilityReceipt.status, 200)
+  assert.match(await (await card()).text(), /Habilidad activa<\/strong> · Primeros Auxilios/)
+  assert.match((await changeAbility('steadfast')).headers.get('Location'), /ability=abilityNoCapsule/)
+  overwrite.run(beforeAbility, 'twitch:1')
+  db.prepare("UPDATE viewer_progress SET revision = 3 WHERE viewer_id = 'twitch:1'").run()
+  db.prepare('DELETE FROM web_game_actions WHERE id = ?').run(change)
   db.prepare("UPDATE viewer_progress SET payload = json_set(payload, '$.pokeDollars', 120000, '$.rareCandies', 3) WHERE viewer_id = ?").run('twitch:1')
   await device('GET', undefined, { 'poke-egg': 5000, 'legendary-tracker': 100000 })
   const channels = db.prepare('SELECT platforms FROM community_stream_status WHERE community_id = ?').get('stream').platforms

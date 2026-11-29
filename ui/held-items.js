@@ -1,6 +1,7 @@
 export const arenaShopItems = ['toxic-orb', 'quick-claw', 'damp-rock', 'heat-rock', 'grip-claw', 'wise-glasses', 'shell-bell', 'leppa-berry', 'leftovers', 'rusted-sword', 'rusted-shield', 'douse-drive', 'shock-drive', 'burn-drive', 'chill-drive']
 
 const effects = {
+  'ability-capsule': ['Cambia la habilidad activa desde la ficha de un Pokémon.', 'Changes the active ability from a Pokémon’s card.'],
   'vitamin-complex': ['Otorga un punto de entrenamiento para asignar en la ficha de un Pokémon.', 'Grants one training point to allocate from a Pokémon card.'],
   'shiny-dust': ['Convierte tu compañero invocado en shiny con !shiny.', 'Makes your summoned companion shiny with !shiny.'],
   'poke-ball': ['Poké Ball con probabilidad de captura básica.', 'Poké Ball with a basic catch chance.'],

@@ -70,7 +70,7 @@ test('a signed-in viewer can save unlocked moves for an owned variant only', asy
   const env = { DB: { prepare(sql) {
     return { bind(...args) {
       if (sql.startsWith('SELECT s.viewer_id')) return { first: async () => ({ viewer_id: 'twitch:123', account_id: 'owner' }) }
-      if (sql.includes('shop_online')) return { first: async () => null }
+      if (sql.includes('shop_online') || sql.includes('community_ability_rosters')) return { first: async () => null }
       if (sql.includes('row_number')) return { all: async () => ({ results: [{
         community_id: 'channel', viewer_id: 'twitch:123',
         payload: JSON.stringify({ collection: { Rattata: 0, Charmander: 30 ** 2 * 120, Charizard: 30 ** 2 * 120,
@@ -157,6 +157,7 @@ test('the portal uses the authenticated viewer and escapes synced display names'
     prepare(sql) {
       return {
         bind(id) {
+          if (sql.includes('community_ability_rosters')) return { first: async () => null }
           if (sql.includes('web_sessions')) {
             assert.equal(id, 'a'.repeat(64))
             return { first: async () => ({ viewer_id: 'twitch:123', account_id: 'sc-account' }) }

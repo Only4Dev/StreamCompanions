@@ -4,6 +4,46 @@ import assert from 'node:assert/strict'
 import { catchChance, createGame } from '../desktop/game.js'
 import { captureCategories } from '../ui/capture-rates.js'
 import { xpAtLevel } from '../ui/levels.js'
+import { abilitiesFor, activeAbility, activeAbilityData, applyAbilities } from '../ui/abilities.js'
+
+test('a capsule purchase and exact-variant ability change survive reload without a duplicate charge', () => {
+  const viewerId = 'twitch:4'
+  const catalog = [{ id: 35, name: 'Clefairy', shiny: true }]
+  const game = createGame({ catalog, progress: { viewers: { [viewerId]: {
+    collection: { Clefairy: 0, 'Clefairy ✦': 0 }, pokeDollars: 20_000
+  } } } })
+  const [initial, alternative] = abilitiesFor(35)
+  const order = { id: 'capsule-order', viewerId, item: 'ability-capsule', price: 10_000 }
+  assert.equal(game.changeAbility(viewerId, 'Clefairy', alternative), 'abilityNoCapsule')
+  assert.equal(game.fulfillOrder(order), 'purchased')
+  assert.equal(game.fulfillOrder(order), 'purchased')
+  assert.equal(game.progress().viewers[viewerId].abilityCapsules, 1)
+  assert.equal(game.changeAbility(viewerId, 'Clefairy', initial), 'abilityAlreadyActive')
+  assert.equal(game.changeAbility(viewerId, 'Clefairy', 'executioner'), 'abilityUnavailable')
+  assert.equal(game.changeAbility(viewerId, 'Clefairy ✦', alternative), 'abilityChanged')
+  const restarted = createGame({ catalog, progress: game.progress() })
+  const saved = restarted.progress().viewers[viewerId]
+  assert.equal(saved.pokeDollars, 10_000)
+  assert.equal(saved.abilityCapsules, 0)
+  assert.equal(saved.selectedAbilities['Clefairy ✦'], alternative)
+  assert.equal(activeAbility(35, saved.selectedAbilities.Clefairy), initial)
+  assert.equal(restarted.changeAbility(viewerId, 'Clefairy ✦', alternative), 'abilityAlreadyActive')
+})
+
+test('the editable roster accepts a third choice, rejects a fourth and ignores old choices removed by import', () => {
+  const original = activeAbilityData()
+  const withOptions = keys => ({ ...original, species: { ...original.species, 35: { name: 'Clefairy', abilities: keys } } })
+  try {
+    const three = ['regeneration', 'first-aid', 'sturdy']
+    applyAbilities(withOptions(three))
+    assert.equal(activeAbility(35, 'sturdy'), 'sturdy')
+    assert.equal(activeAbility(35, 'friend-guard'), 'regeneration')
+    assert.throws(() => applyAbilities(withOptions([...three, 'sniper'])), /Invalid ability file/)
+    assert.deepEqual(abilitiesFor(35), three)
+  } finally {
+    applyAbilities(original)
+  }
+})
 
 test('the encounter cry switch and volume persist and reject out of range settings', () => {
   const game = createGame()

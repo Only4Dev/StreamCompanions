@@ -5,6 +5,8 @@ import { pokemonId, speciesName } from './movesets.js'
 import { tmCost } from '../ui/tm.js'
 import { battleSpecies } from '../dev/battle.js'
 import { regionalSpecies } from '../ui/regional-species.js'
+import { abilitiesFor, activeAbility } from '../ui/abilities.js'
+import { readAbilityRoster } from './ability-roster.js'
 
 const regionalBase = new Map(regionalSpecies.map(form => [form.id, form.baseId]))
 export function encounterPokemon(id) {
@@ -100,7 +102,8 @@ export async function enqueueWebGame(db, account, community, platform, form) {
   const progress = JSON.parse(viewer.payload)
   const training = action === 'train'
   const tm = action === 'learnTm'
-  const progression = training || tm
+  const ability = action === 'changeAbility'
+  const progression = training || tm || ability
   const runtime = await db.prepare('SELECT seen_at, encounter_id FROM web_game_runtime WHERE community_id = ?')
     .bind(community).first()
   if (!runtime || runtime.seen_at <= Date.now() - 20000) return 'offline'
@@ -132,6 +135,18 @@ export async function enqueueWebGame(db, account, community, platform, form) {
     const client = await db.prepare('SELECT prices FROM shop_online WHERE community_id = ?').bind(community).first()
     if (!Object.hasOwn(JSON.parse(client?.prices ?? '{}'), 'tm-disk')) return 'offline'
     command = '!learntm ' + move + ' ' + pokemon
+  } else if (ability) {
+    const pokemon = form.get('pokemon') ?? ''
+    const key = form.get('ability')
+    const id = pokemonId(pokemon)
+    if (!id || !Object.hasOwn(progress.collection, pokemon)) return null
+    const client = await db.prepare('SELECT prices FROM shop_online WHERE community_id = ?').bind(community).first()
+    if (!Object.hasOwn(JSON.parse(client?.prices ?? '{}'), 'ability-capsule')) return 'offline'
+    const roster = await readAbilityRoster(db, community)
+    if (!abilitiesFor(id, roster).includes(key)) return 'abilityUnavailable'
+    if (activeAbility(id, progress.selectedAbilities?.[pokemon], roster) === key) return 'abilityAlreadyActive'
+    if (!(progress.abilityCapsules > 0)) return 'abilityNoCapsule'
+    command = '!ability ' + key + ' ' + pokemon
   } else if (action === 'catch' && ['normal', 'great', 'ultra', 'master'].includes(form.get('ball'))) {
     encounter = form.get('encounter')
     if (!encounter || encounter !== runtime.encounter_id) return 'expired'

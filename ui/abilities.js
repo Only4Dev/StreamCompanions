@@ -41,24 +41,38 @@ for (const [id, entry] of Object.entries(abilitiesData.species)) {
 }
 
 let customAbilities = abilitiesData.species
-export function applyAbilities(data) {
-  if (!data?.species || Object.keys(data.species).length !== Object.keys(abilitiesData.species).length) throw new Error('Invalid ability file')
-  for (const id of Object.keys(abilitiesData.species)) {
-    const list = data.species[id]?.abilities
-    if (!Array.isArray(list) || list.length > 8 || new Set(list).size !== list.length || list.some(key => {
-      const ability = Object.hasOwn(abilitiesData.definitions, key) && abilitiesData.definitions[key]
-      return !ability || ability.exclusiveTo && !ability.exclusiveTo.includes(Number(id))
-    })) throw new Error('Invalid abilities for species ' + id)
-  }
-  customAbilities = data.species
+export const maxAbilityOptions = 3
+export function validAbilityRoster(species) {
+  return species && typeof species === 'object' && !Array.isArray(species) &&
+    Object.keys(species).length === Object.keys(abilitiesData.species).length &&
+    Object.keys(abilitiesData.species).every(id => {
+      const list = species[id]?.abilities
+      return Array.isArray(list) && list.length >= 1 && list.length <= maxAbilityOptions && new Set(list).size === list.length && list.every(key => {
+        const ability = Object.hasOwn(abilitiesData.definitions, key) && abilitiesData.definitions[key]
+        return ability && (!ability.exclusiveTo || ability.exclusiveTo.includes(Number(id)))
+      })
+    })
 }
-const ultraBeasts = new Set([793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 806])
-export const abilitiesFor = id => ultraBeasts.has(Number(id)) ? ['beast-boost'] : customAbilities[id]?.abilities ?? ['steadfast']
-export const hasPickup = id => abilitiesFor(id).includes('pickup')
-export const hasPoisonHeal = id => abilitiesFor(id).includes('poison-heal')
+export function applyAbilities(data, { legacy = false } = {}) {
+  const species = legacy && data?.species ? Object.fromEntries(Object.entries(data.species).map(([id, entry]) =>
+    [id, { ...entry, abilities: Array.isArray(entry?.abilities) ?
+      (entry.abilities.length ? entry.abilities.slice(0, maxAbilityOptions) : abilitiesData.species[id]?.abilities) : null }])) : data?.species
+  if (!validAbilityRoster(species)) throw new Error('Invalid ability file')
+  customAbilities = species
+}
+export const activeAbilityData = () => ({ ...abilitiesData, species: customAbilities })
+export const abilityRoster = () => customAbilities
+export const abilitiesFor = (id, roster = customAbilities) => roster[id]?.abilities ?? ['steadfast']
+export function activeAbility(id, preferred, roster) {
+  const choices = abilitiesFor(id, roster)
+  return choices.includes(preferred) ? preferred : choices[0]
+}
+export const parseAbilityCommand = command => typeof command === 'string' && /^!ability ([a-z0-9-]{1,40}) (.{1,64})$/.exec(command)
 
-export function abilityDetails(id, english) {
+export function abilityDetails(id, english, roster) {
   const position = Number(english)
-  const entries = [abilitiesData.innate[id], ...abilitiesFor(id).map(key => abilitiesData.definitions[key])].filter(Boolean)
-  return entries.map(entry => ({ name: entry.names[position], effect: entry.effects[position] }))
+  return [
+    ...(abilitiesData.innate[id] ? [{ ...abilitiesData.innate[id], innate: true }] : []),
+    ...abilitiesFor(id, roster).map(key => ({ ...abilitiesData.definitions[key], key }))
+  ].map(entry => ({ key: entry.key, innate: entry.innate, name: entry.names[position], effect: entry.effects[position] }))
 }

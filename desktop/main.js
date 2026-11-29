@@ -38,7 +38,7 @@ app.on('second-instance', () => {
 
 const battleRules = await import('../dev/battle.js')
 const battleStats = battleRules.battleSpecies
-const { applyAbilities } = await import('../ui/abilities.js')
+const { activeAbilityData, abilityRoster, applyAbilities, parseAbilityCommand } = await import('../ui/abilities.js')
 const { raidBossEntry, simEntry, simulateMatchup } = await import('./balance-sim.js')
 let simulating = false
 const defaultRaidBosses = JSON.parse(await readFile(new URL('../ui/raid-bosses.json', import.meta.url)))
@@ -170,7 +170,26 @@ const kickAbort = new AbortController()
 let shinyCue
 let syncedShinyCue
 let syncingShinyCue = false
+let syncedAbilityRoster
+let syncingAbilityRoster = false
 const shinyCueFile = () => join(app.getPath('userData'), 'shiny-cue')
+
+async function syncAbilityRoster() {
+  if (!syncDevice || syncingAbilityRoster) return
+  const device = syncDevice
+  const roster = abilityRoster()
+  if (syncedAbilityRoster?.device === device && syncedAbilityRoster.roster === roster) return
+  syncingAbilityRoster = true
+  try {
+    const response = await fetch(new URL('/api/ability-roster', device.url), {
+      method: 'PUT', headers: { Authorization: 'Bearer ' + device.token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ roster }), signal: AbortSignal.timeout(8000), redirect: 'error'
+    })
+    if (response.ok) syncedAbilityRoster = { device, roster }
+  } finally {
+    syncingAbilityRoster = false
+  }
+}
 
 async function syncShinyCue() {
   if (!syncDevice || syncingShinyCue) return
@@ -333,6 +352,7 @@ async function pollShop() {
       nextShopMaintenance = Date.now() + 30_000
       await refreshLiveChannels()
       void syncShinyCue().catch(() => {})
+      void syncAbilityRoster().catch(() => {})
       if (!stopSync) return
       const privacy = await fetch(new URL('/api/privacy', syncDevice.url), {
         headers: { Authorization: 'Bearer ' + syncDevice.token }, redirect: 'error',
@@ -466,25 +486,27 @@ async function processAdminActions(actions) {
 
 async function processWebGame(actions) {
   const receipts = []
-  const trainingViewers = new Map()
+  const progressionViewers = new Map()
   const announcements = []
   for (const action of actions.slice(0, 10)) {
     const { id, viewerId, platform, command, encounterId, twitchId, kickId } = action
     const training = parseTrainingCommand(command)
     const tm = parseTmCommand(command)
+    const ability = parseAbilityCommand(command)
     if (!/^[a-f0-9-]{36}$/.test(id) || !/^(twitch|kick):\d{1,24}$/.test(viewerId) ||
         !['twitch', 'kick'].includes(platform) || typeof command !== 'string' || command.length > 120 ||
-        (!training && !tm && !/^!(?:catch (?:normal|great|ultra|master)|summon .+|summonshiny .+|candy \d{1,2}|legendaryticket|shiny)$/.test(command))) continue
+        (!training && !tm && !ability && !/^!(?:catch (?:normal|great|ultra|master)|summon .+|summonshiny .+|candy \d{1,2}|legendaryticket|shiny)$/.test(command))) continue
     let result = game.webReceipt(id)
     const replay = Boolean(result)
     const linked = /^twitch:\d{1,24}$/.test(twitchId ?? '') && /^kick:\d{1,24}$/.test(kickId ?? '') &&
         [twitchId, kickId].includes(viewerId)
     const owner = linked ? twitchId : viewerId
-    if (training || tm) trainingViewers.set(id, owner)
+    if (training || tm || ability) progressionViewers.set(id, owner)
     if (!result) {
       if (linked) mergeLinkedViewers(kickId, twitchId)
       if (training) result = game.train(owner, training.pokemon, training.operation, training.value)
       else if (tm) result = game.learnTm(owner, tm[2], tm[1])
+      else if (ability) result = game.changeAbility(owner, ability[2], ability[1])
       else if (!isLive(platform)) result = 'offline'
       else if (encounterId && game.currentEncounter()?.id !== encounterId) result = 'expired'
       else {
@@ -506,10 +528,16 @@ async function processWebGame(actions) {
     if (platform === 'kick') sendKickMessage(message).catch(() => {})
     else disconnectTwitch?.announce(message)
   }
+  const included = new Set()
+  const updates = receipts.map(receipt => {
+    const owner = progressionViewers.get(receipt.id)
+    if (!owner || included.has(owner)) return receipt
+    included.add(owner)
+    return { ...receipt, viewer: progress.viewer(owner) }
+  })
   const response = await fetch(new URL('/api/web-game', syncDevice.url), {
     method: 'POST', redirect: 'error', headers: { Authorization: 'Bearer ' + syncDevice.token, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ viewers: receipts.map(receipt => trainingViewers.has(receipt.id) ?
-      { ...receipt, viewer: progress.viewer(trainingViewers.get(receipt.id)) } : receipt) }), signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(8000)])
+    body: JSON.stringify({ viewers: updates }), signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(8000)])
   })
   if (!response.ok) {
     logDiagnostic('web_game_ack_error', { status: response.status, count: receipts.length })
@@ -925,6 +953,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual) {
     return { viewerId, speciesKey: pokemon, team: teamMode ? viewerId : 'raid-party', id, stats, types, final, level: rank,
       training: game.battleTraining(viewer, pokemon, id),
       tmMoves: learnedTmMoves(id, viewer.tmMoves),
+      selectedAbility: viewer.selectedAbilities?.[pokemon],
       heldItem: viewer.heldItems?.includes(heldItem) ? heldItem : undefined,
       name: form.name, margin: Math.max(75, ...Object.values(variant?.animations ?? {}).map(clip => clip.width * spriteScale(clip, 3) / 2 + 18)),
       ownerName: viewer.displayName,
@@ -1097,7 +1126,6 @@ const routes = new Map([
   ['/ui/catch-rates.json', ['catch-rates.json', 'application/json']],
   ['/ui/encounter-rarities.json', ['encounter-rarities.json', 'application/json']],
   ['/ui/capture-rates.js', ['capture-rates.js', 'text/javascript']],
-  ['/ui/pokemon-abilities.json', ['pokemon-abilities.json', 'application/json']],
   ['/ui/base-stats.json', ['base-stats.json', 'application/json']],
   ['/ui/raid-bosses.json', ['raid-bosses.json', 'application/json']],
   ['/ui/abilities.js', ['abilities.js', 'text/javascript']],
@@ -1117,6 +1145,11 @@ const server = createServer(async (req, res) => {
   try {
     if (req.headers.host !== new URL(localOrigin).host) { res.writeHead(403).end(); return }
     const { pathname, searchParams } = new URL(req.url, 'http://localhost')
+    if (req.method === 'GET' && pathname === '/ui/pokemon-abilities.json') {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+      res.end(JSON.stringify(activeAbilityData()))
+      return
+    }
     const asset = req.method === 'GET' && hatchAsset(pathname)
     if (asset) {
       res.writeHead(200, { 'Content-Type': asset.type ?? 'text/javascript; charset=utf-8',
@@ -1517,6 +1550,7 @@ const server = createServer(async (req, res) => {
           statusmoves: battleRules.applyStatusMoves }
         apply[action.balanceData](data)
         writeFileSync(join(app.getPath('userData'), action.balanceData + '.json'), JSON.stringify(data))
+        if (action.balanceData === 'pokemon-abilities') void syncAbilityRoster().catch(() => {})
       }
       else if (action.learnsets === 'choose') {
         const selection = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] })
@@ -1599,7 +1633,7 @@ app.whenReady().then(() => {
   const profile = app.getPath('userData')
   mkdirSync(profile, { recursive: true })
   try { battleRules.applyBaseStats(JSON.parse(readFileSync(join(profile, 'base-stats.json'), 'utf8'))) } catch { /* bundled stats */ }
-  try { applyAbilities(JSON.parse(readFileSync(join(profile, 'pokemon-abilities.json'), 'utf8'))) } catch { /* bundled abilities */ }
+  try { applyAbilities(JSON.parse(readFileSync(join(profile, 'pokemon-abilities.json'), 'utf8')), { legacy: true }) } catch { /* bundled abilities */ }
   try { battleRules.applyStatusMoves(JSON.parse(readFileSync(join(profile, 'statusmoves.json'), 'utf8'))) } catch { /* bundled status moves */ }
   try {
     const data = JSON.parse(readFileSync(join(profile, 'learnsets.json'), 'utf8'))

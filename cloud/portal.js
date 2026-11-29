@@ -9,7 +9,8 @@ import statusMoves from '../ui/statusmoves.json' with { type: 'json' }
 import { shinyCaptureGoal } from '../ui/capture-rates.js'
 import { catchRates } from '../ui/capture-rates.js'
 import { encounterRarities } from '../ui/species-rules.js'
-import { abilitiesData, abilityDetails } from '../ui/abilities.js'
+import { abilitiesData, abilityDetails, activeAbility } from '../ui/abilities.js'
+import { readAbilityRoster } from './ability-roster.js'
 import { botCopy } from '../ui/bot-copy.js'
 import { helpPage } from './help.js'
 import { aboutCopy, projectLinks } from '../ui/about.js'
@@ -294,6 +295,10 @@ function webGameState(runtime, row, language) {
   const pending = Boolean(row && !row.result && row.created_at > Date.now() - 15000)
   const result = row?.result || (row && !pending ? 'expired' : '')
   const messages = {
+    abilityChanged: en ? 'Active ability changed.' : 'Habilidad activa cambiada.',
+    abilityAlreadyActive: en ? 'This ability is already active.' : 'Esta habilidad ya está activa.',
+    abilityNoCapsule: en ? 'You need one Ability Capsule.' : 'Necesitas una Cápsula Habilidad.',
+    abilityUnavailable: en ? 'This ability is unavailable for this Pokémon.' : 'Esta habilidad ya no está disponible para este Pokémon.',
     catchSuccess: en ? 'You caught the Pokémon!' : '¡Capturaste al Pokémon!',
     ballInventory: en ? 'Checked Poké Ball inventory.' : 'Consultó el inventario de Poké Balls.',
     summoned: en ? 'Companion summoned.' : 'Compañero invocado.',
@@ -416,8 +421,9 @@ const descriptionHint = (trigger, description, label) => {
 }
 const itemDescription = (item, en, graphic, label) => descriptionHint(graphic, itemEffect(item, en), label ?? shopItems[item]?.names[Number(en)] ?? item)
 
-const abilitySummary = (form, en) => abilityDetails(form, en).map(ability =>
-  '<div class="summary-abilities"><div><strong>' + (en ? 'Ability' : 'Habilidad') + '</strong> – ' +
+const abilitySummary = (choices, active, en) => choices.map(ability =>
+  '<div class="summary-abilities"><div><strong>' + (ability.innate ? (en ? 'Innate form' : 'Forma innata') :
+    ability.key === active ? (en ? 'Active ability' : 'Habilidad activa') : (en ? 'Available ability' : 'Habilidad disponible')) + '</strong> · ' +
   escape(ability.name) + '</div><p>' + escape(ability.effect) + '</p></div>').join('')
 
 const itemIcon = item => '<img class="bag-icon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/' + item + '.png" alt="" width="30" height="30">'
@@ -1184,6 +1190,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       }
       if (form.get('action') === 'train') return redirect('/?' + new URLSearchParams({ community, pokemon: form.get('pokemon'), training: result }), [])
       if (form.get('action') === 'learnTm') return redirect('/?' + new URLSearchParams({ community, pokemon: form.get('pokemon'), tm: result }), [])
+      if (form.get('action') === 'changeAbility') return redirect('/?' + new URLSearchParams({ community, pokemon: form.get('pokemon'), ability: result }), [])
       return redirect('/?' + new URLSearchParams({ tab: 'live', community, platform, game: result }) + '#play-web', [])
     }
     if (request.method !== 'GET' || url.pathname !== '/live/status') return new Response(null, { status: 405 })
@@ -1352,7 +1359,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
         '<p class="empty">' + t("Aún no tienes comunidades sincronizadas. Usa !poke join en el chat de un streamer participante.") + '</p>') +
       '</section>')
   }
-  const { displayName, balls, collection, metrics = {}, heldItems: ownedItems = [], rareCandies = 0, legendaryTrackers = 0, shinyDust = 0, vitamins = 0, training = {}, pokeDollars = 0, dnaBoosters = {}, log = [], dexAcquired = {}, shinyCaptures = {}, tmDisks = 0, tmFragments = 0, tmMoves = {} } = JSON.parse(selected.payload)
+  const { displayName, balls, collection, metrics = {}, heldItems: ownedItems = [], rareCandies = 0, legendaryTrackers = 0, shinyDust = 0, vitamins = 0, training = {}, pokeDollars = 0, dnaBoosters = {}, log = [], dexAcquired = {}, shinyCaptures = {}, tmDisks = 0, tmFragments = 0, tmMoves = {}, abilityCapsules = 0, selectedAbilities = {} } = JSON.parse(selected.payload)
   const teamUrl = '/?' + new URLSearchParams({ community: selected.community_id, tab: 'team' })
   if (editingTeam) {
     const body = await request.text()
@@ -1376,6 +1383,9 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     ? await env.DB.prepare('SELECT seen_at, prices, supports_dna, supports_quantity FROM shop_online WHERE community_id = ?').bind(selected.community_id).first() : null
   const published = online?.prices ? JSON.parse(online.prices) : null
   const shopOpen = Boolean(online && online.seen_at > Date.now() - 70_000)
+  const abilityRoster = request.method === 'GET' && (url.searchParams.has('pokemon') ||
+      !['inventory', 'overview', 'shop', 'team'].includes(url.searchParams.get('tab'))) ?
+    await readAbilityRoster(env.DB, selected.community_id) : undefined
   const walletText = (en ? 'Current balance: ' : 'Saldo actual: ') + '$' + pokeDollars
   const offlineText = en ? 'Purchases are available when the streamer’s app is connected and the game is running.' :
     'Puedes comprar cuando la app del streamer esté conectada y el juego activo.'
@@ -1602,6 +1612,27 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       (tmState.message ? '<p role="status"' + (tmState.pending ? ' data-training-receipt="' + escape(tmStatus) + '"' : '') + '>' + escape(tmState.message) + '</p>' : '') +
       '<div class="move-options">' + tmCards + '</div></section>' +
       (tmState.pending && !trainingSection.includes('/assets/training.js') ? '<script src="/assets/training.js?v=3" defer></script>' : '') : ''
+    const abilityChoices = abilityDetails(detail.id, en, abilityRoster)
+    const selectedAbility = activeAbility(detail.id, selectedAbilities[speciesKey], abilityRoster)
+    const alternatives = abilityChoices.filter(option => option.key && option.key !== selectedAbility)
+    const abilityReceipt = url.searchParams.get('ability')
+    const abilityRow = abilityReceipt && await webGameStatus(env.DB, identity.account_id, selected.community_id, abilityReceipt)
+    const abilityState = webGameState(null, abilityRow || (abilityReceipt ?
+      { result: /^[a-f0-9-]{36}$/.test(abilityReceipt) ? 'expired' : abilityReceipt } : null), language)
+    const abilityStatus = '/live/status?' + new URLSearchParams({ community: selected.community_id, platform: tmPlatform, game: abilityReceipt ?? '' })
+    const canChangeAbility = shopOpen && Object.hasOwn(published ?? {}, 'ability-capsule') && abilityCapsules > 0 && !abilityState.pending
+    const abilityCost = en ? 'Change · 1 Ability Capsule' : 'Cambiar · 1 Cápsula Habilidad'
+    const abilitySection = abilitySummary(abilityChoices, selectedAbility, en) + (alternatives.length ?
+      '<p class="meta">' + (en ? 'Ability Capsules' : 'Cápsulas Habilidad') + ' ×' + abilityCapsules + '</p>' +
+      '<form class="training-actions" method="post" action="' + escape(tmAction) + '"><input type="hidden" name="id" value="' + crypto.randomUUID() +
+      '"><input type="hidden" name="action" value="changeAbility"><input type="hidden" name="pokemon" value="' + escape(speciesKey) +
+      '"><select name="ability" aria-label="' + (en ? 'New ability' : 'Nueva habilidad') + '"' + (canChangeAbility ? '' : ' disabled') + '>' +
+      alternatives.map(({ key, name }) => '<option value="' + escape(key) + '">' + escape(name) + '</option>').join('') +
+      '</select><button' + (canChangeAbility ? '' : ' disabled') + '>' + abilityCost + '</button></form>' : '') +
+      (abilityState.message ? '<p role="status"' + (abilityState.pending ? ' data-training-receipt="' + escape(abilityStatus) + '"' : '') +
+        '>' + escape(abilityState.message) + '</p>' : '') +
+      (abilityState.pending && !trainingSection.includes('/assets/training.js') && !tmSection.includes('/assets/training.js') ?
+        '<script src="/assets/training.js?v=3" defer></script>' : '')
     const sprite = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/' +
       (speciesKey.endsWith(' ✦') ? 'shiny/' : '') + detail.id + '.png'
     return page(communityTabs(selected.community_id, language, 'dex', url.searchParams.get('region') ?? 'kanto') + '<section class="sheet creature-summary"><p><a href="' + escape(returnToDex) + '">' +
@@ -1609,7 +1640,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       '"><div><h1>' + escape(speciesKey) + '</h1><p class="summary-meta">#' + String(regionalBase.get(detail.id) ?? detail.id).padStart(3, '0') + ' · Lv. ' + detail.rank +
       detail.types.map(type => typeIcon(type, en)).join('') + '</p>' + (description ? '<p>' + escape(description) + '</p>' : '') +
       (detail.form === detail.id ? '' : '<p>' + (en ? 'Battle form · ' : 'Forma en combate · ') + escape(speciesName(detail.form)) + '</p>') +
-      abilitySummary(detail.form, en) + xpBar + '</div></div><dl class="battle-stats">' + stats.map(([es, english, key]) => '<div><dt>' + (en ? english : es) +
+      abilitySection + xpBar + '</div></div><dl class="battle-stats">' + stats.map(([es, english, key]) => '<div><dt>' + (en ? english : es) +
         '</dt><dd data-trained-stat="' + key + '">' + Math.round(detail.stats[key]) + '</dd></div>').join('') + '</dl>' + (supportsVitamins ? trainingSection : dnaSection) +
       '<div class="section-with-help"><h2>' + (en ? 'Moveset' : 'Ataques activos') + '</h2>' + helpHint(en ? 'About cooldowns and PP' : 'Sobre recarga y PP', en ? 'CD is the cooldown in seconds after the move finishes. PP is how many times the move can be used per battle. Ultimates use a charge meter.' : 'CD es la recarga en segundos después del ataque. PP indica cuántas veces puedes usarlo por batalla. Los ataques definitivos requieren carga.') + '</div><form class="moveset-form" method="post" action="' + escape(action) +
       '"><fieldset><legend>' + (en ? 'Choose up to four' : 'Elige hasta cuatro') + ' · <output>' + active.length + ' / 4</output></legend><div class="move-options">' +
@@ -1727,7 +1758,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   const wallet = '<p class="meta">Pokédólares · <strong>$' + escape(pokeDollars) + '</strong></p>'
   const consumables = [['rare-candy', language === 'en' ? 'Rare Candy' : 'Caramelo Raro', rareCandies],
     ['dowsing-machine', 'Legendary Tracker', legendaryTrackers], ['stardust', 'Shiny Dust', shinyDust], ['protein', en ? 'Vitamin Complex' : 'Complejo de Vitaminas', vitamins],
-    ['tm-normal', en ? 'TM Disk' : 'Disco TM', tmDisks], ['shard-yellow', en ? 'Ancestral TM Fragment' : 'Fragmento de TM ancestral', tmFragments]].map(([icon, label, amount]) =>
+    ['tm-normal', en ? 'TM Disk' : 'Disco TM', tmDisks], ['ability-capsule', en ? 'Ability Capsule' : 'Cápsula Habilidad', abilityCapsules],
+    ['shard-yellow', en ? 'Ancestral TM Fragment' : 'Fragmento de TM ancestral', tmFragments]].map(([icon, label, amount]) =>
     '<li class="bag-slot">' + itemDescription(({ 'dowsing-machine': 'legendary-tracker', stardust: 'shiny-dust', protein: 'vitamin-complex' })[icon] ?? icon, en, itemIcon(icon), label) + '<span>' + label + '</span><strong>×' + escape(amount) + '</strong></li>').join('')
   const inventoryPage = '<section class="sheet"><h2>' + (language === 'en' ? 'Inventory' : 'Inventario') + '</h2>' + wallet + '<nav class="tabs pockets" aria-label="Inventory">' + pockets.map(([id, label]) =>
     '<a href="?' + escape(new URLSearchParams({ community: selected.community_id, tab: 'inventory', pocket: id })) + '"' +
@@ -1790,11 +1822,13 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       .filter(([, name]) => !Object.hasOwn(collection, name + ' ✦'))
       .map(([id, name]) => '<small class="dex-capture-progress"' + (id === dex ? '' : ' title="' + escape(name) + '"') +
         '>' + (id === dex ? countLabel : escape(name)) + ' ' + (shinyCaptures[id] ?? 0) + '/' + shinyCaptureGoal + '</small>').join('')
+    const memberId = member ? dexByName.get(member.replace(/ ✦$/, '')) ?? dex : dex
+    const memberAbility = activeAbility(memberId, selectedAbilities[member], abilityRoster)
     return '<li class="slot ' + (owned ? 'owned' : 'locked') + '" data-family="' + familyRoot(dex) + '"' +
       (isNew ? ' data-dex-new="' + dex + '" data-acquired="' + acquired + '"><span class="dex-new">' + (en ? 'NEW' : 'NUEVO') + '</span>' : '>') + '<span class="dex-number">#' +
       String(regionalBase.get(dex) ?? dex).padStart(3, '0') + '</span>' +
       (member ? summaryLink(member, profile, 'dex-entry') : profile) +
-      (owned ? '<small class="dex-ability">' + escape(abilityDetails(dex, en)[0]?.name ?? '') + '</small>' : '') +
+      (owned ? '<small class="dex-ability">' + escape(abilitiesData.definitions[memberAbility]?.names[Number(en)] ?? '') + '</small>' : '') +
       shinyProgress +
       '<div class="variants">' + (details || '<span>' + t("Sin capturar") + '</span>') + '</div></li>'
   }).join('') : ''

@@ -11,7 +11,7 @@ import { ultimateLevel } from '../ui/levels.js'
 import { regionalSpecies } from '../ui/regional-species.js'
 import { evolutionChildren, evolutionParent, nextEvolutionLevel } from '../ui/evolution.js'
 
-import { abilitiesFor, battleFormAssets, hasPoisonHeal } from '../ui/abilities.js'
+import { activeAbility, battleFormAssets } from '../ui/abilities.js'
 import { heldItems } from '../ui/held-items.js'
 import { moveAnimation } from '../ui/move-animation.js'
 
@@ -623,7 +623,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const kit = [...chosen, ...(support ? [support] : []), ...(equippedUltimate ? [equippedUltimate] : [])]
     const margin = clamp(entry.margin ?? 75, 75, arena.width / 2)
     return {
-      ...entry, ...stats, raidBaseHp, types, equipmentForm, index, hp: stats.maxHp, abilities: new Set(profile ? [] : abilitiesFor(entry.id)),
+      ...entry, ...stats, raidBaseHp, types, equipmentForm, index, hp: stats.maxHp,
+      abilities: new Set(profile ? [] : [activeAbility(entry.id, entry.selectedAbility)]),
       bestBaseStat: stageStats.reduce((best, key) => stats[key] > stats[best] ? key : best),
       margin, x: clamp(150 + index * (arena.width - 300) / Math.max(1, entries.length - 1), margin, arena.width - margin),
       direction: index < entries.length / 2 ? 1 : -1, next: entry.boss ? .25 : .5 + index * .12,
@@ -1926,7 +1927,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     if (status.ends <= time || (status.source !== undefined && !rivals(actors[status.source], actor))) actor.status = null
     else if ((status.kind === 'burn' || status.kind === 'poison') && status.tick <= time) {
       status.tick += 1
-      if (status.kind === 'poison' && hasPoisonHeal(actor.copiedSpecies ?? actor.id)) {
+      if (status.kind === 'poison' && actor.abilities.has('poison-heal')) {
         restoreSupport(actor, actor, .04, 'Campo de hierba')
         return
       }

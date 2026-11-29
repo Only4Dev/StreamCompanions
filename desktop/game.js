@@ -1,7 +1,7 @@
 import { encounterRarities, normalizeSpeciesRules, rarityFor, specialRarities } from '../ui/species-rules.js'
 import { decodeAllocation, validTraining, normalizeTraining, trainingRules, trainingKey } from '../ui/training.js'
 import { regionalSpecies } from '../ui/regional-species.js'
-import { hasPickup } from '../ui/abilities.js'
+import { abilitiesFor, activeAbility } from '../ui/abilities.js'
 import { normalizeCommand } from './commands.js'
 import { evolutionChildren, evolutionParent, familyDnaCount, familyRoot, isFirstStage, maxDnaBoosters, nextEvolutionLevel, previousFamilyRoot, sharesRegionalBase } from '../ui/evolution.js'
 import { defaultSummonXpPerSecond, level, maxLevel, maxXp, xpAtLevel } from '../ui/levels.js'
@@ -266,7 +266,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       viewer.metrics.summonSeconds += seconds
       const after = Math.floor(viewer.metrics.summonSeconds / 60)
       const speciesId = byName.get(active.key.replace(/ ✦$/, ''))?.id
-      const itemDropChance = hasPickup(speciesId) ? .052 : .002
+      const itemDropChance = activeAbility(speciesId, viewer.selectedAbilities?.[active.key]) === 'pickup' ? .052 : .002
       for (let minute = before; minute < after; minute++) {
         const candy = random() < .05
         let money = config.summonMoneyPerMinute
@@ -509,6 +509,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
           }
           else if (item === 'vitamin-complex') viewer.vitamins = (viewer.vitamins ?? 0) + quantity
           else if (item === 'tm-disk') viewer.tmDisks = (viewer.tmDisks ?? 0) + 1
+          else if (item === 'ability-capsule') viewer.abilityCapsules = (viewer.abilityCapsules ?? 0) + 1
           else if (item === 'shiny-dust') viewer.shinyDust = (viewer.shinyDust ?? 0) + 1
           else if (item === 'legendary-tracker') viewer.legendaryTrackers = (viewer.legendaryTrackers ?? 0) + 1
           else if (item === 'poke-egg') {
@@ -571,6 +572,18 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       if (!Number.isSafeInteger(total)) return false
       viewer[key] = total
       return true
+    },
+    changeAbility(viewerId, pokemon, ability) {
+      const viewer = viewers.get(viewerId)
+      const id = byName.get(pokemon.replace(/ ✦$/, ''))?.id
+      if (!id || !viewer || !Object.hasOwn(viewer.collection, pokemon)) return 'missingCreature'
+      if (battleActive) return 'battleLocked'
+      if (!abilitiesFor(id).includes(ability)) return 'abilityUnavailable'
+      if (activeAbility(id, viewer.selectedAbilities?.[pokemon]) === ability) return 'abilityAlreadyActive'
+      if (!(viewer.abilityCapsules > 0)) return 'abilityNoCapsule'
+      viewer.abilityCapsules--
+      ;(viewer.selectedAbilities ??= {})[pokemon] = ability
+      return 'abilityChanged'
     },
     learnTm(viewerId, pokemon, move) {
       const viewer = viewers.get(viewerId)
@@ -738,6 +751,8 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         target.vitamins = Math.max(target.vitamins ?? 0, source.vitamins ?? 0)
         target.eggPity ??= source.eggPity
         target.tmDisks = Math.max(target.tmDisks ?? 0, source.tmDisks ?? 0)
+        target.abilityCapsules = Math.max(target.abilityCapsules ?? 0, source.abilityCapsules ?? 0)
+        target.selectedAbilities = { ...source.selectedAbilities, ...target.selectedAbilities }
         target.tmFragments = Math.max(target.tmFragments ?? 0, source.tmFragments ?? 0)
         if (source.tmMoves) for (const [family, keys] of Object.entries(source.tmMoves)) {
           const learned = target.tmMoves ??= {}
@@ -798,8 +813,8 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         erasedViewers: [...erasedViewers],
         viewerGenerations: Object.fromEntries(viewerGenerations),
         shopReceipts: Object.fromEntries(shopReceipts),
-        viewers: Object.fromEntries([...viewers].map(([id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves }]) =>
-          [id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves }]))
+        viewers: Object.fromEntries([...viewers].map(([id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities }]) =>
+          [id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities }]))
       }
     },
     recordBattle(participants, winner, speciesKey, performances = []) {

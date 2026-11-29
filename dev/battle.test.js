@@ -12,6 +12,17 @@ const run = (battle, seconds) => {
   for (let i = 0; i < seconds * 30; i++) battle.step(1 / 30)
 }
 
+test('a battle uses only the selected passive and falls back to the primary option', () => {
+  const [primary, selected, fallback, ultra] = createBattle([
+    example(35), { ...example(35), selectedAbility: 'friend-guard' },
+    { ...example(35), selectedAbility: 'regeneration' }, { ...example(796), selectedAbility: 'steadfast' }
+  ], { auto: false }).actors
+  assert.deepEqual([...primary.abilities], ['steadfast'])
+  assert.deepEqual([...selected.abilities], ['friend-guard'])
+  assert.deepEqual([...fallback.abilities], ['steadfast'])
+  assert.deepEqual([...ultra.abilities], ['steadfast'])
+})
+
 const passiveBattle = (abilities, options = {}) => {
   const battle = createBattle([example(25, 50), example(143, 50)], { auto: false, random: () => .5, ...options })
   battle.actors.forEach((actor, index) => {
@@ -1310,7 +1321,7 @@ test('Friend Guard redirects one share without cascading or crossing viewer boun
   const events = []
   const battle = createBattle([{ ...example(9), team: 'boss', boss: true },
     { ...example(19), team: 'party', viewerId: 'a' },
-    ...['b', 'a', 'a'].map(viewerId => ({ ...example(35), team: 'party', viewerId }))],
+    ...['b', 'a', 'a'].map(viewerId => ({ ...example(35), team: 'party', viewerId, selectedAbility: 'friend-guard' }))],
   { raid: true, auto: false, random: () => .5, onCombatEvent: event => events.push(event) })
   const [boss, target, outsider, guard, second] = battle.actors
   battle.actors.forEach((actor, index) => { actor.x = [500, 560, 1100, 1145, 1220][index] })
@@ -1328,7 +1339,7 @@ test('Friend Guard redirects one share without cascading or crossing viewer boun
 
 test('Ghost Step dodges the triggering hit, expires and cannot immediately trigger again', () => {
   const events = []
-  const battle = createBattle([example(9), example(302)], { auto: false, random: () => .10,
+  const battle = createBattle([example(9), { ...example(302), selectedAbility: 'ghost-step' }], { auto: false, random: () => .10,
     onCombatEvent: event => events.push(event) })
   const [attacker, ghost] = battle.actors
   attacker.x = 600
@@ -1347,17 +1358,21 @@ test('Ghost Step dodges the triggering hit, expires and cannot immediately trigg
 })
 
 test('Levitate blocks Ground and adjacent Aroma Fétido auras never stack', () => {
-  const battle = createBattle([example(330), example(109), example(110)],
+  const battle = createBattle([example(330), { ...example(109), selectedAbility: 'levitate' }],
     { auto: false, random: () => .5 })
-  const [attacker, levitating, source] = battle.actors
+  const [attacker, levitating] = battle.actors
   attacker.x = 500
   levitating.x = 570
-  source.x = 630
   assert.ok(battle.manual(0, 'quake'))
   run(battle, 1.2)
-  const auraTick = Math.round(attacker.maxHp * .005) || 1
-  assert.equal(attacker.hp, attacker.maxHp - auraTick)
-  assert.equal(levitating.hp, levitating.maxHp - (Math.round(levitating.maxHp * .005) || 1))
+  assert.equal(levitating.hp, levitating.maxHp)
+
+  const auras = createBattle([example(330), ...[109, 110].map(id => ({ ...example(id), selectedAbility: 'aroma-fetido' }))],
+    { auto: false, random: () => .5 })
+  const [target] = auras.actors
+  auras.actors.forEach((actor, index) => { actor.x = 500 + index * 60 })
+  run(auras, 1.2)
+  assert.equal(target.hp, target.maxHp - (Math.round(target.maxHp * .005) || 1))
 })
 
 test('Serene Grace, Sharpness, Strong Jaw and Berserker affect the appropriate attacks', () => {
@@ -1441,7 +1456,7 @@ test('stages give capped additive boosts and legacy learnsets keep existing move
 
 test('Moxie and Beast Boost are credited to the KO and Anger Point requires a surviving critical hit', () => {
   for (const [id, ability] of [[130, 'moxie'], [796, 'beast-boost']]) {
-    const battle = createBattle([example(id, 45), example(143, 45)], { auto: false, random: () => .5 })
+    const battle = createBattle([{ ...example(id, 45), selectedAbility: ability }, example(143, 45)], { auto: false, random: () => .5 })
     const [actor, target] = battle.actors
     assert.ok(actor.abilities.has(ability))
     actor.x = 500
@@ -1452,7 +1467,7 @@ test('Moxie and Beast Boost are credited to the KO and Anger Point requires a su
     assert.equal(target.hp, 0)
     assert.deepEqual(actor.stages, ability === 'moxie' ? { attack: 1 } : { specialAttack: 1 })
   }
-  const battle = createBattle([example(19, 30), example(128, 60)], { auto: false, random: () => .05 })
+  const battle = createBattle([example(19, 30), { ...example(128, 60), selectedAbility: 'anger-point' }], { auto: false, random: () => .05 })
   const [attacker, target] = battle.actors
   attacker.x = 500
   target.x = 548
@@ -1473,7 +1488,7 @@ test('Truant enforces recovery and Last Guard only counts distinct allies of the
   run(battle, .75)
   assert.ok(battle.manual(0, 'tackle', true))
 
-  const raid = createBattle([{...example(149, 55), team:'party', viewerId:'mine'}, {...example(625), team:'party', viewerId:'mine'},
+  const raid = createBattle([{...example(149, 55), team:'party', viewerId:'mine'}, {...example(625), team:'party', viewerId:'mine', selectedAbility:'fallen-allies'},
     {...example(52), team:'party', viewerId:'mine'}, {...example(52), team:'party', viewerId:'other'},
     {...example(289, 80), team:'boss', boss:true}], { auto: false, raid:true, random: () => .5 })
   const [, guard, ally, other, boss] = raid.actors
