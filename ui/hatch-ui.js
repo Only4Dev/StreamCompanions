@@ -1,3 +1,5 @@
+import { createPokemonCry } from './pokemon-cry.js'
+
 export function hatchDialog(en) {
   return '<dialog class="egg-dialog" data-hatch aria-labelledby="egg-title" data-opening="' + (en ? 'The egg is hatching…' : '¡El huevo está eclosionando!') +
     '" data-reveal="' + (en ? 'Your egg hatched!' : '¡Tu huevo eclosionó!') + '"><h2 id="egg-title"></h2>' +
@@ -19,15 +21,14 @@ export async function revealHatches(dialog, hatches, language) {
   const sound = dialog.querySelector('[data-hatch-cry]');
   const controller = new AbortController();
   const soundPreference = 'sc-pokemon-cries';
-  let cry, revealedId;
+  const cry = createPokemonCry();
+  let revealedId;
   async function setSound(enabled) {
     if (!enabled) { cry?.stop(); return; }
     if (cry) await cry.enable();
     if (revealedId) void cry?.play(revealedId);
   }
   try {
-    const { createPokemonCry } = await import(new URL('/assets/pokemon-cry.js', location.href).href);
-    cry = createPokemonCry();
     sound.checked = localStorage.getItem(soundPreference) === '1';
   } catch { /* allow silent hatches */ }
   sound.onchange = () => {

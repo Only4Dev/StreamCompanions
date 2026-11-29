@@ -20,7 +20,8 @@ import { nationalDex } from './national-dex.js'
 import { kanto } from './kanto.js'
 import { baseStatsData, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves } from '../dev/battle.js'
 import { renderMovesWiki } from './move-wiki.js'
-import { hatchAsset } from '../ui/hatch-assets.js'
+import { browserModule, hatchAsset } from '../ui/hatch-assets.js'
+import { createPokemonCry } from '../ui/pokemon-cry.js'
 import { hatchDialog } from '../ui/hatch-ui.js'
 import { ancestralFragmentCost, tmLearn, tmOptions } from '../ui/tm.js'
 import { familyDnaCount, familyRoot, maxDnaBoosters, sharesRegionalBase } from '../ui/evolution.js'
@@ -50,7 +51,7 @@ const rarityLabels = {
   legendary: ['Legendario', 'Legendary'], mythical: ['Singular', 'Mythical'], ultraBeast: ['Ultraente', 'Ultra Beast'], paradox: ['Paradoja', 'Paradox']
 }
 
-const webGameScript = `import { createPokemonCry } from '/assets/pokemon-cry.js';
+const webGameScript = browserModule(createPokemonCry) + `
 (() => {
 const root = document.querySelector('[data-web-game]');
 const status = root.querySelector('[role=status]');

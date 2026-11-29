@@ -4,7 +4,7 @@ import { hatchStyles } from './hatch-style.js'
 import { threeEggSource } from './three-egg-vendor.js'
 import { createPokemonCry } from './pokemon-cry.js'
 
-function browserModule(...functions) {
+export function browserModule(...functions) {
   const source = functions.map(render => 'export ' + render.toString()).join('\n')
   // Wrangler may add this helper when preserving the names of local functions.
   const helpers = source.includes('__name(')
@@ -15,7 +15,7 @@ function browserModule(...functions) {
 
 export const hatchAsset = pathname => {
   switch (pathname) {
-    case '/assets/hatch-player.js': return { source: browserModule(revealHatches, hatchDialog) }
+    case '/assets/hatch-player.js': return { source: browserModule(revealHatches, hatchDialog, createPokemonCry) }
     case '/assets/hatch-space.js': return { source: browserModule(playHatchSpace) }
     case '/assets/pokemon-cry.js': return { source: browserModule(createPokemonCry) }
     case '/assets/three-hatch-r187.js': return { source: threeEggSource, immutable: true }
