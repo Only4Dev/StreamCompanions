@@ -1,10 +1,11 @@
 import { adminCommunities, adminPortal } from './admin.js'
 import { expireShopOrders } from './shop-queue.js'
-import { enqueueWebGame, webActionLock, webGameStatus, webGameViewer } from './web-game.js'
+import { encounterPokemon, enqueueWebGame, webActionLock, webGameStatus, webGameViewer } from './web-game.js'
 import learnsetData from '../ui/learnsets.json' with { type: 'json' }
 import moveCatalog from '../ui/moves.json' with { type: 'json' }
 import { normalizeTraining, trainingKey, trainingRules } from '../ui/training.js'
 import { eggPool } from '../ui/egg-rules.js'
+import statusMoves from '../ui/statusmoves.json' with { type: 'json' }
 import { shinyCaptureGoal } from '../ui/capture-rates.js'
 import { catchRates } from '../ui/capture-rates.js'
 import { encounterRarities } from '../ui/species-rules.js'
@@ -49,7 +50,8 @@ const rarityLabels = {
   legendary: ['Legendario', 'Legendary'], mythical: ['Singular', 'Mythical'], ultraBeast: ['Ultraente', 'Ultra Beast'], paradox: ['Paradoja', 'Paradox']
 }
 
-const webGameScript = `(() => {
+const webGameScript = `import { createPokemonCry } from '/assets/pokemon-cry.js';
+(() => {
 const root = document.querySelector('[data-web-game]');
 const status = root.querySelector('[role=status]');
 const capture = root.querySelector('[data-capture-form]');
@@ -63,6 +65,18 @@ let lastLog = '';
 let clearReaction;
 const reaction = document.querySelector('[data-live-reaction]');
 const shinyOptIn = root.querySelector('[data-shiny-audio]');
+const cryOptIn = root.querySelector('[data-cry-audio]');
+const cryPreference = 'sc-pokemon-cries';
+const cry = createPokemonCry();
+let currentSpecies;
+try { cryOptIn.checked = localStorage.getItem(cryPreference) === '1'; } catch {}
+root.addEventListener('pointerup', () => { if (cryOptIn.checked) void cry?.enable(); });
+cryOptIn.addEventListener('change', async () => {
+  try { localStorage.setItem(cryPreference, Number(cryOptIn.checked)); } catch {}
+  if (!cryOptIn.checked) { cry?.stop(); return; }
+  await cry?.enable();
+  if (currentSpecies) void cry?.play(currentSpecies.id, currentSpecies.baseId);
+});
 const shinyUrl = new URL('/live/shiny-cue', endpoint);
 shinyUrl.searchParams.set('community', endpoint.searchParams.get('community'));
 shinyUrl.searchParams.set('platform', endpoint.searchParams.get('platform'));
@@ -102,6 +116,10 @@ function showFeedback(message, result, captureAction = false) {
 }
 function renderEncounter(state) {
   const changed = lastEncounter !== state.encounter;
+  currentSpecies = state.species;
+  if (changed && state.encounter && currentSpecies && cryOptIn.checked && !document.hidden) {
+    void cry?.play(currentSpecies.id, currentSpecies.baseId);
+  } else if (changed && !state.encounter) cry?.stop();
   if (lastEncounter !== undefined && state.encounter && state.encounter !== lastEncounter && state.shiny && shinyOptIn.checked) {
     playShiny().catch(() => {});
   }
@@ -290,7 +308,7 @@ function webGameState(runtime, row, language) {
     result ? messages[result] || botCopy[language][result] || (en ? 'The action could not be completed.' : 'No se pudo completar la acción.') : ''
   return { online, pending, message, ...(result ? { result } : {}), encounter: online ? runtime.encounter_id : null,
     rarity: online ? rarityLabels[runtime.rarity]?.[Number(en)] ?? null : null,
-    species: online && runtime.species_id ? { id: runtime.species_id, name: speciesName(runtime.species_id) } : null,
+    species: online ? encounterPokemon(runtime.species_id) : null,
     difficulty: online ? runtime[en ? 'difficulty_en' : 'difficulty_es'] : null, ...(online && runtime.shiny ? { shiny: true } : {}) }
 }
 
@@ -361,8 +379,9 @@ async function renderLiveGame(request, db, url, language) {
     '<p class="meta live-item-count">' + itemIcon('dowsing-machine') + ' Legendary Tracker <strong data-tracker-count>×' + legendaryTrackers + '</strong></p><button data-tracker-use' +
     (legendaryTrackers ? disabled : ' disabled') + '>' + (en ? 'Use Legendary Tracker' : 'Usar Legendary Tracker') + '</button></form>' + open('shiny') + '<p class="meta live-item-count">' + itemIcon('stardust') + ' Shiny Dust <strong data-shiny-dust-count>×' + shinyDust + '</strong></p><button data-shiny-use' +
     (shinyDust ? disabled : ' disabled') + '>' + (en ? 'Use Shiny Dust' : 'Usar Shiny Dust') + '</button></form></section>' +
-    '</div><label><input type="checkbox" data-shiny-audio> ' + (en ? 'Play shiny sounds' : 'Reproducir sonidos shiny') + '</label><details class="live-activity" open><summary>' + (en ? 'Your game activity' : 'Tu actividad de juego') +
-    '</summary><ol data-live-activity></ol></details></section><script src="/assets/web-game.js?v=12" defer></script>'
+    '</div><label><input type="checkbox" data-shiny-audio> ' + (en ? 'Play shiny sounds' : 'Reproducir sonidos shiny') + '</label> ' +
+    '<label><input type="checkbox" data-cry-audio> ' + (en ? 'Pokémon cries' : 'Gritos Pokémon') + '</label><details class="live-activity" open><summary>' + (en ? 'Your game activity' : 'Tu actividad de juego') +
+    '</summary><ol data-live-activity></ol></details></section><script type="module" src="/assets/web-game.js?v=13"></script>'
 
 }
 
@@ -484,10 +503,10 @@ function renderPage(body, status, language, theme, url) {
   const themeLabel = theme === 'dark' ? (language === 'en' ? 'Light mode' : 'Modo claro') : (language === 'en' ? 'Dark mode' : 'Modo oscuro')
   const themeLink = '<a href="/?' + escape(themeQuery) + '">' + themeLabel + '</a>'
   const headers = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin',
-    'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self'; media-src 'self'; frame-src https://player.twitch.tv https://player.kick.com; img-src https://raw.githubusercontent.com https://static-cdn.jtvnw.net https://*.kick.com; style-src 'unsafe-inline'; form-action 'self' https://id.kick.com https://id.twitch.tv; frame-ancestors 'none'" })
+    'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; media-src 'self'; frame-src https://player.twitch.tv https://player.kick.com; img-src https://raw.githubusercontent.com https://static-cdn.jtvnw.net https://*.kick.com; style-src 'unsafe-inline'; form-action 'self' https://id.kick.com https://id.twitch.tv; frame-ancestors 'none'" })
   headers.append('Set-Cookie', cookie('sc_lang', language, 31_536_000))
   headers.append('Set-Cookie', cookie('sc_theme', theme, 31_536_000))
-  return new Response('<!doctype html><html lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+  return new Response('<!doctype html><html lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
     '<title>Stream Companions</title><style>' + portalStyles + dexStyles + providerStyles + languageStyles + helpStyles + darkStyles + mobileStyles + liveReactionStyles + '</style>' +
     '<main><header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
     (language === 'en' ? 'Home' : 'Inicio') + '</a>' + '<a class="help-header" href="?' + escape(new URLSearchParams({
@@ -711,6 +730,19 @@ export async function portal(request, url, env) {
   if (request.method === 'GET' && url.pathname === '/assets/web-game.js') return new Response(webGameScript, {
     headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'X-Content-Type-Options': 'nosniff' }
   })
+  if (request.method === 'GET' && url.pathname === '/assets/live-player.js') return new Response(`
+const frame = document.querySelector('[data-fit-player]');
+if (frame) {
+  const fit = () => {
+    const width = frame.clientWidth;
+    if (!width) return;
+    frame.style.setProperty('--player-scale', Math.min(1, width / 534));
+    frame.toggleAttribute('data-scaled', width < 534);
+  };
+  fit();
+  if (globalThis.ResizeObserver) new ResizeObserver(fit).observe(frame);
+  else addEventListener('resize', fit);
+}`, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'X-Content-Type-Options': 'nosniff' } })
   if (request.method === 'GET' && url.pathname === '/assets/training.js') return new Response(`
 const editor = document.querySelector('[data-training-editor]');
 if (editor) {
@@ -926,6 +958,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   const data = url.pathname === '/data/training.json' ? trainingRules : url.pathname === '/data/base-stats.json' ? baseStatsData : url.pathname === '/data/learnsets.json' ? learnsetData : url.pathname === '/data/pokemon-abilities.json' ? abilitiesData : url.pathname === '/data/egg-pool.json' ? eggPool : url.pathname === '/data/catch-rates.json' ? catchRates : url.pathname === '/data/encounter-rarities.json' ? encounterRarities : null
   if (request.method === 'GET' && url.pathname === '/data/tmlearn.json') return Response.json(tmLearn)
   if (request.method === 'GET' && url.pathname === '/data/moves.json') return Response.json(moveCatalog)
+  if (request.method === 'GET' && url.pathname === '/data/statusmoves.json') return Response.json(statusMoves)
   if (request.method === 'GET' && data) return Response.json(data)
   const requested = url.searchParams.get('lang') ?? getCookie(request, 'sc_lang')
   const language = requested === 'en' ? 'en' : 'es'
@@ -978,8 +1011,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const channelUrl = stream && (platform === 'twitch' ? 'https://www.twitch.tv/' : 'https://kick.com/') + encodeURIComponent(stream.login)
     const watch = '<section class="sheet live-watch" id="watch-live"><h1>' + title + '</h1>' + channelTabs +
       (stream ? '<div class="live-reaction" data-live-reaction aria-hidden="true"></div>' : '') +
-      (player ? '<div class="live-player"><iframe title="' + escape(stream.login) + '" src="' + escape(player) +
-        '" width="960" height="540" allowfullscreen></iframe></div>' +
+      (player ? '<div class="live-player"' + (platform === 'twitch' ? ' data-fit-player' : '') + '><iframe title="' + escape(stream.login) + '" src="' + escape(player) +
+        '" width="960" height="540" allow="fullscreen; picture-in-picture" allowfullscreen></iframe></div><script src="/assets/live-player.js" defer></script>' +
         '<a class="live-mobile-channel" href="' + escape(channelUrl) + '">' +
         (en ? 'Open on ' : 'Abrir en ') + (platform === 'twitch' ? 'Twitch' : 'Kick') + '</a>' :
         '<p class="meta">' + (community ? (en ? 'This channel is offline.' : 'Este canal está fuera de directo.') : communities.length

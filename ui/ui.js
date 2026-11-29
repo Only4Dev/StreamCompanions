@@ -3,6 +3,8 @@ import { level, showScene } from './sprites.js?v=1.2.6'
 import { captureCategories } from '/ui/capture-rates.js'
 import { maxShopPrice, shopIconUrl, shopItems } from '/ui/shop.js'
 import { aboutCopy } from '/ui/about.js'
+import { createPokemonCry } from '/assets/pokemon-cry.js'
+import { regionalSpecies } from '/ui/regional-species.js'
 
 const $ = id => document.getElementById(id)
 const panel = location.pathname === '/'
@@ -61,6 +63,8 @@ Object.assign(labels.es, { battleEnabled: 'Batallas automáticas', battleOff: 'D
 Object.assign(labels.en, { battleEnabled: 'Automatic battles', battleOff: 'Disabled', battleOn: 'Enabled', battleHpMultiplier: 'HP multiplier', battleMoneyPerWin: 'Pokédollars per win', battleUnavailable: 'Enable battles, start the game, and wait for the previous round to finish.' })
 labels.es.battleFocusSpread = 'Repartir el foco entre rivales cercanos'
 labels.en.battleFocusSpread = 'Spread focus among nearby opponents'
+labels.es.raidBossOpacity = 'Opacidad del jefe (%)'
+labels.en.raidBossOpacity = 'Boss opacity (%)'
 labels.es.ultimateChargePercent = 'Velocidad de carga de la ulti (%)'
 labels.en.ultimateChargePercent = 'Ultimate charge rate (%)'
 
@@ -236,6 +240,9 @@ Object.assign(labels.es, { adminTab: 'Administración', adminGrantType: 'Recompe
 Object.assign(labels.en, { adminTab: 'Administration', adminGrantType: 'Reward', adminCandy: 'Rare Candy', adminHeld: 'Held item', adminItem: 'Item or Pokémon', adminAmount: 'Quantity', adminGrant: 'Grant reward', adminGame: 'Game controls', adminGranted: 'Reward granted.', adminRejected: 'Could not grant the reward. Check the viewer, quantity and inventory.', adminSpawned: 'Encounter started.' })
 
 let lastEncounter
+const encounterCry = location.pathname === '/encounter' && new URLSearchParams(location.search).get('cry') !== 'off'
+  ? createPokemonCry() : null
+if (encounterCry) addEventListener('pointerup', () => void encounterCry.enable())
 function playShinyCue() {
   const cue = new Audio('/sfx/shiny.wav?play=' + Date.now())
   cue.volume = .55
@@ -353,6 +360,12 @@ async function refresh() {
     const id = encounter?.id ?? encounter?.endsAt ?? null
     if (lastEncounter !== undefined && id !== lastEncounter && encounter?.shiny && encounter.endsAt > Date.now()) {
       playShinyCue().catch(error => console.warn('Could not play shiny cue', error))
+    }
+    if (encounterCry && lastEncounter !== undefined && id !== lastEncounter && encounter?.endsAt > Date.now()) {
+      const species = Number(catalog.find(item => item.name === encounter.name)?.id)
+      const base = regionalSpecies.find(form => form.id === species)?.baseId
+      void encounterCry.enable()
+      void encounterCry.play(species, base)
     }
     lastEncounter = id
   }

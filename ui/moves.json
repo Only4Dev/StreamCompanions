@@ -788,6 +788,7 @@
       "recargaSegundos": 3.4,
       "estado": "freeze",
       "probabilidadEstado": 0.1,
+      "duracionEstado": 5,
       "etiquetas": [],
       "animacion": "eruption"
     },
@@ -1240,6 +1241,7 @@
       "recargaSegundos": 3.4,
       "estado": "paralysis",
       "probabilidadEstado": 0.2,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "speed-strike"
     },
@@ -1313,6 +1315,7 @@
       "recargaSegundos": 1.1,
       "estado": "paralysis",
       "probabilidadEstado": 0.15,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -1628,6 +1631,7 @@
       "recargaSegundos": 3,
       "estado": "paralysis",
       "probabilidadEstado": 0.18,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -1646,6 +1650,7 @@
       "recargaSegundos": 1.1,
       "estado": "burn",
       "probabilidadEstado": 0.1,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -1758,6 +1763,7 @@
       "recargaSegundos": 5,
       "estado": "burn",
       "probabilidadEstado": 0.1,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -1776,6 +1782,7 @@
       "recargaSegundos": 2.3,
       "estado": "burn",
       "probabilidadEstado": 0.18,
+      "duracionEstado": -1,
       "etiquetas": [
         "bite"
       ],
@@ -1994,6 +2001,7 @@
       "recargaSegundos": 3.2,
       "estado": "freeze",
       "probabilidadEstado": 0.15,
+      "duracionEstado": 5,
       "etiquetas": [],
       "animacion": "mark"
     },
@@ -2108,6 +2116,7 @@
       "recargaSegundos": 2.3,
       "estado": "poison",
       "probabilidadEstado": 0.18,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "tackle"
     },
@@ -2245,6 +2254,7 @@
       "recargaSegundos": 3.4,
       "estado": "burn",
       "probabilidadEstado": 0.1,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "eruption"
     },
@@ -2263,6 +2273,7 @@
       "recargaSegundos": 2.3,
       "estado": "burn",
       "probabilidadEstado": 0.18,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "slam"
     },
@@ -2411,6 +2422,7 @@
       "recargaSegundos": 7,
       "estado": "sleep",
       "probabilidadEstado": 0.6,
+      "duracionEstado": 7,
       "etiquetas": [],
       "animacion": "mark"
     },
@@ -2429,6 +2441,7 @@
       "recargaSegundos": 1.1,
       "estado": "freeze",
       "probabilidadEstado": 0.1,
+      "duracionEstado": 5,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -2467,6 +2480,7 @@
       "recargaSegundos": 2.3,
       "estado": "freeze",
       "probabilidadEstado": 0.18,
+      "duracionEstado": 5,
       "etiquetas": [],
       "animacion": "punch"
     },
@@ -2503,6 +2517,7 @@
       "recargaSegundos": 2.3,
       "estado": "freeze",
       "probabilidadEstado": 0.18,
+      "duracionEstado": 5,
       "etiquetas": [],
       "animacion": "slam"
     },
@@ -2521,6 +2536,7 @@
       "recargaSegundos": 3,
       "estado": "freeze",
       "probabilidadEstado": 0.18,
+      "duracionEstado": 5,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -2539,6 +2555,7 @@
       "recargaSegundos": 3,
       "estado": "burn",
       "probabilidadEstado": 0.18,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -2611,6 +2628,7 @@
       "recargaSegundos": 1.1,
       "estado": "poison",
       "probabilidadEstado": 0.25,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "punch"
     },
@@ -2780,6 +2798,7 @@
       "recargaSegundos": 4.8,
       "estado": "paralysis",
       "probabilidadEstado": 0.2,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "mark"
     },
@@ -3228,6 +3247,7 @@
       "recargaSegundos": 2.3,
       "estado": "paralysis",
       "probabilidadEstado": 0.18,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "tackle"
     },
@@ -3427,6 +3447,7 @@
       "recargaSegundos": 1.1,
       "estado": "poison",
       "probabilidadEstado": 0.3,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -3445,6 +3466,7 @@
       "recargaSegundos": 2.3,
       "estado": "poison",
       "probabilidadEstado": 0.18,
+      "duracionEstado": -1,
       "etiquetas": [
         "bite"
       ],
@@ -3465,6 +3487,7 @@
       "recargaSegundos": 10,
       "estado": "poison",
       "probabilidadEstado": 0.65,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "sprout"
     },
@@ -3826,7 +3849,7 @@
       "categorias": [
         "jefe"
       ],
-      "tipo": "water",
+      "tipo": "normal",
       "clase": "physical",
       "potenciaBase": 69,
       "pp": 12,
@@ -3907,6 +3930,7 @@
       "recargaSegundos": 7,
       "estado": "burn",
       "probabilidadEstado": 0.18,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "eruption"
     },
@@ -4535,6 +4559,7 @@
       "recargaSegundos": 2.3,
       "estado": "paralysis",
       "probabilidadEstado": 0.18,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "tackle"
     },
@@ -4643,6 +4668,7 @@
       "recargaSegundos": 1.1,
       "estado": "sleep",
       "probabilidadEstado": 0.55,
+      "duracionEstado": 7,
       "etiquetas": [],
       "animacion": "sprout"
     },
@@ -4716,6 +4742,7 @@
       "recargaSegundos": 1.4,
       "estado": "poison",
       "probabilidadEstado": 0.22,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -4842,6 +4869,7 @@
       "recargaSegundos": 10,
       "estado": "paralysis",
       "probabilidadEstado": 0.55,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "sprout"
     },
@@ -5059,6 +5087,7 @@
       "recargaSegundos": 1.1,
       "estado": "paralysis",
       "probabilidadEstado": 0.1,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -5098,6 +5127,7 @@
       "recargaSegundos": 2.8,
       "estado": "paralysis",
       "probabilidadEstado": 0.12,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "punch"
     },
@@ -5195,7 +5225,7 @@
     },
     "ultimate-fairy": {
       "nombre": "Bruma Explosiva",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 5 pulsos.",
+      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 5 pulsos. Puede causar sueño con probabilidad de 4%.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -5207,8 +5237,9 @@
       "ppJugadorIncursion": 6,
       "alcance": 1920,
       "recargaSegundos": null,
-      "estado": null,
-      "probabilidadEstado": 0,
+      "estado": "sleep",
+      "probabilidadEstado": 0.04,
+      "duracionEstado": 7,
       "etiquetas": [],
       "animacion": "ultimate"
     },
@@ -5232,7 +5263,7 @@
     },
     "ultimate-fire": {
       "nombre": "Vórtice de Fuego",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 4 pulsos.",
+      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 4 pulsos. Puede causar quemadura con probabilidad de 30%.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -5244,8 +5275,9 @@
       "ppJugadorIncursion": 6,
       "alcance": 1920,
       "recargaSegundos": null,
-      "estado": null,
-      "probabilidadEstado": 0,
+      "estado": "burn",
+      "probabilidadEstado": 0.3,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "ultimate"
     },
@@ -5269,7 +5301,7 @@
     },
     "ultimate-ghost": {
       "nombre": "Pesadilla Colectiva",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 2 pulsos.",
+      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 2 pulsos. Puede causar sueño con probabilidad de 100%.",
       "categorias": [
         "definitivo"
       ],
@@ -5280,8 +5312,9 @@
       "ppJugadorIncursion": 2,
       "alcance": 1920,
       "recargaSegundos": null,
-      "estado": null,
-      "probabilidadEstado": 0,
+      "estado": "sleep",
+      "probabilidadEstado": 1,
+      "duracionEstado": 2.7,
       "etiquetas": [],
       "animacion": "ultimate"
     },
@@ -5324,7 +5357,7 @@
     },
     "ultimate-ice": {
       "nombre": "Rayo Glacial",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga.",
+      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Puede causar congelación con probabilidad de 100%.",
       "categorias": [
         "definitivo"
       ],
@@ -5335,8 +5368,9 @@
       "ppJugadorIncursion": 6,
       "alcance": 1920,
       "recargaSegundos": null,
-      "estado": null,
-      "probabilidadEstado": 0,
+      "estado": "freeze",
+      "probabilidadEstado": 1,
+      "duracionEstado": 5,
       "etiquetas": [],
       "animacion": "ultimate"
     },
@@ -5360,7 +5394,7 @@
     },
     "ultimate-poison": {
       "nombre": "Lanzamugre",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga.",
+      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Puede causar veneno con probabilidad de 75%.",
       "categorias": [
         "definitivo"
       ],
@@ -5371,8 +5405,9 @@
       "ppJugadorIncursion": 6,
       "alcance": 1920,
       "recargaSegundos": null,
-      "estado": null,
-      "probabilidadEstado": 0,
+      "estado": "poison",
+      "probabilidadEstado": 0.75,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "ultimate"
     },
@@ -5501,6 +5536,7 @@
       "recargaSegundos": 3,
       "estado": "poison",
       "probabilidadEstado": 0.18,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "bolt"
     },
@@ -5645,6 +5681,7 @@
       "recargaSegundos": 7,
       "estado": "burn",
       "probabilidadEstado": 0.8,
+      "duracionEstado": -1,
       "etiquetas": [],
       "animacion": "mark"
     },

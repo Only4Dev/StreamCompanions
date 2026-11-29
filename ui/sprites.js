@@ -581,7 +581,9 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         if (shot.move.visual === 'dreepy' && sprite(context, battleClip(dreepy, 'Walk'), x, y, shot.direction, time, false, 2.1)) continue
         if (!styled) drawProjectile(context, { ...shot, x }, y, renderTime)
       }
-      for (const [index, fighter] of state.battle.actors.entries()) {
+      const drawingOrder = [...battle.actors.keys()].sort((a, b) => Number(Boolean(battle.actors[b].boss)) - Number(Boolean(battle.actors[a].boss)))
+      for (const index of drawingOrder) {
+        const fighter = battle.actors[index]
         const hits = hitFeedback.get(index)
         if (fighter.hp) defeats.delete(index)
         else if (!defeats.has(index)) defeats.set(index, time)
@@ -628,8 +630,9 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         if (fighter.hp && fighter.maneuver?.kind === 'dig') drawDigMound(context, x, y, renderTime)
         else if (fighter.hp) {
           context.save()
+          if (fighter.boss) context.globalAlpha *= fighter.bossOpacity ?? .8
           if (fighter.ghost) {
-            context.globalAlpha = .58
+            context.globalAlpha *= .58
             context.shadowColor = '#bd9cff'
             context.shadowBlur = 18
           }
@@ -640,7 +643,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
             if (fighter.motion === 'Run') {
               const ghost = readyClip(clip, variant?.animations)
               context.save()
-              context.globalAlpha = .24
+              context.globalAlpha *= .24
               for (const distance of [36, 18]) sprite(context, ghost, x - fighter.direction * distance, y, fighter.direction, time, false, scale, false, true)
               context.restore()
             }

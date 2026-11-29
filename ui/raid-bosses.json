@@ -84,12 +84,12 @@
       "ultimate": "ultimate-water",
       "stats": {
         "maxHp": 100000,
-        "attack": 135,
+        "attack": 147,
         "defense": 165,
-        "specialAttack": 137,
+        "specialAttack": 154,
         "specialDefense": 158,
         "speed": 145,
-        "damageScale": 0.55,
+        "damageScale": 0.67,
         "damageReceivedScale": 4.25,
         "chipHp": 1300
       }

@@ -1,0 +1,177 @@
+{
+  "notas": "Probabilidades de 0 a 1. Duraciones en segundos. -1 dura hasta curación o fin del combate. duracion por movimiento es opcional. Ajusta los efectos ricos en fases con las claves especiales. Las inmunidades y habilidades todavía se aplican.",
+  "estados": {
+    "paralysis": -1,
+    "freeze": 5,
+    "sleep": 7,
+    "poison": -1,
+    "burn": -1
+  },
+  "movimientos": {
+    "blizzard": {
+      "estado": "freeze",
+      "probabilidad": 0.1
+    },
+    "discharge": {
+      "estado": "paralysis",
+      "probabilidad": 0.2
+    },
+    "dragon": {
+      "estado": "paralysis",
+      "probabilidad": 0.15
+    },
+    "electroball": {
+      "estado": "paralysis",
+      "probabilidad": 0.18
+    },
+    "ember": {
+      "estado": "burn",
+      "probabilidad": 0.1
+    },
+    "fireblast": {
+      "estado": "burn",
+      "probabilidad": 0.1
+    },
+    "firefang": {
+      "estado": "burn",
+      "probabilidad": 0.18
+    },
+    "frost": {
+      "estado": "freeze",
+      "probabilidad": 0.15
+    },
+    "gunkshot": {
+      "estado": "poison",
+      "probabilidad": 0.18
+    },
+    "heat": {
+      "estado": "burn",
+      "probabilidad": 0.1
+    },
+    "heatcrash": {
+      "estado": "burn",
+      "probabilidad": 0.18
+    },
+    "hypnosis": {
+      "estado": "sleep",
+      "probabilidad": 0.6
+    },
+    "ice": {
+      "estado": "freeze",
+      "probabilidad": 0.1
+    },
+    "icepunch": {
+      "estado": "freeze",
+      "probabilidad": 0.18
+    },
+    "iciclecrash": {
+      "estado": "freeze",
+      "probabilidad": 0.18
+    },
+    "icywind": {
+      "estado": "freeze",
+      "probabilidad": 0.18
+    },
+    "incinerate": {
+      "estado": "burn",
+      "probabilidad": 0.18
+    },
+    "jab": {
+      "estado": "poison",
+      "probabilidad": 0.25
+    },
+    "lightning": {
+      "estado": "paralysis",
+      "probabilidad": 0.2
+    },
+    "nuzzle": {
+      "estado": "paralysis",
+      "probabilidad": 0.18
+    },
+    "poison": {
+      "estado": "poison",
+      "probabilidad": 0.3
+    },
+    "poisonfang": {
+      "estado": "poison",
+      "probabilidad": 0.18
+    },
+    "poisonpowder": {
+      "estado": "poison",
+      "probabilidad": 0.65
+    },
+    "raidwildfire": {
+      "estado": "burn",
+      "probabilidad": 0.18
+    },
+    "spark": {
+      "estado": "paralysis",
+      "probabilidad": 0.18
+    },
+    "spores": {
+      "estado": "sleep",
+      "probabilidad": 0.55
+    },
+    "sting": {
+      "estado": "poison",
+      "probabilidad": 0.22
+    },
+    "stunspore": {
+      "estado": "paralysis",
+      "probabilidad": 0.55
+    },
+    "thunder": {
+      "estado": "paralysis",
+      "probabilidad": 0.1
+    },
+    "thunderpunch": {
+      "estado": "paralysis",
+      "probabilidad": 0.12
+    },
+    "venoshock": {
+      "estado": "poison",
+      "probabilidad": 0.18
+    },
+    "wisp": {
+      "estado": "burn",
+      "probabilidad": 0.8
+    },
+    "spikes-trap": {
+      "estado": "poison",
+      "probabilidad": 1
+    },
+    "toxic-orb": {
+      "estado": "poison",
+      "probabilidad": 1
+    },
+    "ultimate-poison": {
+      "estado": "poison",
+      "probabilidad": 0.75
+    },
+    "ultimate-ice": {
+      "estado": "freeze",
+      "probabilidad": 1
+    },
+    "ultimate-fire": {
+      "estado": "burn",
+      "probabilidad": 0.3
+    },
+    "ultimate-fairy": {
+      "estado": "sleep",
+      "probabilidad": 0.04
+    },
+    "ultimate-electric-first": {
+      "estado": "paralysis",
+      "probabilidad": 0.4
+    },
+    "ultimate-electric-pulse": {
+      "estado": "paralysis",
+      "probabilidad": 0.2
+    },
+    "ultimate-ghost": {
+      "estado": "sleep",
+      "probabilidad": 1,
+      "duracion": 2.7
+    }
+  }
+}

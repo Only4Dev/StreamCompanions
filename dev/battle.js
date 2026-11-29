@@ -3,6 +3,7 @@ import baseStatsData from '../ui/base-stats.json' with { type: 'json' }
 import bundledLearnsets from '../ui/learnsets.json' with { type: 'json' }
 import extraMoves from '../ui/battle-moves.json' with { type: 'json' }
 import combatBalance from '../ui/combat-balance.json' with { type: 'json' }
+import bundledStatusMoves from '../ui/statusmoves.json' with { type: 'json' }
 import damageTags from '../ui/move-tags.json' with { type: 'json' }
 import { nationalStats, typeChart } from './national-stats.js'
 import { ultimateLevel } from '../ui/levels.js'
@@ -37,13 +38,14 @@ const ultimateSpecs = {
 const ultimates = Object.fromEntries(Object.entries(ultimateSpecs).map(([type, [name, visual, power, pulses = 1]]) =>
   ['ultimate-' + type, { name, visual, power, pulses, type, kind: 'ultimate', ultimate: type, reach: arena.width }]))
 let learnsets = bundledLearnsets
+let statusMoves = bundledStatusMoves
 const moves = {
   raidcannons: { name: 'Hidrobomba de Cañones', type: 'water', kind: 'projectile', visual: 'hydro', power: 78, reach: 720, pp: 16, count: 2, cooldown: 5.5, push: 510 },
   raidgeysers: { name: 'Cadena de Géiseres', type: 'water', kind: 'area', visual: 'raid-geysers', power: 61, reach: 540, pp: 15, cooldown: 7 },
   raidvinewave: { name: 'Ola de Enredaderas', type: 'grass', kind: 'area', power: 54, reach: 300, pp: 12, cooldown: 5, visual: 'storm' },
   raidtorrent: { name: 'Marea Dinamax', type: 'water', kind: 'area', power: 57, reach: 330, pp: 12, cooldown: 5.3, visual: 'storm' },
   raidthunder: { name: 'Trueno de la Cumbre', type: 'electric', kind: 'area', power: 64, reach: 340, pp: 10, cooldown: 6.5, visual: 'electric' },
-  raidshellslam: { name: 'Impacto de Caparazón', type: 'water', kind: 'area', damageClass: 'physical', power: 69, reach: 320, pp: 12, cooldown: 6, visual: 'storm' },
+  raidshellslam: { name: 'Impacto de Caparazón', type: 'normal', kind: 'area', damageClass: 'physical', power: 69, reach: 320, pp: 12, cooldown: 6, visual: 'storm' },
   raidwildfire: { name: 'Llamarada Gigamax', type: 'fire', kind: 'area', power: 72, reach: 370, pp: 12, cooldown: 7, effect: 'burn', chance: .18, visual: 'storm' },
   raiddragonstorm: { name: 'Tempestad Dragón', type: 'dragon', kind: 'area', power: 67, reach: 370, pp: 12, cooldown: 6.5, visual: 'storm' },
   raidmeteorcrash: { name: 'Colisión Meteórica', type: 'steel', kind: 'area', damageClass: 'physical', power: 74, reach: 345, pp: 11, cooldown: 6.4, visual: 'storm' },
@@ -210,6 +212,30 @@ export function applyLearnsets(data) {
 
 export { moves }
 export const activeLearnsets = () => learnsets
+export const activeStatusMoves = () => statusMoves
+
+const specialStatusKeys = new Set(['spikes-trap', 'toxic-orb', 'ultimate-electric-first', 'ultimate-electric-pulse'])
+const validStatusDuration = value => value === -1 || Number.isFinite(value) && value > 0
+export function applyStatusMoves(data) {
+  if (!data?.estados || !data.movimientos || Array.isArray(data.estados) || Array.isArray(data.movimientos) ||
+      typeof data.estados !== 'object' || typeof data.movimientos !== 'object' ||
+      Object.keys(bundledStatusMoves.estados).some(kind => !validStatusDuration(data.estados[kind])) ||
+      Object.entries(data.movimientos).some(([id, rule]) => !(Object.hasOwn(moves, id) || specialStatusKeys.has(id)) ||
+        !rule || !Object.hasOwn(bundledStatusMoves.estados, rule.estado) ||
+        !Number.isFinite(rule.probabilidad) || rule.probabilidad < 0 || rule.probabilidad > 1 ||
+        (rule.duracion !== undefined && !validStatusDuration(rule.duracion)))) throw new Error('Invalid status move rules')
+  statusMoves = data
+}
+
+export function moveStatusRule(id, move) {
+  const rule = statusMoves.movimientos[id]
+  if (rule) return { effect: rule.estado, chance: rule.probabilidad, statusDuration: rule.duracion ?? statusMoves.estados[rule.estado] }
+  return move?.effect ? { effect: move.effect, chance: move.chance, statusDuration: statusMoves.estados[move.effect] } : {}
+}
+
+function statusEnd(time, kind, duration = statusMoves.estados[kind]) {
+  return duration === -1 ? Infinity : time + duration
+}
 const loadouts = {
   1: ['tackle', 'leaf', 'spores', 'solar'],
   4: ['tackle', 'ember', 'claw', 'fireblast'],
@@ -490,7 +516,6 @@ const effectiveness = (actor, defender, move) => {
   return defender.types.reduce((factor, type) => factor * (typeChart[attackType + ':' + type] ?? 1), 1)
 }
 const secondaryChance = (actor, probability) => Math.min(1, (probability ?? 0) * (actor.abilities.has('serene-grace') ? abilityRules.sereneGrace : 1))
-const statusDuration = { paralysis: 7, freeze: 5, sleep: 7, poison: 12, burn: 9 }
 const immune = { paralysis: ['electric'], freeze: ['ice'], sleep: ['grass'], poison: ['poison', 'steel'], burn: ['fire'] }
 const fieldDamage = {
   rain: { water: 1.5, fire: .5 }, sun: { fire: 1.5, water: .5 },
@@ -695,6 +720,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     return Boolean(kind && (!actor.boss || ['poison', 'burn'].includes(kind)) &&
       !actors.some(ally => ally.hp > 0 && sameSquad(ally, actor) && ally.abilities.has('team-safeguard')))
   }
+  const usefulStatus = (target, kind) => canReceiveStatus(target, kind) && !target.status &&
+    !(kind === 'sleep' && sleepBlocked()) && !target.types.some(type => immune[kind].includes(type))
+  const absorbAbility = { fire: 'flash-fire', water: 'water-absorb', electric: 'volt-absorb' }
   const areaHealingTargets = (actor, move) => actors.filter(ally => ally.hp > 0 && sameSquad(actor, ally) &&
     ally.hp < ally.maxHp && Math.abs(actor.x - ally.x) <= move.reach)
   const woundedSquadmates = actor => actors.filter(ally => ally !== actor && sameSquad(actor, ally) &&
@@ -845,7 +873,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       return false
     }
     if (!move.struggle && (move.power || move.effect)) {
-      const absorbs = { fire: 'flash-fire', water: 'water-absorb', electric: 'volt-absorb' }[type]
+      const absorbs = absorbAbility[type]
       if (defender.abilities.has(absorbs)) {
         if (absorbs === 'flash-fire') defender.flashFire = true
         else defender.hp = Math.min(defender.maxHp, defender.hp + Math.round(defender.maxHp * .12))
@@ -978,7 +1006,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
     if (!defender.boss && move.slow && matchup && defender.hp) defender.slowUntil = time + 4
     if (defender.hp && statusLands) {
-      defender.status = { source: actor.index, kind: move.effect, ends: time + statusDuration[move.effect], tick: time + 1, severity: 0 }
+      defender.status = { source: actor.index, kind: move.effect, ends: statusEnd(time, move.effect, move.statusDuration), tick: time + 1, severity: 0 }
       if (move.effect === 'freeze' || move.effect === 'sleep') {
         defender.cast = null
         defender.knockback = 0
@@ -991,13 +1019,14 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     return true
   }
 
-  function cast(actor, moveId, force = false) {
+  function cast(actor, moveId, force = false, tacticalTarget) {
     const species = actor.copiedSpecies ?? actor.id
     const baseMove = moveId === 'solar' && field?.kind === 'sun' ? { ...moves.solar, channel: 0 } :
       species === typedSignatures[moveId] && actor.equipmentForm ? { ...moves[moveId], type: actor.equipmentForm } : moves[moveId]
     if (!baseMove) return false
     const reach = moveReach(actor, baseMove)
-    const move = { ...baseMove, reach, moveId, animationProfile: moveAnimation(moveId, baseMove) }
+    const status = !baseMove.ultimate ? moveStatusRule(moveId, baseMove) : {}
+    const move = { ...baseMove, ...status, reach, moveId, animationProfile: moveAnimation(moveId, baseMove) }
     if ((move.teamBarrier && (actor.team == null || screenBusy(actor))) ||
         (move.teamBoost && (actor.team == null || boostBusy(actor)))) return false
     if (over || ultimate?.actor === actor || (baseMove.ultimate && ultimate) ||
@@ -1008,7 +1037,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         (move.ultimate && ((!force && (moveId !== actor.equippedUltimate || actor.ultimateCharge < 100)) ||
           (actor.boss ? actor.nextBossUltimate > time : actor.ultimatePp <= 0 || actor.level < ultimateLevel))) ||
         (!force && actor.pp[moveId] === 0) || (move.heal && (actor.recovered || actor.hp > actor.maxHp * .2))) return false
-    const target = move.kind === 'support' ? supportTarget(actor, move) : closest(actor)
+    const target = move.kind === 'support' ? supportTarget(actor, move) : tacticalTarget ?? closest(actor)
     if (!target && move.kind !== 'guard') return false
     if (target) actor.direction = Math.sign(target.x - actor.x) || actor.direction
     const cue = { kind: 'move-cue', source: actor.index, target: target?.index, x: actor.x, origin: actor.x,
@@ -1016,6 +1045,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       animationProfile: move.animationProfile, targetX: target?.x,
       status: move.effect, stage: 'windup', at: time, expires: time + .32 }
     effects.push(cue)
+    onCombatEvent?.({ kind: 'cast', time, source: actor.index, target: target?.index, move: move.name, moveId })
     if (move.ultimate) {
       if (actor.id === 1024) { actor.usedStellar = true; updateForm(actor) }
       if (actor.boss) actor.nextBossUltimate = time + 14
@@ -1102,11 +1132,11 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
       } else if (move.healTeam) {
         for (const member of areaHealingTargets(actor, move)) {
-          member.hp = Math.min(member.maxHp, member.hp + Math.round(member.maxHp * move.healTeam))
+          restoreSupport(actor, member, move.healTeam, move.name)
           effects.push({ kind: 'target', visual: 'heal', x: member.x, at: time, expires: time + .65 })
         }
       } else if (ally.hp && move.healAlly) {
-        ally.hp = Math.min(ally.maxHp, ally.hp + Math.round(ally.maxHp * move.healAlly))
+        restoreSupport(actor, ally, move.healAlly, move.name)
         effects.push({ kind: 'target', visual: 'heal', x: ally.x, at: time, expires: time + .6 })
       }
       return
@@ -1193,8 +1223,14 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
           (actor.heldItem === { rain: 'damp-rock', sun: 'heat-rock' }[move.field] && actor.heldItem ? 5 : 0) +
           (actor.abilities.has('weathercraft') && ['rain', 'sun', 'hail', 'sandstorm'].includes(move.field) ? 2 : 0),
         next: time + (['hail', 'sandstorm'].includes(move.field) ? 3 : 1) }
-      else if (move.stages) raiseStages(actor, move.stages, move.name)
-      else if (move.boost) actor.boosts[move.boost] = time + 7
+      else if (move.stages) {
+        raiseStages(actor, move.stages, move.name)
+        actor.lastSetup = time
+      }
+      else if (move.boost) {
+        actor.boosts[move.boost] = time + 7
+        actor.lastSetup = time
+      }
       else if (move.heal) {
         actor.hp = Math.min(actor.maxHp, actor.hp + Math.round(actor.maxHp * move.heal * (actor.heldItem === 'leftovers' ? 1.25 : 1)))
         actor.recovered = true
@@ -1208,7 +1244,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       const count = move.count ? move.count * (actor.abilities.has('skill-link') ? 2 : 1) : bonusHit ? 2 : 1
       const followUp = bonusHit ? { ...move, power: Math.round(move.power * .3) } : move
       for (let i = 1; i < count; i++) queuedShots.push({ actor, move: followUp, direction: actor.direction,
-        target: move.visual === 'dreepy' ? cast.target : undefined, at: time + i * .16 })
+        target: actor.boss || move.visual === 'dreepy' ? cast.target : undefined, at: time + i * .16 })
     } else if (move.kind === 'pierce') {
       const direction = actor.direction
       actor.knockback = -direction * move.recoil
@@ -1246,11 +1282,13 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     } else if (move.visual === 'raid-geysers') {
       const struck = new Set()
       const direction = cast.target?.hp > 0 ? Math.sign(cast.target.x - origin) || actor.direction : actor.direction
+      const focus = actor.boss && cast.target?.hp > 0 ? cast.target : null
       for (let index = 0; index < 6; index++) {
-        const start = actor.boss && cast.target?.hp > 0 ? cast.target.x : origin + direction * 75
-        const x = bound(start + direction * index * (move.reach - 75) / 5)
+        const offset = focus ? (index % 2 ? -1 : 1) * Math.ceil(index / 2) * (move.reach - 75) / 5 :
+          direction * index * (move.reach - 75) / 5
+        const x = bound((focus?.x ?? origin + direction * 75) + offset)
         if (index && x === geysers.at(-1)?.x) break
-        const at = time + .28 + index * .16
+        const at = time + (focus ? .20 + index * .12 : .28 + index * .16)
         geysers.push({ actor, move, x, at, struck })
         effects.push({ kind: 'geyser', x, at, expires: at + .55 })
       }
@@ -1262,6 +1300,12 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         hit(actor, enemy, move, Math.sign(enemy.x - center) || actor.direction)
       }
     }
+  }
+
+  function restoreSupport(source, target, fraction, move) {
+    const amount = Math.min(target.maxHp - target.hp, Math.round(target.maxHp * fraction))
+    target.hp += amount
+    if (amount > 0) onCombatEvent?.({ kind: 'heal', time, source: source.index, target: target.index, amount, move })
   }
 
   function launch(actor, move, direction) {
@@ -1294,9 +1338,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       creditDamage(owner, actor, damage, 'Espinas')
       if (!actor.hp) faint(actor)
       effects.push({ kind: 'hit', type: 'poison', x: actor.x, target: actor.index, damage, at: time, expires: time + .6 })
-      if (actor.hp && canReceiveStatus(actor, 'poison') && (!actor.status || actor.status.kind === 'poison' && !actor.status.severe) &&
-          !immune.poison.some(type => actor.types.includes(type))) {
-        actor.status = { source: hazard.owner, kind: 'poison', severe: true, ends: time + statusDuration.poison, tick: time + 1, severity: 5 }
+      const trap = moveStatusRule('spikes-trap')
+      if (actor.hp && canReceiveStatus(actor, trap.effect) && (!actor.status || actor.status.kind === trap.effect && !actor.status.severe) &&
+          !immune[trap.effect].some(type => actor.types.includes(type)) && (trap.chance >= 1 || random() < trap.chance)) {
+        actor.status = { source: hazard.owner, kind: trap.effect, severe: true, ends: statusEnd(time, trap.effect, trap.statusDuration), tick: time + 1, severity: 5 }
       }
       if (!actor.hp) break
     }
@@ -1305,7 +1350,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   function advanceTrash(scene) {
     if (scene.landing) {
       const { target, x } = scene.landing
-      if (target.hp > 0) hit(scene.actor, target, { ...scene.move, effect: 'poison', chance: .75, push: 340 },
+      if (target.hp > 0) hit(scene.actor, target, { ...scene.move, ...moveStatusRule('ultimate-poison'), push: 340 },
         Math.sign(x - scene.anchor) || scene.direction)
       placeSpikes(scene.actor, x, 6, 'poison', scene.actor.boss ? scene.targets : undefined)
       scene.anchor = x
@@ -1349,12 +1394,6 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       return
     }
     if (scene.pulse >= move.pulses) {
-      if (move.visual === 'nightmare') {
-        for (const target of actors) if (target.ultimateSleep) {
-          target.status = null
-          target.ultimateSleep = false
-        }
-      }
       if (move.type === 'normal') actor.exhaustedUntil = time + 3
       if (actor.abilities.has('truant')) actor.truantUntil = time + abilityRules.truantRecovery
       ultimate = null
@@ -1378,14 +1417,14 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         targets = enemies.filter(enemy => (enemy.x - origin) * direction >= -24)
         break
       case 'ice':
-        variant = { effect: 'freeze', chance: 1 }
+        variant = moveStatusRule('ultimate-ice')
         break
       case 'thunder':
         if (pulse) power = 24
-        variant = { effect: 'paralysis', chance: pulse ? .2 : .4 }
+        variant = moveStatusRule(pulse ? 'ultimate-electric-pulse' : 'ultimate-electric-first')
         break
       case 'vortex':
-        variant = { effect: 'burn', chance: .3 }
+        variant = moveStatusRule('ultimate-fire')
         break
       case 'waves':
         variant = { push: 880 + pulse * 125 }
@@ -1414,11 +1453,11 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         break
       case 'nightmare':
         if (!pulse) {
+          const rule = moveStatusRule('ultimate-ghost')
           for (const enemy of enemies) {
             if (sleepBlocked()) break
-            if (enemy.ghostUntil > time || !canReceiveStatus(enemy, 'sleep') || enemy.types.some(type => immune.sleep.includes(type))) continue
-            enemy.status = { kind: 'sleep', ends: time + 5 }
-            enemy.ultimateSleep = true
+            if (enemy.ghostUntil > time || !usefulStatus(enemy, rule.effect) || (rule.chance < 1 && random() >= rule.chance)) continue
+            enemy.status = { kind: rule.effect, ends: statusEnd(time, rule.effect, rule.statusDuration), tick: time + 1, severity: 0 }
           }
           targets = []
         } else {
@@ -1432,7 +1471,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         power = 17
         break
       case 'mist':
-        variant = { effect: 'sleep', chance: .04 }
+        variant = moveStatusRule('ultimate-fairy')
         break
     }
     const duration = move.visual === 'combo' ? .19 : move.visual === 'nightmare' ? (pulse ? 2 : .7) :
@@ -1533,10 +1572,13 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       actor.nextLeftovers = time + 5
       actor.hp = Math.min(actor.maxHp, actor.hp + Math.max(1, Math.round(actor.maxHp * .02)))
     }
-    if (actor.heldItem === 'toxic-orb' && !actor.orbActivated && !actor.status && time >= 2 &&
-        !immune.poison.some(type => actor.types.includes(type))) {
+    const orb = actor.heldItem === 'toxic-orb' && moveStatusRule('toxic-orb')
+    if (orb?.effect && !actor.orbActivated && !actor.status && time >= 2 &&
+        !immune[orb.effect].some(type => actor.types.includes(type))) {
       actor.orbActivated = true
-      actor.status = { kind: 'poison', severe: true, ends: Infinity, tick: time + 1, severity: 0 }
+      if (orb.chance >= 1 || random() < orb.chance) {
+        actor.status = { kind: orb.effect, severe: true, ends: statusEnd(time, orb.effect, orb.statusDuration), tick: time + 1, severity: 0 }
+      }
     }
     const ongoing = actor.ongoing
     if (ongoing?.ends <= time) actor.ongoing = null
@@ -1646,7 +1688,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const toward = Math.sign(enemy.x - actor.x) || actor.direction
     if (actor.boss) {
       if (actor.raidStats && time >= (actor.nextReposition ?? 3) && actor.dashReady <= time &&
-          (actor.next > time || time >= (actor.nextReposition ?? 3) + 1)) {
+          actor.next > time + .24 && distance < 470) {
         const from = actor.x
         const floor = actor.margin
         const ceiling = arena.width - floor
@@ -1672,6 +1714,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       }
     }
     let best
+    let bestTarget
     let bestScore = 0
     let rangedScore = 0
     let rangedReach = 0
@@ -1681,57 +1724,78 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const available = actor.kit.filter(id => moves[id].ultimate ? (actor.boss ? !(actor.nextBossUltimate > time) : actor.ultimatePp > 0) && actor.ultimateCharge >= 100 : actor.pp[id] > 0)
     const choices = available.some(id => !moves[id].ultimate) ? available : [...available, 'struggle']
     let fallback
+    const canSetup = time - (actor.lastSetup ?? -Infinity) >= 4.5 && actor.hp > actor.maxHp * .46
+    const squad = actor.team == null ? [] : actors.filter(ally => ally.hp && sameSquad(actor, ally))
+    const incomingCast = enemy.cast?.move
+    const threatSoon = Boolean(incomingCast?.power && (
+      squad.includes(enemy.cast.target) || incomingCast.kind === 'area' && squad.some(ally => Math.abs(ally.x - enemy.x) <= incomingCast.reach + 75)
+    ))
+    const bossPressure = enemy.boss && squad.some(ally => enemy.focusIndex === ally.index || Math.abs(ally.x - enemy.x) < 260)
+    const incomingClass = threatSoon ? moveDamageClass(incomingCast) : bossPressure ?
+      moveDamageClass(moves[enemy.kit.find(id => moves[id].power && !moves[id].ultimate)] ?? { power: 1 }) : undefined
     for (const id of choices) {
-      const move = moves[id]
+      const move = { ...moves[id], ...moveStatusRule(id, moves[id]) }
       if (move.stages) {
         const canRaise = Object.keys(move.stages).some(key => (actor.stages[key] ?? 0) < stageRules.max)
-        if (canRaise && actor.hp > actor.maxHp * .5 && distance > 180 && !(actor.cooldowns[id] > time) && bestScore < 95) {
+        if (canRaise && canSetup && !threatSoon && distance > 165 && distance < 580 && !(actor.cooldowns[id] > time) && bestScore < 106) {
           best = id
-          bestScore = 95
+          bestTarget = undefined
+          bestScore = 106
         }
         continue
       }
       if (move.kind === 'support') {
         const priority = move.reviveAlly ? 200 : move.teamCleanse ? 176 : move.healTeam ? 173 : 168
-        if (supportTarget(actor, move) && !(actor.cooldowns[id] > time) && bestScore < priority) { best = id; bestScore = priority }
+        if (supportTarget(actor, move) && !(actor.cooldowns[id] > time) && bestScore < priority) { best = id; bestTarget = undefined; bestScore = priority }
         continue
       }
-      if (!move.ultimate && !move.heal && !move.protect && !move.teamBarrier && !move.teamBoost && !fallback && !(actor.cooldowns[id] > time) &&
-          (distance <= moveReach(actor, move) || move.kind === 'guard')) fallback = id
+      if (move.power && !move.ultimate && !fallback && !(actor.cooldowns[id] > time) &&
+          distance <= moveReach(actor, move) && effectiveness(actor, enemy, move) > 0 &&
+          !enemy.abilities.has(absorbAbility[move.type])) fallback = id
       if (move.kind === 'guard') {
         if (move.teamBarrier) {
-          const incomingClass = enemy.cast ? moveDamageClass(enemy.cast.move) : undefined
-          const priority = move.teamBarrier === 'both' || incomingClass === move.teamBarrier ? 158 : 142
-          if (!screenBusy(actor) && actor.team != null && !(actor.cooldowns[id] > time) && bestScore < priority) { best = id; bestScore = priority }
+          const matching = move.teamBarrier === 'both' || incomingClass === move.teamBarrier || incomingClass === 'adaptive'
+          const priority = threatSoon ? 186 : 151
+          if (matching && (threatSoon || bossPressure) && !screenBusy(actor) && squad.length > 0 &&
+              !(actor.cooldowns[id] > time) && bestScore < priority) { best = id; bestTarget = undefined; bestScore = priority }
           continue
         }
         if (move.teamBoost) {
-          if (!boostBusy(actor) && actor.team != null && !(actor.cooldowns[id] > time) && bestScore < 155) { best = id; bestScore = 155 }
+          if (!boostBusy(actor) && squad.filter(ally => Math.abs(ally.x - enemy.x) < 520).length >= 2 &&
+              !(actor.cooldowns[id] > time) && bestScore < 154) { best = id; bestTarget = undefined; bestScore = 154 }
           continue
         }
         const active = move.field ? field?.kind === move.field : move.boost ? actor.boosts[move.boost] > time : actor.shield > time
+        const canBlink = actor.kit.some(key => isRanged(moves[key]) && actor.pp[key] > 0 && moves[key].power) &&
+          distance < 145 && !(actor.rootedUntil > time) && (toward > 0 ? actor.x - actor.margin : arena.width - actor.margin - actor.x) > 98
         const score = move.field ? (actor.hp < actor.maxHp * .85 ? 41 : 31) :
           move.heal ? (actor.hp <= actor.maxHp * .2 ? 150 : 0) : move.protect ? (enemy.cast && distance < 170 ? 85 : 0) :
-          move.blink ? (distance < 155 ? 58 : 0) : move.boost && actor.hp < actor.maxHp ? 38 : 23
-        if (!active && !(actor.cooldowns[id] > time) && distance < 420 && bestScore < score) {
+          move.blink ? (canBlink ? 108 : 0) : move.boost ? (canSetup && !threatSoon && distance > 150 ? 95 : 0) : 23
+        if (!active && !(actor.cooldowns[id] > time) && distance < 540 && bestScore < score) {
           best = id
+          bestTarget = undefined
           bestScore = score
         }
         continue
       }
-      const matchup = move.ultimate || move.struggle ? 1 : effectiveness(actor, enemy, move)
+      const cleanTarget = !actor.boss && !move.power && move.effect && isRanged(move) && !usefulStatus(enemy, move.effect)
+        ? closest(actor, target => usefulStatus(target, move.effect) && effectiveness(actor, target, move) > 0 &&
+          Math.abs(actor.x - target.x) <= moveReach(actor, move) + extraReach(target)) : undefined
+      const target = cleanTarget ?? enemy
+      const targetDistance = cleanTarget ? Math.max(0, Math.abs(actor.x - target.x) - extraReach(target)) : distance
+      const absorbs = move.power && target.abilities.has(absorbAbility[move.type])
+      const matchup = move.ultimate || move.struggle ? 1 : absorbs ? 0 : effectiveness(actor, target, move)
       const category = moveDamageClass(move)
       const statBias = category === 'physical' ? stagedStat(actor, 'attack') / (stagedStat(actor, 'specialAttack') || 1) :
         category === 'special' ? stagedStat(actor, 'specialAttack') / (stagedStat(actor, 'attack') || 1) : 1
       if (move.needsSleep && enemy.status?.kind !== 'sleep') continue
-      const statusUseful = canReceiveStatus(enemy, move.effect) && !enemy.status && !(move.effect === 'sleep' && sleepBlocked()) &&
-        !enemy.types.some(type => immune[move.effect].includes(type))
+      const statusUseful = usefulStatus(target, move.effect)
       const fatigue = actor.lastMove === id ? Math.max(.66, 1 - ((actor.repeat ?? 1) - 1) * .12) : 1
       const score = move.ultimate ? 125 : move.struggle ? 65 : move.hazard ?
         (enemy.status || immune.poison.some(type => enemy.types.includes(type)) ? 10 : 48) :
         (move.power * (move.count ?? 1) + (move.leech && !enemy.leech && !enemy.types.includes('grass') ? 44 : 0) +
         (move.slow && !(enemy.slowUntil > time) ? 24 : 0) +
-        (statusUseful ? 60 * secondaryChance(actor, move.chance) : 0)) * matchup * fatigue * clamp(statBias, .85, 1.15)
+        (statusUseful ? (move.power ? 48 : 128) * secondaryChance(actor, move.chance) : 0)) * matchup * fatigue * clamp(statBias, .85, 1.15)
       if (isRanged(move) && score > rangedScore) {
         rangedScore = score
         rangedReach = moveReach(actor, move)
@@ -1741,8 +1805,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         if (move.kind === 'rush') meleeReady = Math.max(meleeReady, score)
         if (isRanged(move)) rangedReady = Math.max(rangedReady, score)
       }
-      if (distance <= moveReach(actor, move) && !(actor.cooldowns[id] > time) && score > bestScore) {
+      if (targetDistance <= moveReach(actor, move) && !(actor.cooldowns[id] > time) && score > bestScore) {
         best = id
+        bestTarget = cleanTarget
         bestScore = score
       }
     }
@@ -1761,7 +1826,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       castArea || (prefersRange && distance < 150 && (threat || !enemyRanged)) ? -toward :
       closeGap || actor.boss && distance > 180 && distance < 580 ? toward : 0
     const dashSpace = dashDirection < 0 ? actor.x - actor.margin : arena.width - actor.margin - actor.x
-    if (dashDirection && (!actor.boss || !best || actor.next > time) && dashSpace > 85 && actor.dashReady <= time &&
+    const tacticalReady = best && actor.next <= time && (moves[best].blink || moves[best].kind === 'support' || moves[best].teamBarrier)
+    if (!tacticalReady && dashDirection && (!actor.boss || !best || actor.next > time) && dashSpace > 85 && actor.dashReady <= time &&
         actor.status?.kind !== 'paralysis' && (actor.boss || incoming || castArea || threat || !best || actor.next > time)) {
       return startDash(actor, dashDirection, Boolean(incoming))
     }
@@ -1773,7 +1839,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
     if (best && actor.next <= time) {
       if (actor.status?.kind === 'paralysis' && random() < .25) actor.next = time + .55
-      else if (cast(actor, best)) return actor.motion
+      else if (cast(actor, best, false, bestTarget)) return actor.motion
     }
     if (!best && fallback && actor.next <= time && cast(actor, fallback)) return actor.motion
     if (distance > (actor.boss ? 180 : prefersRange ? Math.max(kite, rangedReach * .8) : rangeRules.meleeChase)) return walk(actor, toward, dt)
@@ -1885,7 +1951,11 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       }
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const shot = projectiles[i]
-        if (destroyed.has(shot)) { projectiles.splice(i, 1); continue }
+        if (destroyed.has(shot)) {
+          onCombatEvent?.({ kind: 'miss', reason: 'clash', time, source: shot.actor.index, move: shot.move.name })
+          projectiles.splice(i, 1)
+          continue
+        }
         const prior = shot.x
         shot.x += shot.direction * 720 * dt
         const left = Math.min(prior, shot.x) - 25
@@ -1902,7 +1972,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
           confirmDodge(shot.actor, target, shot.move, 'dash')
         }
         if (enemy) hit(shot.actor, enemy, shot.move, shot.direction)
-        if (enemy || time >= shot.end || shot.x < 0 || shot.x > arena.width) projectiles.splice(i, 1)
+        if (enemy || time >= shot.end || shot.x < 0 || shot.x > arena.width) {
+          if (!enemy) onCombatEvent?.({ kind: 'miss', reason: shot.evaded.size ? 'dodge' : 'range', time, source: shot.actor.index, move: shot.move.name })
+          projectiles.splice(i, 1)
+        }
       }
       const alive = actors.filter(actor => actor.hp > 0)
       const timedOut = auto && time >= roundEnd

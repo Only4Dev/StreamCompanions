@@ -4,6 +4,14 @@ import { encounterRarities, rarityFor, specialRarities } from '../ui/species-rul
 import { pokemonId, speciesName } from './movesets.js'
 import { tmCost } from '../ui/tm.js'
 import { battleSpecies } from '../dev/battle.js'
+import { regionalSpecies } from '../ui/regional-species.js'
+
+const regionalBase = new Map(regionalSpecies.map(form => [form.id, form.baseId]))
+export function encounterPokemon(id) {
+  if (!id) return null
+  const baseId = regionalBase.get(id)
+  return { id, name: speciesName(id), ...(baseId ? { baseId } : {}) }
+}
 
 const pendingMs = 15_000
 const cooldownMs = 5_000
@@ -59,7 +67,7 @@ export async function deviceWebGame(db, device, header, onEncounter) {
       'WHERE a.community_id = ? AND a.result IS NULL AND a.created_at > ? ORDER BY a.created_at, a.id LIMIT 10')
       .bind(device.community_id, now - 15000)
   ])
-  if (onEncounter) await onEncounter({ encounter: id, species: speciesId ? { id: speciesId, name: speciesName(speciesId) } : null, rarity, en: difficulty('en'), es: difficulty('es'), shiny: Boolean(id && runtime.shiny === true) })
+  if (onEncounter) await onEncounter({ encounter: id, species: encounterPokemon(speciesId), rarity, en: difficulty('en'), es: difficulty('es'), shiny: Boolean(id && runtime.shiny === true) })
   return pending.results
 }
 

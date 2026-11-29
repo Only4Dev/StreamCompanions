@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { activeLearnsets, addNewMovesToLegacyLearnsets, battleMovePp, battleSpecies, arenaBaseStats, createBattle, formAtLevel, moveOptions, movePp, moves, movesFor, hpColor, ultimateOptions } from './battle.js'
 import { nationalStats } from './national-stats.js'
+import { activeStatusMoves, applyStatusMoves } from './battle.js'
 
 const example = (id, level = 20) => {
   const [, stats, types, final] = battleSpecies(id)
@@ -1350,6 +1351,86 @@ test('Alud and Avalancha fall over their target without making the attacker char
     assert.equal(hit?.animationProfile, profile)
     assert.equal(hit?.target, 1)
   }
+})
+
+test('automatic status moves pick a healthy alternative and Teleport preserves ranged space', () => {
+  const statuses = createBattle([example(65, 45), example(143, 60), example(35, 55)], {random: () => .5})
+  const [caster, afflicted, healthy] = statuses.actors
+  caster.x = 600
+  afflicted.x = 799
+  healthy.x = 865
+  caster.kit = ['hypnosis']
+  caster.pp = { hypnosis: 5 }
+  caster.next = 0
+  afflicted.next = healthy.next = 99
+  afflicted.status = {kind:'burn', ends:10, tick:10}
+  statuses.step(1/60)
+  assert.equal(caster.cast?.target, healthy)
+
+  const escape = createBattle([example(65, 45), example(143, 60)], {random: () => .5})
+  const [ranged, melee] = escape.actors
+  ranged.x = 700
+  melee.x = 799
+  ranged.kit = ['teleport', 'psychic']
+  ranged.pp = { teleport: 5, psychic: 5 }
+  ranged.next = 0
+  melee.next = 99
+  escape.step(1/60)
+  assert.equal(ranged.cast?.moveId, 'teleport')
+})
+
+test('Blastoise uses physical coverage on an absorber and shields answer an incoming cast', () => {
+  const raid = createBattle([{ ...example(134, 55), team:'party' },
+    { ...example(9, 50), boss:true, team:'boss', bossMoves:['raidcannons', 'raidshellslam'] }], { raid:true, random:() => .5 })
+  const [target, boss] = raid.actors
+  target.abilities.add('water-absorb')
+  target.x = 700
+  target.next = 99
+  boss.x = 890
+  boss.next = 0
+  raid.step(1/60)
+  assert.equal(boss.cast?.moveId, 'raidshellslam')
+  run(raid, 1)
+  assert.ok(target.hp < target.maxHp)
+
+  const screen = createBattle([{ ...example(122, 45), team:'party', viewerId:'same' },
+    { ...example(6, 45), team:'party', viewerId:'same' }, { ...example(9, 45), team:'boss' }], {random:() => .5})
+  const [support, ally, attacker] = screen.actors
+  support.x = 580
+  ally.x = 680
+  attacker.x = 875
+  support.kit = ['reflect','lightscreen','psychic']
+  support.pp = {reflect:2, lightscreen:2, psychic:10}
+  support.next = attacker.next = 0
+  ally.next = 99
+  assert.ok(screen.manual(2, 'water'))
+  screen.step(1/60)
+  assert.equal(support.cast?.moveId, 'lightscreen')
+})
+
+test('statusmove overrides support permanent, finite and disabled effects', () => {
+  const defaults = activeStatusMoves()
+  function burn(rule) {
+    applyStatusMoves({ ...defaults, movimientos: { ...defaults.movimientos, wisp: { estado:'burn', ...rule } } })
+    const battle = createBattle([example(94, 45), example(143, 75)], {auto:false, random:() => .45})
+    const [source, target] = battle.actors
+    source.x = 680
+    target.x = 820
+    assert.ok(battle.manual(0, 'wisp'))
+    run(battle, 1)
+    return { battle, target }
+  }
+  try {
+    const permanent = burn({probabilidad:1, duracion:-1})
+    assert.equal(permanent.target.status?.ends, Infinity)
+    run(permanent.battle, 4)
+    assert.equal(permanent.target.status?.kind, 'burn')
+    const temporary = burn({probabilidad:1, duracion:2})
+    assert.ok(Number.isFinite(temporary.target.status?.ends))
+    run(temporary.battle, 3)
+    assert.equal(temporary.target.status, null)
+    assert.equal(burn({probabilidad:0}).target.status, null)
+  } finally { applyStatusMoves(defaults) }
 })
 
 test('powder moves apply area statuses and retain a bounded PP budget', () => {

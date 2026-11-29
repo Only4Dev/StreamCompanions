@@ -131,6 +131,8 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const liveHtml = await livePage.text()
   assert.match(liveHtml, /player\.twitch\.tv\/\?channel=streamer&amp;parent=example\.test/)
   assert.match(liveHtml, /data-capture-form/)
+  assert.match(liveHtml, /data-fit-player/)
+  assert.match(liveHtml, /data-cry-audio/)
   assert.match(liveHtml, /class="capture-heading"[^]*class="capture-portrait-frame"/)
   assert.match(liveHtml, /data-encounter-portrait[^>]+shiny\/10114\.png/)
   assert.match(liveHtml, /data-encounter-owned[^>]+ hidden>/)

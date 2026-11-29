@@ -60,6 +60,14 @@ function validateRaidBosses(data) {
       (boss.ultimatePp !== undefined && (!Number.isInteger(boss.ultimatePp) || boss.ultimatePp < 1 || boss.ultimatePp > 10)))) throw new Error('Invalid boss moveset')
   return { ...data, bosses }
 }
+function upgradeStockBlastoise(data) {
+  const stock = { attack: 135, specialAttack: 137, damageScale: .55 }
+  const previous = data?.bosses?.find(boss => boss.species === 9)
+  if (!previous || !Object.entries(stock).every(([key, value]) => previous.stats?.[key] === value)) return data
+  const current = defaultRaidBosses.bosses.find(boss => boss.species === 9).stats
+  return { ...data, bosses: data.bosses.map(boss => boss === previous ?
+    { ...boss, stats: { ...boss.stats, ...Object.fromEntries(Object.keys(stock).map(key => [key, current[key]])) } } : boss) }
+}
 let raidBosses = defaultRaidBosses
 let queuedRaid
 let lastRaidRoll = 0
@@ -760,7 +768,8 @@ function battleTicker(battle, onFrame) {
 function makeRaidBoss(boss) {
   const art = manifest.species.find(entry => Number(entry.id) === boss.species)
   return { ...raidBossEntry(boss), name: art.name,
-    bossForm: art.battleForms?.gigantamax ? 'gigantamax' : null, bossScale: game.config.raidSizePercent / 100 }
+    bossForm: art.battleForms?.gigantamax ? 'gigantamax' : null, bossScale: game.config.raidSizePercent / 100,
+    bossOpacity: game.config.raidBossOpacity / 100 }
 }
 
 function previewEntry(id, team, ownerName) {
@@ -854,6 +863,7 @@ function publicBattle(battle) {
       const { name, ownerName, shiny, hp, maxHp, x, direction, motion, level, types, status, ongoing, boosts, flinchUntil } = actor
       return { name, ownerName, shiny, ulting: ultimate?.index === actor.index, teamIndex: actor.boss ? 0 : teams.indexOf(actor.team) + 1, bossHop: actor.boss && actor.dashUntil > battle.time ? Math.sin(Math.PI * Math.min(1, (actor.dashUntil - battle.time) / .24)) * 62 : 0, boss: Boolean(actor.boss), bossScale: actor.bossScale, form: actor.bossForm ?? actor.form, appearance: actor.appearance, hp, maxHp, x, direction, motion, level, flying: types.includes('flying') || actor.abilities.has('levitate'), status: status?.kind,
         dragonChannel: ultimate?.index === actor.index && ultimate.type === 'dragon',
+        bossOpacity: actor.bossOpacity,
         ultimateCharge: actor.hasUltimate && actor.ultimatePp > 0 ? actor.ultimateCharge : undefined,
         motionSince: actor.motionSince, stages: actor.stages, warpAt: actor.warpAt,
         buffed: battle.hasTeamBoost(actor) || Object.values(boosts).some(until => until > battle.time),
@@ -1110,6 +1120,11 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': asset.type ?? 'text/javascript; charset=utf-8',
         'Cache-Control': asset.immutable ? 'public, max-age=31536000, immutable' : 'no-cache', 'X-Content-Type-Options': 'nosniff' })
       res.end(asset.source)
+      return
+    }
+    if (req.method === 'GET' && pathname === '/ui/statusmoves.json') {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+      res.end(JSON.stringify(battleRules.activeStatusMoves(), null, 2))
       return
     }
     if (req.method === 'GET' && pathname === '/animation-preview/options') {
@@ -1468,13 +1483,14 @@ const server = createServer(async (req, res) => {
           game.setSpeciesRules(action.speciesRules, JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, '')))
         }
       }
-      else if (['base-stats', 'pokemon-abilities', 'egg-pool'].includes(action.balanceData)) {
+      else if (['base-stats', 'pokemon-abilities', 'egg-pool', 'statusmoves'].includes(action.balanceData)) {
         const selection = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] })
         if (selection.canceled) { res.writeHead(204).end(); return }
         const bytes = await readFile(selection.filePaths[0])
         if (bytes.length > 1_000_000 || simulating || communityBattle && !communityBattle.battle.over) throw new Error('Balance settings unavailable')
         const data = JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''))
-        const apply = { 'base-stats': battleRules.applyBaseStats, 'pokemon-abilities': applyAbilities, 'egg-pool': game.setEggPool }
+        const apply = { 'base-stats': battleRules.applyBaseStats, 'pokemon-abilities': applyAbilities, 'egg-pool': game.setEggPool,
+          statusmoves: battleRules.applyStatusMoves }
         apply[action.balanceData](data)
         writeFileSync(join(app.getPath('userData'), action.balanceData + '.json'), JSON.stringify(data))
       }
@@ -1560,11 +1576,15 @@ app.whenReady().then(() => {
   mkdirSync(profile, { recursive: true })
   try { battleRules.applyBaseStats(JSON.parse(readFileSync(join(profile, 'base-stats.json'), 'utf8'))) } catch { /* bundled stats */ }
   try { applyAbilities(JSON.parse(readFileSync(join(profile, 'pokemon-abilities.json'), 'utf8'))) } catch { /* bundled abilities */ }
+  try { battleRules.applyStatusMoves(JSON.parse(readFileSync(join(profile, 'statusmoves.json'), 'utf8'))) } catch { /* bundled status moves */ }
   try {
     const data = JSON.parse(readFileSync(join(profile, 'learnsets.json'), 'utf8'))
     battleRules.applyLearnsets(battleRules.addNewMovesToLegacyLearnsets(data))
   } catch { /* use bundled learnsets */ }
-  try { raidBosses = validateRaidBosses(JSON.parse(readFileSync(join(profile, 'raid-bosses.json'), 'utf8'))) } catch { /* use the bundled lineup */ }
+  try {
+    const savedBosses = JSON.parse(readFileSync(join(profile, 'raid-bosses.json'), 'utf8'))
+    raidBosses = validateRaidBosses(upgradeStockBlastoise(savedBosses))
+  } catch { /* use the bundled lineup */ }
   try { setShinyCue(readFileSync(shinyCueFile())) } catch { /* use the built-in cue */ }
   if (useInstalledUpdate(profile)) return
   setupFile = join(profile, 'startup.json')

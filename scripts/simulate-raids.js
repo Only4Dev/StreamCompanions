@@ -8,7 +8,10 @@ import learnsets from '../ui/learnsets.json' with { type: 'json' }
 
 const destination = resolve(process.argv[2] ?? 'raid-balance')
 const rounds = Number(process.argv[3] ?? 8)
+const bossFilter = process.argv[4]
 if (!Number.isInteger(rounds) || rounds < 1 || rounds > 100) throw Error('Rounds must be between 1 and 100')
+const bosses = bossFilter ? roster.bosses.filter(boss => boss.name.toLowerCase() === bossFilter.toLowerCase() || String(boss.species) === bossFilter) : roster.bosses
+if (!bosses.length) throw Error('Unknown boss: ' + bossFilter)
 mkdirSync(destination, { recursive: true })
 const stream = createWriteStream(join(destination, 'combates.jsonl'))
 async function log(event) {
@@ -21,6 +24,7 @@ const scenarios = [
   { name: '4 sin apoyo', count: 4, utilitySlots: 0 },
   { name: '8 sin apoyo', count: 8, utilitySlots: 2 },
   { name: '8 con apoyo', count: 8, utilitySlots: 2, useSupport: true },
+  { name: '8 con tanque y apoyo', count: 8, utilitySlots: 2, useSupport: true, tank: true },
   { name: '12 con apoyo', count: 12, utilitySlots: 3, useSupport: true }
 ]
 function entry(id, selectedMoves) {
@@ -28,7 +32,7 @@ function entry(id, selectedMoves) {
 }
 const average = (rows, field) => Math.round(rows.reduce((sum, row) => sum + row[field], 0) / rows.length)
 const results = []
-for (const boss of roster.bosses) for (const scenario of scenarios) {
+for (const boss of bosses) for (const scenario of scenarios) {
   const samples = []
   for (let run = 0; run < rounds; run++) {
     const seed = (20261128 + boss.species * 101 + run) >>> 0
@@ -36,6 +40,7 @@ for (const boss of roster.bosses) for (const scenario of scenarios) {
     const random = () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296)
     const party = attackers.slice(0, scenario.count - scenario.utilitySlots).map(id => entry(id))
     const supports = support.slice(0, scenario.utilitySlots).map(([id, selected]) => entry(id, scenario.useSupport ? selected : undefined))
+    if (scenario.tank) party[0] = entry(967)
     const raidParty = Array.from({ length: Math.ceil(scenario.count / 3) }, (_, group) => {
       const lead = supports[group] ? [supports[group]] : []
       return [...lead, ...party.splice(0, 3 - lead.length)].map(member => ({ ...member, viewerId: 'viewer-' + group }))
@@ -44,11 +49,12 @@ for (const boss of roster.bosses) for (const scenario of scenarios) {
     const fighter = entries.length - 1
     const events = []
     const damageByPokemon = entries.slice(0, fighter).map((member, index) => ({ index, name: member.name, fromBoss: 0, toBoss: 0, absorbed: 0 }))
-    let bossDamage = 0, partyDamage = 0, absorbed = 0, distance = 0, enragedAt = null
+    let bossDamage = 0, partyDamage = 0, absorbed = 0, healed = 0, guarded = 0, missedProjectiles = 0, distance = 0, enragedAt = null
     const battle = createBattle(entries, { raid: true, duration: 120, random, onCombatEvent(event) {
       if (event.kind === 'damage') {
         if (event.source === fighter) {
           bossDamage += event.amount
+          if (event.move === 'Friend Guard') guarded += event.amount
           damageByPokemon[event.target].fromBoss += event.amount
         } else if (event.target === fighter && event.source !== null) {
           partyDamage += event.amount
@@ -59,6 +65,8 @@ for (const boss of roster.bosses) for (const scenario of scenarios) {
         absorbed += event.amount
         damageByPokemon[event.target].absorbed += event.amount
       }
+      if (event.kind === 'heal') healed += event.amount
+      if (event.kind === 'miss' && event.source === fighter) missedProjectiles++
       if (run === 0) events.push(event)
     } })
     const actor = battle.actors[fighter]
@@ -69,7 +77,7 @@ for (const boss of roster.bosses) for (const scenario of scenarios) {
       prior = actor.x
       if (enragedAt === null && actor.hp <= actor.maxHp * .2) enragedAt = Math.round(battle.time * 10) / 10
     }
-    const sample = { win: actor.hp === 0, bossDamage, partyDamage, absorbed, bossHp: actor.hp,
+    const sample = { win: actor.hp === 0, bossDamage, partyDamage, absorbed, healed, guarded, missedProjectiles, bossHp: actor.hp,
       distance: Math.round(distance), seconds: Math.round(battle.time * 10) / 10,
       survivors: battle.actors.slice(0, fighter).filter(member => member.hp > 0).length, enragedAt, damageByPokemon }
     samples.push(sample)
@@ -82,7 +90,7 @@ for (const boss of roster.bosses) for (const scenario of scenarios) {
   }
   results.push({ boss: boss.name, scenario: scenario.name, wins: samples.filter(row => row.win).length, rounds,
     enrage: samples.filter(row => row.enragedAt !== null).length,
-    ...Object.fromEntries(['bossDamage','partyDamage','absorbed','bossHp','distance','seconds','survivors'].map(field => [field, average(samples, field)])),
+    ...Object.fromEntries(['bossDamage','partyDamage','absorbed','healed','guarded','missedProjectiles','bossHp','distance','seconds','survivors'].map(field => [field, average(samples, field)])),
     samples })
 }
 stream.end()

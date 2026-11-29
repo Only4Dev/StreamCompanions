@@ -1,4 +1,4 @@
-import { activeLearnsets, battleMovePp, moveBaseReach, moveCooldown, moveDamageClass, moveElement, movePp, moves } from '../dev/battle.js'
+import { activeLearnsets, battleMovePp, moveBaseReach, moveCooldown, moveDamageClass, moveElement, movePp, moveStatusRule, moves } from '../dev/battle.js'
 import combatBalance from '../ui/combat-balance.json' with { type: 'json' }
 
 const languagePair = {
@@ -69,7 +69,12 @@ export function renderMovesWiki(url, language, escape) {
       if (move.duration) stat('Duración', 'Duration', seconds(move.duration))
       if (move.pulses > 1) stat('Pulsos', 'Pulses', move.pulses)
       const effects = []
-      if (move.effect) effects.push(get(states, move.effect, index) + ' · ' + pct(move.chance ?? 0))
+      const conditions = id === 'ultimate-electric' ? ['ultimate-electric-first', 'ultimate-electric-pulse'] : [id]
+      for (const key of conditions) {
+        const rule = moveStatusRule(key, move)
+        if (rule.effect) effects.push(get(states, rule.effect, index) + ' · ' + pct(rule.chance ?? 0) +
+          ' · ' + (rule.statusDuration === -1 ? l('Hasta curación o fin del combate', 'Until cured or battle ends') : seconds(rule.statusDuration)))
+      }
       if (move.flinch) effects.push(l('Amedrentar', 'Flinch') + ' · ' + pct(move.flinch))
       if (move.healAlly) effects.push(l('Cura a un aliado herido', 'Heals one injured ally') + ' · ' + pct(move.healAlly))
       if (move.healTeam) effects.push(l('Cura a los aliados heridos en el área', 'Heals injured allies in the area') + ' · ' + pct(move.healTeam))

@@ -52,7 +52,8 @@ export function applyAbilities(data) {
   }
   customAbilities = data.species
 }
-export const abilitiesFor = id => customAbilities[id]?.abilities ?? ['steadfast']
+const ultraBeasts = new Set([793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 806])
+export const abilitiesFor = id => ultraBeasts.has(Number(id)) ? ['beast-boost'] : customAbilities[id]?.abilities ?? ['steadfast']
 export const hasPickup = id => abilitiesFor(id).includes('pickup')
 export const hasPoisonHeal = id => abilitiesFor(id).includes('poison-heal')
 

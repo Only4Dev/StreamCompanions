@@ -1,5 +1,5 @@
 import { writeFileSync, readFileSync } from 'node:fs'
-import { activeLearnsets, battleMovePp, moveBaseReach, moveCooldown, moveDamageClass, moveElement, movePp, moves } from '../dev/battle.js'
+import { activeLearnsets, battleMovePp, moveBaseReach, moveCooldown, moveDamageClass, moveElement, movePp, moveStatusRule, moves } from '../dev/battle.js'
 import { tmLearn } from '../ui/tm.js'
 import raidBosses from '../ui/raid-bosses.json' with { type: 'json' }
 import combatBalance from '../ui/combat-balance.json' with { type: 'json' }
@@ -64,7 +64,8 @@ function describe(move) {
 
 const categories = { normal: [], firma: [], jefe: [], tm: [], tmAncestral: [], definitivo: [], apoyo: [], mejora: [], sistema: [], sinAsignar: [] }
 const attacks = {}
-for (const [id, move] of Object.entries(moves).sort(([a], [b]) => a.localeCompare(b, 'en'))) {
+for (const [id, base] of Object.entries(moves).sort(([a], [b]) => a.localeCompare(b, 'en'))) {
+  const move = { ...base, ...moveStatusRule(id, base) }
   const category = []
   if (normal.has(id)) category.push('normal')
   if (signatures.has(id)) category.push('firma')
@@ -82,7 +83,7 @@ for (const [id, move] of Object.entries(moves).sort(([a], [b]) => a.localeCompar
     clase: moveDamageClass(move), potenciaBase: move.power, pp: move.struggle ? null : movePp(move),
     ppJugadorIncursion: move.struggle ? null : battleMovePp(move, true, false),
     alcance: moveBaseReach(move), recargaSegundos: move.ultimate ? null : moveCooldown(move),
-    estado: move.effect ?? null, probabilidadEstado: move.effect ? move.chance ?? 0 : 0,
+    estado: move.effect ?? null, probabilidadEstado: move.effect ? move.chance ?? 0 : 0, duracionEstado: move.statusDuration,
     etiquetas: move.tags ?? [], animacion: moveAnimation(id, move), niveles: move.stages, duracionSegundos: move.duration
   }
 }

@@ -3,7 +3,8 @@ export function hatchDialog(en) {
     '" data-reveal="' + (en ? 'Your egg hatched!' : '¡Tu huevo eclosionó!') + '"><h2 id="egg-title"></h2>' +
     '<p class="egg-rarity" data-hatch-rarity hidden></p><div class="egg-stage" aria-hidden="true"><div class="egg-aura"></div><div class="egg-rays"></div>' +
     '<div class="egg-waves"><i></i><i></i></div><div class="egg-particles"></div><div class="egg-shell"><i></i><i></i><b></b></div><img width="112" height="112" alt=""></div>' +
-    '<p data-hatch-result aria-live="polite"></p><ol class="egg-summary" data-hatch-summary hidden></ol><form method="dialog">' +
+    '<p data-hatch-result aria-live="polite"></p><ol class="egg-summary" data-hatch-summary hidden></ol>' +
+    '<label class="hatch-cry"><input type="checkbox" data-hatch-cry> ' + (en ? 'Pokémon cries' : 'Gritos Pokémon') + '</label><form method="dialog">' +
     '<button type="button" data-hatch-next hidden></button> <button>' + (en ? 'Close' : 'Cerrar') + '</button></form></dialog>'
 }
 
@@ -15,6 +16,25 @@ export async function revealHatches(dialog, hatches, language) {
   const result = dialog.querySelector('[data-hatch-result]');
   const summary = dialog.querySelector('[data-hatch-summary]');
   const next = dialog.querySelector('[data-hatch-next]');
+  const sound = dialog.querySelector('[data-hatch-cry]');
+  const controller = new AbortController();
+  const soundPreference = 'sc-pokemon-cries';
+  let cry, revealedId;
+  async function setSound(enabled) {
+    if (!enabled) { cry?.stop(); return; }
+    if (cry) await cry.enable();
+    if (revealedId) void cry?.play(revealedId);
+  }
+  try {
+    const { createPokemonCry } = await import(new URL('/assets/pokemon-cry.js', location.href).href);
+    cry = createPokemonCry();
+    sound.checked = localStorage.getItem(soundPreference) === '1';
+  } catch { /* allow silent hatches */ }
+  sound.onchange = () => {
+    try { localStorage.setItem(soundPreference, Number(sound.checked)); } catch {}
+    void setSound(sound.checked);
+  };
+  dialog.addEventListener('pointerup', () => { if (sound.checked) void cry?.enable(); }, { signal: controller.signal });
   let stage = dialog.querySelector('.egg-stage');
   const template = stage.cloneNode(true);
   const tiers = {
@@ -25,8 +45,7 @@ export async function revealHatches(dialog, hatches, language) {
   };
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const badge = dialog.querySelector('[data-hatch-rarity]');
-  const controller = new AbortController();
-  const cancel = () => controller.abort();
+  const cancel = () => { cry?.stop(); controller.abort(); };
   const wait = ms => new Promise(resolve => {
     if (controller.signal.aborted) return resolve();
     const done = () => {
@@ -105,6 +124,8 @@ export async function revealHatches(dialog, hatches, language) {
   dialog.showModal();
   try {
     for (const [position, hatch] of batch.entries()) {
+      revealedId = undefined;
+      cry?.stop();
       const rarity = hatch.rarity === 'uncommon' ? 'rare' : Object.hasOwn(tiers, hatch.rarity) ? hatch.rarity : 'common';
       const tier = tiers[rarity];
       const suffix = batch.length > 1 ? ' · ' + (position + 1) + '/' + batch.length : '';
@@ -148,6 +169,11 @@ export async function revealHatches(dialog, hatches, language) {
       dialog.classList.add('hatched');
       if (!played) celebrate(rarity);
       if (shiny) shinyStars(stage);
+      revealedId = Number(hatch.id);
+      if (sound.checked) {
+        void cry?.enable();
+        void cry?.play(revealedId);
+      }
       title.textContent = dialog.dataset.reveal + suffix;
       badge.textContent = tier.names[Number(en)];
       badge.hidden = false;
@@ -177,5 +203,6 @@ export async function revealHatches(dialog, hatches, language) {
     summary.hidden = false;
   } finally {
     dialog.removeEventListener('close', cancel);
+    controller.abort();
   }
 }

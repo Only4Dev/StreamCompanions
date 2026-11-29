@@ -72,6 +72,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   config.battleEveryEncounters ??= 5
   config.battleEnabled ??= 0
   config.battleHpMultiplier ??= 1
+  config.raidBossOpacity ??= 80
   config.ultimateChargePercent ??= 100
   config.battleFocusSpread ??= false
   config.capturePercentages = normalizeCapturePercentages(config.capturePercentages) ??
@@ -853,10 +854,12 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
           ![0, 1].includes(battleEnabled) || ![1, 1.5, 2].includes(battleHpMultiplier) ||
           !Number.isInteger(ultimateChargePercent) || ultimateChargePercent < 25 || ultimateChargePercent > 250) throw new Error('Invalid configuration')
       if (values.raidSizePercent !== undefined && (!Number.isInteger(values.raidSizePercent) || values.raidSizePercent < 100 || values.raidSizePercent > 600)) throw new Error('Invalid boss size')
+      if (values.raidBossOpacity !== undefined && (!Number.isInteger(values.raidBossOpacity) || values.raidBossOpacity < 20 || values.raidBossOpacity > 100)) throw new Error('Invalid boss opacity')
       Object.assign(config, { interval, duration, catchGraceSeconds, legendaryChancePercent, shiny, nameLimit, visibleLimit, spriteScale })
       if (Number.isFinite(values.raidChance) && values.raidChance >= 0 && values.raidChance <= 100) config.raidChance = values.raidChance
       if (Number.isFinite(values.raidTmChance) && values.raidTmChance >= 0 && values.raidTmChance <= 100) config.raidTmChance = values.raidTmChance
       if (values.raidSizePercent !== undefined) config.raidSizePercent = values.raidSizePercent
+      if (values.raidBossOpacity !== undefined) config.raidBossOpacity = values.raidBossOpacity
       if (Number.isInteger(values.raidDuration) && values.raidDuration >= 30 && values.raidDuration <= 600) config.raidDuration = values.raidDuration
       for (const name of ['showPokemonName', 'showViewerName', 'raidCatch', 'wildEnabled', 'raidEnabled']) if (typeof values[name] === 'boolean') config[name] = values[name]
       Object.assign(config, { summonMoneyPerMinute, summonXpPerSecond, battleXpPercentPerWin, battleMoneyPerWin, battleEveryEncounters, battleEnabled, battleHpMultiplier })
