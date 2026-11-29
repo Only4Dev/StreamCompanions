@@ -381,7 +381,7 @@ async function renderLiveGame(request, db, url, language) {
     (shinyDust ? disabled : ' disabled') + '>' + (en ? 'Use Shiny Dust' : 'Usar Shiny Dust') + '</button></form></section>' +
     '</div><label><input type="checkbox" data-shiny-audio> ' + (en ? 'Play shiny sounds' : 'Reproducir sonidos shiny') + '</label> ' +
     '<details class="live-activity" open><summary>' + (en ? 'Your game activity' : 'Tu actividad de juego') +
-    '</summary><ol data-live-activity></ol></details></section><script type="module" src="/assets/web-game.js?v=14"></script>'
+    '</summary><ol data-live-activity></ol></details></section><script type="module" src="/assets/web-game.js?v=15"></script>'
 
 }
 
@@ -1619,7 +1619,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       '<button type="submit"' + (active.length ? '' : ' disabled') + '>' + (en ? 'Save moves' : 'Guardar ataques') + '</button></form>' +
       (url.searchParams.has('saved') ? '<p role="status">' + (en ? 'Moves saved.' : 'Ataques guardados.') + '</p>' : '') +
       tmSection +
-      '</section><script src="/assets/moveset.js" defer></script><script type="module" src="/assets/shop-status.js?v=9"></script>')
+      '</section><script src="/assets/moveset.js" defer></script><script type="module" src="/assets/shop-status.js?v=10"></script>')
   }
   const requestedTab = url.searchParams.get('tab')
   const tab = ['inventory', 'overview', 'shop', 'team'].includes(requestedTab) ? requestedTab : 'dex'
@@ -1691,7 +1691,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
           (product.ball ? ' data-shop-ball="' + product.ball + '"' : '') + (featured ? ' data-shop-feature' : '') + '>' +
           (product.ball ? '<span class="shop-count">' + (en ? 'In bag' : 'En la bolsa') + ' <strong data-shop-count>×' + escape(balls[product.ball] ?? 0) + '</strong></span>' : '') + quantityInput + button + '</form>' + (featured ? '<small data-feature-upgrade' + (needsUpdate ? '' : ' hidden') + '>' + reasons.feature + '</small>' : '') + (id === 'master-ball' ? '<small data-shop-master-upgrade' + (available && needsUpdate ? '' : ' hidden') + '>' + escape(reasons.master) + '</small>' : '') +
           (available && !needsUpdate && !owned && pokeDollars < price ? '<small>' + escape(fundsText) + '</small>' : '') + '</li>'
-      }).join('') + '</ul>' + eggDialog + '</section><script type="module" src="/assets/shop-status.js?v=9"></script>'
+      }).join('') + '</ul>' + eggDialog + '</section><script type="module" src="/assets/shop-status.js?v=10"></script>'
   }
   const overviewLabel = language === 'en' ? 'Overview' : 'Resumen'
   const minutes = metrics.summonMinutes ?? 0
