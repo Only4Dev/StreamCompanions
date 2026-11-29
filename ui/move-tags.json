@@ -1,4 +1,5 @@
 {
   "cut": ["air", "aircutter", "claw", "crosschop", "crosspoison", "dragonclaw", "fairyblade", "leaf", "leafblade", "metalclaw", "mindblade", "nightslash", "psychocut", "razorshell", "shadowclaw", "slash", "xscissor"],
-  "bite": ["bite", "crunch", "firefang", "icefang", "poisonfang", "thunderfang"]
+  "bite": ["bite", "crunch", "firefang", "icefang", "poisonfang", "thunderfang"],
+  "punch": ["bulletpunch", "drainpunch", "firepunch", "focus", "icepunch", "machpunch", "meteor", "punch", "thunderpunch"]
 }

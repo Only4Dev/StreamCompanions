@@ -12,6 +12,205 @@ const run = (battle, seconds) => {
   for (let i = 0; i < seconds * 30; i++) battle.step(1 / 30)
 }
 
+const passiveBattle = (abilities, options = {}) => {
+  const battle = createBattle([example(25, 50), example(143, 50)], { auto: false, random: () => .5, ...options })
+  battle.actors.forEach((actor, index) => {
+    actor.abilities = new Set(abilities[index] ?? [])
+    actor.x = 730 + index * 75
+    actor.hp = actor.maxHp = 1000
+  })
+  return battle
+}
+
+test('Regeneration ticks every five seconds and respects healing reduction', () => {
+  const battle = passiveBattle([['regeneration']])
+  const [actor] = battle.actors
+  actor.hp = 500
+  actor.tactics = { 'antiHeal+': { amount: .5, until: 11 } }
+  run(battle, 4.9)
+  assert.equal(actor.hp, 500)
+  run(battle, .2)
+  assert.equal(actor.hp, 510)
+  run(battle, 5)
+  assert.equal(actor.hp, 520)
+  actor.hp = 0
+  run(battle, 5)
+  assert.equal(actor.hp, 0)
+})
+
+test('Sturdy requires full HP and survives only one lethal blow for the whole battle', () => {
+  for (const full of [false, true]) {
+    const battle = passiveBattle([[], ['sturdy']])
+    const [, target] = battle.actors
+    target.maxHp = 10
+    target.hp = full ? 10 : 9
+    assert.ok(battle.manual(0, 'punch'))
+    run(battle, 1)
+    assert.equal(target.hp, full ? 1 : 0)
+    if (!full) continue
+    target.hp = target.maxHp
+    assert.ok(battle.manual(0, 'punch'))
+    run(battle, 1)
+    assert.equal(target.hp, 0)
+  }
+})
+
+test('Medical Expert boosts single and group support, and Reinforced Barrier boosts capacity only', () => {
+  const battle = createBattle([25, 19, 35, 143].map((id, index) =>
+    ({ ...example(id), team: index === 3 ? 'enemy' : 'ally' })), { auto: false, random: () => .5 })
+  const [healer, ally, other] = battle.actors
+  healer.abilities = new Set(['medical-expert', 'reinforced-barrier'])
+  battle.actors.forEach((actor, index) => { actor.x = 730 + index * 60; actor.maxHp = 1000; actor.hp = 400 })
+  ally.hp = 350
+  assert.ok(battle.manual(0, 'healbeam'))
+  run(battle, .55)
+  assert.equal(ally.hp, 752)
+  ally.hp = 350
+  assert.ok(battle.manual(0, 'lifedew'))
+  run(battle, .55)
+  assert.equal(ally.hp, 523)
+  assert.equal(other.hp, 573)
+  assert.ok(battle.manual(0, 'reflect'))
+  run(battle, .45)
+  assert.equal(ally.teamShield.hp, 240)
+  assert.ok(ally.teamShield.until - battle.time > 5.9 && ally.teamShield.until - battle.time <= 6)
+})
+
+test('Iron Fist, Sniper and Executioner apply only to their qualifying damage', () => {
+  function damage(id, ability, { random, hp = 1000 } = {}) {
+    const battle = passiveBattle([ability ? [ability] : []], random === undefined ? {} : { random: () => random })
+    const [, target] = battle.actors
+    target.hp = hp
+    assert.ok(battle.manual(0, id))
+    run(battle, 1)
+    return hp - target.hp
+  }
+  for (const [move, ability, params, scale] of [
+    ['punch', 'iron-fist', {}, 1.25], ['tackle', 'iron-fist', {}, 1],
+    ['punch', 'sniper', { random: .05 }, 1.25], ['psychic', 'sniper', { random: .05 }, 1.25],
+    ['punch', 'sniper', {}, 1], ['psychic', 'executioner', { hp: 249 }, 1.15],
+    ['psychic', 'executioner', { hp: 250 }, 1]
+  ]) assert.ok(Math.abs(damage(move, ability, params) - damage(move, null, params) * scale) <= 1, ability + ' / ' + move)
+})
+
+test('Rough Skin retaliates only against contact and does not chain', () => {
+  const battle = passiveBattle([['rough-skin'], ['rough-skin']])
+  const [actor, target] = battle.actors
+  assert.ok(battle.manual(0, 'ember'))
+  run(battle, .9)
+  assert.equal(actor.hp, 1000)
+  const before = target.hp
+  assert.ok(battle.manual(0, 'punch'))
+  run(battle, .9)
+  assert.equal(actor.hp, 1000 - Math.round((before - target.hp) * .1))
+})
+
+test('Inner Focus reduces flinch and hit interruption while Vital Spirit only prevents sleep', () => {
+  function durations(ability) {
+    const battle = passiveBattle([[], ability ? [ability] : []], { random: () => .08 })
+    const [, target] = battle.actors
+    assert.ok(battle.manual(0, 'firepunch'))
+    run(battle, .3)
+    const strike = battle.effects.find(effect => effect.kind === 'hit' && effect.damage)
+    return [target.flinchUntil - strike.at, target.hurtUntil - strike.at]
+  }
+  const normal = durations()
+  durations('inner-focus').forEach((duration, i) => assert.ok(Math.abs(duration - normal[i] * .7) < 1e-7))
+  const battle = passiveBattle([[], ['vital-spirit']])
+  const [, target] = battle.actors
+  assert.ok(battle.manual(0, 'hypnosis'))
+  run(battle, 1)
+  assert.equal(target.status, null)
+  assert.ok(battle.manual(0, 'poisonpowder'))
+  run(battle, 1)
+  assert.equal(target.status?.kind, 'poison')
+})
+
+test('Corrosion increases only attributed poison damage and keeps elemental immunities', () => {
+  function poison(ability, types) {
+    const battle = passiveBattle([ability ? [ability] : []])
+    const [, target] = battle.actors
+    if (types) target.types = types
+    assert.ok(battle.manual(0, 'poisonpowder'))
+    run(battle, 1.8)
+    return [target.status?.source, 1000 - target.hp]
+  }
+  assert.deepEqual(poison(), [0, 15])
+  assert.deepEqual(poison('corrosion'), [0, 18])
+  assert.deepEqual(poison('corrosion', ['steel']), [undefined, 0])
+})
+
+test('Earth Absorb heals once from a multi-hit attack and prevents damage from every hit', () => {
+  const battle = passiveBattle([[], ['earth-absorb']])
+  const [, target] = battle.actors
+  target.hp = 500
+  assert.ok(battle.manual(0, 'bonemerang'))
+  run(battle, 1.2)
+  assert.equal(target.hp, 620)
+  assert.equal(battle.effects.filter(effect => effect.absorbed).length, 2)
+})
+
+test('Shield Breaker spends only the base damage covered by the shield', () => {
+  function damage(ability, shield) {
+    const battle = passiveBattle([ability ? [ability] : []])
+    const [, target] = battle.actors
+    if (shield) target.teamShield = { hp: 30, until: 5, kind: 'both' }
+    assert.ok(battle.manual(0, 'punch'))
+    run(battle, 1)
+    return 1000 - target.hp
+  }
+  const base = damage()
+  assert.equal(damage('shield-breaker', false), base)
+  assert.equal(damage(null, true), base - 30)
+  assert.equal(damage('shield-breaker', true), Math.round(base - 30 / 1.3))
+})
+
+test('First Aid picks the most injured eligible teammate once and ignores other raid viewers', () => {
+  const log = []
+  const battle = createBattle([25, 19, 35, 52, 9].map((id, index) => ({
+    ...example(id, 60), team: index === 4 ? 'boss' : 'raid', viewerId: index < 3 ? 'a' : 'b', boss: index === 4
+  })), { auto: false, raid: true, random: () => .5, onCombatEvent: event => log.push(event) })
+  const [medic, ally, weakest, stranger] = battle.actors
+  battle.actors.forEach((actor, index) => {
+    actor.abilities = new Set()
+    actor.x = [650, 820, 850, 880, 960][index]
+    actor.maxHp = actor.hp = 1000
+  })
+  medic.abilities.add('first-aid')
+  for (const target of [ally, weakest, stranger]) { target.types = ['normal']; target.specialDefense = 100 }
+  ally.hp = 304; weakest.hp = 301; stranger.hp = 300
+  assert.ok(battle.manual(4, 'surf'))
+  run(battle, 1.2)
+  assert.equal(log.find(event => event.move === 'Primeros Auxilios').target, weakest.index)
+  weakest.hp = 301
+  assert.ok(battle.manual(4, 'surf'))
+  run(battle, 1.2)
+  assert.equal(log.filter(event => event.move === 'Primeros Auxilios').length, 1)
+})
+
+test('Natural Protector lowers the guard damage without changing the teammate share', () => {
+  function damage(protector, shared) {
+    const battle = createBattle([25, 19, 35].map((id, index) => ({ ...example(id, 50), team: index ? 'a' : 'b' })),
+      { auto: false, random: () => .5 })
+    const [attacker, ally, guard] = battle.actors
+    battle.actors.forEach((actor, index) => {
+      actor.abilities = new Set()
+      actor.x = [730, 805, 860][index]
+      actor.hp = actor.maxHp = 1000
+    })
+    guard.abilities.add('friend-guard')
+    if (protector) guard.abilities.add('natural-protector')
+    if (shared) guard.tactics = { 'redirect+': { amount: .25, until: 6 } }
+    assert.ok(battle.manual(attacker.index, 'punch'))
+    run(battle, 1)
+    return [1000 - ally.hp, 1000 - guard.hp]
+  }
+  for (const shared of [false, true]) {
+    const [ally, guard] = damage(false, shared)
+    assert.deepEqual(damage(true, shared), [ally, Math.round(guard * .8)])
+  }
+})
+
 test('a team’s damaging weather cannot hurt its own side', () => {
   for (const weather of ['hail', 'sandstorm']) {
     const battle = createBattle([{ ...example(6), team: 'a' }, { ...example(19), team: 'a' },

@@ -1135,7 +1135,9 @@
       "recargaSegundos": 3,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "punch"
+      ],
       "animacion": "punch"
     },
     "buzz": {
@@ -1745,7 +1747,9 @@
       "recargaSegundos": 3.5,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "punch"
+      ],
       "animacion": "punch"
     },
     "dream": {
@@ -2162,7 +2166,9 @@
       "recargaSegundos": 2.3,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "punch"
+      ],
       "animacion": "punch"
     },
     "firstimpression": {
@@ -2306,7 +2312,9 @@
       "recargaSegundos": 6,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "punch"
+      ],
       "animacion": "tackle",
       "canalizacionSegundos": 0.8
     },
@@ -2996,7 +3004,9 @@
       "estado": "freeze",
       "probabilidadEstado": 0.18,
       "duracionEstado": 5,
-      "etiquetas": [],
+      "etiquetas": [
+        "punch"
+      ],
       "animacion": "punch"
     },
     "iceshard": {
@@ -3565,7 +3575,9 @@
       "recargaSegundos": 2.3,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "punch"
+      ],
       "animacion": "punch"
     },
     "magicalwhip": {
@@ -3790,7 +3802,9 @@
       "recargaSegundos": 1.1,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "punch"
+      ],
       "animacion": "stars"
     },
     "meteorbeam": {
@@ -4584,7 +4598,9 @@
       "recargaSegundos": 3.4,
       "estado": null,
       "probabilidadEstado": 0,
-      "etiquetas": [],
+      "etiquetas": [
+        "punch"
+      ],
       "animacion": "punch"
     },
     "purifyingwave": {
@@ -6287,7 +6303,9 @@
       "estado": "paralysis",
       "probabilidadEstado": 0.12,
       "duracionEstado": -1,
-      "etiquetas": [],
+      "etiquetas": [
+        "punch"
+      ],
       "animacion": "punch"
     },
     "toxicmist": {

@@ -114,6 +114,7 @@ export function renderMovesWiki(url, language, escape) {
       if (move.chain) effects.push(l('Puede encadenarse a otros rivales:', 'Can chain to additional opponents:') + ' ' + move.chain)
       if (move.tags?.includes('cut')) effects.push(l('Ataque de corte', 'Cutting move'))
       if (move.tags?.includes('bite')) effects.push(l('Ataque de mordida', 'Biting move'))
+      if (move.tags?.includes('punch')) effects.push(l('Ataque de puño', 'Punching move'))
       if (move.struggle) effects.push(l('Hace un 20% de los PS de referencia del rival y provoca retroceso al usuario.', 'Deals 20% of the opponent’s reference HP and causes recoil to the user.'))
       if (!move.tactical && move.tags?.includes('support')) effects.push(l('Solo afecta al equipo del mismo viewer.', 'Only affects the same viewer’s team.'))
       const info = move.ultimate ? l('Ataque definitivo. Requiere carga y puede tener varias fases.', 'Ultimate move. Requires charge and may have multiple phases.') :
