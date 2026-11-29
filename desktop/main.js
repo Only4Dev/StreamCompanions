@@ -83,6 +83,7 @@ let battleTimer
 let battleDueAt = 0
 let battleBannerUntil = 0
 let battleStarting = false
+let startingEvent
 let syncDevice
 let pendingReset
 let resetRequest
@@ -1013,7 +1014,9 @@ const sheets = new Set(manifest.species.flatMap(item => [item, ...Object.values(
 async function startCommunityBattle(waitForBanner = false, raidBoss, manual = false, cycleEvent) {
   if (battleStarting || !manual && !raidBoss && !game.config.battleEnabled) return 409
   battleStarting = true
-  try { return await runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) } finally { battleStarting = false }
+  startingEvent = raidBoss ? 'raid' : 'royale'
+  try { return await runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) }
+  finally { battleStarting = false; startingEvent = undefined }
 }
 
 async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
@@ -1149,23 +1152,25 @@ function tickBattleSchedule() {
   const running = game.config.running !== false
   const due = running ? game.nextCycleEvent() : null
   const inBattle = communityBattle && !communityBattle.battle.over
-  if (!running || !game.config.battleEnabled || queuedCycleEvent && queuedCycleEvent !== due) clearQueuedBattle()
-  game.setWildPaused(Boolean(due || battleDueAt || battleStarting || inBattle))
+  const active = game.activeCommunityCount()
+  const enough = due && active >= (due === 'raid' ? 1 : 2)
+  const cancelled = Boolean(battleDueAt && (!running || !game.config.battleEnabled ||
+    queuedCycleEvent && queuedCycleEvent !== due || active < (queuedRaid ? 1 : 2)))
+  if (cancelled) clearQueuedBattle()
+  game.setWildPaused(Boolean(battleDueAt || battleStarting || inBattle), cancelled || Boolean(due && !enough))
   if (!running || battleStarting || inBattle || game.hasEncounter()) return
-  const active = Object.keys(game.overlay('companions').viewers).filter(id => /^(twitch|kick):\d+$/.test(id))
   const now = Date.now()
   if (battleDueAt) {
     if (now < battleDueAt) return
     const raid = queuedRaid, event = queuedCycleEvent
     clearQueuedBattle()
-    if (active.length < (raid ? 1 : 2)) return
     const delayRetry = () => { battleRetryAt = Date.now() + 15_000 }
     startCommunityBattle(true, raid, false, event).then(result => {
       if (result !== 204) delayRetry()
     }).catch(delayRetry)
     return
   }
-  if (!due || now < battleRetryAt || active.length < (due === 'raid' ? 1 : 2)) return
+  if (!enough || now < battleRetryAt) return
   const english = bot.language === 'en'
   let message = english ? 'Battle royale starts in 1 minute!' : '¡La batalla campal empieza en 1 minuto!'
   if (due === 'raid') {
@@ -1179,7 +1184,16 @@ function tickBattleSchedule() {
   }
   queuedCycleEvent = due
   battleDueAt = now + 60_000
+  game.setWildPaused(true)
   void announceInLiveChats(botSignature(bot, message))
+}
+
+function nextScheduledEvent(nextWildAt) {
+  if (game.config.running === false) return null
+  if (startingEvent) return { kind: startingEvent, status: 'starting' }
+  if (communityBattle && !communityBattle.battle.over) return { kind: communityBattle.battle.raid ? 'raid' : 'royale', status: 'active' }
+  if (battleDueAt) return { kind: queuedRaid ? 'raid' : 'royale', at: Math.max(battleDueAt, game.encounterDeadline()) }
+  return nextWildAt ? { kind: 'wild', at: Math.max(nextWildAt, game.encounterDeadline()) } : null
 }
 
 const feedSpecies = new Map(manifest.species.map(entry => [entry.name, entry]))
@@ -1332,6 +1346,7 @@ const server = createServer(async (req, res) => {
         ? { ...game.overlay(overlay), catalogVersion, bot: { language: bot.language } }
         : { ...game.snapshot(), twitchStatus, kickStatus, syncStatus, setup, bot, setupComplete, version: app.getVersion(), updateStatus,
           twitchConnected: twitchAllowed() && Boolean(disconnectTwitch?.connected()), kickConnected: Boolean(kickConnected), battleLab: !app.isPackaged, canInstallUpdate: app.isPackaged && process.platform === 'win32', activityLog, localChat, botTestStatus, canReset: syncDevice?.url === publicPortal, resettingCommunity: Boolean(pendingReset), raidBosses: raidBosses.bosses.map(boss => ({ ...boss, name: manifest.species.find(item => Number(item.id) === boss.species)?.name ?? boss.name })), live: setup.platform !== 'demo' }
+      if (!overlay) state.nextEvent = nextScheduledEvent(state.nextAt)
       if (overlay === 'encounter') state.config = { ...state.config, encounterCryEnabled: false }
       if (overlay === 'encounter' && state.encounter) state.encounter = { ...state.encounter,
         speciesId: game.encounterSpecies(state.encounter.name),
@@ -1601,6 +1616,7 @@ const server = createServer(async (req, res) => {
       }
       if (typeof action.running === 'boolean') {
         game.setRunning(action.running)
+        battleRetryAt = 0
         if (!action.running) {
           clearInterval(battleTimer)
           game.setBattleActive(false)

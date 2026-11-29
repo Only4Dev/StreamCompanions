@@ -25,17 +25,21 @@ test('the automatic cycle runs three wilds per royale and three royales per raid
     const count = game.encounterCount()
     now += 60 * 60_000
     game.snapshot()
-    assert.equal(game.encounterCount(), count)
+    assert.ok(game.encounterCount() > count, 'wild encounters continue without enough summons')
+    assert.equal(game.nextCycleEvent(), 'royale')
     game.completeCycleEvent('royale')
   }
   assert.equal(game.nextCycleEvent(), 'raid')
-  game = createGame({ catalog, now: () => now, progress: game.progress() })
-  assert.deepEqual(game.snapshot().eventCycle, { wilds:0, royales:3, due:'raid' })
+  const restarted = createGame({ catalog, now: () => now, progress: game.progress() })
+  assert.deepEqual(restarted.snapshot().eventCycle, { wilds:0, royales:0, due:null })
   game.completeCycleEvent('raid')
   game.spawnRaidPrize('Rattata', ['twitch:1'])
   assert.deepEqual(game.snapshot().eventCycle, { wilds:0, royales:0, due:null })
   game.spawn('Rattata')
   assert.deepEqual(game.snapshot().eventCycle, { wilds:1, royales:0, due:null })
+  game.setRunning(false)
+  game.setRunning(true)
+  assert.deepEqual(game.snapshot().eventCycle, { wilds:0, royales:0, due:null })
 })
 
 test('a capsule purchase and exact-variant ability change survive reload without a duplicate charge', () => {

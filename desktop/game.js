@@ -78,9 +78,8 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   delete config.raidChance
   config.battleEveryEncounters ??= 3
   config.battleEnabled ??= 0
-  const cycleCount = count => Number.isSafeInteger(count) && count >= 0 ? Math.min(100, count) : 0
-  let cycleWilds = cycleCount(progress?.eventCycle?.wilds)
-  let cycleRoyales = cycleCount(progress?.eventCycle?.royales)
+  let cycleWilds = 0
+  let cycleRoyales = 0
   const nextCycleEvent = () => {
     if (!config.battleEnabled || !config.battleEveryEncounters) return null
     if (config.raidEnabled && config.raidEveryRoyales && cycleRoyales >= config.raidEveryRoyales) return 'raid'
@@ -259,7 +258,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     if (config.running === false) return
     const time = now()
     if (encounter?.catchUntil <= time) encounter = null
-    if (!wildPaused && !nextCycleEvent() && (!trackerAt || !battleActive) && !encounter && nextAt <= time) {
+    if (!wildPaused && (!trackerAt || !battleActive) && !encounter && nextAt <= time) {
       if (nextLegendary) {
         trackerAt = undefined
         spawn(nextLegendary)
@@ -705,8 +704,10 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       else for (const viewer of viewers.values()) if (viewer.active) viewer.active.last = now()
       battleActive = active
     },
-    setWildPaused(paused) {
-      if (wildPaused && !paused) nextAt = trackerAt ? Math.max(trackerAt, now() + 60_000) : now() + config.interval * 60_000
+    activeCommunityCount: () => [...viewers].filter(([id, viewer]) => viewer.active && /^(twitch|kick):\d+$/.test(id)).length,
+    encounterDeadline: () => encounter?.catchUntil ?? 0,
+    setWildPaused(paused, preserveSchedule = false) {
+      if (wildPaused && !paused && !preserveSchedule) nextAt = trackerAt ? Math.max(trackerAt, now() + 60_000) : now() + config.interval * 60_000
       wildPaused = paused
     },
     spawn,
@@ -716,7 +717,11 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       tick()
       config.running = running
       notice = ''
-      if (running) nextAt = trackerAt ? Math.max(trackerAt, now() + 60_000) : now() + config.interval * 60_000
+      if (running) {
+        cycleWilds = cycleRoyales = 0
+        wildPaused = false
+        nextAt = trackerAt ? Math.max(trackerAt, now() + 60_000) : now() + config.interval * 60_000
+      }
       else {
         encounter = null
         recentCaptures.length = 0
@@ -837,7 +842,6 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       tick()
       return {
         config, catchOverrides, rarityOverrides,
-        eventCycle: { wilds: cycleWilds, royales: cycleRoyales },
         statistics: statistics(),
         nextLegendary,
         trackerAt,
