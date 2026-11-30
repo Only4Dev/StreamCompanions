@@ -1,17 +1,12 @@
 {
   "notas": "Los índices usan IDs de ataques. Una entrada puede pertenecer a varias categorías. Los datos salen del motor y de los JSON incluidos en el repositorio. Regenera con npm run moves:generate.",
-  "total": 343,
+  "total": 347,
   "categorias": {
     "normal": [
-      "accelerock",
       "acid",
-      "acidspray",
       "agility",
       "air",
-      "aircutter",
-      "alpharoar",
       "amnesia",
-      "ancientpower",
       "aquaring",
       "aquatail",
       "astonish",
@@ -31,19 +26,15 @@
       "bullet",
       "bulletpunch",
       "buzz",
-      "calmmind",
       "claw",
-      "confuseray",
       "confusion",
-      "cosmicpower",
       "crosschop",
       "crosspoison",
-      "crystalburst",
-      "dazzlinggleam",
       "dig",
       "discharge",
       "double",
       "doubleedge",
+      "dracojavelin",
       "dracometeor",
       "dragon",
       "dragonclaw",
@@ -59,7 +50,6 @@
       "earthpower",
       "ember",
       "energyball",
-      "extrasensory",
       "fairy",
       "fakeout",
       "fireblast",
@@ -74,41 +64,32 @@
       "followme",
       "frost",
       "giga",
-      "gravelwave",
       "gravityanchor",
-      "growth",
       "guard",
-      "guarderosion",
       "gunkshot",
       "gust",
       "headbutt",
-      "healbeam",
       "healcircle",
       "healpulse",
       "heat",
       "heatcrash",
       "heavyslam",
       "helpinghand",
-      "hex",
       "highhorsepower",
       "horn",
       "hydro",
       "hypnosis",
       "ice",
-      "icefanfare",
       "icefang",
       "icepunch",
       "iceshard",
       "iciclecrash",
       "icywind",
-      "incinerate",
       "infestation",
-      "irontail",
       "jab",
       "kick",
       "kiss",
       "knockoff",
-      "lavaplume",
       "leaf",
       "leafblade",
       "leafstorm",
@@ -116,42 +97,27 @@
       "lightning",
       "lightscreen",
       "lunge",
-      "machpunch",
-      "magicalwhip",
-      "metalburst",
-      "metalclaw",
       "meteor",
       "meteorbeam",
       "mindblade",
-      "mirrorshot",
-      "mistburst",
       "moonblast",
       "mud",
-      "mudshot",
-      "mysticalfire",
-      "nastyplot",
       "nightshade",
-      "nightslash",
       "nuzzle",
       "ominouswind",
       "outrage",
       "peck",
-      "petaldance",
       "phantomforce",
       "pin",
       "pixiekick",
       "playrough",
       "poison",
       "poisonfang",
-      "poisonpowder",
       "poisontail",
-      "pollenblast",
-      "pollenpuff",
       "populationbomb",
       "powergem",
       "powerwhip",
       "psychic",
-      "psyshock",
       "pulse",
       "punch",
       "purifyingwave",
@@ -160,41 +126,31 @@
       "rain",
       "razorwind",
       "reflect",
-      "renewal",
       "rockblast",
       "rocks",
-      "rockslide",
       "roll",
-      "sandsear",
       "scorchingsands",
       "seed",
       "shadow",
       "shadowflare",
-      "shadowgrip",
       "shadowsneak",
       "sharedguard",
       "silkstorm",
-      "silverwake",
       "slash",
       "sludgebomb",
       "sludgewave",
       "solar",
-      "soulburst",
       "spark",
       "spear",
-      "spectralbeam",
       "spikes",
       "spiritbreak",
       "spores",
-      "stardustwave",
       "steelbeam",
       "sting",
       "stompingtantrum",
       "stoneedge",
-      "storedpower",
       "string",
       "strugglebug",
-      "stunspore",
       "suckerpunch",
       "surf",
       "swarm",
@@ -207,11 +163,6 @@
       "thunder",
       "thunderfang",
       "thunderpunch",
-      "tickle",
-      "toxic",
-      "twister",
-      "uproar",
-      "vacuumwave",
       "venoshock",
       "water",
       "waterfall",
@@ -356,47 +307,255 @@
       "woodhammer"
     ],
     "tm": [
+      "accelerock",
+      "acid",
+      "acidspray",
       "aeroblast",
+      "agility",
+      "air",
+      "aircutter",
+      "alpharoar",
+      "amnesia",
+      "ancientpower",
+      "aquatail",
+      "astonish",
+      "astralstrike",
+      "aura",
+      "auraburst",
       "auroraveil",
+      "avalanche",
+      "bite",
+      "blackwave",
+      "blizzard",
+      "bodypress",
+      "bonemerang",
       "bravebird",
+      "brickbreak",
       "brine",
+      "bubbles",
+      "bulldoze",
+      "bullet",
+      "bulletpunch",
+      "buzz",
+      "calmmind",
+      "claw",
+      "confuseray",
+      "confusion",
       "coreenforcer",
+      "cosmicpower",
+      "crosschop",
+      "crosspoison",
       "crunch",
+      "crystalburst",
       "darkpulse",
+      "dazzlinggleam",
+      "dig",
+      "discharge",
       "divineprotection",
+      "double",
+      "doubleedge",
+      "dracometeor",
+      "dragon",
       "dragonburst",
+      "dragonclaw",
+      "dragondance",
+      "dragonpulse",
       "dragonrush",
+      "dragontail",
+      "drainpunch",
+      "dream",
+      "drillpeck",
+      "drillrun",
+      "dualchop",
+      "dualwingbeat",
+      "earthpower",
       "echoedvoice",
       "electroball",
+      "ember",
+      "energyball",
+      "extrasensory",
+      "fairy",
       "fairyblade",
+      "fakeout",
+      "fireblast",
+      "firefang",
+      "firepunch",
+      "firstimpression",
+      "flamecharge",
+      "flamewheel",
       "flareblitz",
       "flashcannon",
+      "flipturn",
+      "fly",
+      "focus",
       "focusblast",
       "freezedry",
+      "frost",
+      "furyswipes",
+      "giga",
+      "gravelwave",
+      "growth",
+      "guard",
+      "guarderosion",
+      "gunkshot",
+      "gust",
+      "headbutt",
       "healbeam",
+      "healcircle",
+      "heat",
+      "heatcrash",
+      "heavyslam",
+      "helpinghand",
+      "hex",
+      "highhorsepower",
+      "horn",
       "hurricane",
+      "hydro",
+      "hypnosis",
+      "ice",
+      "icefanfare",
+      "icefang",
+      "icepunch",
+      "iceshard",
+      "iciclecrash",
+      "icywind",
+      "incinerate",
+      "infestation",
       "ironhead",
+      "irontail",
+      "jab",
+      "kick",
+      "kiss",
+      "knockoff",
+      "lavaplume",
+      "leaf",
+      "leafblade",
+      "leafstorm",
       "lifeoffering",
+      "lightning",
       "lightscreen",
       "liquidation",
+      "lunge",
+      "machpunch",
+      "magicalwhip",
+      "magneticpull",
+      "metalburst",
+      "metalclaw",
+      "meteor",
+      "meteorbeam",
+      "mindblade",
+      "mirrorshot",
+      "mistburst",
+      "moonblast",
+      "mud",
+      "mudshot",
+      "mysticalfire",
+      "nastyplot",
       "nightdaze",
+      "nightshade",
+      "nightslash",
+      "nuzzle",
+      "ominouswind",
+      "outrage",
       "overloadcoil",
+      "peck",
+      "petaldance",
+      "phantomforce",
+      "pixiekick",
+      "playrough",
+      "poison",
+      "poisonfang",
+      "poisonpowder",
+      "poisontail",
+      "pollenblast",
+      "pollenpuff",
       "poltergeist",
+      "powergem",
+      "powerwhip",
+      "psychic",
       "psychocut",
+      "psyshock",
+      "pulse",
+      "punch",
       "purifyingwave",
+      "quake",
+      "quick",
+      "rain",
+      "razorwind",
       "reflect",
       "regenerationfield",
+      "renewal",
       "riftburst",
+      "rockblast",
+      "rocks",
+      "rockslide",
+      "roll",
       "round",
+      "sandsear",
+      "scorchingsands",
+      "seed",
       "seedbomb",
+      "shadow",
       "shadowclaw",
+      "shadowflare",
+      "shadowgrip",
+      "shadowsneak",
       "sharedguard",
+      "silkstorm",
+      "silverwake",
       "skittersmack",
+      "slash",
+      "sludgebomb",
+      "sludgewave",
       "snarl",
+      "solar",
+      "soulburst",
+      "spark",
+      "spear",
+      "spectralbeam",
+      "spectraldart",
+      "spikes",
+      "spiritbreak",
       "spiritshield",
       "spiritwave",
+      "spores",
+      "stardustwave",
+      "steelbeam",
+      "sting",
+      "stompingtantrum",
+      "stoneedge",
+      "storedpower",
+      "string",
+      "strugglebug",
+      "stunspore",
+      "suckerpunch",
+      "surf",
+      "swarm",
+      "swift",
+      "tackle",
+      "telekineticrush",
+      "teleport",
+      "thief",
+      "thunder",
+      "thunderfang",
+      "thunderpunch",
+      "tickle",
+      "toxic",
+      "twister",
+      "uproar",
+      "vacuumwave",
+      "venoshock",
+      "vinegrip",
       "voltswitch",
-      "wideguard"
+      "water",
+      "waterfall",
+      "wideguard",
+      "wildcharge",
+      "wing",
+      "wisp",
+      "wrap",
+      "xscissor",
+      "zenheadbutt"
     ],
     "tmAncestral": [
       "ancestralmeteor",
@@ -499,7 +658,6 @@
       "lifecurse",
       "lifelink",
       "lunarblessing",
-      "magneticpull",
       "megahorn",
       "mentaldistortion",
       "mentalresonance",
@@ -531,7 +689,7 @@
       "nombre": "Roca Veloz",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "rock",
       "clase": "physical",
@@ -550,7 +708,8 @@
       "nombre": "Ácido",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "poison",
       "clase": "special",
@@ -569,8 +728,8 @@
       "nombre": "Bomba Ácida",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "poison",
       "clase": "special",
@@ -609,6 +768,7 @@
       "descripcion": "Activa un efecto de campo, defensa o mejora. Mejora temporalmente la Velocidad.",
       "categorias": [
         "normal",
+        "tm",
         "mejora"
       ],
       "tipo": "psychic",
@@ -631,7 +791,8 @@
       "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 10%.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "flying",
       "clase": "special",
@@ -652,8 +813,8 @@
       "nombre": "Aire Afilado",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "flying",
       "clase": "special",
@@ -703,7 +864,7 @@
       "nombre": "Rugido Alfa",
       "descripcion": "Debilitamiento acumulable. · Rivales dentro del alcance · Ataque -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "normal",
       "clase": "status",
@@ -754,6 +915,7 @@
       "descripcion": "Activa un efecto de campo, defensa o mejora. Mejora temporalmente la Defensa Especial.",
       "categorias": [
         "normal",
+        "tm",
         "mejora"
       ],
       "tipo": "psychic",
@@ -813,7 +975,7 @@
       "nombre": "Poder Pasado",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "rock",
       "clase": "special",
@@ -863,7 +1025,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "water",
       "clase": "physical",
@@ -912,7 +1075,8 @@
       "nombre": "Impresionar",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ghost",
       "clase": "physical",
@@ -932,7 +1096,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "psychic",
       "clase": "physical",
@@ -952,7 +1117,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fighting",
       "clase": "special",
@@ -972,7 +1138,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fighting",
       "clase": "special",
@@ -1035,7 +1202,8 @@
       "nombre": "Alud",
       "descripcion": "Apunta a un rival dentro del alcance.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ice",
       "clase": "physical",
@@ -1082,7 +1250,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 10%.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "dark",
       "clase": "physical",
@@ -1097,14 +1266,16 @@
       "etiquetas": [
         "bite"
       ],
-      "animacion": "fangs"
+      "animacion": "fangs",
+      "fraccionDanoVerdadero": 0.05
     },
     "blackwave": {
       "nombre": "Onda Abisal",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "dark",
       "clase": "special",
@@ -1152,7 +1323,8 @@
       "descripcion": "Ataca dentro del área de impacto. Puede causar congelación con probabilidad de 10%.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "ice",
       "clase": "special",
@@ -1172,7 +1344,8 @@
       "nombre": "Golpe Corporal",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "normal",
       "clase": "physical",
@@ -1191,7 +1364,8 @@
       "nombre": "Huesomerang",
       "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 2 golpes.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ground",
       "clase": "physical",
@@ -1229,7 +1403,8 @@
       "nombre": "Demolición",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Rompe los escudos de daño del objetivo antes de infligir daño.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "fighting",
       "clase": "physical",
@@ -1268,7 +1443,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "water",
       "clase": "special",
@@ -1288,7 +1464,8 @@
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "ground",
       "clase": "physical",
@@ -1307,7 +1484,8 @@
       "nombre": "Semilladora",
       "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 3 golpes.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "grass",
       "clase": "physical",
@@ -1326,7 +1504,8 @@
       "nombre": "Puño Bala",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "steel",
       "clase": "physical",
@@ -1347,7 +1526,8 @@
       "nombre": "Zumbido",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "bug",
       "clase": "special",
@@ -1366,7 +1546,7 @@
       "nombre": "Paz Mental",
       "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque Especial +1 y Defensa Especial +1 (5% por nivel).",
       "categorias": [
-        "normal",
+        "tm",
         "mejora"
       ],
       "tipo": "psychic",
@@ -1422,7 +1602,8 @@
       "nombre": "Garra Dragón",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "dragon",
       "clase": "physical",
@@ -1443,7 +1624,7 @@
       "nombre": "Rayo Confuso",
       "descripcion": "Apunta a un rival dentro del alcance. Confunde al objetivo durante hasta 6 s.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "ghost",
       "clase": "status",
@@ -1463,7 +1644,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "psychic",
       "clase": "special",
@@ -1501,7 +1683,7 @@
       "nombre": "Masa Cósmica",
       "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Defensa +1 y Defensa Especial +1 (5% por nivel).",
       "categorias": [
-        "normal",
+        "tm",
         "mejora"
       ],
       "tipo": "psychic",
@@ -1546,7 +1728,8 @@
       "nombre": "Tajo Cruzado",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "fighting",
       "clase": "physical",
@@ -1567,7 +1750,8 @@
       "nombre": "Veneno X",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "poison",
       "clase": "physical",
@@ -1582,7 +1766,8 @@
       "etiquetas": [
         "cut"
       ],
-      "animacion": "tackle"
+      "animacion": "tackle",
+      "fraccionDanoVerdadero": 0.05
     },
     "crunch": {
       "nombre": "Triturar",
@@ -1603,14 +1788,15 @@
       "etiquetas": [
         "bite"
       ],
-      "animacion": "fangs"
+      "animacion": "fangs",
+      "fraccionDanoVerdadero": 0.1
     },
     "crystalburst": {
       "nombre": "Estallido de Cristal",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "rock",
       "clase": "special",
@@ -1649,8 +1835,8 @@
       "nombre": "Brillo Mágico",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fairy",
       "clase": "special",
@@ -1670,7 +1856,8 @@
       "descripcion": "Se reposiciona antes de infligir daño.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "ground",
       "clase": "physical",
@@ -1690,7 +1877,8 @@
       "descripcion": "Ataca dentro del área de impacto. Puede causar parálisis con probabilidad de 20%.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "electric",
       "clase": "special",
@@ -1741,6 +1929,7 @@
       "descripcion": "Activa un efecto de campo, defensa o mejora. Mejora temporalmente la evasión.",
       "categorias": [
         "normal",
+        "tm",
         "mejora"
       ],
       "tipo": "normal",
@@ -1762,7 +1951,8 @@
       "nombre": "Doble Filo",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "normal",
       "clase": "physical",
@@ -1777,12 +1967,32 @@
       "etiquetas": [],
       "animacion": "bolt"
     },
+    "dracojavelin": {
+      "nombre": "Jabalina Dracónica",
+      "descripcion": "Dispara un proyectil hacia el rival.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "dragon",
+      "clase": "physical",
+      "potenciaBase": 44,
+      "pp": 8,
+      "ppJugadorIncursion": 24,
+      "alcance": 480,
+      "claseAlcance": "A distancia larga",
+      "recargaSegundos": 5,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "bolt"
+    },
     "dracometeor": {
       "nombre": "Cometa Draco",
       "descripcion": "Apunta a un rival dentro del alcance.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "dragon",
       "clase": "special",
@@ -1802,7 +2012,8 @@
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar parálisis con probabilidad de 15%.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "dragon",
       "clase": "special",
@@ -1872,7 +2083,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "dragon",
       "clase": "physical",
@@ -1894,6 +2106,7 @@
       "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque +1 y Velocidad +1 (5% por nivel).",
       "categorias": [
         "normal",
+        "tm",
         "mejora"
       ],
       "tipo": "dragon",
@@ -1939,7 +2152,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "dragon",
       "clase": "special",
@@ -1977,7 +2191,8 @@
       "nombre": "Cola Dragón",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "dragon",
       "clase": "physical",
@@ -1997,7 +2212,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Recupera PS equivalentes al 50% del daño causado.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fighting",
       "clase": "physical",
@@ -2018,7 +2234,8 @@
       "nombre": "Come Sueños",
       "descripcion": "Apunta a un rival dentro del alcance. Recupera PS equivalentes al 50% del daño causado.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "psychic",
       "clase": "special",
@@ -2037,7 +2254,8 @@
       "nombre": "Pico Taladro",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "flying",
       "clase": "physical",
@@ -2056,7 +2274,8 @@
       "nombre": "Taladradora",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ground",
       "clase": "physical",
@@ -2076,7 +2295,8 @@
       "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 2 golpes.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "dragon",
       "clase": "physical",
@@ -2095,7 +2315,8 @@
       "nombre": "Ala Bis",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "flying",
       "clase": "physical",
@@ -2114,7 +2335,8 @@
       "nombre": "Tierra Viva",
       "descripcion": "Apunta a un rival dentro del alcance.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ground",
       "clase": "special",
@@ -2221,7 +2443,8 @@
       "nombre": "Ascuas",
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar quemadura con probabilidad de 10%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "fire",
       "clase": "special",
@@ -2241,7 +2464,8 @@
       "nombre": "Energibola",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "grass",
       "clase": "special",
@@ -2289,8 +2513,8 @@
       "nombre": "Paranormal",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "psychic",
       "clase": "special",
@@ -2310,7 +2534,8 @@
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fairy",
       "clase": "special",
@@ -2350,7 +2575,8 @@
       "nombre": "Sorpresa",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "normal",
       "clase": "physical",
@@ -2400,7 +2626,8 @@
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar quemadura con probabilidad de 10%. Desplaza al objetivo.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fire",
       "clase": "special",
@@ -2420,7 +2647,8 @@
       "nombre": "Colmillo Ígneo",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar quemadura con probabilidad de 18%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "fire",
       "clase": "physical",
@@ -2442,7 +2670,8 @@
       "nombre": "Puño Fuego",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "fire",
       "clase": "physical",
@@ -2463,7 +2692,8 @@
       "nombre": "Escaramuza",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "bug",
       "clase": "physical",
@@ -2483,7 +2713,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fire",
       "clase": "physical",
@@ -2502,7 +2733,8 @@
       "nombre": "Rueda Fuego",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "fire",
       "clase": "physical",
@@ -2560,7 +2792,8 @@
       "nombre": "Viraje",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "water",
       "clase": "physical",
@@ -2580,7 +2813,8 @@
       "descripcion": "Se reposiciona antes de infligir daño.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "flying",
       "clase": "physical",
@@ -2600,7 +2834,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fighting",
       "clase": "physical",
@@ -2723,7 +2958,8 @@
       "nombre": "Vaho Gélido",
       "descripcion": "Apunta a un rival dentro del alcance. Puede causar congelación con probabilidad de 15%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ice",
       "clase": "special",
@@ -2739,12 +2975,33 @@
       "etiquetas": [],
       "animacion": "mark"
     },
+    "furyswipes": {
+      "nombre": "Golpes Furia",
+      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Ejecuta 3 golpes.",
+      "categorias": [
+        "tm"
+      ],
+      "tipo": "normal",
+      "clase": "physical",
+      "potenciaBase": 14,
+      "pp": 10,
+      "ppJugadorIncursion": 30,
+      "alcance": 128,
+      "claseAlcance": "Cuerpo a cuerpo",
+      "recargaSegundos": 3.3,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "tackle",
+      "fraccionDanoVerdadero": 0.05
+    },
     "giga": {
       "nombre": "Gigadrenado",
       "descripcion": "Apunta a un rival dentro del alcance. Recupera PS equivalentes al 50% del daño causado.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "grass",
       "clase": "special",
@@ -2782,7 +3039,7 @@
       "nombre": "Onda de Grava",
       "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "rock",
       "clase": "special",
@@ -2829,7 +3086,7 @@
       "nombre": "Desarrollo",
       "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque +1 y Ataque Especial +1 (5% por nivel).",
       "categorias": [
-        "normal",
+        "tm",
         "mejora"
       ],
       "tipo": "normal",
@@ -2855,7 +3112,8 @@
       "nombre": "Protección",
       "descripcion": "Activa un efecto de campo, defensa o mejora. Bloquea ataques normales brevemente.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "normal",
       "clase": "status",
@@ -2876,7 +3134,7 @@
       "nombre": "Erosión de Guardia",
       "descripcion": "Debilitamiento acumulable. · Un rival · Defensa -1 / Defensa Especial -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "ghost",
       "clase": "status",
@@ -2907,7 +3165,8 @@
       "nombre": "Lanzamugre",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar veneno con probabilidad de 18%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "poison",
       "clase": "physical",
@@ -2927,7 +3186,8 @@
       "nombre": "Tornado",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "flying",
       "clase": "special",
@@ -2993,7 +3253,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 10%.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "normal",
       "clase": "physical",
@@ -3012,7 +3273,6 @@
       "nombre": "Rayo Vital",
       "descripcion": "Afecta a compañeros del mismo viewer. Cura al aliado seleccionado un 35% de sus PS máximos.",
       "categorias": [
-        "normal",
         "tm",
         "apoyo"
       ],
@@ -3066,6 +3326,7 @@
       "descripcion": "Afecta a compañeros del mismo viewer. Cura a los aliados en el área un 18% de sus PS máximos.",
       "categorias": [
         "normal",
+        "tm",
         "apoyo"
       ],
       "tipo": "fairy",
@@ -3112,7 +3373,8 @@
       "descripcion": "Ataca dentro del área de impacto. Puede causar quemadura con probabilidad de 10%.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fire",
       "clase": "special",
@@ -3132,7 +3394,8 @@
       "nombre": "Golpe Calor",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar quemadura con probabilidad de 18%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "fire",
       "clase": "physical",
@@ -3152,7 +3415,8 @@
       "nombre": "Cuerpo Pesado",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "steel",
       "clase": "physical",
@@ -3172,6 +3436,7 @@
       "descripcion": "Aumenta el daño del aliado con mayor estadística ofensiva · 20 % · Un compañero del mismo viewer",
       "categorias": [
         "normal",
+        "tm",
         "apoyo"
       ],
       "tipo": "normal",
@@ -3201,8 +3466,8 @@
       "nombre": "Infortunio",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "ghost",
       "clase": "special",
@@ -3221,7 +3486,8 @@
       "nombre": "Fuerza Equina",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ground",
       "clase": "physical",
@@ -3240,7 +3506,8 @@
       "nombre": "Cornada",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 10%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "normal",
       "clase": "physical",
@@ -3280,7 +3547,8 @@
       "descripcion": "Dispara un proyectil hacia el rival. Desplaza al objetivo.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "water",
       "clase": "special",
@@ -3299,7 +3567,8 @@
       "nombre": "Hipnosis",
       "descripcion": "Apunta a un rival dentro del alcance. Puede causar sueño con probabilidad de 60%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "psychic",
       "clase": "status",
@@ -3319,7 +3588,8 @@
       "nombre": "Rayo Hielo",
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar congelación con probabilidad de 10%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ice",
       "clase": "special",
@@ -3339,7 +3609,7 @@
       "nombre": "Cresta de Hielo",
       "descripcion": "Golpea a los rivales dentro del alcance por delante del usuario.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "ice",
       "clase": "special",
@@ -3358,7 +3628,8 @@
       "nombre": "Colmillo Hielo",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ice",
       "clase": "physical",
@@ -3379,7 +3650,8 @@
       "nombre": "Puño Hielo",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar congelación con probabilidad de 18%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ice",
       "clase": "physical",
@@ -3402,7 +3674,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "ice",
       "clase": "physical",
@@ -3422,7 +3695,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar congelación con probabilidad de 18%.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "ice",
       "clase": "physical",
@@ -3442,7 +3716,8 @@
       "nombre": "Viento Hielo",
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar congelación con probabilidad de 18%. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ice",
       "clase": "special",
@@ -3462,7 +3737,7 @@
       "nombre": "Calcinación",
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar quemadura con probabilidad de 18%. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "fire",
       "clase": "special",
@@ -3482,7 +3757,8 @@
       "nombre": "Acoso",
       "descripcion": "Apunta a un rival dentro del alcance. Produce daño periódico.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "bug",
       "clase": "special",
@@ -3550,7 +3826,7 @@
       "nombre": "Cola Férrea",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "steel",
       "clase": "physical",
@@ -3569,7 +3845,8 @@
       "nombre": "Puya Nociva",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar veneno con probabilidad de 25%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "poison",
       "clase": "physical",
@@ -3609,7 +3886,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fighting",
       "clase": "physical",
@@ -3629,7 +3907,8 @@
       "descripcion": "Apunta a un rival dentro del alcance. Recupera PS equivalentes al 65% del daño causado.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fairy",
       "clase": "special",
@@ -3648,7 +3927,8 @@
       "nombre": "Desarme",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "dark",
       "clase": "physical",
@@ -3667,8 +3947,8 @@
       "nombre": "Humareda",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fire",
       "clase": "special",
@@ -3688,7 +3968,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "grass",
       "clase": "physical",
@@ -3709,7 +3990,8 @@
       "nombre": "Hoja Aguda",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "grass",
       "clase": "physical",
@@ -3730,7 +4012,8 @@
       "nombre": "Lluevehojas",
       "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "grass",
       "clase": "special",
@@ -3868,7 +4151,8 @@
       "descripcion": "Apunta a un rival dentro del alcance. Puede causar parálisis con probabilidad de 20%.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "electric",
       "clase": "special",
@@ -3964,7 +4248,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "bug",
       "clase": "physical",
@@ -3983,7 +4268,7 @@
       "nombre": "Ultrapuño",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "fighting",
       "clase": "physical",
@@ -4004,8 +4289,8 @@
       "nombre": "Látigo Feérico",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fairy",
       "clase": "physical",
@@ -4024,7 +4309,7 @@
       "nombre": "Atracción Magnética",
       "descripcion": "Atrae a rivales cercanos hasta la distancia indicada · 140 · Rivales dentro del alcance",
       "categorias": [
-        "sinAsignar"
+        "tm"
       ],
       "tipo": "electric",
       "clase": "status",
@@ -4153,8 +4438,8 @@
       "nombre": "Represión Metal",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "steel",
       "clase": "special",
@@ -4173,7 +4458,7 @@
       "nombre": "Garra Metal",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "steel",
       "clase": "physical",
@@ -4226,7 +4511,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "steel",
       "clase": "physical",
@@ -4247,7 +4533,8 @@
       "nombre": "Rayo Meteórico",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "rock",
       "clase": "special",
@@ -4267,7 +4554,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "psychic",
       "clase": "physical",
@@ -4288,7 +4576,7 @@
       "nombre": "Disparo Espejo",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "steel",
       "clase": "special",
@@ -4307,7 +4595,7 @@
       "nombre": "Estallido de Niebla",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "fairy",
       "clase": "special",
@@ -4326,7 +4614,8 @@
       "nombre": "Fuerza Lunar",
       "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "fairy",
       "clase": "special",
@@ -4345,7 +4634,8 @@
       "nombre": "Disparo Lodo",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ground",
       "clase": "special",
@@ -4364,7 +4654,7 @@
       "nombre": "Disparo Lodo",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "ground",
       "clase": "special",
@@ -4402,7 +4692,7 @@
       "nombre": "Llama Embrujada",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "fire",
       "clase": "special",
@@ -4421,7 +4711,7 @@
       "nombre": "Maquinación",
       "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque Especial +2 (5% por nivel).",
       "categorias": [
-        "normal",
+        "tm",
         "mejora"
       ],
       "tipo": "dark",
@@ -4467,7 +4757,8 @@
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "ghost",
       "clase": "special",
@@ -4486,7 +4777,7 @@
       "nombre": "Tajo Umbrío",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "dark",
       "clase": "physical",
@@ -4507,7 +4798,8 @@
       "nombre": "Moflete Estático",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar parálisis con probabilidad de 18%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "electric",
       "clase": "physical",
@@ -4527,7 +4819,8 @@
       "nombre": "Viento Aciago",
       "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ghost",
       "clase": "special",
@@ -4547,7 +4840,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "dragon",
       "clase": "physical",
@@ -4636,7 +4930,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "flying",
       "clase": "physical",
@@ -4655,8 +4950,8 @@
       "nombre": "Danza Pétalo",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "grass",
       "clase": "special",
@@ -4675,7 +4970,8 @@
       "nombre": "Golpe Fantasma",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ghost",
       "clase": "physical",
@@ -4713,7 +5009,8 @@
       "nombre": "Patada Feérica",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "fairy",
       "clase": "physical",
@@ -4732,7 +5029,8 @@
       "nombre": "Carantoña",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "fairy",
       "clase": "physical",
@@ -4752,7 +5050,8 @@
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar veneno con probabilidad de 30%.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "poison",
       "clase": "special",
@@ -4772,7 +5071,8 @@
       "nombre": "Colmillo Veneno",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar veneno con probabilidad de 18%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "poison",
       "clase": "physical",
@@ -4794,7 +5094,7 @@
       "nombre": "Polvo Veneno",
       "descripcion": "Ataca dentro del área de impacto. Puede causar veneno con probabilidad de 65%.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "poison",
       "clase": "status",
@@ -4814,7 +5114,8 @@
       "nombre": "Cola Veneno",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "poison",
       "clase": "physical",
@@ -4833,7 +5134,7 @@
       "nombre": "Estallido de Polen",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "bug",
       "clase": "special",
@@ -4852,7 +5153,7 @@
       "nombre": "Bola de Polen",
       "descripcion": "Afecta a compañeros del mismo viewer. Cura al aliado seleccionado un 12% de sus PS máximos.",
       "categorias": [
-        "normal",
+        "tm",
         "apoyo"
       ],
       "tipo": "bug",
@@ -4914,7 +5215,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "rock",
       "clase": "special",
@@ -4933,7 +5235,8 @@
       "nombre": "Latigazo",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "grass",
       "clase": "physical",
@@ -5012,7 +5315,8 @@
       "descripcion": "Apunta a un rival dentro del alcance.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "psychic",
       "clase": "special",
@@ -5046,14 +5350,15 @@
       "etiquetas": [
         "cut"
       ],
-      "animacion": "claw"
+      "animacion": "claw",
+      "fraccionDanoVerdadero": 0.05
     },
     "psyshock": {
       "nombre": "Psicocarga",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "psychic",
       "clase": "special",
@@ -5072,7 +5377,8 @@
       "nombre": "Pulso",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "normal",
       "clase": "special",
@@ -5092,7 +5398,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fighting",
       "clase": "physical",
@@ -5138,7 +5445,8 @@
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "ground",
       "clase": "physical",
@@ -5158,7 +5466,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "normal",
       "clase": "physical",
@@ -5388,7 +5697,8 @@
       "descripcion": "Activa un efecto de campo, defensa o mejora. Cambia el campo a rain.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "water",
       "clase": "status",
@@ -5428,7 +5738,8 @@
       "nombre": "Viento Cortante",
       "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "flying",
       "clase": "special",
@@ -5543,7 +5854,7 @@
       "nombre": "Renovación",
       "descripcion": "Recupera PS máximos de cada objetivo por segundo · 4 % · Usuario o zona a su alrededor",
       "categorias": [
-        "normal",
+        "tm",
         "apoyo"
       ],
       "tipo": "grass",
@@ -5645,7 +5956,8 @@
       "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 3 golpes.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "rock",
       "clase": "physical",
@@ -5665,7 +5977,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "rock",
       "clase": "physical",
@@ -5684,7 +5997,7 @@
       "nombre": "Avalancha",
       "descripcion": "Apunta a un rival dentro del alcance. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "rock",
       "clase": "physical",
@@ -5703,7 +6016,8 @@
       "nombre": "Desenrollar",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "rock",
       "clase": "physical",
@@ -5790,8 +6104,8 @@
       "nombre": "Oleada de Arena",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "ground",
       "clase": "special",
@@ -5829,7 +6143,8 @@
       "nombre": "Arenas Ardientes",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ground",
       "clase": "special",
@@ -5878,7 +6193,8 @@
       "nombre": "Drenadoras",
       "descripcion": "Apunta a un rival dentro del alcance. Produce daño periódico.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "grass",
       "clase": "status",
@@ -5917,7 +6233,8 @@
       "descripcion": "Dispara un proyectil hacia el rival. Desplaza al objetivo.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "ghost",
       "clase": "special",
@@ -5951,13 +6268,15 @@
       "etiquetas": [
         "cut"
       ],
-      "animacion": "claw"
+      "animacion": "claw",
+      "fraccionDanoVerdadero": 0.05
     },
     "shadowflare": {
       "nombre": "Destello Umbrío",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "dark",
       "clase": "special",
@@ -5974,9 +6293,9 @@
     },
     "shadowgrip": {
       "nombre": "Garra Sombría de Arrastre",
-      "descripcion": "Atrae a un rival hacia el usuario · 29.500 % · Un rival",
+      "descripcion": "Atrae a un rival hacia el usuario · 295 px · Un rival",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "ghost",
       "clase": "status",
@@ -6004,7 +6323,8 @@
       "nombre": "Sombra Vil",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ghost",
       "clase": "physical",
@@ -6074,7 +6394,8 @@
       "nombre": "Tormenta de Seda",
       "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "bug",
       "clase": "special",
@@ -6093,7 +6414,7 @@
       "nombre": "Estela Plateada",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "steel",
       "clase": "special",
@@ -6132,7 +6453,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "normal",
       "clase": "physical",
@@ -6147,13 +6469,15 @@
       "etiquetas": [
         "cut"
       ],
-      "animacion": "claw"
+      "animacion": "claw",
+      "fraccionDanoVerdadero": 0.1
     },
     "sludgebomb": {
       "nombre": "Bomba Lodo",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "poison",
       "clase": "special",
@@ -6173,7 +6497,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "poison",
       "clase": "special",
@@ -6212,7 +6537,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "grass",
       "clase": "special",
@@ -6232,7 +6558,7 @@
       "nombre": "Estallido de Almas",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "ghost",
       "clase": "special",
@@ -6251,7 +6577,8 @@
       "nombre": "Chispa",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar parálisis con probabilidad de 18%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "electric",
       "clase": "physical",
@@ -6272,7 +6599,8 @@
       "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 3 golpes.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "ice",
       "clase": "physical",
@@ -6291,8 +6619,8 @@
       "nombre": "Rayo Espectral",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "ghost",
       "clase": "special",
@@ -6307,11 +6635,31 @@
       "etiquetas": [],
       "animacion": "bolt"
     },
+    "spectraldart": {
+      "nombre": "Dardo Espectral",
+      "descripcion": "Dispara un proyectil hacia el rival.",
+      "categorias": [
+        "tm"
+      ],
+      "tipo": "ghost",
+      "clase": "physical",
+      "potenciaBase": 39,
+      "pp": 10,
+      "ppJugadorIncursion": 30,
+      "alcance": 480,
+      "claseAlcance": "A distancia larga",
+      "recargaSegundos": 4,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "bolt"
+    },
     "spikes": {
       "nombre": "Espinas",
       "descripcion": "Apunta a un rival dentro del alcance. Coloca una trampa venenosa.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "poison",
       "clase": "status",
@@ -6330,7 +6678,8 @@
       "nombre": "Choque Anímico",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "fairy",
       "clase": "physical",
@@ -6398,7 +6747,8 @@
       "nombre": "Somnífero",
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar sueño con probabilidad de 55%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "grass",
       "clase": "status",
@@ -6418,8 +6768,8 @@
       "nombre": "Ola Estelar",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fairy",
       "clase": "special",
@@ -6438,7 +6788,8 @@
       "nombre": "Metaláser",
       "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "steel",
       "clase": "special",
@@ -6477,7 +6828,8 @@
       "nombre": "Picotazo Veneno",
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar veneno con probabilidad de 22%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "poison",
       "clase": "physical",
@@ -6497,7 +6849,8 @@
       "nombre": "Pataleta",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "ground",
       "clase": "physical",
@@ -6516,7 +6869,8 @@
       "nombre": "Roca Afilada",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "rock",
       "clase": "physical",
@@ -6566,7 +6920,7 @@
       "nombre": "Poder Reserva",
       "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "psychic",
       "clase": "special",
@@ -6585,7 +6939,8 @@
       "nombre": "Disparo Demora",
       "descripcion": "Apunta a un rival dentro del alcance. Ralentiza al objetivo.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "bug",
       "clase": "status",
@@ -6623,7 +6978,8 @@
       "nombre": "Estoicismo",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "bug",
       "clase": "special",
@@ -6642,7 +6998,7 @@
       "nombre": "Paralizador",
       "descripcion": "Ataca dentro del área de impacto. Puede causar parálisis con probabilidad de 55%.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "grass",
       "clase": "status",
@@ -6663,7 +7019,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "dark",
       "clase": "physical",
@@ -6702,7 +7059,8 @@
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "water",
       "clase": "special",
@@ -6721,7 +7079,8 @@
       "nombre": "Enjambre de abejas",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "bug",
       "clase": "special",
@@ -6741,7 +7100,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "normal",
       "clase": "special",
@@ -6782,7 +7142,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "normal",
       "clase": "physical",
@@ -6880,7 +7241,8 @@
       "nombre": "Embestida Mental",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "psychic",
       "clase": "physical",
@@ -6899,7 +7261,8 @@
       "nombre": "Teletransporte",
       "descripcion": "Activa un efecto de campo, defensa o mejora.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "psychic",
       "clase": "status",
@@ -6918,7 +7281,8 @@
       "nombre": "Ladrón",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "dark",
       "clase": "physical",
@@ -6938,7 +7302,8 @@
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar parálisis con probabilidad de 10%.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "electric",
       "clase": "special",
@@ -6959,7 +7324,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "electric",
       "clase": "physical",
@@ -6981,7 +7347,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar parálisis con probabilidad de 12%.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "electric",
       "clase": "physical",
@@ -7003,7 +7370,7 @@
       "nombre": "Cosquillas",
       "descripcion": "Debilitamiento acumulable. · Un rival · Ataque -1 / Defensa -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "normal",
       "clase": "status",
@@ -7034,7 +7401,7 @@
       "nombre": "Tóxico",
       "descripcion": "Apunta a un rival dentro del alcance. Puede causar veneno con probabilidad de 50%. Los usuarios de tipo Veneno aplican el estado con un 80% de probabilidad base.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "poison",
       "clase": "status",
@@ -7084,7 +7451,7 @@
       "nombre": "Ciclón",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "dragon",
       "clase": "special",
@@ -7486,7 +7853,7 @@
       "nombre": "Alboroto",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal"
+        "tm"
       ],
       "tipo": "normal",
       "clase": "special",
@@ -7505,8 +7872,8 @@
       "nombre": "Onda Vacío",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "fighting",
       "clase": "special",
@@ -7525,7 +7892,8 @@
       "nombre": "Carga Tóxica",
       "descripcion": "Dispara un proyectil hacia el rival. Puede causar veneno con probabilidad de 18%. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "poison",
       "clase": "special",
@@ -7540,6 +7908,36 @@
       "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "bolt"
+    },
+    "vinegrip": {
+      "nombre": "Látigo de Raíces",
+      "descripcion": "Atrae a un rival hacia el usuario · 235 px · Un rival · Enraíza al rival después de atraerlo.",
+      "categorias": [
+        "tm"
+      ],
+      "tipo": "grass",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 425,
+      "claseAlcance": null,
+      "recargaSegundos": 15,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "reposition",
+        "crowdControl"
+      ],
+      "animacion": "tactic-grip",
+      "duracionSegundos": 1.35,
+      "tactica": {
+        "target": "enemy",
+        "effect": "grip",
+        "amount": 235,
+        "root": true
+      }
     },
     "voltswitch": {
       "nombre": "Voltiocambio",
@@ -7615,7 +8013,8 @@
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "water",
       "clase": "special",
@@ -7634,7 +8033,8 @@
       "nombre": "Cascada",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "water",
       "clase": "physical",
@@ -7704,7 +8104,8 @@
       "nombre": "Voltio Cruel",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "electric",
       "clase": "physical",
@@ -7724,7 +8125,8 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe"
+        "jefe",
+        "tm"
       ],
       "tipo": "flying",
       "clase": "physical",
@@ -7773,7 +8175,8 @@
       "nombre": "Fuego Fatuo",
       "descripcion": "Apunta a un rival dentro del alcance. Puede causar quemadura con probabilidad de 80%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "fire",
       "clase": "status",
@@ -7812,7 +8215,8 @@
       "nombre": "Constricción",
       "descripcion": "Apunta a un rival dentro del alcance. Produce daño periódico.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "normal",
       "clase": "special",
@@ -7831,7 +8235,8 @@
       "nombre": "Tijera X",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "bug",
       "clase": "physical",
@@ -7852,7 +8257,8 @@
       "nombre": "Cabezazo Zen",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
       "categorias": [
-        "normal"
+        "normal",
+        "tm"
       ],
       "tipo": "psychic",
       "clase": "physical",

@@ -65,6 +65,12 @@ export function applyAbilities(data, { legacy = false } = {}) {
       customAbilities[id] = { ...entry, abilities: [...entry.abilities, 'ojo-de-loca'] }
     }
   }
+  for (const id of [335, 336]) {
+    const entry = species[id]
+    if (!data.definitions?.['piercing-edge'] && !entry.abilities.includes('piercing-edge') && entry.abilities.length < maxAbilityOptions) {
+      customAbilities[id] = { ...entry, abilities: [...entry.abilities, 'piercing-edge'] }
+    }
+  }
 }
 export const activeAbilityData = () => ({ ...abilitiesData, species: customAbilities })
 export const abilityRoster = () => customAbilities

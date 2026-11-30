@@ -297,8 +297,9 @@ export function drawArea(ctx, effect, floor, color, time) {
       ctx.stroke()
     }
   } else if (kind === 'grip') {
-    ctx.strokeStyle = '#de98ff'
-    ctx.shadowColor = '#ad49db'
+    const vine = effect.type === 'grass'
+    ctx.strokeStyle = vine ? '#a6eb75' : '#de98ff'
+    ctx.shadowColor = vine ? '#427b39' : '#ad49db'
     ctx.shadowBlur = 18
     ctx.lineWidth = 7 * (1 - progress) + 2
     ctx.beginPath()

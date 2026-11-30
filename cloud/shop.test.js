@@ -374,7 +374,9 @@ test('a signed-in viewer can submit one shop order while their device is online'
   db.prepare("UPDATE viewer_progress SET payload = json_set(payload, '$.heldItems', json('[\"leftovers\"]')) WHERE viewer_id = 'twitch:1'").run()
   db.prepare('INSERT INTO viewer_held_items VALUES (?, ?, ?, ?)').run('stream', 'twitch:1', 'Rattata', 'leftovers')
   assert.deepEqual((await fetchSlots())['twitch:1'][0], { pokemon: 'Rattata', heldItem: 'leftovers' })
-  assert.match((await (await authTeamPage()).text()), /name="item0"[^]*?<option value="leftovers" selected>/)
+  const team = await (await authTeamPage()).text()
+  assert.equal((team.match(/data-team-slot /g) ?? []).length, 4)
+  assert.match(team, /name="item0"[^]*?<option value="leftovers" data-icon="[^"]+" selected>/)
   assert.match((await saveSlots({ pokemon0: 'Mewtwo', item0: 'leftovers', pokemon2: 'Rattata', item2: '' })).headers.get('Location'), /team=saved/)
   assert.deepEqual((await fetchSlots())['twitch:1'], [
     { pokemon: 'Mewtwo', heldItem: 'leftovers' }, { pokemon: '' }, { pokemon: 'Rattata', heldItem: '' }

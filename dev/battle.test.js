@@ -2020,6 +2020,26 @@ test('stages give capped additive boosts and legacy learnsets keep existing move
   assert.ok(Math.abs(damage(6) / damage(0) - 1.30) < .06)
 })
 
+test('combined defense stages, tactical defense and mitigation cannot halve a hit twice', () => {
+  const damage = boosted => {
+    const battle = createBattle([example(19, 45), example(19, 45)], { auto: false, random: () => .5 })
+    const [attacker, target] = battle.actors
+    attacker.x = 500
+    target.x = 550
+    if (boosted) {
+      target.stages.defense = 6
+      target.tactics = {}
+      target.tactics['defenses+'] = { amount: .5, until: 20 }
+      target.tactics['reduce+'] = { amount: .45, until: 20 }
+    }
+    assert.equal(battle.manual(0, 'tackle'), true)
+    run(battle, 1)
+    return target.maxHp - target.hp
+  }
+  assert.ok(damage(false) > 10)
+  assert.ok(Math.abs(damage(true) - damage(false) / 2) <= 1)
+})
+
 test('Moxie and Beast Boost are credited to the KO and Anger Point requires a surviving critical hit', () => {
   for (const [id, ability] of [[130, 'moxie'], [796, 'beast-boost']]) {
     const battle = createBattle([{ ...example(id, 45), selectedAbility: ability }, example(143, 45)], { auto: false, random: () => .5 })

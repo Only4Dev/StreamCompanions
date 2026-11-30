@@ -96,7 +96,7 @@ for (const [id, base] of Object.entries(moves).sort(([a], [b]) => a.localeCompar
     recargaSegundos: move.ultimate ? null : moveCooldown(move),
     estado: move.effect ?? null, probabilidadEstado: move.effect ? move.chance ?? 0 : 0, duracionEstado: move.statusDuration,
     etiquetas: move.tags ?? [], animacion: moveAnimation(id, move), niveles: move.stages, duracionSegundos: move.duration || undefined,
-    tactica: move.tactical, canalizacionSegundos: move.channel
+    tactica: move.tactical, canalizacionSegundos: move.channel, fraccionDanoVerdadero: move.trueDamage
   }
 }
 

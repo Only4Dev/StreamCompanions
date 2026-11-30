@@ -1,5 +1,5 @@
-import { battleClip, bossDisplayScale, sprite, spriteScale, warmBattleSprites } from '/sprites.js'
-import { arena, battleRoster, battleManeuver, battleTeamSize, createBattle, createRoyalePreview, formAtLevel, hpColor, moveOptions, moves, movesFor, ultimateOptions } from './battle.js'
+import { battleClip, bossDisplayScale, drawBossLift, drawVineRoots, sprite, spriteScale, warmBattleSprites } from '/sprites.js'
+import { arena, battleRoster, battleManeuver, bossAttackLift, battleTeamSize, createBattle, createRoyalePreview, formAtLevel, hpColor, moveOptions, moves, movesFor, ultimateOptions } from './battle.js'
 import raidBosses from '/ui/raid-bosses.json' with { type: 'json' }
 import { maxLevel, ultimateLevel } from '/levels.js'
 import { drawArea, drawBattleContact, drawChannel, drawClash, drawDigMound, drawField, drawGraveyard, drawHeavyFireImpact, drawHyper, drawOngoing, drawPoisonHazard, drawProjectile, drawPunch, drawStatus, drawTarget, drawUltimate, drawWaterImpact } from './battle-vfx.js'
@@ -475,8 +475,10 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
       const maneuver = battleManeuver(actor, battle.time)
       const lane = localRoyale && battle.actors.length > 9 ? ((actor.index * 3 + Math.floor(actor.index / 3)) % 7 - 3) * 23 : 0
       const scale = actor.boss && clip ? bossDisplayScale(battleClip(animations, 'Idle') ?? clip, null, 4, 1, arena.floor, true) : localRoyale && battle.actors.length > 9 ? 1.9 : 3
+      const bossLift = bossAttackLift(actor, visualTime, ultimate)
+      drawBossLift(ctx, x, arena.floor + lane, bossLift)
       const y = arena.floor + lane + drift * 19 - (lifted ? 64 + Math.sin(visualTime * 12 + actor.index) * 23 : 0) -
-        (maneuver?.kind === 'fly' ? Math.sin(Math.PI * maneuver.phase) * 130 : 0)
+        (maneuver?.kind === 'fly' ? Math.sin(Math.PI * maneuver.phase) * 130 : 0) - bossLift
       ctx.save()
       ctx.globalAlpha = opacity
       if (actor.motion === 'Run' && actor.dashUntil > battle.time) {

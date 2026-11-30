@@ -1102,7 +1102,7 @@ function publicBattle(battle, series) {
       const physicalScreen = actor.screens?.physical?.until > battle.time ? actor.screens.physical.hp : 0
       const specialScreen = actor.screens?.special?.until > battle.time ? actor.screens.special.hp : 0
       const genericShield = actor.teamShield?.until > battle.time ? actor.teamShield.hp : 0
-      return { name, ownerName, shiny, ulting: ultimate?.index === actor.index, teamIndex: actor.boss ? 0 : teams.indexOf(actor.team) + 1, bossHop: actor.boss && actor.dashUntil > battle.time ? Math.sin(Math.PI * Math.min(1, (actor.dashUntil - battle.time) / .46)) * 62 : 0, boss: Boolean(actor.boss), bossScale: actor.bossScale, form: actor.bossForm ?? actor.form, appearance: actor.appearance, hp, maxHp, x, direction, motion, level, flying: types.includes('flying') || actor.abilities.has('levitate'), status: status?.kind,
+      return { name, ownerName, shiny, ulting: ultimate?.index === actor.index, teamIndex: actor.boss ? 0 : teams.indexOf(actor.team) + 1, bossHop: actor.boss && actor.dashUntil > battle.time ? Math.sin(Math.PI * Math.min(1, (actor.dashUntil - battle.time) / .46)) * 62 : 0, bossLift: battleRules.bossAttackLift(actor, battle.time, ultimate), boss: Boolean(actor.boss), bossScale: actor.bossScale, form: actor.bossForm ?? actor.form, appearance: actor.appearance, hp, maxHp, x, direction, motion, level, flying: types.includes('flying') || actor.abilities.has('levitate'), status: status?.kind,
         dragonChannel: ultimate?.index === actor.index && ultimate.type === 'dragon',
         bossOpacity: actor.bossOpacity,
         ultimateCharge: actor.hasUltimate && actor.ultimatePp > 0 ? actor.ultimateCharge : undefined,
@@ -1124,7 +1124,7 @@ function publicBattle(battle, series) {
         secondaryStatuses: Object.keys(actor.damageStatuses ?? {}),
         healingAura: battle.hasHealingAura(actor),
         specialBarrier: specialScreen > 0 || genericShield > 0 && actor.teamShield.kind !== 'physical',
-        enraged: Boolean(actor.enteredEnrage), ghost: actor.ghostUntil > battle.time, aromaRange: battle.aromaRange(actor), rooted: actor.rootedUntil > battle.time,
+        enraged: Boolean(actor.enteredEnrage), ghost: actor.ghostUntil > battle.time, aromaRange: battle.aromaRange(actor), rooted: actor.rootedUntil > battle.time, vineRoot: actor.vineRootUntil > battle.time,
         evasion: boosts.evasion > battle.time, flinched: flinchUntil > battle.time }
     }) }
 }

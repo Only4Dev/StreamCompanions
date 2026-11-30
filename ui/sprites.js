@@ -85,6 +85,22 @@ export function spriteScale(animation, scale) {
   return scale * Math.min(1, 40 / Math.max(animation.width, animation.height))
 }
 
+export function drawBossLift(context, x, y, lift) {
+  if (!(lift > 0)) return
+  context.save()
+  context.strokeStyle = '#ffe8aa'
+  context.shadowColor = '#ffbf68'
+  context.shadowBlur = 12
+  context.lineWidth = 2
+  context.globalAlpha *= Math.min(.65, lift / 46)
+  for (const size of [1, .72]) {
+    context.beginPath()
+    context.ellipse(x, y, (52 + lift * .7) * size, (9 + lift * .15) * size, 0, 0, Math.PI * 2)
+    context.stroke()
+  }
+  context.restore()
+}
+
 export function bossDisplayScale(reference, normal, multiplier, zoom, floor, uniform = false) {
   if (uniform) {
     const unit = reference.height * spriteScale(reference, 1)
@@ -364,6 +380,22 @@ function drawWeb(context, x, y, width, height) {
     context.lineTo(x + Math.cos(angle) * width, y + Math.sin(angle) * height)
   }
   context.stroke()
+  context.restore()
+}
+
+export function drawVineRoots(context, x, y, time) {
+  context.save()
+  context.strokeStyle = '#9fda67'
+  context.shadowColor = '#568630'
+  context.shadowBlur = 7
+  context.lineWidth = 3
+  for (let index = 0; index < 5; index++) {
+    const dx = (index - 2) * 15
+    context.beginPath()
+    context.moveTo(x + dx * 1.35, y + 6)
+    context.bezierCurveTo(x + dx, y - 6, x - dx * .5, y - 9, x + dx * .55, y - 19 - 5 * Math.sin(time * 11 + index))
+    context.stroke()
+  }
   context.restore()
 }
 
@@ -661,7 +693,8 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         const laneLift = battle.raid && !fighter.boss ? (index % 4) * 9 : 0
         const baseY = floor - laneLift - (fighter.flying && !fighter.boss ? 28 - Math.sin(time / 280 + index) * 5 : 0)
         const channelLift = fighter.dragonChannel ? 23 + Math.sin(renderTime * 9) * 7 : 0
-        const y = (fighter.maneuver?.kind === 'fly' ? baseY - Math.sin(Math.PI * fighter.maneuver.phase) * 130 : baseY) - (fighter.bossHop ?? 0) - channelLift
+        drawBossLift(context, x, baseY, fighter.bossLift)
+        const y = (fighter.maneuver?.kind === 'fly' ? baseY - Math.sin(Math.PI * fighter.maneuver.phase) * 130 : baseY) - (fighter.bossHop ?? 0) - (fighter.bossLift ?? 0) - channelLift
         let scale = 3 * zoom * (fighter.boss ? fighter.bossScale ?? 4 : 1)
         if (fighter.boss && clip) {
           const base = appearance.form === 'gigantamax' && battleClip(entry?.normal?.animations, 'Idle')
@@ -686,7 +719,8 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         }
         if (fighter.hp && fighter.healingCast) drawChannel(context, x, y - 18, renderTime, '#67f59a')
         if (fighter.hp && fighter.statusBarrier) drawChannel(context, x, y - 32, renderTime, '#bda7ff')
-        if (fighter.hp && fighter.rooted) drawWeb(context, x, y - 6, 41, 21)
+        if (fighter.hp && fighter.vineRoot) drawVineRoots(context, x, y, renderTime)
+        else if (fighter.hp && fighter.rooted) drawWeb(context, x, y - 6, 41, 21)
         if (fighter.hp) {
           if (fighter.physicalBarrier || fighter.specialBarrier) {
             drawBarrier(context, particles, x, y, top, renderTime, fighter.physicalBarrier, fighter.specialBarrier)

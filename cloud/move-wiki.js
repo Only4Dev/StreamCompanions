@@ -100,6 +100,7 @@ export function renderMovesWiki(url, language, escape, data) {
       if (move.duration) stat('Duración', 'Duration', seconds(move.duration))
       if (move.pulses > 1) stat('Pulsos', 'Pulses', move.pulses)
       const effects = move.tactical ? describeTactic(move, en) : []
+      if (move.trueDamage) effects.push(pct(move.trueDamage) + ' · ' + l('Daño verdadero contra la defensa', 'True damage against defense'))
       const methods = methodsFor(id)
       if (methods.length) stat('Adquisición', 'Acquisition', methods.map(key => get(acquisitionLabels, key, index)).join(' · '))
       const conditions = id === 'ultimate-electric' ? ['ultimate-electric-first', 'ultimate-electric-pulse'] :

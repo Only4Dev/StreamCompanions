@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.10
+
+- Organize moves by combat category and put TM unlocks next to level-up moves. Give each battle team slot its own editor and equipment icon.
+- Keep the live player anchored on phones in landscape and restore the ancestral TM icon.
+- Rebalance level-up moves and TMs. Add long-range physical attacks, TM pulls and true damage against defense on select moves.
+- Add raid boss takeoffs and cap combined defensive mitigation at 50%.
+- Restore compatibility with older Windows updaters and accept both supported archive layouts in new installations.
+
 ## 1.2.9
 
 - Give all 50 raid bosses giant sprites, six regular moves plus their ultimate, and a shared combat stat budget.

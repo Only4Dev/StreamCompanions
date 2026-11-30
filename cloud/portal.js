@@ -435,8 +435,19 @@ const abilitySummary = (choices, active, en) => choices.map(ability =>
     ability.key === active ? (en ? 'Active ability' : 'Habilidad activa') : (en ? 'Available ability' : 'Habilidad disponible')) + '</strong> · ' +
   escape(ability.name) + '</div><p>' + escape(ability.effect) + '</p></div>').join('')
 
-const itemIcon = item => '<img class="bag-icon" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/' +
-  (megaForms[item]?.icon ?? item) + '.png" alt="" width="30" height="30">'
+const itemImage = item => 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/' + (megaForms[item]?.icon ?? item) + '.png'
+const ancestralIcon = '<span class="ancestral-icon" aria-hidden="true">◆</span>'
+const itemIcon = item => item === 'shard-yellow' ? ancestralIcon : '<img class="bag-icon" src="' + itemImage(item) + '" alt="" width="30" height="30">'
+const moveFilterScript = `
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-move-filter]');
+  if (!button) return;
+  const form = button.closest('.moveset-form');
+  for (const tab of form.querySelectorAll('[data-move-filter]')) tab.setAttribute('aria-pressed', String(tab === button));
+  for (const card of form.querySelectorAll('[data-move-tags]')) card.hidden = button.dataset.moveFilter !== 'all' &&
+    !card.dataset.moveTags.split(' ').includes(button.dataset.moveFilter);
+});
+`
 function typeIcon(type, en) {
   const id = typeIds.indexOf(type) + 1
   if (!id) return ''
@@ -492,7 +503,7 @@ function moveCard(key, selected, en, unlockLevel = 0, readOnly = false) {
     (move.tags ?? []).filter(key => ['heal', 'shield', 'buff', 'debuff'].includes(key))
       .map(key => '<small class="move-support">' + tacticalTags[key][Number(en)] + '</small>').join('') +
     '<span class="move-limits">' + (ultimate ? (en ? 'Charge' : 'Carga') : 'CD ' + moveCooldown(move).toLocaleString(en ? 'en' : 'es') + ' s') + ' · PP ' + movePp(move) + '</span>' +
-    '<small>' + category + power + ' · ' + (distance ? distance + ' · ' : '') + target + '</small>' + (unlockLevel ? '<small>' + (en ? 'Unlocks at Lv. ' : 'Se aprende al Nv. ') + unlockLevel + '</small>' : note) + '</' + tag + '>'
+    '<small>' + category + power + ' · ' + (distance ? distance + ' · ' : '') + target + '</small>' + (move.trueDamage ? '<small>' + Math.round(move.trueDamage * 100) + '% · ' + (en ? 'True damage' : 'Daño verdadero') + '</small>' : '') + (unlockLevel ? '<small>' + (en ? 'Unlocks at Lv. ' : 'Se aprende al Nv. ') + unlockLevel + '</small>' : note) + '</' + tag + '>'
 }
 
 const cookie = (name, value, seconds) =>
@@ -771,7 +782,7 @@ export async function portal(request, url, env) {
       }`, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=300' } })
   }
   if (request.method === 'GET' && url.pathname === '/assets/moveset.js') {
-    return new Response(`const form = document.querySelector('.moveset-form');
+    return new Response(moveFilterScript + `const form = document.querySelector('.moveset-form');
       const choices = [...form.querySelectorAll('input[name=move]')];
       const save = form.querySelector('button[type=submit]');
       function update() {
@@ -936,14 +947,25 @@ document.addEventListener('keydown', event => {
   active = undefined;
 });
 `, { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } })
-  if (request.method === 'GET' && url.pathname === '/assets/battle-team.js') return new Response(`
+  if (request.method === 'GET' && url.pathname === '/assets/battle-team.js') return new Response(moveFilterScript + `
 const teamForm = document.querySelector('#save-battle-team');
+const tabs = [...document.querySelectorAll('[data-team-slot]')];
+const panels = [...document.querySelectorAll('[data-team-card]')];
+tabs.forEach((tab, index) => tab.addEventListener('click', () => {
+  panels.forEach((panel, slot) => {
+    panel.hidden = slot !== index;
+    tabs[slot].setAttribute('aria-pressed', String(slot === index));
+  });
+  const details = panels[index].querySelector('details');
+  if (!details.hidden) details.open = true;
+}));
 teamForm?.addEventListener('submit', event => {
   if (document.querySelector('[data-team-behaviour][aria-busy="true"]')) event.preventDefault();
 });
 for (const card of document.querySelectorAll('[data-team-card]')) {
   const select = card.querySelector('select');
-  const portrait = card.querySelector('img');
+  const portrait = card.querySelector('[data-team-portrait]');
+  const itemArt = card.querySelector('[data-team-item]');
   const empty = card.querySelector('[data-team-empty]');
   const details = card.querySelector('details');
   const equipment = card.querySelector('[data-team-equipment]');
@@ -997,7 +1019,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       const action = new URL(form.getAttribute('action'), location.origin);
       action.searchParams.set('from', 'team');
       form.action = action.href;
-      editor.replaceChildren(form);
+      const tmForms = html.querySelector('[data-tm-forms]');
+      editor.replaceChildren(form, ...(tmForms ? [tmForms] : []));
       const inputs = Array.from(form.querySelectorAll('input[name="move"]'));
       const save = form.querySelector('button[type="submit"]');
       function updateMoves() {
@@ -1048,8 +1071,16 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       item.disabled = Boolean(item.dataset.requiresSpecies && item.dataset.requiresSpecies !== option?.dataset.species);
     }
     if (equipment.selectedOptions[0]?.disabled) equipment.value = '';
+    showItem();
+    if (src && !card.hidden) details.open = true;
     void updateRoles();
   }
+  function showItem() {
+    const src = equipment.selectedOptions[0]?.dataset.icon;
+    itemArt.hidden = !src;
+    if (src) itemArt.src = src; else itemArt.removeAttribute('src');
+  }
+  equipment.addEventListener('change', showItem);
   select.addEventListener('change', () => { details.open = false; editor.replaceChildren(); loaded = undefined; update(); });
   update();
 }
@@ -1698,22 +1729,40 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const tmRow = tmReceipt && await webGameStatus(env.DB, identity.account_id, selected.community_id, tmReceipt)
     const tmState = webGameState(null, tmRow || (tmReceipt ? { result: /^[a-f0-9-]{36}$/.test(tmReceipt) ? 'expired' : tmReceipt } : null), language)
     const tmStatus = '/live/status?' + new URLSearchParams({community:selected.community_id, platform:tmPlatform, game:tmReceipt ?? ''})
-    const tmCards = withBattleData(gameData, () => Object.entries(tmOptions(detail.id, gameData?.tmlearn)).flatMap(([kind, keys]) => keys.map(key => {
-      const ancestral = kind === 'ancestral'
-      const cost = ancestral ? tmFragments >= ancestralFragmentCost : tmDisks > 0
-      const known = detail.learned.includes(key) || detail.unlockedAt.has(key)
-      const disabled = known || !cost || tmState.pending || !shopOpen || !Object.hasOwn(published ?? {}, 'tm-disk')
-      const material = ancestral ? ancestralFragmentCost + (en ? ' ancestral fragments' : ' fragmentos ancestrales') : '1 ' + (en ? 'TM Disk' : 'Disco TM')
-      return '<div>' + moveCard(key, false, en, 0, true) + '<form method="post" action="' + escape(tmAction) + '">' +
-        '<input type="hidden" name="id" value="' + crypto.randomUUID() + '"><input type="hidden" name="action" value="learnTm">' +
-        '<input type="hidden" name="pokemon" value="' + escape(speciesKey) + '"><input type="hidden" name="move" value="' + escape(key) + '">' +
-        '<button' + (disabled ? ' disabled' : '') + '>' + (known ? (en ? 'Learned' : 'Aprendido') : (en ? 'Unlock · ' : 'Desbloquear · ') + material) + '</button></form></div>'
-    })).join(''))
-    const tmSection = tmCards ? '<section class="tm-section"><h2>' + (en ? 'Unlockable TM moves' : 'Ataques TM desbloqueables') + '</h2><p class="meta">' +
-      (en ? 'TM Disks' : 'Discos TM') + ' ×' + tmDisks + ' · ' + (en ? 'Ancestral fragments' : 'Fragmentos ancestrales') + ' ×' + tmFragments + '</p>' +
+    const tmForms = []
+    const tabs = { all: en ? 'All' : 'Todos', melee: en ? 'Melee' : 'Cuerpo a cuerpo', ranged: en ? 'Long range' : 'Larga distancia',
+      support: en ? 'Support' : 'Apoyo', buff: 'Buff', debuff: 'Debuff', status: en ? 'Status' : 'Estado', area: en ? 'Area' : 'Área' }
+    const tile = (key, markup) => {
+      const move = moves[key], range = attackRangeClass(move), tags = move.tags ?? []
+      const category = [range === 'melee' && 'melee', ['medium', 'long'].includes(range) && 'ranged',
+        ...['support', 'buff', 'debuff'].filter(tag => tags.includes(tag)),
+        (move.effect || move.tactical || moveDamageClass(move) === 'status') && 'status',
+        ['area', 'pierce'].includes(move.kind) && 'area'].filter(Boolean)
+      return '<article class="move-tile" data-move-tags="' + category.join(' ') + '">' + markup + '</article>'
+    }
+    const moveCards = withBattleData(gameData, () => {
+      const natural = [...detail.unlockedAt].map(([key, rank]) => tile(key, moveCard(key, active.includes(key), en, rank > detail.rank ? rank : 0)))
+      const locked = Object.entries(tmOptions(detail.id, gameData?.tmlearn)).flatMap(([kind, keys]) =>
+        keys.filter(key => !detail.unlockedAt.has(key)).map(key => {
+          const ancestral = kind === 'ancestral'
+          const cost = ancestral ? tmFragments >= ancestralFragmentCost : tmDisks > 0
+          const disabled = !cost || tmState.pending || !shopOpen || !Object.hasOwn(published ?? {}, 'tm-disk')
+          const material = ancestral ? ancestralFragmentCost + (en ? ' ancestral fragments' : ' fragmentos ancestrales') : (en ? '1 TM Disk' : '1 Disco TM')
+          const receipt = crypto.randomUUID(), id = 'learn-' + receipt
+          tmForms.push('<form id="' + id + '" method="post" action="' + escape(tmAction) + '">' +
+            '<input type="hidden" name="id" value="' + receipt + '"><input type="hidden" name="action" value="learnTm">' +
+            '<input type="hidden" name="pokemon" value="' + escape(speciesKey) + '"><input type="hidden" name="move" value="' + escape(key) + '"></form>')
+          return tile(key, moveCard(key, false, en, 0, true) + '<button type="submit" class="tm-unlock" form="' + id + '"' +
+            (disabled ? ' disabled' : '') + '>' + itemIcon(ancestral ? 'shard-yellow' : 'tm-normal') +
+            (en ? 'Unlock · ' : 'Desbloquear · ') + material + '</button>')
+        }))
+      return [...natural, ...locked].join('')
+    })
+    const moveTabs = '<nav class="move-tabs" aria-label="' + (en ? 'Move category' : 'Categoría de ataque') + '">' +
+      Object.entries(tabs).map(([id, label]) => '<button type="button" data-move-filter="' + id + '" aria-pressed="' + (id === 'all') + '">' + label + '</button>').join('') + '</nav>'
+    const tmSection = '<div data-tm-forms>' + tmForms.join('') + '</div>' +
       (tmState.message ? '<p role="status"' + (tmState.pending ? ' data-training-receipt="' + escape(tmStatus) + '"' : '') + '>' + escape(tmState.message) + '</p>' : '') +
-      '<div class="move-options">' + tmCards + '</div></section>' +
-      (tmState.pending && !trainingSection.includes('/assets/training.js') ? '<script src="/assets/training.js?v=3" defer></script>' : '') : ''
+      (tmState.pending && !trainingSection.includes('/assets/training.js') ? '<script src="/assets/training.js?v=3" defer></script>' : '')
     const abilityChoices = abilityDetails(detail.id, en, abilityRoster)
     const selectedAbility = activeAbility(detail.id, selectedAbilities[speciesKey], abilityRoster)
     const alternatives = abilityChoices.filter(option => option.key && option.key !== selectedAbility)
@@ -1757,8 +1806,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       abilitySection + xpBar + '</div></div><dl class="battle-stats">' + stats.map(([es, english, key]) => '<div><dt>' + (en ? english : es) +
         '</dt><dd data-trained-stat="' + key + '">' + Math.round(detail.stats[key]) + '</dd></div>').join('') + '</dl>' + megaPreview + (supportsVitamins ? trainingSection : dnaSection) +
       '<div class="section-with-help"><h2>' + (en ? 'Moveset' : 'Ataques activos') + '</h2>' + helpHint(en ? 'About cooldowns and PP' : 'Sobre recarga y PP', en ? 'CD is the cooldown in seconds after the move finishes. PP is how many times the move can be used per battle. Ultimates use a charge meter.' : 'CD es la recarga en segundos después del ataque. PP indica cuántas veces puedes usarlo por batalla. Los ataques definitivos requieren carga.') + '</div><form class="moveset-form" method="post" action="' + escape(action) +
-      '"><fieldset><legend>' + (en ? 'Choose up to four' : 'Elige hasta cuatro') + ' · <output>' + active.length + ' / 4</output></legend><div class="move-options">' +
-      withBattleData(gameData, () => [...detail.unlockedAt].map(([key, rank]) => moveCard(key, active.includes(key), en, rank > detail.rank ? rank : 0)).join('')) +
+      '"><fieldset><legend>' + (en ? 'Choose up to four' : 'Elige hasta cuatro') + ' · <output>' + active.length + ' / 4</output></legend>' + moveTabs + '<div class="move-options classified-moves">' + moveCards +
       '</div></fieldset><fieldset class="ultimate-slot"><legend>' + (en ? 'Ultimate' : 'Ataque definitivo') + '</legend>' +
       (ultimate ? (detail.ultimates.length > 1 ? '<select name="ultimate" aria-label="' + (en ? 'Ultimate' : 'Ataque definitivo') + '">' +
         detail.ultimates.map(key => '<option value="' + escape(key) + '"' + (key === ultimate ? ' selected' : '') + '>' + escape(moves[key].name) + '</option>').join('') + '</select>' :
@@ -1767,7 +1815,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       '<button type="submit"' + (active.length ? '' : ' disabled') + '>' + (en ? 'Save moves' : 'Guardar ataques') + '</button></form>' +
       (url.searchParams.has('saved') ? '<p role="status">' + (en ? 'Moves saved.' : 'Ataques guardados.') + '</p>' : '') +
       tmSection +
-      '</section><script src="/assets/moveset.js" defer></script><script type="module" src="/assets/shop-status.js?v=10"></script>')
+      '</section><script src="/assets/moveset.js?v=2" defer></script><script type="module" src="/assets/shop-status.js?v=10"></script>')
   }
   const requestedTab = url.searchParams.get('tab')
   const tab = ['inventory', 'overview', 'shop', 'team', 'craft'].includes(requestedTab) ? requestedTab : 'dex'
@@ -2018,14 +2066,14 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       '</p><p class="meta">' + (en ? 'Edit and save the active moves to unlock behaviours. Each option shows how many moves it requires.' :
         'Edita y guarda los ataques activos para habilitar comportamientos. Cada opción indica cuántos ataques necesita.') + '</p>' +
       (url.searchParams.has('movesSaved') ? '<p role="status">' + (en ? 'Moves saved.' : 'Ataques guardados.') + '</p>' : '') + (message ? '<p role="status">' + escape(message) + '</p>' : '') +
-      '<form id="save-battle-team" method="post" action="' + escape('/battle-team?' + new URLSearchParams({community: selected.community_id})) + '"></form><div class="team-grid">' +
+      '<form id="save-battle-team" method="post" action="' + escape('/battle-team?' + new URLSearchParams({community: selected.community_id})) + '"></form><nav class="move-tabs team-slots" aria-label="Slots">' + slotNames.map((_, index) => '<button type="button" data-team-slot aria-pressed="' + (index === 0) + '">Slot ' + (index + 1) + '</button>').join('') + '</nav><div class="team-grid">' +
       slotNames.map((slot, index) => {
         const name = slots[index]?.pokemon
         const sprite = teamSprites.get(name)
         const empty = index === 0 ? (en ? 'Summoned Pokémon if team is empty' : 'Pokémon invocado si el equipo está vacío') : (en ? 'Open slot' : 'Puesto libre')
-        return '<section class="team-card" data-team-card data-community="' + escape(selected.community_id) +
+        return '<section class="team-card" data-team-card' + (index ? ' hidden' : '') + ' data-community="' + escape(selected.community_id) +
           '"><span data-team-empty' + (sprite ? ' hidden' : '') + '>' + empty + '</span><details' + (sprite ? '' : ' hidden') +
-          '><summary class="team-portrait"><img width="96" height="96" alt="' +
+          '><summary class="team-portrait"><img data-team-portrait width="96" height="96" alt="' +
           escape(sprite ? name : '') + '"' + (sprite ? ' src="' + sprite + '"' : ' hidden') + '><span>' + (en ? 'Edit moves' : 'Editar ataques') + '</span></summary><div data-team-moves data-loading="' +
           (en ? 'Loading…' : 'Cargando…') + '" data-saved="' + (en ? 'Moves saved.' : 'Ataques guardados.') +
           '" data-save-failed="' + (en ? 'Could not save the moveset.' : 'No se pudieron guardar los ataques.') + '" data-failed="' + (en ? 'Could not load the moveset.' : 'No se pudieron cargar los ataques.') + '"></div></details>' +
@@ -2033,8 +2081,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
           [...teamSprites].map(([option, url]) => '<option value="' + escape(option) + '" data-sprite="' + url + '" data-species="' +
             dexByName.get(option.replace(/ ✦$/, '')) + '"' + (name === option ? ' selected' : '') +
             '>' + escape(option) + '</option>').join('') + '</select></label>' +
-          '<label>' + (en ? 'Held item' : 'Objeto equipable') + '<select data-team-equipment form="save-battle-team" name="item' + index + '"><option value="">' +
-          (en ? 'None' : 'Ninguno') + '</option>' + availableItems.map(item => '<option value="' + escape(item) + '"' +
+          '<label class="team-item"><span class="team-item-icon"><img data-team-item width="36" height="36" alt="" hidden></span>' + (en ? 'Held item' : 'Objeto equipable') + '<select data-team-equipment form="save-battle-team" name="item' + index + '"><option value="">' +
+          (en ? 'None' : 'Ninguno') + '</option>' + availableItems.map(item => '<option value="' + escape(item) + '" data-icon="' + escape(itemImage(item)) + '"' +
             (Object.hasOwn(megaForms, item) ? ' data-requires-species="' + megaForms[item].id + '"' : '') +
             (slots[index]?.heldItem === item ? ' selected' : '') + '>' + itemName(item) + '</option>').join('') + '</select></label>' +
           '<label>' + (en ? 'Battle behaviour' : 'Comportamiento en batalla') +
@@ -2042,7 +2090,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
           Object.entries(battleBehaviours).map(([id, names]) => '<option value="' + id + '"' +
             (slots[index]?.behaviour === id ? ' selected' : '') + '>' + escape(names[Number(en)]) + '</option>').join('') +
           '</select></label></section>'
-      }).join('') + '</div><button form="save-battle-team">' + (en ? 'Save team' : 'Guardar equipo') + '</button><script src="/assets/battle-team.js?v=4" defer></script></section>'
+      }).join('') + '</div><button form="save-battle-team">' + (en ? 'Save team' : 'Guardar equipo') + '</button><script src="/assets/battle-team.js?v=5" defer></script></section>'
   }
   const nav = communityTabs(selected.community_id, language, tab, region[0])
   const dexSearch = '<form class="dex-search" method="get" data-dex-search><input type="hidden" name="tab" value="dex">' +

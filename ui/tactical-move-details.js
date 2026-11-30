@@ -65,8 +65,9 @@ export function describeTactic(move, en = false) {
     enemy: l('Un rival', 'One opponent'),
     enemies: l('Rivales dentro del alcance', 'Opponents within range')
   }
-  const magnitude = unit === 'raw' ? amount : unit ? (unit === 'signed' && amount > 0 ? '+' : '') + pct(amount) : ''
+  const magnitude = unit === 'raw' ? amount : unit === 'px' ? amount + ' px' : unit ? (unit === 'signed' && amount > 0 ? '+' : '') + pct(amount) : ''
   const details = [l(es, english) + (magnitude === '' ? '.' : ' · ' + magnitude), targets[target]]
+  if (move.tactical.root) details.push(l('Enraíza al rival después de atraerlo.', 'Roots the target after pulling it in.'))
   if (effect === 'statDrop') {
     const statNames = {
       attack: l('Ataque', 'Attack'), defense: l('Defensa', 'Defense'), speed: l('Velocidad', 'Speed'),

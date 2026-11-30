@@ -126,8 +126,10 @@ test('a signed-in viewer can save unlocked moves for an owned variant only', asy
   const html = await duelSummary.text()
   assert.match(html, /value="ultimate-fire">/)
   assert.match(html, /value="ultimate-flying" selected/)
-  assert.match(html, /Ataques TM desbloqueables/)
-  assert.match(html, /Desbloquear · 5 fragmentos ancestrales/)
+  assert.match(html, /data-move-filter="melee"/)
+  assert.match(html, /data-move-filter="support"/)
+  assert.match(html, /class="tm-unlock" form="learn-[^"]+" disabled/)
+  assert.match(html, /ancestral-icon[^]*?Desbloquear · 5 fragmentos ancestrales/)
   assert.match(html, /name="move" value="flareblitz"/)
   assert.equal((await save('Charmander', 'flareblitz')).status, 303)
   assert.equal((await save('Charizard', 'ancestraltempest')).status, 400)
@@ -152,7 +154,7 @@ test('the moveset form disables saving when its last move is cleared', async () 
     querySelector: selector => selector === 'output' ? output : button,
     addEventListener: (_, listener) => { change = listener }
   }
-  runInNewContext(await response.text(), { document: { querySelector: () => form } })
+  runInNewContext(await response.text(), { document: { querySelector: () => form, addEventListener() {} } })
   assert.equal(button.disabled, false)
   choice.checked = false
   change()

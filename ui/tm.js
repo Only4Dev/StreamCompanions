@@ -14,6 +14,21 @@ export const tmLearn = mergeFamilies(data)
 export const ancestralFragmentCost = 5
 let current = tmLearn
 export const activeTmLearn = () => current
+const upgradedCatalogs = new WeakMap()
+function upgradeTmCatalog(input) {
+  if (input === tmLearn || input === current || input.notes !== data.notes || Object.keys(input.families).length !== 30) return input
+  if (!upgradedCatalogs.has(input)) {
+    const families = { ...tmLearn.families }
+    for (const [id, family] of Object.entries(input.families)) {
+      const stock = tmLearn.families[id] ?? { standard: [], ancestral: [] }
+      const ancestral = [...new Set([...family.ancestral, ...stock.ancestral])].filter(key => !family.standard.includes(key))
+      const standard = [...new Set([...family.standard, ...stock.standard])].filter(key => !ancestral.includes(key))
+      families[id] = { standard, ancestral }
+    }
+    upgradedCatalogs.set(input, mergeFamilies({ ...input, families }))
+  }
+  return upgradedCatalogs.get(input)
+}
 export function validateTmLearn(input, availableMoves) {
   if (!input?.families || Array.isArray(input.families) || typeof input.families !== 'object' ||
       Object.entries(input.families).some(([id, family]) => {
@@ -25,8 +40,8 @@ export function validateTmLearn(input, availableMoves) {
       })) throw new Error('Invalid TM assignments')
   return mergeFamilies(input)
 }
-export function applyTmLearn(input, moves) { current = validateTmLearn(input, moves) }
-export const tmOptions = (id, catalog = current) => catalog.families[familyRoot(id)] ?? { standard: [], ancestral: [] }
+export function applyTmLearn(input, moves) { current = upgradeTmCatalog(validateTmLearn(input, moves)) }
+export const tmOptions = (id, catalog = current) => upgradeTmCatalog(catalog).families[familyRoot(id)] ?? { standard: [], ancestral: [] }
 export const tmCost = (id, move, catalog) => tmOptions(id, catalog).standard.includes(move) ? 'standard' :
   tmOptions(id, catalog).ancestral.includes(move) ? 'ancestral' : null
 export const learnedTmMoves = (id, learned, availableMoves) => (learned?.[familyRoot(id)] ?? [])

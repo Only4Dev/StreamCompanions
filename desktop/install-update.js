@@ -63,7 +63,10 @@ export async function stageUpdate(profile, { version, archive }, shutdown) {
     const flags = { signal, windowsHide: true, maxBuffer: 2_000_000 }
     const listing = await run(tar, ['-tf', zip], flags)
     for (const name of listing.stdout.trimEnd().split(/\r?\n/)) {
-      if (!/^\.\/(?:[a-z0-9_. -]+\/)*[a-z0-9_. -]*\/?$/i.test(name) || name.split('/').includes('..')) {
+      const relative = name.replace(/^\.\//, '')
+      const parts = relative.replace(/\/$/, '').split('/')
+      if (name !== './' && (!/^(?:[a-z0-9_. -]+\/)*[a-z0-9_. -]+\/?$/i.test(relative) ||
+          parts.some(part => !part || /[. ]$/.test(part) || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part)))) {
         throw new Error('Invalid release archive path')
       }
     }
