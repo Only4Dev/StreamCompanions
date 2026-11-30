@@ -121,12 +121,18 @@ export async function enqueueWebGame(db, account, community, platform, form) {
     let stat = form.get('stat') ?? '-'
     if (!Object.hasOwn(progress.collection, pokemon) || !['apply','plus','minus','reset','save'].includes(operation) ||
         (['plus','minus'].includes(operation) && !trainingRules.stats.includes(stat))) return null
-    if (operation === 'save' || (operation === 'apply' && form.has('quantity'))) {
+    if (operation === 'save' || (operation === 'apply' && form.has('quantity')) || stat === 'supportPower') {
       const client = await db.prepare('SELECT supports_dna FROM shop_online WHERE community_id = ?').bind(community).first()
-      if (!(client?.supports_dna >= 4)) return 'offline'
-      stat = form.get(operation === 'save' ? 'allocation' : 'quantity')
-      if (operation === 'save' ? !decodeAllocation(stat) :
-        !/^\d{1,2}$/.test(stat ?? '') || Number(stat) < 1 || Number(stat) > trainingRules.maxPoints) return null
+      if (!(client?.supports_dna >= (stat === 'supportPower' ? 5 : 4))) return 'offline'
+      if (operation === 'save') {
+        stat = form.get('allocation')
+        const allocation = decodeAllocation(stat)
+        if (!allocation) return null
+        if (Object.hasOwn(allocation, 'supportPower') && client.supports_dna < 5) return 'offline'
+      } else if (operation === 'apply') {
+        stat = form.get('quantity')
+        if (!/^\d{1,2}$/.test(stat ?? '') || Number(stat) < 1 || Number(stat) > trainingRules.maxPoints) return null
+      }
     } else if (operation === 'apply' || operation === 'reset') stat = '-'
     command = '!training ' + operation + ' ' + stat + ' ' + pokemon
   } else if (tm) {

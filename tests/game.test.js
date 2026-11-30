@@ -282,6 +282,21 @@ test('training applies several vitamins and saves a complete allocation atomical
   assert.deepEqual(viewer.training['19'],{points:4,stats:{hp:2,attack:1,defense:1,specialAttack:0,specialDefense:0,speed:0}})
 })
 
+test('vitamin allocations can train and retain Support within the existing budget', () => {
+  const game = createGame({ catalog: [{ id: 19, name: 'Rattata' }], progress: { viewers: {
+    a: { collection: { Rattata: 0 }, vitamins: 75 }
+  } } })
+  for (const command of ['!training apply 75 Rattata', '!training save 25,25,0,0,0,0,25 Rattata']) {
+    const action = parseTrainingCommand(command)
+    assert.ok(action)
+    assert.equal(game.train('a', action.pokemon, action.operation, action.value), 'trainingUpdated')
+  }
+  assert.equal(game.train('a', 'Rattata', 'save', '25,25,1,0,0,0,25'), 'trainingUnavailable')
+  assert.equal(game.train('a', 'Rattata', 'save', '0,0,0,0,0,0,26'), 'trainingUnavailable')
+  assert.equal(game.train('a', 'Rattata', 'save', '25,0,0,0,0,0'), 'trainingUpdated')
+  assert.equal(game.progress().viewers.a.training['19'].stats.supportPower, 25)
+})
+
 test('Shiny Dust upgrades the active companion once, preserving XP and its normal dex entry', () => {
   const catalog = [{ id: 19, name: 'Rattata', shiny: true }]
   const game = createGame({ catalog, now: () => 0, progress: { viewers: { A: { collection: { Rattata: 120 }, pokeDollars: 1_000_000 } } } })

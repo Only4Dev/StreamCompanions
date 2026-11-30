@@ -749,6 +749,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         row.points += quantity
       } else if (operation === 'save') {
         const stats = decodeAllocation(stat)
+        if (stats && stats.supportPower === undefined && row.stats.supportPower !== undefined) stats.supportPower = row.stats.supportPower
         if (!stats || !validTraining({ points: row.points, stats })) return 'trainingUnavailable'
         row.stats = stats
       } else if (operation === 'reset') row.stats = {}

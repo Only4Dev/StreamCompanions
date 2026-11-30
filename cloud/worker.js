@@ -244,7 +244,7 @@ async function deviceShop(request, db, events) {
     const familyDna = request.headers.get('X-Shop-Family-Dna')
     const quantityVersion = request.headers.get('X-Shop-Quantity')
     const supportsQuantity = quantityVersion === '2' ? 2 : Number(quantityVersion === '1')
-    const dnaLevel = dna ? (familyDna === '3' ? 4 : familyDna === '2' ? 3 : familyDna === '1' ? 2 : 1) : 0
+    const dnaLevel = dna ? (familyDna === '4' ? 5 : familyDna === '3' ? 4 : familyDna === '2' ? 3 : familyDna === '1' ? 2 : 1) : 0
     const now = Date.now()
     const eligible = 'FROM shop_orders WHERE community_id = ? AND result IS NULL ' +
       "AND (? IS NOT NULL OR price IS NULL) AND (? >= 3 OR species_key IS NULL) AND (quantity = 1 OR ? >= CASE WHEN item = 'poke-egg' THEN 2 ELSE 1 END) " +

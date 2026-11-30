@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.14
+
+- Add Support to the web vitamin training editor and apply its allocated points in battle.
+
 ## 1.2.13
 
 - Keep unavailable TM buttons disabled when editing active moves in the Pokédex or team editor.

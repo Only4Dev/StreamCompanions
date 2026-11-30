@@ -6,7 +6,7 @@ export const trainingKey = id => String(familyRoot(id))
 export function normalizeTraining(row, dna = 0) {
   if (row) return { points: row.points, stats: { ...row.stats } }
   return { points: dna * trainingRules.dnaPointsPerBooster,
-    stats: Object.fromEntries(trainingRules.stats.map(stat => [stat, dna])) }
+    stats: Object.fromEntries(trainingRules.stats.slice(0, -1).map(stat => [stat, dna])) }
 }
 
 export function validTraining(row) {
@@ -21,14 +21,14 @@ export function validTraining(row) {
 }
 
 export function decodeAllocation(raw) {
-  if (typeof raw !== 'string' || !/^\d{1,2}(,\d{1,2}){5}$/.test(raw)) return null
+  if (typeof raw !== 'string' || !/^\d{1,2}(,\d{1,2}){5,6}$/.test(raw)) return null
   const values = raw.split(',').map(Number)
-  const stats = Object.fromEntries(trainingRules.stats.map((stat, index) => [stat, values[index]]))
+  const stats = Object.fromEntries(values.map((value, index) => [trainingRules.stats[index], value]))
   return validTraining({ points: trainingRules.maxPoints, stats }) ? stats : null
 }
 
 export function parseTrainingCommand(command) {
   if (typeof command !== 'string' || command.length > 120) return null
-  const match = /^!training (apply|plus|minus|reset|save) (-|[A-Za-z]+|[0-9,]{1,17}) (.+)$/.exec(command)
+  const match = /^!training (apply|plus|minus|reset|save) (-|[A-Za-z]+|[0-9,]{1,20}) (.+)$/.exec(command)
   return match ? { operation: match[1], value: match[2], pokemon: match[3] } : null
 }

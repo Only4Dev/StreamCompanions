@@ -899,7 +899,7 @@ if (editor) {
         if (!state.training) throw Error('Missing training progress');
         points = state.training.points;
         vitamins = state.training.vitamins;
-        values = state.training.allocation;
+        values = state.training.allocation.slice(0, cards.length);
         original = values.join(',');
         for (const node of document.querySelectorAll('[data-trained-stat]')) {
           node.textContent = state.training.battleStats[node.dataset.trainedStat];
@@ -1677,8 +1677,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       const message = pending ? (en ? 'Applying…' : 'Aplicando…') : row?.result ? botCopy[language][row.result] :
         trainingId ? webGameState(null, { result: row ? 'expired' : trainingId }, language).message : ''
       const receiptUrl = '/live/status?' + new URLSearchParams({community:selected.community_id,platform,game:trainingId ?? ''})
-      const stats = trainingRules.stats.map((stat, index) => ({
-        label: [en ? 'HP' : 'PS','ATK','DEF','SPA','SPD','SPE'][index], key: stat, value: learned.stats[stat] ?? 0
+      const stats = trainingRules.stats.filter(stat => stat !== 'supportPower' || online?.supports_dna >= 5).map((stat, index) => ({
+        label: [en ? 'HP' : 'PS','ATK','DEF','SPA','SPD','SPE',en ? 'Support' : 'Apoyo'][index], key: stat, value: learned.stats[stat] ?? 0
       }))
       const batch = online?.supports_dna >= 4
       const maxVitamins = Math.min(vitamins, trainingRules.maxPoints - learned.points)
@@ -1704,6 +1704,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       trainingSection = '<section class="training"><h2>' + (en ? 'Training points' : 'Puntos de entrenamiento') + '</h2><p aria-live="polite">' +
         (en ? 'Available ' : 'Disponibles ') + '<span data-training-available>' + free + '</span> · <span data-training-total>' + learned.points + '</span>/' + trainingRules.maxPoints + ' · ' +
         (en ? 'Vitamin Complexes ' : 'Complejos de Vitaminas ') + '<span data-vitamin-count>' + vitamins + '</span></p>' +
+        (online?.supports_dna >= 5 ? '<p class="meta">' + (en ? 'Each point in Support adds 1 point to the Support stat.' :
+          'Cada punto asignado a Apoyo sube 1 punto ese stat.') + '</p>' : '') +
         '<p role="status" data-training-feedback data-waiting="' + (en ? 'Applying…' : 'Aplicando…') +
         '" data-failed="' + (en ? 'Could not confirm the change. Reload to check training.' : 'No se pudo confirmar el cambio. Recarga para revisar el entrenamiento.') +
         '"' + (pending ? ' data-training-receipt="' + escape(receiptUrl) + '"' : '') + '>' + escape(message) + '</p>' +

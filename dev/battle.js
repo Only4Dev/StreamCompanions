@@ -702,9 +702,10 @@ export const moveElement = move => move.type ??
 export function battleStatsAtLevel(id, stats, level, dna = 0, training) {
   const [hp, attack, defense, specialAttack, specialDefense, speed] = arenaBaseStats(id, stats).map((stat, index) => stat + (training ? (training[trainingRules.stats[index]] ?? 0) * trainingRules.statPerPoint : dna * 10))
   const factor = battleLevelFactor(level)
+  const baseSupport = supportSpecies.has(id) ? clamp(Math.round(105 + specialDefense * factor / Math.max(1, level) * 5.6), 110, 135) : 100
   return { maxHp: Math.round((55 + hp) * factor), attack: attack * factor, defense: defense * factor,
     specialAttack: specialAttack * factor, specialDefense: specialDefense * factor, speed: speed * factor,
-    supportPower: supportSpecies.has(id) ? clamp(Math.round(105 + specialDefense * factor / Math.max(1, level) * 5.6), 110, 135) : 100 }
+    supportPower: baseSupport + (training?.supportPower ?? 0) * trainingRules.supportPerPoint }
 }
 
 export function battleManeuver(actor, time) {

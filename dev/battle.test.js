@@ -93,13 +93,20 @@ test('Golden Sanctuary prevents incoming damage for three seconds', () => {
 })
 
 test('a healer can use its ally heal on itself and scales it with support power', () => {
-  const battle = createBattle([{ ...example(242, 50), team: 'a' }, { ...example(25, 50), team: 'b' }],
-    { auto: false, random: () => .5 })
-  const [healer] = battle.actors
-  healer.hp = 1
-  assert.ok(battle.manual(0, 'healbeam'))
-  run(battle, 1)
-  assert.equal(healer.hp, 1 + Math.round(healer.maxHp * .35 * healer.supportPower / 100))
+  function heal(supportPower) {
+    const battle = createBattle([{ ...example(242, 50), team: 'a', training: { supportPower } },
+      { ...example(25, 50), team: 'b' }], { auto: false, random: () => .5 })
+    const [healer] = battle.actors
+    healer.hp = 1
+    assert.ok(battle.manual(0, 'healbeam'))
+    run(battle, 1)
+    assert.equal(healer.hp, 1 + Math.round(healer.maxHp * .35 * healer.supportPower / 100))
+    return healer
+  }
+  const baseline = heal(0)
+  const trained = heal(25)
+  assert.equal(trained.supportPower, baseline.supportPower + 25)
+  assert.ok(trained.hp > baseline.hp)
 })
 
 test('the ice ridge telegraphs its reach and only hits in front', () => {
