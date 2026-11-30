@@ -588,6 +588,21 @@ export function validBattleBehaviour(behaviour, ids) {
     default: return false
   }
 }
+export function dexBattleRoles(id, tm) {
+  const row = battleSpecies(id)
+  if (!row) return []
+  const [, [hp, attack, defense, specialAttack, specialDefense], types, final] = row
+  const natural = moveOptions(id, types, final, 100).map(key => moves[key]).filter(move => move && !move.ultimate)
+  const kit = [...new Set([...natural, ...[...tm.standard, ...tm.ancestral].map(key => moves[key]).filter(Boolean)])]
+  const roles = []
+  if ((supportSpecies.has(id) || natural.some(move => move.healAlly || move.healTeam || move.tactical?.target?.startsWith('ally') &&
+      ['heal', 'hot', 'healZone'].includes(move.tactical.effect))) && kit.filter(roleSupport).length >= 2) roles.push('support')
+  if (Math.max(attack, specialAttack) >= 85 && kit.filter(move => !move.ultimate && move.power >= 35).length >= 2) roles.push('dps')
+  if (hp + (defense + specialDefense) / 2 >= 180) roles.push('bulky')
+  if (natural.some(move => ['grip', 'taunt', 'mute', 'seal', 'root'].includes(move.tactical?.effect)) ||
+      natural.filter(move => move.tags?.includes('crowdControl') || move.tags?.includes('debuff')).length >= 2) roles.push('control')
+  return roles
+}
 const effectiveness = (actor, defender, move) => {
   const attackType = move.type ?? actor.types[0]
   if (attackType === 'ground' && defender.abilities.has('levitate')) return 0

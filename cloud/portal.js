@@ -20,7 +20,7 @@ import { webEnglish } from "./web-copy.js"
 import { authorizeUrl, eraseAccount, platformIdentity, providerConfig, sessionKey, signIn, unlinkIdentity } from './auth.js'
 import { nationalDex } from './national-dex.js'
 import { kanto } from './kanto.js'
-import { baseStatsData, battleBehaviours, battleTeamSize, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves, moveStatusRule, validBattleBehaviour, withBattleData } from '../dev/battle.js'
+import { baseStatsData, battleBehaviours, battleTeamSize, dexBattleRoles, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves, moveStatusRule, validBattleBehaviour, withBattleData } from '../dev/battle.js'
 import { gameDataNames, readCommunityGameData } from './game-data.js'
 import { renderMovesWiki } from './move-wiki.js'
 import { attackRangeClass, rangeLabels } from './move-range.js'
@@ -466,7 +466,8 @@ function moveCard(key, selected, en, unlockLevel = 0, readOnly = false) {
     heal: ['Con ≤20 % de PS, recupera el 40 %', 'At ≤20% HP, restores 40%']
   }
   const effect = effects[move.effect ?? move.boost ?? move.field ?? (move.blink ? 'blink' : move.leech ? 'leech' : move.slow ? 'slow' : move.heal ? 'heal' : 'shield')]
-  const support = move.teamBarrier ? (en ? 'Gives each ally a shield of 20% max HP' : 'Cada aliado recibe un escudo del 20% de sus PS máximos') + ' · ' +
+  const support = move.teamBarrier === 'status' ? (en ? 'Prevents new status conditions for 5 s. Can be reapplied 5 s after it ends.' : 'Impide nuevos estados alterados durante 5 s. Se puede reaplicar 5 s después de que termine.') :
+    move.teamBarrier ? (en ? 'Gives each ally a shield of 20% max HP' : 'Cada aliado recibe un escudo del 20% de sus PS máximos') + ' · ' +
     ({ physical: en ? 'Physical' : 'Físico', special: en ? 'Special' : 'Especial', both: en ? 'Both classes' : 'Ambas clases' }[move.teamBarrier]) + ' · ' + move.duration + ' s' :
     move.teamBoost ? (en ? 'Team damage +' : 'Daño del equipo +') + Math.round(move.teamBoost * 100) + '% · ' + move.duration + ' s' :
     move.teamCleanse ? (en ? 'Clears team status conditions' : 'Cura los estados del equipo') :
@@ -1551,7 +1552,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   const speciesId = speciesKey && dexByName.get(speciesKey.replace(/ ✦$/, ''))
   const learned = speciesId ? normalizeTraining(training[trainingKey(speciesId)], dna) : null
   const supportsVitamins = Object.hasOwn(published ?? {}, 'vitamin-complex')
-  const gameData = speciesKey || url.searchParams.get('tab') === 'shop' ? await readCommunityGameData(env.DB, selected.community_id) : undefined
+  const gameData = speciesKey || url.searchParams.get('tab') === 'shop' || ['support', 'dps', 'bulky', 'control'].includes(url.searchParams.get('role')) ?
+    await readCommunityGameData(env.DB, selected.community_id) : undefined
   const detail = speciesKey && Object.hasOwn(collection, speciesKey) ? withBattleData(gameData, () =>
     creatureMoves(speciesKey, collection[speciesKey], dna, supportsVitamins ? learned?.stats : undefined, tmMoves)) : null
   if (request.method === 'GET' && url.searchParams.has('roles')) {
@@ -1890,8 +1892,13 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   ]
   const region = regions.find(([id]) => id === url.searchParams.get('region')) ?? regions[0]
   const caughtOnly = url.searchParams.get('caught') === '1'
-  const href = (name, regionId = region[0], only = caughtOnly) => '?' + new URLSearchParams({
-    tab: name, community: selected.community_id, region: regionId, ...(name === 'dex' && only ? { caught: '1' } : {})
+  const roleTabs = { all: en ? 'All roles' : 'Todos los roles', support: en ? 'Support' : 'Apoyo',
+    dps: 'DPS', bulky: 'Bulky', control: 'Control' }
+  const requestedRole = url.searchParams.get('role')
+  const role = Object.hasOwn(roleTabs, requestedRole) ? requestedRole : 'all'
+  const href = (name, regionId = region[0], only = caughtOnly, selectedRole = role) => '?' + new URLSearchParams({
+    tab: name, community: selected.community_id, region: regionId, ...(name === 'dex' && only ? { caught: '1' } : {}),
+    ...(name === 'dex' && selectedRole !== 'all' ? { role: selectedRole } : {})
   })
   const inventory = [
     ['normal', 'Poké Ball', 'poke-ball'], ['great', 'Great Ball', 'great-ball'],
@@ -1934,11 +1941,13 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     '.dex-grid:has([data-family="' + root + '"]:is(:hover,:focus-within)) [data-family="' + root + '"]{outline:2px solid #6664ac;outline-offset:1px}'
   ).join('') + '</style>' : ''
   let dexMatches = 0
-  const slots = tab === 'dex' ? regionSpecies.map(([dex, , label]) => {
+  const slots = tab === 'dex' ? withBattleData(gameData, () => regionSpecies.map(([dex, , label]) => {
     const key = kanto[dex - 1] ?? label
     const normal = collection[key]
     const shiny = collection[key + ' ✦']
     const regionalForms = regionalSpecies.filter(form => form.baseId === dex && sharesRegionalBase(form.id))
+    if (role !== 'all' && ![dex, ...regionalForms.map(form => form.id)].some(id =>
+      dexBattleRoles(id, tmOptions(id, gameData?.tmlearn)).includes(role))) return ''
     if (terms.length) {
       const number = regionalBase.get(dex) ?? dex
       const text = dexSearchText([key, label, '#' + String(number).padStart(3, '0'), number, ...regionalForms.map(form => form.name)].join(' '))
@@ -1979,13 +1988,16 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       (owned ? '<small class="dex-ability">' + escape(abilitiesData.definitions[memberAbility]?.names[Number(en)] ?? '') + '</small>' : '') +
       shinyProgress +
       '<div class="variants">' + (details || '<span>' + t("Sin capturar") + '</span>') + '</div></li>'
-  }).join('') : ''
+  }).join('')) : ''
   const updated = new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'es-PE', {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima'
   }).format(selected.updated_at)
   const actions = '<div class="album-actions"><a class="button" href="/?account=1">' + t("Cuentas vinculadas") + '</a><a class="button" href="/">' + t("Cambiar streamer") + '</a>' + logout + '</div>'
   const regionNav = regions.map(([id, label]) => '<a href="' + escape(href('dex', id)) + '"' +
     (id === region[0] ? ' aria-current="page"' : '') + '>' + label + '</a>').join('')
+  const roleNav = Object.entries(roleTabs).map(([id, label]) => '<a href="' + escape(href('dex', region[0], caughtOnly, id) +
+    (dexQuery ? '&' + new URLSearchParams({ q: dexQuery }) : '')) + '"' +
+    (id === role ? ' aria-current="page"' : '') + '>' + label + '</a>').join('')
   let teamPage = ''
   if (tab === 'team') {
     const saved = await env.DB.prepare('SELECT slots FROM viewer_battle_teams WHERE community_id = ? AND account_id = ?')
@@ -2034,6 +2046,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   }
   const nav = communityTabs(selected.community_id, language, tab, region[0])
   const dexSearch = '<form class="dex-search" method="get" data-dex-search><input type="hidden" name="tab" value="dex">' +
+    (role !== 'all' ? '<input type="hidden" name="role" value="' + role + '">' : '') +
     '<input type="hidden" name="community" value="' + escape(selected.community_id) + '"><input type="hidden" name="region" value="' + escape(region[0]) + '">' +
     (caughtOnly ? '<input type="hidden" name="caught" value="1">' : '') +
     '<label>' + (en ? 'Search all regions' : 'Buscar en todas las regiones') + '<input type="search" name="q" maxlength="80" autocomplete="off" placeholder="' +
@@ -2043,7 +2056,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   return page('<div class="toolbar"><div><p class="meta">Viewer · ' + escape(displayName) + '</p><h1>' + t("Tu álbum") + '</h1></div>' +
     actions + '</div><p class="meta community-label">' + t('Comunidad · ') + escape(selected.community_name ?? selected.community_id) + '</p>' + nav +
     (tab === 'dex' ? borders + '<section class="sheet"><div class="dex-heading"><h2>Pokédex</h2><a class="button"' + (caughtOnly ? ' aria-current="true"' : '') + ' href="' + escape(href('dex', region[0], !caughtOnly)) + '">' +
-      (en ? 'Unlocked' : 'Desbloqueados') + '</a></div>' + dexSearch + '<nav class="tabs generations" aria-label="' + t('Región') + '">' + regionNav + '</nav><ol class="dex-grid" data-dex-community="' + escape(selected.community_id) + '">' + slots + '</ol></section><script src="/assets/dex-new.js" defer></script><script type="module" src="/assets/dex-search.js"></script>'
+      (en ? 'Unlocked' : 'Desbloqueados') + '</a></div>' + '<nav class="tabs generations" aria-label="'+(en ? 'Battle role' : 'Rol de combate')+'">'+ roleNav + '</nav>' + dexSearch + '<nav class="tabs generations" aria-label="' + t('Región') + '">' + regionNav + '</nav><ol class="dex-grid" data-dex-community="' + escape(selected.community_id) + '">' + slots + '</ol></section><script src="/assets/dex-new.js" defer></script><script type="module" src="/assets/dex-search.js"></script>'
       : tab === 'team' ? teamPage : tab === 'overview' ? overview : tab === 'shop' ? shopPage : tab === 'craft' ? craftPage : inventoryPage) +
     '<div class="toolbar"><p class="meta">' + (updated ? t('Última sincronización · ') + escape(updated) + ' (Lima)' : t('Todavía no hay progreso sincronizado')) +
     '</p></div>')

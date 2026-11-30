@@ -35,6 +35,10 @@ test('the public move wiki filters by type and category and reports actual engin
   const supportHtml = await (await portal(new Request(support), support, {})).text()
   assert.match(supportHtml, /Círculo Curativo/)
   assert.match(supportHtml, /Solo afecta al equipo del mismo viewer/)
+  const veil = new URL('https://example.test/wiki/movimientos?q=auroraveil')
+  const veilHtml = await (await portal(new Request(veil), veil, {})).text()
+  assert.match(veilHtml, /Impide nuevos estados alterados al equipo durante 5 s/)
+  assert.doesNotMatch(veilHtml, /Escudo por aliado/)
 })
 
 test('the wiki keeps community tabs and exposes the categorized move catalog', async () => {
@@ -166,6 +170,7 @@ test('the portal uses the authenticated viewer and escapes synced display names'
       return {
         bind(id) {
           if (sql.includes('community_ability_rosters')) return { first: async () => null }
+          if (sql.includes('community_game_data')) return { all: async () => ({ results: [] }) }
           if (sql.includes('web_sessions')) {
             assert.equal(id, 'a'.repeat(64))
             return { first: async () => ({ viewer_id: 'twitch:123', account_id: 'sc-account' }) }
@@ -185,6 +190,13 @@ test('the portal uses the authenticated viewer and escapes synced display names'
   assert.match(html, /Weedle.*Lv\. 2/)
   assert.equal((html.match(/class="slot /g) ?? []).length, 151)
   assert.match(html, /Buscar en todas las regiones/)
+  assert.match(html, /aria-label="Rol de combate"/)
+  const roleUrl = new URL(url)
+  roleUrl.searchParams.set('role', 'bulky')
+  const bulky = await (await portal(new Request(roleUrl, { headers: { Cookie: 'sc_session=' + 'a'.repeat(64) } }), roleUrl, { DB: db })).text()
+  assert.match(bulky, /aria-current="page">Bulky/)
+  assert.match(bulky, /class="dex-number">#143</)
+  assert.doesNotMatch(bulky, /class="dex-number">#013</)
   for (const [query, match] of [['greav', 'Greavard'], ['alolan exegg', 'Exeggutor'], ['#1000', 'Gholdengo']]) {
     const searchUrl = new URL(url)
     searchUrl.searchParams.set('q', query)

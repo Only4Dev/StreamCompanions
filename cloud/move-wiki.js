@@ -117,7 +117,8 @@ export function renderMovesWiki(url, language, escape, data) {
       if (move.flinch) effects.push(l('Amedrentar', 'Flinch') + ' · ' + pct(move.flinch))
       if (move.healAlly) effects.push(l('Cura a un aliado herido', 'Heals one injured ally') + ' · ' + pct(move.healAlly))
       if (move.healTeam) effects.push(l('Cura a los aliados heridos en el área', 'Heals injured allies in the area') + ' · ' + pct(move.healTeam))
-      if (move.teamBarrier) effects.push(l('Escudo por aliado: 20% de sus PS máximos', 'Shield per ally: 20% of maximum HP') + ' · ' +
+      if (move.teamBarrier === 'status') effects.push(l('Impide nuevos estados alterados al equipo durante 5 s. Se puede reaplicar 5 s después de que termine.', 'Prevents new status conditions for the team for 5 s. Can be reapplied 5 s after it ends.'))
+      else if (move.teamBarrier) effects.push(l('Escudo por aliado: 20% de sus PS máximos', 'Shield per ally: 20% of maximum HP') + ' · ' +
         get(categories, move.teamBarrier, index).replace('both', l('Ambas clases', 'Both classes')))
       if (move.teamBoost) effects.push(l('Daño del equipo', 'Team damage') + ' +' + pct(move.teamBoost))
       if (move.teamCleanse) effects.push(l('Quita estados a los aliados del equipo', 'Clears statuses from teammates'))
