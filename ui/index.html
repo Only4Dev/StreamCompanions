@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://raw.githubusercontent.com; media-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://raw.githubusercontent.com https://play.pokemonshowdown.com; media-src 'self' blob:">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stream Companions</title>
 <link rel="stylesheet" href="/style.css">
@@ -135,6 +135,7 @@
     <select name="creature" aria-label="Legendary or mythical Pokémon"></select>
     <button data-copy="queueLegendary"></button>
   </form><p id="legendary-status" role="status"></p></article>
+      <article><h3 data-copy="obsFateWheel"></h3><button id="start-fate-wheel" type="button" data-copy="fateStart"></button><p id="fate-live-status" role="status"></p></article>
     </div></section>
     <form id="event-settings" class="grouped-settings">
       <section><h2 data-copy="encounterSettings"></h2><div class="settings-grid"><label><span data-copy="wildEnabled"></span><input name="wildEnabled" type="checkbox" checked></label>
@@ -256,6 +257,19 @@
         <button data-copy="animationPlay"></button>
       </form>
       <p id="egg-animation-status" role="status"></p><div id="egg-animation-stage"></div>
+    </section>
+    <section><h2 data-copy="obsFateWheel"></h2>
+      <form id="fate-animation-form" class="settings-grid">
+        <label><span data-copy="fatePreviewResult"></span><select name="outcome">
+          <option value="egg" data-copy="fateEgg"></option>
+          <option value="shiny" data-copy="fateShiny"></option>
+          <option value="levels" data-copy="fateLevels"></option>
+          <option value="money" data-copy="fateMoney"></option>
+        </select></label>
+        <button data-copy="animationPlay"></button>
+      </form>
+      <p data-copy="fatePreviewHelp"></p>
+      <iframe id="fate-animation-stage" width="540" height="600" hidden></iframe>
     </section>
   </div>
 </main>

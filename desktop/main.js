@@ -1468,7 +1468,8 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === 'GET' && pathname === '/fate-wheel/state') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-      return res.end(JSON.stringify(game.fateWheel(searchParams.get('preview') === '1')))
+      const preview = searchParams.has('preview') ? searchParams.get('preview') || 'invalid' : null
+      return res.end(JSON.stringify(game.fateWheel(preview, searchParams.get('start'))))
     }
     if (req.method === 'GET' && pathname === '/knockouts/state') {
       const current = communityBattle
@@ -1703,6 +1704,10 @@ const server = createServer(async (req, res) => {
         return res.writeHead(result).end()
       }
       if (action.startCommunityBattle === true) return res.writeHead(queueManualBattle()).end()
+      if (action.startFateWheel === true) {
+        const status = battleStarting || communityBattleActive() || battleDueAt ? 409 : game.startFateWheel()
+        return res.writeHead(status).end()
+      }
       if (action.bot || Object.hasOwn(action, 'language')) {
         const edited = validateBot(action.bot
           ? { ...action.bot, language: bot.language }

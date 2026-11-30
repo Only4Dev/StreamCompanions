@@ -1,7 +1,8 @@
 import { botCopy } from './bot-copy.js'
-import { level, showScene } from './sprites.js?v=1.2.7'
+import { companionStripHeight, companionWidth, level, showScene } from './sprites.js?v=1.2.7'
 import { captureCategories } from '/ui/capture-rates.js'
 import { shopIconUrl, shopItems } from '/ui/shop.js'
+import { itemEffect } from '/ui/held-items.js'
 import { rawMegaStone, rawMegaStoneInfo } from '/ui/megas.js'
 import { aboutCopy } from '/ui/about.js'
 import { regionalSpecies } from '/ui/regional-species.js'
@@ -54,6 +55,16 @@ Object.assign(labels.es, { obsTitle: 'Fuentes de navegador para OBS', obsHelp: '
 Object.assign(labels.en, { obsTitle: 'OBS browser sources', obsHelp: 'Add one browser source per link. Set the companions source to 1920 × 550.',
   obsEncounter: 'Wild encounters', obsKnockouts: 'Knockout feed', obsFateWheel: 'Wheel of Fate', obsKnockoutScale: 'Feed size', obsKnockoutPreview: 'Open preview', obsPreviewTeam: 'Team battle', obsPreviewRaid: 'Dynamax raid', obsKnockoutHelp: 'Copy the link and use at least these dimensions in OBS:', obsCompanions: 'Summoned companions', obsCopy: 'Copy link', obsCopied: 'Link copied.', obsCopyError: 'Select the link and copy it manually.' })
 
+Object.assign(labels.es, { obsDimensions: 'Dimensiones en OBS (ancho × alto)', fatePreviewResult: 'Resultado de prueba',
+  fateEgg: 'Huevo para todos', fateShiny: 'Próxima aparición shiny', fateLevels: '−20 niveles a todos', fateMoney: '50 000 Pokédólares para todos',
+  fateStart: 'Iniciar ruleta', fateStarted: 'Ruleta iniciada.', fateNeedsPlayers: 'Se necesita al menos un Pokémon invocado.',
+  fateUnavailable: 'La ruleta requiere una partida activa sin otro evento en curso o en cola.',
+  fatePreviewHelp: 'Reproduce la fuente de OBS con el resultado elegido. La prueba no afecta a la partida.' })
+Object.assign(labels.en, { obsDimensions: 'OBS dimensions (width × height)', fatePreviewResult: 'Preview outcome',
+  fateEgg: 'Egg for everyone', fateShiny: 'Next encounter is shiny', fateLevels: '−20 levels for everyone', fateMoney: '50,000 Pokédollars for everyone',
+  fateStart: 'Start wheel', fateStarted: 'Wheel started.', fateNeedsPlayers: 'At least one Pokémon must be summoned.',
+  fateUnavailable: 'The wheel requires a running game with no other active or queued event.',
+  fatePreviewHelp: 'Play the OBS source with the selected outcome. The preview does not affect the game.' })
 Object.assign(labels.es, { summonMoneyPerMinute: 'Pokédólares por minuto invocado', summonXpPerSecond: 'XP por segundo invocado', battleXpPercentPerWin: 'XP del siguiente nivel por victoria (%)' })
 Object.assign(labels.en, { summonMoneyPerMinute: 'Pokédollars per summon minute', summonXpPerSecond: 'Summon XP per second', battleXpPercentPerWin: 'XP toward the next level per win (%)' })
 Object.assign(labels.es, { battleEveryEncounters: 'Salvajes por batalla (0 = manual)', startBattle: 'Iniciar batalla', battleNeedsPlayers: 'Necesitas dos compañeros activos.', battleUnavailable: 'Inicia el juego y espera a que termine la batalla anterior.', battleStarted: 'Batalla programada. Se esperará a que termine cualquier encuentro activo.' })
@@ -620,6 +631,19 @@ if (panel) {
   })
   replaceChoices()
   $('panel').hidden = false
+  $('start-fate-wheel').addEventListener('click', async event => {
+    const button = event.currentTarget
+    const copy = labels[$('language').value]
+    const status = $('fate-live-status')
+    button.disabled = true
+    try {
+      const response = await fetch('/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ startFateWheel: true }) })
+      status.textContent = response.ok ? copy.fateStarted : response.status === 422 ? copy.fateNeedsPlayers : copy.fateUnavailable
+    } catch {
+      status.textContent = copy.fateUnavailable
+    } finally { button.disabled = false }
+  })
   $('start-battle').addEventListener('click', async event => {
     const button = event.currentTarget
     const copy = labels[$('language').value]
@@ -709,6 +733,7 @@ function translate() {
   renderUpdateStatus()
   for (const item of document.querySelectorAll('[data-shop-item]')) {
     item.textContent = shopItems[item.dataset.shopItem].names[Number($('language').value === 'en')]
+    if (item.dataset.shopItem === 'challenge-ticket') item.parentElement.title = itemEffect('challenge-ticket', $('language').value === 'en')
   }
   for (const item of document.querySelectorAll('[data-capture-category]')) {
     const category = captureCategories.find(({ id }) => id === item.dataset.captureCategory)
@@ -823,8 +848,19 @@ if (panel) {
     })
   }
   translate()
-  for (const [path, name] of [['/encounter', 'obsEncounter'], ['/companions?layout=strip', 'obsCompanions'], ['/knockouts', 'obsKnockouts'],
-    ['/fate-wheel', 'obsFateWheel'], ['/companions?layout=strip&preview=summon', 'summonSourcePreview'], ['/companions?layout=strip&preview=battle', 'battleSourcePreview']]) {
+  const strip = [companionWidth, companionStripHeight]
+  const fateFrame = $('fate-animation-stage')
+  $('fate-animation-form').addEventListener('submit', event => {
+    event.preventDefault()
+    const query = new URLSearchParams({ preview: event.currentTarget.elements.outcome.value, start: Date.now() })
+    fateFrame.title = labels[$('language').value].obsFateWheel
+    fateFrame.src = '/fate-wheel?' + query
+    fateFrame.hidden = false
+  })
+  for (const [path, name, size] of [['/encounter', 'obsEncounter', [420, 320]], ['/companions?layout=strip', 'obsCompanions', strip],
+    ['/knockouts', 'obsKnockouts'], ['/fate-wheel', 'obsFateWheel', [540, 600]],
+    ['/companions?layout=strip&preview=summon', 'summonSourcePreview', strip],
+    ['/companions?layout=strip&preview=battle', 'battleSourcePreview', strip]]) {
     const row = document.createElement('section')
     const label = document.createElement('label')
     const title = document.createElement('strong')
@@ -832,7 +868,14 @@ if (panel) {
     const address = document.createElement('input')
     address.readOnly = true
     address.value = location.origin + path
-    label.append(title, address)
+    const dimensions = document.createElement('span')
+    dimensions.className = 'source-dimensions'
+    const dimensionLabel = document.createElement('span')
+    dimensionLabel.dataset.copy = 'obsDimensions'
+    const dimensionValue = document.createElement('strong')
+    if (size) dimensionValue.textContent = size.join(' × ') + ' px'
+    dimensions.append(dimensionLabel, ' · ', dimensionValue)
+    label.append(title, dimensions, address)
     const button = document.createElement('button')
     button.type = 'button'
     button.dataset.copy = 'obsCopy'
@@ -875,13 +918,8 @@ if (panel) {
         mode.add(option)
       }
       details.append(summary, mode, viewport)
-      const help = document.createElement('p')
-      const helpText = document.createElement('span')
-      helpText.dataset.copy = 'obsKnockoutHelp'
-      const dimensions = document.createElement('strong')
-      help.append(helpText, ' ', dimensions)
       controls.className = 'knockout-source-controls'
-      controls.append(sliderLabel, help, details)
+      controls.append(sliderLabel, details)
       row.append(controls)
       slider.value = localStorage.getItem('knockout-source-scale') || 150
       function updateSource() {
@@ -889,7 +927,7 @@ if (panel) {
         address.value = location.origin + path + '?scale=' + percent
         frame.width = Math.ceil(620 * percent / 100)
         frame.height = Math.ceil(174 * percent / 100)
-        dimensions.textContent = frame.width + ' × ' + frame.height
+        dimensionValue.textContent = frame.width + ' × ' + frame.height + ' px'
         const preview = address.value + '&preview=' + mode.value
         if (details.open && frame.src !== preview) frame.src = preview
         localStorage.setItem('knockout-source-scale', String(percent))

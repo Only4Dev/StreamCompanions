@@ -51,7 +51,7 @@ test('Fate Wheel presents weighted choices and hatches the same reward for every
   game.snapshot()
   const wheel = game.fateWheel()
   assert.equal(wheel.selected, 1)
-  assert.deepEqual(wheel.options.map(option => option.weight), [40, 35, 15, 10])
+  assert.deepEqual(wheel.options.map(option => option.weight), [25, 50, 15, 10])
   assert.equal(game.hasEncounter(), false)
   rolls.push(.5, 0, 0)
   time = wheel.revealAt
@@ -64,6 +64,50 @@ test('Fate Wheel presents weighted choices and hatches the same reward for every
   time = wheel.endAt
   game.snapshot()
   assert.equal(game.fateWheel(), null)
+})
+
+test('the manual wheel requires a summon, blocks active events and grants the 50,000 prize once', () => {
+  let time = 100_000
+  const id = 'kick:1'
+  const game = createGame({ now: () => time, random: () => .8, catalog: [{ id: 19, name: 'Rattata', shiny: true }],
+    progress: { viewers: { [id]: { collection: { Rattata: 0 }, pokeDollars: 1000 } } } })
+  assert.equal(game.startFateWheel(), 422)
+  game.chat(id, '!summon Rattata')
+  game.setBattleActive(true)
+  assert.equal(game.startFateWheel(), 409)
+  game.setBattleActive(false)
+  assert.equal(game.startFateWheel(), 204)
+  assert.equal(game.startFateWheel(), 409)
+  const wheel = game.fateWheel()
+  assert.equal(wheel.options[wheel.selected].id, 'money')
+  time = wheel.revealAt
+  assert.equal(game.progress().viewers[id].pokeDollars, 51_000)
+  assert.equal(game.progress().viewers[id].pokeDollars, 51_000)
+  time = wheel.endAt
+  assert.equal(game.fateWheel(), null)
+  game.spawn('Rattata')
+  assert.equal(game.startFateWheel(), 409)
+})
+
+test('Wheel previews choose each outcome without opening an event or granting a reward', () => {
+  const start = 100_000
+  let time = start
+  const game = createGame({ now: () => time, random: () => .5 })
+  for (const [index, id] of ['levels', 'egg', 'money', 'shiny'].entries()) {
+    const preview = game.fateWheel(id, String(start))
+    assert.equal(preview.selected, index)
+    assert.equal(preview.hatch, undefined)
+  }
+  assert.equal(game.fateWheel('unknown', String(start)), null)
+  assert.equal(game.fateWheel('egg'), null)
+  time += 7000
+  assert.equal(game.fateWheel('egg', String(start)).hatch.rarity, 'epic')
+  assert.equal(game.fateWheel('shiny', String(start)).hatch, undefined)
+  assert.equal(game.fateWheel(), null)
+  assert.equal(game.progress().forceShiny, false)
+  assert.deepEqual(game.progress().viewers, {})
+  time = start + 15_500
+  assert.equal(game.fateWheel('egg', String(start)), null)
 })
 
 test('the automatic cycle runs three wilds per royale and three royales per raid', () => {

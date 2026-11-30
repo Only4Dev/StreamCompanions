@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.12
+
+- Show OBS source dimensions and add a safe preview for each Wheel of Fate outcome.
+- Start a live wheel from Events. Raise the cash prize to 50,000 Pokédollars, reduce the level-loss odds, and mark each sector with a reward icon.
+- Show the Aurora Ticket sprite and chat instructions for Challenge Tickets in the shop and inventory.
+
 ## 1.2.11
 
 - Let Vine Grip finish pulling its target before the root holds it in place.

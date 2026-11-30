@@ -435,7 +435,8 @@ const abilitySummary = (choices, active, en) => choices.map(ability =>
     ability.key === active ? (en ? 'Active ability' : 'Habilidad activa') : (en ? 'Available ability' : 'Habilidad disponible')) + '</strong> · ' +
   escape(ability.name) + '</div><p>' + escape(ability.effect) + '</p></div>').join('')
 
-const itemImage = item => 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/' + (megaForms[item]?.icon ?? item) + '.png'
+const itemImage = item => item === 'challenge-ticket' ? shopIconUrl(item) :
+  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/' + (megaForms[item]?.icon ?? item) + '.png'
 const ancestralIcon = '<span class="ancestral-icon" aria-hidden="true">◆</span>'
 const itemIcon = item => item === 'shard-yellow' ? ancestralIcon : '<img class="bag-icon" src="' + itemImage(item) + '" alt="" width="30" height="30">'
 const moveFilterScript = `
@@ -535,7 +536,7 @@ function renderPage(body, status, language, theme, url) {
   const themeLabel = theme === 'dark' ? (language === 'en' ? 'Light mode' : 'Modo claro') : (language === 'en' ? 'Dark mode' : 'Modo oscuro')
   const themeLink = '<a href="/?' + escape(themeQuery) + '">' + themeLabel + '</a>'
   const headers = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin',
-    'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; media-src 'self'; frame-src https://player.twitch.tv https://player.kick.com; img-src https://raw.githubusercontent.com https://static-cdn.jtvnw.net https://*.kick.com; style-src 'unsafe-inline'; form-action 'self' https://id.kick.com https://id.twitch.tv; frame-ancestors 'none'" })
+    'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; media-src 'self'; frame-src https://player.twitch.tv https://player.kick.com; img-src https://raw.githubusercontent.com https://play.pokemonshowdown.com https://static-cdn.jtvnw.net https://*.kick.com; style-src 'unsafe-inline'; form-action 'self' https://id.kick.com https://id.twitch.tv; frame-ancestors 'none'" })
   headers.append('Set-Cookie', cookie('sc_lang', language, 31_536_000))
   headers.append('Set-Cookie', cookie('sc_theme', theme, 31_536_000))
   return new Response('<!doctype html><html lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
@@ -1960,7 +1961,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   const consumables = [['rare-candy', language === 'en' ? 'Rare Candy' : 'Caramelo Raro', rareCandies],
     ['dowsing-machine', 'Legendary Tracker', legendaryTrackers], ['stardust', 'Shiny Dust', shinyDust], ['protein', en ? 'Vitamin Complex' : 'Complejo de Vitaminas', vitamins],
     ['tm-normal', en ? 'TM Disk' : 'Disco TM', tmDisks], ['ability-capsule', en ? 'Ability Capsule' : 'Cápsula Habilidad', abilityCapsules],
-    ['s-s-ticket', 'Challenge Ticket', challengeTickets],
+    ['challenge-ticket', 'Challenge Ticket', challengeTickets],
     ['mega-bracelet', en ? 'Mega Bracelet' : 'Megabrazalete', Number(ownsMegaBracelet)],
     ['shard-yellow', en ? 'Ancestral TM Fragment' : 'Fragmento de TM ancestral', tmFragments]].map(([icon, label, amount]) =>
     '<li class="bag-slot">' + itemDescription(({ 'dowsing-machine': 'legendary-tracker', stardust: 'shiny-dust', protein: 'vitamin-complex' })[icon] ?? icon, en, itemIcon(icon), label) + '<span>' + label + '</span><strong>×' + escape(amount) + '</strong></li>').join('')

@@ -5,12 +5,16 @@ const disk = document.querySelector('#disk')
 const needle = document.querySelector('#needle')
 const options = document.querySelector('#options')
 const outcome = document.querySelector('#outcome')
+const rewardIcons = { levels: '🔻', egg: '🥚', money: '💰', shiny: '✨' }
 wheel.insertAdjacentHTML('beforeend', hatchDialog(false))
 const hatch = wheel.querySelector('dialog')
 let current
 let revealed = false
 let hatched = false
-const preview = new URLSearchParams(location.search).get('preview') === '1'
+const params = new URLSearchParams(location.search)
+const preview = new URLSearchParams()
+if (params.has('preview')) preview.set('preview', params.get('preview') || 'invalid')
+if (params.has('start')) preview.set('start', params.get('start'))
 
 function show(event) {
   const now = Date.now()
@@ -24,14 +28,23 @@ function show(event) {
     revealed = hatched = false
     outcome.textContent = ''
     options.replaceChildren()
+    disk.replaceChildren()
     let start = 0
     let landing = 0
-    const sectors = event.options.map(({ text, weight, color }, index) => {
+    const sectors = event.options.map(({ id, text, weight, color }, index) => {
       const end = start + weight
       if (index === event.selected) landing = (start + end) * 1.8
+      const angle = (start + end) * Math.PI / 100
+      const icon = document.createElement('span')
+      icon.className = 'reward-icon'
+      icon.setAttribute('aria-hidden', 'true')
+      icon.textContent = rewardIcons[id] ?? ''
+      icon.style.left = 50 + Math.sin(angle) * 32 + '%'
+      icon.style.top = 50 - Math.cos(angle) * 32 + '%'
+      disk.append(icon)
       const item = document.createElement('li')
       item.style.setProperty('--sector', color)
-      item.textContent = text + ' · ' + weight + '%'
+      item.textContent = (rewardIcons[id] ?? '') + ' ' + text + ' · ' + weight + '%'
       options.append(item)
       const sector = color + ' ' + start + '% ' + end + '%'
       start = end
@@ -58,13 +71,13 @@ function show(event) {
 
 async function poll() {
   try {
-    const response = await fetch('/fate-wheel/state' + (preview ? '?preview=1' : ''), { signal: AbortSignal.timeout(2500) })
+    const response = await fetch('/fate-wheel/state?' + preview, { signal: AbortSignal.timeout(2500) })
     if (!response.ok) throw Error('Wheel unavailable')
     show(await response.json())
   } catch {
     show(null)
   }
-  setTimeout(poll, 150)
+  if (!preview.has('start') || Date.now() < Number(preview.get('start')) + 15_500) setTimeout(poll, 150)
 }
 
 poll()

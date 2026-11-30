@@ -121,11 +121,12 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   const interruptedHost = viewers.get(progress?.challengeEscrow?.ids?.[0])
   if (interruptedHost) interruptedHost.challengeTickets = (interruptedHost.challengeTickets ?? 0) + 1
   let fate
+  const fateMoney = 50_000
   const fateOptions = [
-    { text: '−20 niveles a todos', weight: 40, color: '#a43861' },
-    { text: 'Huevo para todos', weight: 35, color: '#6749aa' },
-    { text: '5 000 Pokédólares para todos', weight: 15, color: '#a56524' },
-    { text: 'Próxima aparición shiny', weight: 10, color: '#167a72' }
+    { id: 'levels', text: '−20 niveles a todos', weight: 25, color: '#a43861' },
+    { id: 'egg', text: 'Huevo para todos', weight: 50, color: '#6749aa' },
+    { id: 'money', text: '50 000 Pokédólares para todos', weight: 15, color: '#a56524' },
+    { id: 'shiny', text: 'Próxima aparición shiny', weight: 10, color: '#167a72' }
   ]
   let encounterCount = 0
   let savedEncounters = progress?.statistics?.encounters ?? 0
@@ -302,7 +303,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       if (fate.selected === 0 && Object.hasOwn(viewer.collection, key) && level(viewer.collection[key]) > 1) {
         shareFamily(viewer, key, xpAtLevel(Math.max(1, level(viewer.collection[key]) - 20)), false)
       }
-      if (fate.selected === 2) viewer.pokeDollars = (viewer.pokeDollars ?? 0) + 5000
+      if (fate.selected === 2) viewer.pokeDollars = (viewer.pokeDollars ?? 0) + fateMoney
       if (fate.hatch) {
         const pokemon = fate.hatch.name + (fate.hatch.shiny ? ' ✦' : '')
         const duplicate = Object.hasOwn(viewer.collection, pokemon)
@@ -314,6 +315,17 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         shareFamily(viewer, pokemon, duplicate ? Math.max(xp, xpAtLevel(Math.min(maxLevel, level(xp) + 1))) : xp, false)
       }
     }
+  }
+
+  function fateParticipants() {
+    return [...viewers].filter(([id, viewer]) => viewer.active && /^(twitch|kick):\d+$/.test(id))
+      .map(([id, viewer]) => [id, viewer.active.key])
+  }
+
+  function openFate(time, participants) {
+    let roll = random() * 100
+    const selected = fateOptions.findIndex(option => (roll -= option.weight) < 0)
+    fate = { startAt: time, revealAt: time + 7000, endAt: time + 15500, selected, participants }
   }
 
   function tick() {
@@ -329,12 +341,9 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         nextLegendary = undefined
       } else if (config.wildEnabled) {
         const shinyWild = forceShiny ? wildSpecies.filter(item => shinySpecies.has(item.name)) : []
-        const participants = [...viewers].filter(([id, viewer]) => viewer.active && /^(twitch|kick):\d+$/.test(id))
-          .map(([id, viewer]) => [id, viewer.active.key])
+        const participants = fateParticipants()
         if (!battleActive && !forceShiny && participants.length && random() < .1) {
-          let roll = random() * 100
-          const selected = fateOptions.findIndex(option => (roll -= option.weight) < 0)
-          fate = { startAt: time, revealAt: time + 7000, endAt: time + 15500, selected, participants }
+          openFate(time, participants)
           nextAt = fate.endAt + config.interval * 60_000
         } else if (shinyWild.length) {
           spawn(shinyWild[Math.floor(random() * shinyWild.length)].name)
@@ -796,13 +805,26 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       tick()
       return encounter
     },
-    fateWheel(preview = false) {
+    startFateWheel() {
+      const time = now()
+      if (config.running === false || battleActive || wildPaused || challenge || fate || encounter?.catchUntil > time) return 409
+      const participants = fateParticipants()
+      if (!participants.length) return 422
+      openFate(time, participants)
+      nextAt = Math.max(nextAt, fate.endAt)
+      return 204
+    },
+    fateWheel(preview = null, requestedStart = null) {
       if (preview) {
-        const startAt = Math.floor(now() / 20_000) * 20_000
-        if (now() > startAt + 15_500) return null
-        const egg = eggChoices.find(choice => choice.rarity === 'epic')?.pool[0]
-        return { startAt, revealAt: startAt + 7000, endAt: startAt + 15_500, selected: 1, options: fateOptions,
-          hatch: now() >= startAt + 7000 && egg ? { id: egg.id, name: egg.name, rarity: 'epic' } : undefined }
+        const time = now()
+        const selected = fateOptions.findIndex(option => option.id === (preview === '1' ? 'egg' : preview))
+        const startAt = preview === '1' && requestedStart === null ? Math.floor(time / 20_000) * 20_000 : Number(requestedStart)
+        if (selected < 0 || preview !== '1' && !requestedStart || !Number.isSafeInteger(startAt) ||
+            startAt > time || time >= startAt + 15_500) return null
+        const option = fateOptions[selected]
+        const egg = option.id === 'egg' ? eggChoices.find(choice => choice.rarity === 'epic')?.pool[0] ?? { id: 147, name: 'Dratini' } : null
+        return { startAt, revealAt: startAt + 7000, endAt: startAt + 15_500, selected, options: fateOptions,
+          hatch: time >= startAt + 7000 && egg ? { id: egg.id, name: egg.name, rarity: 'epic' } : undefined }
       }
       if (!fate) return null
       if (!fate.resolved && now() >= fate.revealAt) resolveFate()

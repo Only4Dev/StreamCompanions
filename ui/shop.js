@@ -2,7 +2,9 @@ import { maxDnaBoosters } from './evolution.js'
 import { heldItems } from './held-items.js'
 import { elementalGems, gemId, megaBracelet, megaForms } from './megas.js'
 
-export const shopIconUrl = item => 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/' +
+export const shopIconUrl = item => item === 'challenge-ticket' ?
+  'https://play.pokemonshowdown.com/sprites/itemicons/auroraticket.png' :
+  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/' +
   (item === 'poke-egg' ? 'pokemon/egg.png' : 'items/' + (shopItems[item]?.icon ?? item) + '.png')
 
 export const featuredShopItems = ['poke-egg', 'legendary-tracker', 'shiny-dust', 'vitamin-complex', 'tm-disk',
@@ -11,7 +13,7 @@ export const eggShopQuantities = [1, 5, 10]
 export { legendaryEggChance } from './egg-rules.js'
 
 export const shopItems = {
-  'challenge-ticket': { price: 10_000, names: ['Challenge Ticket', 'Challenge Ticket'], section: 'keys', icon: 's-s-ticket' },
+  'challenge-ticket': { price: 10_000, names: ['Challenge Ticket', 'Challenge Ticket'], section: 'keys' },
   [megaBracelet]: { price: 100_000, names: ['Megabrazalete', 'Mega Bracelet'], section: 'keys', icon: 'mega-bracelet', unique: true },
   ...Object.fromEntries(Object.entries(elementalGems).map(([type, label]) => [gemId(type),
     { price: 50_000, names: ['Gema de tipo ' + label, type[0].toUpperCase() + type.slice(1) + ' Gem'], section: 'materials', icon: type + '-gem', material: true, bulk: true }])),
