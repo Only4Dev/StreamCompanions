@@ -58,18 +58,31 @@ function validateRaidBosses(data) {
         (boss.replaceGlobalDrops !== undefined && typeof boss.replaceGlobalDrops !== 'boolean')) ||
       new Set(data.bosses.map(raidBossKey)).size !== data.bosses.length) throw new Error('Invalid raid boss roster')
   const bosses = data.bosses.map(boss => {
+    const reference = defaultRaidBosses.bosses.find(entry => entry.species === 9 && !entry.megaForm)
     const defaults = defaultRaidBosses.bosses.find(entry => raidBossKey(entry) === raidBossKey(boss)) ??
-      defaultRaidBosses.bosses.find(entry => entry.species === boss.species)
+      defaultRaidBosses.bosses.find(entry => entry.species === boss.species) ?? reference
     const previousLopunnyMoves = boss.moves?.join(',') === 'quick,punch,focus'
-    const moves = raidBossKey(boss) === 'mega-428' && previousLopunnyMoves ? defaults.moves : boss.moves ?? defaults?.moves
-    return { ...defaults, ...boss, moves, stats: { ...(defaults ?? defaultRaidBosses.bosses[0]).stats, ...boss.stats, maxHp: 100_000 } }
+    const supplied = raidBossKey(boss) === 'mega-428' && previousLopunnyMoves ? defaults.moves : boss.moves ?? defaults.moves
+    if (!Array.isArray(supplied) || supplied.some(id => !battleRules.moves[id] || battleRules.moves[id].ultimate)) throw new Error('Invalid boss moveset')
+    const moves = [...new Set([...supplied, ...defaults.moves])].slice(0, 6)
+    const isArea = id => ['area', 'pierce'].includes(battleRules.moves[id]?.kind) && battleRules.moves[id].power > 0
+    if (!moves.some(isArea)) moves[5] = defaults.moves.find(isArea)
+    const stats = { ...defaults.stats, ...boss.stats, maxHp: 100_000, damageScale: reference.stats.damageScale }
+    const keys = ['attack', 'defense', 'specialAttack', 'specialDefense', 'speed']
+    if (keys.some(key => !Number.isFinite(stats[key]) || stats[key] <= 0)) throw new Error('Invalid boss stats')
+    const total = keys.reduce((sum, key) => sum + stats[key], 0)
+    const budget = keys.reduce((sum, key) => sum + reference.stats[key], 0)
+    const strongest = keys.reduce((best, key) => stats[key] > stats[best] ? key : best)
+    for (const key of keys) stats[key] = Math.max(1, Math.round(stats[key] * budget / total))
+    stats[strongest] += budget - keys.reduce((sum, key) => sum + stats[key], 0)
+    return { ...defaults, ...boss, moves, stats }
   })
   for (const stock of defaultRaidBosses.bosses.filter(boss => manifest.species.some(item => Number(item.id) === boss.species))) {
     if (!bosses.some(boss => raidBossKey(boss) === raidBossKey(stock))) bosses.push(stock)
   }
   if (bosses.some(boss => ['attack','defense','specialAttack','specialDefense','speed','damageScale','damageReceivedScale','chipHp']
     .some(key => !Number.isFinite(boss.stats[key]) || boss.stats[key] <= 0) ||
-      (boss.moves && (!Array.isArray(boss.moves) || !boss.moves.length || boss.moves.length > 7 ||
+      (boss.moves && (!Array.isArray(boss.moves) || boss.moves.length !== 6 ||
       new Set(boss.moves).size !== boss.moves.length || boss.moves.some(id => !Object.hasOwn(battleRules.moves, id) || battleRules.moves[id].ultimate))) ||
       (boss.ultimate && !battleRules.moves[boss.ultimate]?.ultimate) ||
       (boss.ultimatePp !== undefined && (!Number.isInteger(boss.ultimatePp) || boss.ultimatePp < 1 || boss.ultimatePp > 10)))) throw new Error('Invalid boss moveset')
@@ -139,9 +152,68 @@ function publicCommunityLink() {
   return portal.href
 }
 
+const challengeRequests = new Map()
+const challengeAttempts = new Map()
+
+function challengeCommand(id, text) {
+  const [command, target, amount = '0', extra] = normalizeCommand(text).split(' ')
+  const reply = message => ({ code: 'challengeReply', message })
+  const now = Date.now()
+  for (const [key, value] of challengeAttempts) if (value <= now) challengeAttempts.delete(key)
+  for (const [key, value] of challengeRequests) if (value.expires <= now) challengeRequests.delete(key)
+  if (command === '!decline') {
+    return reply(challengeRequests.delete(id) ? 'Reto rechazado.' : 'No tienes un reto pendiente.')
+  }
+  if (game.config.running === false || battleStarting || communityBattleActive() || game.fateWheel()) {
+    return reply('Los retos se pueden iniciar entre batallas y ruletas.')
+  }
+  if (command === '!accept') {
+    const offer = challengeRequests.get(id)
+    if (!offer) return reply('No tienes un reto pendiente.')
+    challengeRequests.delete(id)
+    if (!game.beginChallenge(offer.from, id, offer.stake)) return reply('Reto cancelado. Comprueba los Pokémon invocados, el ticket y los fondos.')
+    game.setBattleActive(true)
+    persistGame()
+    void startCommunityBattle(false, undefined, true, undefined, offer)
+      .then(status => { if (status !== 204) finishChallenge(undefined, true) })
+      .catch(error => { console.error('Could not start challenge:', error); finishChallenge(undefined, true) })
+    return reply(offer.names.join(' vs ') + ' · ' + offer.stake.toLocaleString('es') + ' Pokédólares por jugador.')
+  }
+  if (challengeAttempts.has(id)) return reply('Espera un minuto entre solicitudes de reto.')
+  challengeAttempts.set(id, now + 60_000)
+  if (!target || extra || !/^\d{1,5}$/.test(amount) || Number(amount) > 50_000) {
+    return reply('Usa !challenge nombreviewer apuesta. La apuesta puede ir de 0 a 50 000 Pokédólares.')
+  }
+  const viewers = game.snapshot().viewers
+  const name = target.replace(/^@/, '')
+  const matches = Object.entries(viewers).filter(([key, viewer]) => /^(twitch|kick):\d+$/.test(key) &&
+    viewer.active && viewer.displayName?.toLowerCase() === name)
+  if (matches.length !== 1 || matches[0][0] === id) return reply('Busca un rival con un nombre único y un Pokémon invocado.')
+  const [to, guest] = matches[0]
+  const stake = Number(amount)
+  const problem = game.challengeCheck(id, to, stake)
+  if (problem === 'ticket') return reply('Necesitas un Challenge Ticket de la tienda.')
+  if (problem === 'funds') return reply('Ambos jugadores deben poder cubrir la apuesta.')
+  if (problem) return reply('Ambos jugadores deben tener un Pokémon invocado.')
+  if (challengeRequests.has(to)) return reply('El rival ya tiene un reto pendiente.')
+  const names = [viewers[id].displayName, guest.displayName]
+  challengeRequests.set(to, { from: id, to, stake, names, expires: now + 60_000 })
+  return reply(names.join(' vs ') + ' · ' + stake.toLocaleString('es') + ' Pokédólares por jugador. @' + guest.displayName + ' usa !accept o !decline en 60 s.')
+}
+
+function finishChallenge(winner, cancelled = false) {
+  game.setBattleActive(false)
+  const elapsed = game.settleChallenge(winner, cancelled)
+  if (battleDueAt) battleDueAt += elapsed
+  if (battleRetryAt) battleRetryAt += elapsed
+  game.setWildPaused(Boolean(battleDueAt), true)
+  persistGame()
+}
+
 function chatAction(viewer, displayName, text, platform, save = true, sharedSummon = false) {
   if (pendingReset || !isLive(platform)) return ''
   const [action, ball = 'normal'] = normalizeCommand(text).split(' ')
+  if (['!challenge', '!accept', '!decline'].includes(action)) return challengeCommand(viewer, text)
   if (action.startsWith('!') && action !== '!balls') {
     if (!['!poke', '!catch', '!summon', '!summonshiny', '!evolve', '!candy', '!balls', '!legendaryticket', '!shiny'].includes(action)) return ''
     const now = Date.now()
@@ -418,6 +490,7 @@ function applyPrivacy(erasures) {
   if (communityBattle?.battle.actors.some(actor => changed.includes(actor.viewerId))) {
     clearInterval(battleTimer)
     game.setBattleActive(false)
+    if (communityBattle.challenge) finishChallenge(undefined, true)
     communityBattle = undefined
   }
   persistGame()
@@ -536,7 +609,7 @@ function mergeLinkedViewers(kickId, twitchId) {
 
 function queueManualBattle() {
   if (!game.config.battleEnabled || game.config.running === false || battleDueAt || battleStarting ||
-      (communityBattleActive())) return 409
+      (communityBattleActive()) || game.fateWheel() || game.challengePending()) return 409
   const active = Object.keys(game.overlay('companions').viewers).filter(id => /^(twitch|kick):\d+$/.test(id))
   if (active.length < 2) return 422
   battleDueAt = Date.now() + 60_000
@@ -724,6 +797,8 @@ function finishCommunityReset() {
       clearQueuedBattle()
       battleBannerUntil = battleRetryAt = 0
       game.resetCommunity()
+      challengeRequests.clear()
+      challengeAttempts.clear()
       lastTeamWinner = undefined
       activityLog.length = 0
       progress.save({ ...game.progress(), kickCursor, activityLog, lastTeamWinner }, { clearQueue: true })
@@ -1015,6 +1090,7 @@ function publicBattle(battle, series) {
   const ultimate = battle.ultimate
   const winner = battle.over && series ? series.winner : battle.winner
   return { over: battle.over, winner: winner?.ownerName || winner?.name,
+    challengeTitle: battle.challengeTitle,
     ...(series && { duelRound: series.round, duelTotal: series.total, stagePhase: series.phase }),
     time: battle.time, raid: battle.raid, remaining: battle.remaining, megaIntro: battle.megaIntro, field: battle.field, effects: battle.effects,
     projectiles: battle.projectiles.map(({ x, origin, at, end, move, direction, actor }) => ({
@@ -1026,7 +1102,7 @@ function publicBattle(battle, series) {
       const physicalScreen = actor.screens?.physical?.until > battle.time ? actor.screens.physical.hp : 0
       const specialScreen = actor.screens?.special?.until > battle.time ? actor.screens.special.hp : 0
       const genericShield = actor.teamShield?.until > battle.time ? actor.teamShield.hp : 0
-      return { name, ownerName, shiny, ulting: ultimate?.index === actor.index, teamIndex: actor.boss ? 0 : teams.indexOf(actor.team) + 1, bossHop: actor.boss && actor.dashUntil > battle.time ? Math.sin(Math.PI * Math.min(1, (actor.dashUntil - battle.time) / .24)) * 62 : 0, boss: Boolean(actor.boss), bossScale: actor.bossScale, form: actor.bossForm ?? actor.form, appearance: actor.appearance, hp, maxHp, x, direction, motion, level, flying: types.includes('flying') || actor.abilities.has('levitate'), status: status?.kind,
+      return { name, ownerName, shiny, ulting: ultimate?.index === actor.index, teamIndex: actor.boss ? 0 : teams.indexOf(actor.team) + 1, bossHop: actor.boss && actor.dashUntil > battle.time ? Math.sin(Math.PI * Math.min(1, (actor.dashUntil - battle.time) / .46)) * 62 : 0, boss: Boolean(actor.boss), bossScale: actor.bossScale, form: actor.bossForm ?? actor.form, appearance: actor.appearance, hp, maxHp, x, direction, motion, level, flying: types.includes('flying') || actor.abilities.has('levitate'), status: status?.kind,
         dragonChannel: ultimate?.index === actor.index && ultimate.type === 'dragon',
         bossOpacity: actor.bossOpacity,
         ultimateCharge: actor.hasUltimate && actor.ultimatePp > 0 ? actor.ultimateCharge : undefined,
@@ -1057,24 +1133,26 @@ const sheets = new Set(manifest.species.flatMap(item => [item, ...Object.values(
   item.portrait, item.shinyPortrait,
   ...[item.normal, item.shiny].filter(Boolean).flatMap(variant => Object.values(variant.animations).map(animation => animation.url))
 ].filter(path => /^\/pmd\/[a-z0-9-]+\/[a-z0-9_-]+\.(?:png|webp)$/i.test(path))))
-async function startCommunityBattle(waitForBanner = false, raidBoss, manual = false, cycleEvent) {
-  if (battleStarting || !manual && !raidBoss && !game.config.battleEnabled) return 409
+async function startCommunityBattle(waitForBanner = false, raidBoss, manual = false, cycleEvent, challenge) {
+  if (battleStarting || game.fateWheel() || !challenge && game.challengePending() ||
+      !manual && !raidBoss && !game.config.battleEnabled) return 409
   battleStarting = true
   startingEvent = raidBoss ? 'raid' : 'royale'
-  try { return await runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) }
+  try { return await runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, challenge) }
   finally { battleStarting = false; startingEvent = undefined }
 }
 
-async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
+async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, challenge) {
   if (!battleRules || (!twitchClientId && !syncDevice) || game.config.running === false || (communityBattleActive())) {
     return 409
   }
   const byName = new Map(manifest.species.map(species => [species.name.toLowerCase(), species]))
   const viewers = game.snapshot().viewers
-  const activeIds = Object.keys(viewers).filter(id => viewers[id].active && /^(twitch|kick):\d{1,24}$/.test(id))
+  const activeIds = challenge ? [challenge.from, challenge.to] :
+    Object.keys(viewers).filter(id => viewers[id].active && /^(twitch|kick):\d{1,24}$/.test(id))
   const teamMode = !raidBoss
-  const duels = teamMode && game.config.teamBattleFormat === 'duels'
-  if (teamMode) for (let index = activeIds.length - 1; index > 0; index--) {
+  const duels = teamMode && !challenge && game.config.teamBattleFormat === 'duels'
+  if (teamMode && !challenge) for (let index = activeIds.length - 1; index > 0; index--) {
     const next = Math.floor(Math.random() * (index + 1))
     ;[activeIds[index], activeIds[next]] = [activeIds[next], activeIds[index]]
   }
@@ -1112,6 +1190,12 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
   }
   let entries = activeIds.flatMap(viewerId => {
     const slots = savedTeams[viewerId] ?? []
+    const summoned = viewers[viewerId]?.active?.key
+    if (challenge) {
+      if (!summoned) return []
+      const slot = slots.find(item => item.pokemon === summoned)
+      return [entriesForViewer(viewerId, summoned, slot?.heldItem, slot?.behaviour)].filter(Boolean)
+    }
     const team = slots.slice(0, battleRules.battleTeamSize).map(slot => entriesForViewer(viewerId, slot.pokemon, slot.heldItem, slot.behaviour)).filter(Boolean)
     return team.length ? team : [entriesForViewer(viewerId, viewers[viewerId].active.key, slots[0]?.heldItem)].filter(Boolean)
   })
@@ -1153,8 +1237,9 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
   const options = {
     ultimateChargePercent: game.config.ultimateChargePercent,
     ...(raidBoss ? raidBattleOptions() :
-      { hpMultiplier: game.config.battleHpMultiplier, spreadFocus: game.config.battleFocusSpread }),
+      { bodyCollision: duels, hpMultiplier: game.config.battleHpMultiplier, spreadFocus: game.config.battleFocusSpread }),
     onMoveReward(actor, amount) {
+      if (challenge) return
       if (game.creditBattleMove(actor.viewerId, amount)) {
         logDiagnostic('battle_move_reward', { species: actor.id, amount })
         persistGame()
@@ -1164,13 +1249,14 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
   const series = duels ? battleRules.createTeamDuelSeries(entries, options) :
     raidEntry || new Set(entries.map(entry => entry.viewerId)).size > 10 ? battleRules.createBatchedBattle(entries, options, { boss: raidEntry }) : undefined
   const battle = series?.battle ?? battleRules.createBattle(entries, options)
+  if (challenge) battle.challengeTitle = challenge.names.join(' vs ')
   game.setBattleActive(true)
   const boss = battle.actors.find(actor => actor.boss)
   const viewerCount = new Set(entries.filter(entry => !entry.boss).map(entry => entry.viewerId)).size
   logDiagnostic('battle_started', { participants: entries.length, viewers: viewerCount,
     ...(boss ? { boss: boss.id, baseHp: boss.raidBaseHp, maxHp: boss.maxHp, hpMultiplier: boss.hpBoost,
       duration: game.config.raidDuration } : {}) })
-  const current = { battle, series, finishedAt: 0, rewarded: new Set() }
+  const current = { battle, series, finishedAt: 0, rewarded: new Set(), challenge }
   communityBattle = current
   battleTimer = battleTicker(series ?? battle, () => {
     if (communityBattle !== current || current.finishedAt) return
@@ -1206,6 +1292,10 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
     if (teamMode && winner?.viewerId) {
       lastTeamWinner = { id: winner.viewerId, name: winner.ownerName || winner.name }
     }
+    if (challenge) {
+      finishChallenge(winner?.viewerId)
+      return
+    }
     const money = game.recordBattle(entries.map(entry => entry.viewerId), winner?.viewerId, winner?.speciesKey, series?.performances ?? battle.actors)
     logDiagnostic('battle_finished', { winner: Boolean(winner), money, ...(series && { rounds: series.total }) })
     persistGame()
@@ -1214,6 +1304,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
 }
 
 function tickBattleSchedule() {
+  if (game.fateWheel() || communityBattle?.challenge && !communityBattle.finishedAt || game.challengePending()) return
   const running = game.config.running !== false
   const due = running ? game.nextCycleEvent() : null
   const inBattle = communityBattleActive()
@@ -1260,6 +1351,7 @@ function nextScheduledEvent(nextWildAt) {
   if (game.config.running === false) return null
   if (startingEvent) return { kind: startingEvent, status: 'starting' }
   if (communityBattleActive()) return { kind: communityBattle.battle.raid ? 'raid' : 'royale', status: 'active' }
+  if (game.fateWheel()) return null
   if (battleDueAt) return { kind: queuedRaid ? 'raid' : 'royale', at: Math.max(battleDueAt, game.encounterDeadline()) }
   return nextWildAt ? { kind: 'wild', at: Math.max(nextWildAt, game.encounterDeadline()) } : null
 }
@@ -1314,7 +1406,10 @@ const routes = new Map([
   ['/companions', ['index.html', 'text/html']],
   ['/knockouts', ['knockouts.html', 'text/html']],
   ['/knockouts.css', ['knockouts.css', 'text/css']],
-  ['/knockouts.js', ['knockouts.js', 'text/javascript']]
+  ['/knockouts.js', ['knockouts.js', 'text/javascript']],
+  ['/fate-wheel', ['fate-wheel.html', 'text/html']],
+  ['/fate-wheel.js', ['fate-wheel.js', 'text/javascript']],
+  ['/fate-wheel.css', ['fate-wheel.css', 'text/css']]
 ])
 const server = createServer(async (req, res) => {
   try {
@@ -1371,6 +1466,10 @@ const server = createServer(async (req, res) => {
       res.end(JSON.stringify({ ...data, raidBosses }))
       return
     }
+    if (req.method === 'GET' && pathname === '/fate-wheel/state') {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+      return res.end(JSON.stringify(game.fateWheel(searchParams.get('preview') === '1')))
+    }
     if (req.method === 'GET' && pathname === '/knockouts/state') {
       const current = communityBattle
       const battle = current?.battle
@@ -1409,7 +1508,13 @@ const server = createServer(async (req, res) => {
       const boss = preview === 'raid' ? { name: 'Blastoise', hp: 1474, maxHp: 2100, remaining: 89 } :
         !preview && raidBoss ? { name: raidBoss.bossForm?.startsWith('mega-stone-') ? megaName(megaForms[raidBoss.bossForm]) : raidBoss.name,
           hp: Math.ceil(raidBoss.hp), maxHp: raidBoss.maxHp, remaining: battle.remaining } : undefined
-      res.end(JSON.stringify({ rows, boss, language: bot.language, active,
+      const next = !preview && !active && !game.hasEncounter() && !game.fateWheel() && nextScheduledEvent(game.schedule())
+      const english = bot.language === 'en'
+      const nextEvent = next?.at ? { at: next.at, name: next.kind !== 'wild' ?
+        queuedRaid ? queuedRaid.megaForm ? megaName(megaForms[queuedRaid.megaForm]) : queuedRaid.name :
+          game.config.teamBattleFormat === 'duels' ? (english ? 'Team duels' : 'Duelos por equipos') : 'Battle Royale' :
+        game.nextWildName() ?? (english ? 'Wild Pokémon' : 'Pokémon salvaje') } : undefined
+      res.end(JSON.stringify({ rows, boss, language: bot.language, active, nextEvent,
         winner: preview === '1' ? 'Viewer 1' : preview || active ? undefined : lastTeamWinner?.name }))
       return
     }
@@ -1695,6 +1800,7 @@ const server = createServer(async (req, res) => {
         if (!action.running) {
           clearInterval(battleTimer)
           game.setBattleActive(false)
+          if (game.challengePending()) finishChallenge(undefined, true)
           communityBattle = undefined
           clearQueuedBattle()
           battleBannerUntil = 0
@@ -1707,7 +1813,8 @@ const server = createServer(async (req, res) => {
         if (!game.grantDemoMasterBall(String(action.demoMasterBall))) { res.writeHead(404).end(); return }
       }
       else if (action.spawn) {
-        if (game.config.running === false || game.trackerPending()) { res.writeHead(409).end(); return }
+        if (game.config.running === false || game.trackerPending() || game.challengePending() || game.fateWheel() ||
+            battleStarting || communityBattleActive()) { res.writeHead(409).end(); return }
         game.spawn(action.spawn)
       }
       else if (action.clearStatistics === true) game.clearStatistics()

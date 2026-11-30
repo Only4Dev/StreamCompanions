@@ -84,13 +84,14 @@ export const botCopy = {
 }
 
 export const defaultBot = { nickname: '', language: 'es', announceInChat: true, captureInChat: true, actionInChat: true, responses: {} }
-export const botCategory = (code, command) => ['web', 'ballInventory', 'follow'].includes(code) || command === '!balls' ? 'info' :
+export const botCategory = (code, command) => ['web', 'ballInventory', 'follow', 'challengeReply'].includes(code) || command === '!balls' ? 'info' :
   ['catchSuccess', 'escaped', 'noBalls', 'invalidBall', 'alreadyCaught', 'noEncounter'].includes(code) ? 'capture' : 'action'
 export const chatBotEnabled = (bot, category) => category === 'info' ||
   bot[category === 'capture' ? 'captureInChat' : category === 'action' ? 'actionInChat' : 'announceInChat'] !== false
 export const botResponse = (bot, action) => bot.responses?.[action] ?? botCopy[bot.language]?.[action] ?? ''
 export const botSignature = (bot, text) => text && (bot.nickname ? '[' + bot.nickname + '] ' + text : text)
 export const formatBotReply = (bot, action, values) => {
+  if (action === 'challengeReply') return values.message
   const result = botResponse(bot, action).replace(/\{(\w+)\}/g, (token, key) => Object.hasOwn(values, key) ? String(values[key]) : token)
   if (!result || !['catchSuccess', 'escaped'].includes(action) || !values.ball || values.remaining === undefined) return result
   return result + ' · ' + values.ball + ' ×' + values.remaining + (bot.language === 'en' ? ' left' : ' restantes')

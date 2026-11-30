@@ -124,7 +124,7 @@ function viewerWrites(db, device, viewers) {
     const legendaryTrackers = viewer.legendaryTrackers ?? 0
     const shinyDust = viewer.shinyDust ?? 0
     const vitamins = viewer.vitamins ?? 0
-    const { tmDisks = 0, tmFragments = 0, tmMoves = {}, abilityCapsules = 0, selectedAbilities = {} } = viewer
+    const { tmDisks = 0, tmFragments = 0, tmMoves = {}, abilityCapsules = 0, challengeTickets = 0, selectedAbilities = {} } = viewer
     if (!validTmMoves(tmMoves, moves)) return json({ error: 'invalid TM moves' }, 400)
     if (!selectedAbilities || typeof selectedAbilities !== 'object' || Array.isArray(selectedAbilities) ||
         Object.entries(selectedAbilities).some(([pokemon, ability]) =>
@@ -155,7 +155,7 @@ function viewerWrites(db, device, viewers) {
       !Object.hasOwn(viewer.collection, name) || !Number.isSafeInteger(at) || at < 0)) return json({ error: 'invalid dex acquisitions' }, 400)
     if (typeof dnaBoosters !== 'object' || Array.isArray(dnaBoosters) || Object.entries(dnaBoosters).some(([key, count]) =>
       !Object.hasOwn(viewer.collection, key) || !Number.isInteger(count) || count < 0 || count > 10)) return json({ error: 'invalid DNA boosters' }, 400)
-    if (![rareCandies, legendaryTrackers, shinyDust, vitamins, pokeDollars, tmDisks, tmFragments, abilityCapsules].every(value => Number.isSafeInteger(value) && value >= 0)) return json({ error: 'invalid rewards' }, 400)
+    if (![rareCandies, legendaryTrackers, shinyDust, vitamins, pokeDollars, tmDisks, tmFragments, abilityCapsules, challengeTickets].every(value => Number.isSafeInteger(value) && value >= 0)) return json({ error: 'invalid rewards' }, 400)
     if (!Array.isArray(items) || items.length > Object.keys(heldItems).length ||
         items.some(item => typeof item !== 'string' || !Object.hasOwn(heldItems, item))) return json({ error: 'invalid items' }, 400)
     const generation = viewer.generation ?? 0
@@ -183,7 +183,7 @@ function viewerWrites(db, device, viewers) {
     ).bind(device.community_id, viewer.id, viewer.revision,
         JSON.stringify({ displayName: viewer.displayName, balls, collection: viewer.collection, heldItems: [...new Set(items)], rareCandies, pokeDollars, dnaBoosters, ...(legendaryTrackers ? { legendaryTrackers } : {}), ...(shinyDust ? { shinyDust } : {}), ...(vitamins ? { vitamins } : {}), ...(Object.keys(training).length ? { training } : {}),
           ...(tmDisks ? { tmDisks } : {}), ...(tmFragments ? { tmFragments } : {}), ...(Object.keys(tmMoves).length ? { tmMoves } : {}),
-          ...(abilityCapsules ? { abilityCapsules } : {}), ...(Object.keys(selectedAbilities).length ? { selectedAbilities } : {}),
+          ...(abilityCapsules ? { abilityCapsules } : {}), ...(challengeTickets ? { challengeTickets } : {}), ...(Object.keys(selectedAbilities).length ? { selectedAbilities } : {}),
           ...(megaBracelet ? { megaBracelet } : {}), ...(Object.keys(materials).length ? { materials } : {}),
           ...(eggPity ? { eggPity } : {}), ...(Object.keys(dexAcquired).length ? { dexAcquired } : {}),
           ...(Object.keys(shinyCaptures).length ? { shinyCaptures } : {}), log: log.slice(-8).map(({ at, platform, action, result, capture }) => ({

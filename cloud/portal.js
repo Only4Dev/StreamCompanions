@@ -1428,7 +1428,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
         '<p class="empty">' + t("Aún no tienes comunidades sincronizadas. Usa !poke join en el chat de un streamer participante.") + '</p>') +
       '</section>')
   }
-  const { displayName, balls, collection, metrics = {}, heldItems: ownedItems = [], rareCandies = 0, legendaryTrackers = 0, shinyDust = 0, vitamins = 0, training = {}, pokeDollars = 0, dnaBoosters = {}, log = [], dexAcquired = {}, shinyCaptures = {}, tmDisks = 0, tmFragments = 0, tmMoves = {}, abilityCapsules = 0, selectedAbilities = {}, materials = {}, megaBracelet: ownsMegaBracelet = false } = JSON.parse(selected.payload)
+  const { displayName, balls, collection, metrics = {}, heldItems: ownedItems = [], rareCandies = 0, legendaryTrackers = 0, shinyDust = 0, vitamins = 0, training = {}, pokeDollars = 0, dnaBoosters = {}, log = [], dexAcquired = {}, shinyCaptures = {}, tmDisks = 0, tmFragments = 0, tmMoves = {}, abilityCapsules = 0, challengeTickets = 0, selectedAbilities = {}, materials = {}, megaBracelet: ownsMegaBracelet = false } = JSON.parse(selected.payload)
   const teamUrl = '/?' + new URLSearchParams({ community: selected.community_id, tab: 'team' })
   if (editingTeam) {
     const body = await request.text()
@@ -1905,6 +1905,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   const consumables = [['rare-candy', language === 'en' ? 'Rare Candy' : 'Caramelo Raro', rareCandies],
     ['dowsing-machine', 'Legendary Tracker', legendaryTrackers], ['stardust', 'Shiny Dust', shinyDust], ['protein', en ? 'Vitamin Complex' : 'Complejo de Vitaminas', vitamins],
     ['tm-normal', en ? 'TM Disk' : 'Disco TM', tmDisks], ['ability-capsule', en ? 'Ability Capsule' : 'Cápsula Habilidad', abilityCapsules],
+    ['s-s-ticket', 'Challenge Ticket', challengeTickets],
     ['mega-bracelet', en ? 'Mega Bracelet' : 'Megabrazalete', Number(ownsMegaBracelet)],
     ['shard-yellow', en ? 'Ancestral TM Fragment' : 'Fragmento de TM ancestral', tmFragments]].map(([icon, label, amount]) =>
     '<li class="bag-slot">' + itemDescription(({ 'dowsing-machine': 'legendary-tracker', stardust: 'shiny-dust', protein: 'vitamin-complex' })[icon] ?? icon, en, itemIcon(icon), label) + '<span>' + label + '</span><strong>×' + escape(amount) + '</strong></li>').join('')

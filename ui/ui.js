@@ -50,9 +50,9 @@ Object.assign(labels.en, {
 })
 
 Object.assign(labels.es, { obsTitle: 'Fuentes de navegador para OBS', obsHelp: 'Añade una fuente de navegador por cada enlace. Para compañeros usa 1920 × 550.',
-  obsEncounter: 'Encuentros salvajes', obsKnockouts: 'Registro de bajas', obsKnockoutScale: 'Tamaño del registro', obsKnockoutPreview: 'Abrir vista previa', obsPreviewTeam: 'Batalla por equipos', obsPreviewRaid: 'Incursión Dynamax', obsKnockoutHelp: 'Copia el enlace y usa al menos estas dimensiones en OBS:', obsCompanions: 'Compañeros invocados', obsCopy: 'Copiar enlace', obsCopied: 'Enlace copiado.', obsCopyError: 'Selecciona el enlace y cópialo manualmente.' })
+  obsEncounter: 'Encuentros salvajes', obsKnockouts: 'Registro de bajas', obsFateWheel: 'Ruleta del Destino', obsKnockoutScale: 'Tamaño del registro', obsKnockoutPreview: 'Abrir vista previa', obsPreviewTeam: 'Batalla por equipos', obsPreviewRaid: 'Incursión Dynamax', obsKnockoutHelp: 'Copia el enlace y usa al menos estas dimensiones en OBS:', obsCompanions: 'Compañeros invocados', obsCopy: 'Copiar enlace', obsCopied: 'Enlace copiado.', obsCopyError: 'Selecciona el enlace y cópialo manualmente.' })
 Object.assign(labels.en, { obsTitle: 'OBS browser sources', obsHelp: 'Add one browser source per link. Set the companions source to 1920 × 550.',
-  obsEncounter: 'Wild encounters', obsKnockouts: 'Knockout feed', obsKnockoutScale: 'Feed size', obsKnockoutPreview: 'Open preview', obsPreviewTeam: 'Team battle', obsPreviewRaid: 'Dynamax raid', obsKnockoutHelp: 'Copy the link and use at least these dimensions in OBS:', obsCompanions: 'Summoned companions', obsCopy: 'Copy link', obsCopied: 'Link copied.', obsCopyError: 'Select the link and copy it manually.' })
+  obsEncounter: 'Wild encounters', obsKnockouts: 'Knockout feed', obsFateWheel: 'Wheel of Fate', obsKnockoutScale: 'Feed size', obsKnockoutPreview: 'Open preview', obsPreviewTeam: 'Team battle', obsPreviewRaid: 'Dynamax raid', obsKnockoutHelp: 'Copy the link and use at least these dimensions in OBS:', obsCompanions: 'Summoned companions', obsCopy: 'Copy link', obsCopied: 'Link copied.', obsCopyError: 'Select the link and copy it manually.' })
 
 Object.assign(labels.es, { summonMoneyPerMinute: 'Pokédólares por minuto invocado', summonXpPerSecond: 'XP por segundo invocado', battleXpPercentPerWin: 'XP del siguiente nivel por victoria (%)' })
 Object.assign(labels.en, { summonMoneyPerMinute: 'Pokédollars per summon minute', summonXpPerSecond: 'Summon XP per second', battleXpPercentPerWin: 'XP toward the next level per win (%)' })
@@ -824,7 +824,7 @@ if (panel) {
   }
   translate()
   for (const [path, name] of [['/encounter', 'obsEncounter'], ['/companions?layout=strip', 'obsCompanions'], ['/knockouts', 'obsKnockouts'],
-    ['/companions?layout=strip&preview=summon', 'summonSourcePreview'], ['/companions?layout=strip&preview=battle', 'battleSourcePreview']]) {
+    ['/fate-wheel', 'obsFateWheel'], ['/companions?layout=strip&preview=summon', 'summonSourcePreview'], ['/companions?layout=strip&preview=battle', 'battleSourcePreview']]) {
     const row = document.createElement('section')
     const label = document.createElement('label')
     const title = document.createElement('strong')

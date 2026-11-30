@@ -237,15 +237,25 @@
       "technoblast"
     ],
     "jefe": [
+      "acidspray",
       "air",
+      "aircutter",
       "ambushgate",
       "aquatail",
+      "astralstrike",
       "aura",
+      "auraburst",
+      "aurorafountain",
       "bite",
+      "blackwave",
       "blizzard",
       "bubbles",
       "bulldoze",
       "confusion",
+      "crystalburst",
+      "darkpulse",
+      "dazzlinggleam",
+      "dig",
       "discharge",
       "dracometeor",
       "dragon",
@@ -253,26 +263,43 @@
       "dragonpulse",
       "drainpunch",
       "dualchop",
+      "echoedvoice",
+      "extrasensory",
       "fairy",
       "fireblast",
       "flamecharge",
+      "flashcannon",
       "fly",
       "focus",
+      "freezedry",
       "giga",
       "headbutt",
       "heat",
+      "hex",
+      "hurricane",
       "hydro",
+      "iceshard",
+      "iciclecrash",
       "kick",
       "kiss",
+      "lavaplume",
       "leaf",
       "lightning",
       "lunge",
+      "magicalwhip",
+      "makeitrain",
+      "metalburst",
       "meteor",
+      "mindblade",
+      "nightdaze",
+      "nightshade",
       "outrage",
       "peck",
+      "petaldance",
       "poison",
       "powergem",
       "psychic",
+      "psyshock",
       "punch",
       "quake",
       "quick",
@@ -288,16 +315,23 @@
       "raidvinewave",
       "raidwildfire",
       "rain",
+      "relicsong",
       "rockblast",
       "rocks",
+      "sandsear",
       "shadow",
       "slash",
+      "sludgewave",
       "solar",
       "spear",
+      "spectralbeam",
+      "stardustwave",
+      "suckerpunch",
       "surf",
       "swift",
       "tackle",
       "thunder",
+      "thunderfang",
       "thunderpunch",
       "ultimate-dark",
       "ultimate-dragon",
@@ -315,8 +349,11 @@
       "ultimate-rock",
       "ultimate-steel",
       "ultimate-water",
+      "vacuumwave",
+      "voltswitch",
       "water",
-      "wing"
+      "wing",
+      "woodhammer"
     ],
     "tm": [
       "aeroblast",
@@ -486,8 +523,7 @@
       "toxicmist",
       "voltTackle",
       "warcry",
-      "wish",
-      "woodhammer"
+      "wish"
     ]
   },
   "ataques": {
@@ -533,7 +569,8 @@
       "nombre": "Bomba Ácida",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "poison",
       "clase": "special",
@@ -615,7 +652,8 @@
       "nombre": "Aire Afilado",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "flying",
       "clase": "special",
@@ -893,7 +931,8 @@
       "nombre": "Golpe Astral",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "psychic",
       "clase": "physical",
@@ -932,7 +971,8 @@
       "nombre": "Estallido Aura",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "fighting",
       "clase": "special",
@@ -951,6 +991,7 @@
       "nombre": "Géiser Ancestral",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
+        "jefe",
         "tmAncestral"
       ],
       "tipo": "water",
@@ -1062,7 +1103,8 @@
       "nombre": "Onda Abisal",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "dark",
       "clase": "special",
@@ -1567,7 +1609,8 @@
       "nombre": "Estallido de Cristal",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "rock",
       "clase": "special",
@@ -1586,6 +1629,7 @@
       "nombre": "Pulso Umbrío",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
+        "jefe",
         "tm"
       ],
       "tipo": "dark",
@@ -1605,7 +1649,8 @@
       "nombre": "Brillo Mágico",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "fairy",
       "clase": "special",
@@ -1624,7 +1669,8 @@
       "nombre": "Excavar",
       "descripcion": "Se reposiciona antes de infligir daño.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "ground",
       "clase": "physical",
@@ -2087,6 +2133,7 @@
       "nombre": "Eco Voz",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
+        "jefe",
         "tm"
       ],
       "tipo": "normal",
@@ -2242,7 +2289,8 @@
       "nombre": "Paranormal",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "psychic",
       "clase": "special",
@@ -2492,6 +2540,7 @@
       "nombre": "Foco Resplandor",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
+        "jefe",
         "tm"
       ],
       "tipo": "steel",
@@ -2654,6 +2703,7 @@
       "nombre": "Liofilización",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
+        "jefe",
         "tm"
       ],
       "tipo": "ice",
@@ -3023,7 +3073,7 @@
       "potenciaBase": 0,
       "pp": 15,
       "ppJugadorIncursion": 15,
-      "alcance": 480,
+      "alcance": 680,
       "claseAlcance": null,
       "recargaSegundos": 7,
       "estado": null,
@@ -3151,7 +3201,8 @@
       "nombre": "Infortunio",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "ghost",
       "clase": "special",
@@ -3208,6 +3259,7 @@
       "nombre": "Vendaval",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
+        "jefe",
         "tm"
       ],
       "tipo": "flying",
@@ -3349,7 +3401,8 @@
       "nombre": "Canto Helado",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "ice",
       "clase": "physical",
@@ -3368,7 +3421,8 @@
       "nombre": "Chuzos",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar congelación con probabilidad de 18%.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "ice",
       "clase": "physical",
@@ -3613,7 +3667,8 @@
       "nombre": "Humareda",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "fire",
       "clase": "special",
@@ -3731,7 +3786,7 @@
       "potenciaBase": 0,
       "pp": 15,
       "ppJugadorIncursion": 15,
-      "alcance": 480,
+      "alcance": 720,
       "claseAlcance": null,
       "recargaSegundos": 10,
       "estado": null,
@@ -3949,7 +4004,8 @@
       "nombre": "Látigo Feérico",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "fairy",
       "clase": "physical",
@@ -3997,7 +4053,8 @@
       "nombre": "Fiebre Dorada",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "firma"
+        "firma",
+        "jefe"
       ],
       "tipo": "steel",
       "clase": "special",
@@ -4096,7 +4153,8 @@
       "nombre": "Represión Metal",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "steel",
       "clase": "special",
@@ -4208,7 +4266,8 @@
       "nombre": "Hoja Mental",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "psychic",
       "clase": "physical",
@@ -4387,6 +4446,7 @@
       "nombre": "Pulso Noche",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
+        "jefe",
         "tm"
       ],
       "tipo": "dark",
@@ -4406,7 +4466,8 @@
       "nombre": "Tinieblas",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "ghost",
       "clase": "special",
@@ -4594,7 +4655,8 @@
       "nombre": "Danza Pétalo",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "grass",
       "clase": "special",
@@ -4990,7 +5052,8 @@
       "nombre": "Psicocarga",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "psychic",
       "clase": "special",
@@ -5438,7 +5501,7 @@
       "potenciaBase": 0,
       "pp": 15,
       "ppJugadorIncursion": 15,
-      "alcance": 180,
+      "alcance": 340,
       "claseAlcance": null,
       "recargaSegundos": 13,
       "estado": null,
@@ -5460,7 +5523,8 @@
       "nombre": "Canto Arcaico",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "firma"
+        "firma",
+        "jefe"
       ],
       "tipo": "normal",
       "clase": "special",
@@ -5726,7 +5790,8 @@
       "nombre": "Oleada de Arena",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "ground",
       "clase": "special",
@@ -6107,7 +6172,8 @@
       "nombre": "Onda Tóxica",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "poison",
       "clase": "special",
@@ -6225,7 +6291,8 @@
       "nombre": "Rayo Espectral",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "ghost",
       "clase": "special",
@@ -6351,7 +6418,8 @@
       "nombre": "Ola Estelar",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "fairy",
       "clase": "special",
@@ -6594,7 +6662,8 @@
       "nombre": "Golpe Bajo",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "dark",
       "clase": "physical",
@@ -6889,7 +6958,8 @@
       "nombre": "Colmillo Rayo",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "electric",
       "clase": "physical",
@@ -7435,7 +7505,8 @@
       "nombre": "Onda Vacío",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "fighting",
       "clase": "special",
@@ -7474,6 +7545,7 @@
       "nombre": "Voltiocambio",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
+        "jefe",
         "tm"
       ],
       "tipo": "electric",
@@ -7721,7 +7793,7 @@
       "nombre": "Mazazo",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
-        "sinAsignar"
+        "jefe"
       ],
       "tipo": "grass",
       "clase": "physical",

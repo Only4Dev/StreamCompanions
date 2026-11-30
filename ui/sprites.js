@@ -85,7 +85,11 @@ export function spriteScale(animation, scale) {
   return scale * Math.min(1, 40 / Math.max(animation.width, animation.height))
 }
 
-export function bossDisplayScale(reference, normal, multiplier, zoom, floor) {
+export function bossDisplayScale(reference, normal, multiplier, zoom, floor, uniform = false) {
+  if (uniform) {
+    const unit = reference.height * spriteScale(reference, 1)
+    return Math.max(80, floor * Math.min(.86, Math.max(.56, .76 * multiplier / 4))) / unit
+  }
   const relativeHeight = normal ? Math.min(1, normal.height / reference.height) : 1
   const scale = 3 * zoom * multiplier * relativeHeight
   const standing = reference.height * spriteScale(reference, scale)
@@ -662,7 +666,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         if (fighter.boss && clip) {
           const base = appearance.form === 'gigantamax' && battleClip(entry?.normal?.animations, 'Idle')
           const reference = battleClip(variant?.animations, 'Idle') ?? clip
-          scale = bossDisplayScale(reference, base, fighter.bossScale ?? 4, zoom, floor)
+          scale = bossDisplayScale(reference, base, fighter.bossScale ?? 4, zoom, floor, battle.raid)
         }
         const top = Math.max(28, y - Math.max(38, (clip?.height ?? 0) * spriteScale(clip, scale)))
         if (fighter.hp && fighter.aromaRange > 0) {
@@ -918,6 +922,9 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         }
       }
       particles.paint(context, width, height)
+      if (battle.challengeTitle && battle.time < 3) {
+        label(context, battle.challengeTitle, width / 2, height * .22, 47, '#ffe7a6')
+      }
       if (battle.duelTotal > 1) {
         label(context, (battle.stagePhase === 'raid' ? (state.bot?.language === 'en' ? 'Raid stage ' : 'Tanda ') :
           battle.stagePhase === 'pool' ? (state.bot?.language === 'en' ? 'Royale pool ' : 'Grupo royale ') :

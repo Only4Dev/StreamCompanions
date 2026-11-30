@@ -904,7 +904,7 @@ export function createRoyalePreview({ teamCount, level, seed, infinitePp, specie
       return { ...species(id), level, behaviour, kit, viewerId: team + 1, team: boss ? 'party' : team + 1 }
     })
   }).flat()
-  const options = { random, infinitePp, hpMultiplier: 1.5, onCombatEvent, ...raidOptions, raid: Boolean(boss) }
+  const options = { random, infinitePp, bodyCollision: format === 'duels', hpMultiplier: 1.5, onCombatEvent, ...raidOptions, raid: Boolean(boss) }
   if (format === 'duels') return createTeamDuelSeries(entries, options, { previewKits: true })
   const prepare = (battle, active) => {
     const margin = layout === 'compact' ? 345 : 165
@@ -929,7 +929,7 @@ export function createRoyalePreview({ teamCount, level, seed, infinitePp, specie
 }
 
 export function createBattle(entries, { auto = true, random = Math.random, hpMultiplier = 1, duration = 60, raid = false,
-  stagedRaid = false, raidDamageMultiplier = 1, raidBossBaseHpMultiplier = 1, raidHpPerViewer = 1, spreadFocus = false, infinitePp = false, ultimateChargePercent = 100, onMoveReward = () => {}, onCombatEvent } = {}) {
+  stagedRaid = false, bodyCollision = !raid, raidDamageMultiplier = 1, raidBossBaseHpMultiplier = 1, raidHpPerViewer = 1, spreadFocus = false, infinitePp = false, ultimateChargePercent = 100, onMoveReward = () => {}, onCombatEvent } = {}) {
   let time = 0
   let winner = null
   let over = false
@@ -2620,7 +2620,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const speed = (120 + stagedStat(actor, 'speed') * .65) * weatherSpeed(actor) * (actor.boosts.speed > time ? 1.5 : 1) *
       (actor.status?.kind === 'paralysis' ? .55 : 1) * (actor.slowUntil > time ? .65 : 1) * (1 + value(actor, 'movement'))
     let next = bound(actor.x + direction * speed * dt, actor)
-    for (const other of actors) {
+    if (bodyCollision) for (const other of actors) {
       if (actor.boss || other.boss || !rivals(actor, other) || !other.hp || other.dashUntil > time || (other.x - actor.x) * direction < 0) continue
       if (direction > 0) next = Math.min(next, Math.max(actor.x, other.x - bodySpacing(actor, other)))
       else next = Math.max(next, Math.min(actor.x, other.x + bodySpacing(actor, other)))
@@ -2634,6 +2634,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   }
 
   function separateBodies() {
+    if (!bodyCollision) return
     const solid = actors.filter(actor => !actor.boss && actor.hp > 0 && !(actor.dashUntil > time)).sort((a, b) => a.x - b.x)
     const anchored = actor => actor.rootedUntil > time || value(actor, 'root') || actor.cast?.move.channel && actor.cast.start + actor.cast.move.channel > time
     for (let i = 1; i < solid.length; i++) {
@@ -2661,8 +2662,15 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   }
 
   function startDash(actor, direction, dodging = false) {
-    actor.dashReady = time + (actor.boss ? 3.6 : 5)
-    actor.dashUntil = time + .24
+    if (actor.boss) {
+      actor.dashReady = time + 3.6
+      actor.dashUntil = time + .46
+    } else {
+      actor.dashCharges = (actor.dashCharges ?? 2) - 1
+      actor.dashRechargeAt ??= time + 5
+      actor.dashReady = actor.dashCharges ? time + .5 : actor.dashRechargeAt
+      actor.dashUntil = time + .33
+    }
     actor.dodgeUntil = dodging && !(actor.dodgeReady > time) ? time + .15 : 0
     actor.dashDirection = direction
     actor.direction = direction
@@ -2737,7 +2745,11 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const distance = Math.max(0, Math.abs(enemy.x - actor.x) - extraReach(enemy))
     const toward = Math.sign(enemy.x - actor.x) || actor.direction
     if (actor.boss) {
-      if (actor.raidStats && time >= (actor.nextReposition ?? 3) && actor.dashReady <= time &&
+      if (stagedRaid && distance > 275 && actor.dashReady <= time) {
+        actor.dashTarget = enemy.index
+        return startDash(actor, toward)
+      }
+      if (!stagedRaid && actor.raidStats && time >= (actor.nextReposition ?? 3) && actor.dashReady <= time &&
           actor.next > time + .24 && distance < 470) {
         const from = actor.x
         const floor = actor.margin
@@ -3010,7 +3022,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         return actor.motion
       }
     }
-    const blocker = !raid && actor.team != null && !actor.boss && !rangedRole && !provoker(actor) && distance > 100 &&
+    const blocker = bodyCollision && !raid && actor.team != null && !actor.boss && !rangedRole && !provoker(actor) && distance > 100 &&
       enemiesNear(actor, 115).some(other => other !== enemy && (other.x - actor.x) * toward > 0 &&
         distanceTo(actor, other) < distance)
     if (blocker && !best && !tacticalReady && actor.dashReady <= time && !value(actor, 'root') &&
@@ -3092,8 +3104,19 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
         const exhausted = actor.exhaustedUntil > time
         const enemy = auto && !locked && !exhausted && !(actor.flinchUntil > time) && closest(actor)
+        if (!actor.boss && actor.dashRechargeAt <= time) {
+          actor.dashCharges = Math.min(2, (actor.dashCharges ?? 2) + 1)
+          actor.dashRechargeAt = actor.dashCharges < 2 ? actor.dashRechargeAt + 5 : undefined
+        }
         const dashing = enemy && !value(actor, 'root') && !isHurt(actor, time) && actor.dashUntil > time
-        if (dashing) actor.x = bound(actor.x + actor.dashDirection * 850 * dt, actor)
+        if (dashing) {
+          const landingTarget = actors[actor.dashTarget]
+          const step = (actor.boss ? 1210 : 1040) * dt
+          const distance = landingTarget?.hp > 0 ?
+            Math.max(0, (landingTarget.x - actor.x) * actor.dashDirection - 95) : Infinity
+          actor.x = bound(actor.x + actor.dashDirection * Math.min(step, distance), actor)
+          if (distance <= step) actor.dashUntil = time
+        } else actor.dashTarget = undefined
         const motion = dashing ? 'Run' : exhausted || locked && actor.status?.kind === 'sleep' ? 'Sleep' :
           enemy && !isHurt(actor, time) ? act(actor, enemy, dt) : 'Idle'
         if (motion !== actor.motion) {
@@ -3220,7 +3243,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         finalists.forEach((actor, index) => {
           Object.assign(actor, { hp: Math.ceil(actor.maxHp * .25), x: bound(arena.width / 2 + (index - (finalists.length - 1) / 2) * 130, actor),
             status: null, leech: null, ongoing: null, orbActivated: false, boosts: {}, cast: null, shield: 0, knockback: 0, hurtUntil: 0, faintedAt: undefined,
-            cooldowns: {}, tactics: {}, control: null, impactReady: 0, confusion: null, flinchUntil: 0, slowUntil: 0, dashUntil: 0, dodgeUntil: 0, dodgeReady: 0, exhaustedUntil: 0, dashReady: time, next: time + .6 })
+            cooldowns: {}, tactics: {}, control: null, dashCharges: 2, dashRechargeAt: undefined, impactReady: 0, confusion: null, flinchUntil: 0, slowUntil: 0, dashUntil: 0, dodgeUntil: 0, dodgeReady: 0, exhaustedUntil: 0, dashReady: time, next: time + .6 })
         })
       } else if (alive.length <= 1 || timedOut) {
         over = true

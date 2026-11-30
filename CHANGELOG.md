@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.9
+
+- Give all 50 raid bosses giant sprites, six regular moves plus their ultimate, and a shared combat stat budget.
+- Improve raid and royale movement and normal dashes. Expand the reach of group healing.
+- Show the next event in the knockout OBS overlay and add a separate Wheel of Fate overlay.
+- Add Challenge Tickets and viewer duels that pause the schedule and keep the existing catch window open.
+
 ## 1.2.8
 
 - Add four-Pokémon viewer teams, consecutive team duels, royale pools and staged raids.

@@ -1387,6 +1387,7 @@ test('ultimates charge from combat time, hits dealt and hits received before the
   rival.x = 1000
   actor.next = 0
   rival.next = 99
+  rival.dashReady = 99
   assert.equal(actor.ultimateCharge, 0)
   assert.equal(battle.manual(0, 'ultimate-water'), false)
   assert.equal(battle.manual(0, 'water'), true)
@@ -1586,7 +1587,7 @@ test('a projectile reports one effective dash dodge and does not damage the dodg
   assert.ok(target.dodgeReady > battle.time + 7)
 })
 
-test('a melee dash closes the gap and then waits five seconds to recharge', () => {
+test('a melee dash closes the gap and regenerates two charges one at a time', () => {
   const battle = createBattle([example(19, 1), example(80)], { random: () => .5 })
   const [melee, ranged] = battle.actors
   melee.x = 700
@@ -1594,9 +1595,24 @@ test('a melee dash closes the gap and then waits five seconds to recharge', () =
   ranged.next = 99
   battle.step(1 / 30)
   assert.equal(melee.motion, 'Run')
-  assert.equal(melee.dashReady, battle.time + 5)
+  const recharge = battle.time + 5
+  assert.equal(melee.dashCharges, 1)
+  assert.equal(melee.dashRechargeAt, recharge)
   run(battle, .2)
   assert.ok(melee.x > 845)
+  run(battle, .35)
+  melee.x = 700
+  ranged.x = 975
+  battle.step(1 / 30)
+  assert.equal(melee.dashCharges, 0)
+  assert.equal(melee.dashReady, recharge)
+  melee.next = 99
+  melee.status = { kind: 'sleep', until: 99 }
+  run(battle, 4.6)
+  assert.equal(melee.dashCharges, 1)
+  assert.equal(melee.dashRechargeAt, recharge + 5)
+  run(battle, 5)
+  assert.equal(melee.dashCharges, 2)
 })
 
 test('a targeted strike lands after casting without creating a projectile', () => {
@@ -1961,7 +1977,7 @@ test('individual projectile ranges distinguish short spreads from long cannon sh
 
 test('ultimate charge setting scales time, dealt damage and received damage together', () => {
   function charge(percent) {
-    const battle = createBattle([example(9, 45), example(143, 45)], { random: () => .5, ultimateChargePercent: percent })
+    const battle = createBattle([example(9, 45), example(143, 45)], { auto: false, random: () => .5, ultimateChargePercent: percent })
     const [actor, target] = battle.actors
     actor.x = 800
     target.x = 1000

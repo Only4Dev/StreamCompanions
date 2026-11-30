@@ -1,0 +1,25 @@
+:root { color-scheme: dark; font: 600 18px/1.3 system-ui, sans-serif; }
+body { margin: 0; background: transparent; }
+#wheel {
+  width: min(88vw, 470px); margin: 12px auto; padding: 18px; box-sizing: border-box; text-align: center;
+  border: 2px solid #d9a660; border-radius: 24px; background: #170f29f5; color: #fff1dc;
+  opacity: 0; transition: opacity .5s ease; pointer-events: none;
+}
+#wheel.visible { opacity: 1; }
+h1 { margin: 0 0 14px; font-size: clamp(20px, 6vw, 36px); letter-spacing: .07em; color: #ffdda0; }
+#spinner { position: relative; width: min(56vw, 235px); aspect-ratio: 1; margin: auto; }
+#disk, #needle { position: absolute; inset: 0; border-radius: 50%; }
+#disk { box-shadow: inset 0 0 0 5px #e5bd7a, 0 4px 24px #0008; }
+#needle::before {
+  content: ''; position: absolute; left: calc(50% - 9px); top: 12px;
+  width: 18px; height: calc(50% - 4px); background: #fff3cd;
+  clip-path: polygon(50% 0, 100% 92%, 50% 100%, 0 92%);
+}
+#options { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; list-style: none; padding: 0; margin: 16px 0 8px; }
+#options li { padding: 6px; border-left: 5px solid var(--sector); background: #ffffff10; border-radius: 5px; font-size: .8rem; }
+#options .selected { outline: 1px solid #ffe3a1; background: #ffe3a132; }
+#outcome { margin: 8px 0 0; min-height: 1.3em; color: #ffe3a1; }
+.egg-dialog { box-sizing: border-box; transition: opacity .5s ease; }
+.egg-dialog.leaving { opacity: 0; }
+.egg-dialog form { display: none; }
+.egg-dialog::backdrop { background: #100b2199; }

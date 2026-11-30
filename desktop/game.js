@@ -112,6 +112,21 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   let encounter = null
   let wildPaused = false
   let battleActive = false
+  let challenge
+  let forceShiny = progress?.forceShiny === true
+  for (const id of progress?.challengeEscrow?.ids ?? []) {
+    const viewer = viewers.get(id)
+    if (viewer) viewer.pokeDollars = (viewer.pokeDollars ?? 0) + progress.challengeEscrow.stake
+  }
+  const interruptedHost = viewers.get(progress?.challengeEscrow?.ids?.[0])
+  if (interruptedHost) interruptedHost.challengeTickets = (interruptedHost.challengeTickets ?? 0) + 1
+  let fate
+  const fateOptions = [
+    { text: '−20 niveles a todos', weight: 40, color: '#a43861' },
+    { text: 'Huevo para todos', weight: 35, color: '#6749aa' },
+    { text: '5 000 Pokédólares para todos', weight: 15, color: '#a56524' },
+    { text: 'Próxima aparición shiny', weight: 10, color: '#167a72' }
+  ]
   let encounterCount = 0
   let savedEncounters = progress?.statistics?.encounters ?? 0
   let savedCaptures = progress?.statistics?.captures ?? 0
@@ -245,7 +260,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   }
 
   function spawn(name, eligible) {
-    if (wildPaused) throw new Error("Wild encounters are paused for battle")
+    if (wildPaused || challenge || fate) throw new Error("Wild encounters are paused for an active event")
     const entry = byName.get(name)
     const rarity = entry && rarityOf(entry)
     const specialTag = specialRarities.has(rarity) ? rarity : null
@@ -255,7 +270,8 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     const endsAt = time + (specialTag ? 5 : config.duration) * 60_000
     const catchUntil = endsAt + config.catchGraceSeconds * 1000
     encounter = { id: time + ':' + ++encounterCount, name, level: 1, legendary, specialTag, rarity,
-      ...(eligible ? { eligible } : {}), shiny: shinySpecies.has(name) && random() < 1 / config.shiny, endsAt, catchUntil }
+      ...(eligible ? { eligible } : {}), shiny: shinySpecies.has(name) && ((!eligible && forceShiny) || random() < 1 / config.shiny), endsAt, catchUntil }
+    if (!eligible && encounter.shiny) forceShiny = false
     if (!eligible && config.battleEnabled && config.battleEveryEncounters) {
       cycleWilds = Math.min(config.battleEveryEncounters, cycleWilds + 1)
     }
@@ -265,17 +281,64 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     }
   }
 
+  function resolveFate() {
+    fate.resolved = true
+    if (fate.selected === 3) forceShiny = true
+    if (fate.selected === 1) {
+      const tier = random() < .1 ? 'legendary' : 'epic'
+      const choice = eggChoices.find(item => item.rarity === tier) ??
+        eggChoices.find(item => ['epic', 'legendary'].includes(item.rarity))
+      if (choice) {
+        const shiny = random() < 1 / 30
+        const compatible = shiny ? choice.pool.filter(item => shinySpecies.has(item.name)) : choice.pool
+        const pool = compatible.length ? compatible : choice.pool
+        const pokemon = pool[Math.floor(random() * pool.length)]
+        fate.hatch = { id: pokemon.id, name: pokemon.name, rarity: choice.rarity, shiny: shiny && shinySpecies.has(pokemon.name) }
+      }
+    }
+    for (const [id, key] of fate.participants) {
+      const viewer = viewers.get(id)
+      if (!viewer) continue
+      if (fate.selected === 0 && Object.hasOwn(viewer.collection, key) && level(viewer.collection[key]) > 1) {
+        shareFamily(viewer, key, xpAtLevel(Math.max(1, level(viewer.collection[key]) - 20)), false)
+      }
+      if (fate.selected === 2) viewer.pokeDollars = (viewer.pokeDollars ?? 0) + 5000
+      if (fate.hatch) {
+        const pokemon = fate.hatch.name + (fate.hatch.shiny ? ' ✦' : '')
+        const duplicate = Object.hasOwn(viewer.collection, pokemon)
+        const xp = familyXp(viewer, pokemon)
+        if (!duplicate) {
+          viewer.collection[pokemon] = xp
+          ;(viewer.dexAcquired ??= {})[pokemon] = now()
+        }
+        shareFamily(viewer, pokemon, duplicate ? Math.max(xp, xpAtLevel(Math.min(maxLevel, level(xp) + 1))) : xp, false)
+      }
+    }
+  }
+
   function tick() {
     if (config.running === false) return
     const time = now()
     if (encounter?.catchUntil <= time) encounter = null
-    if (!wildPaused && (!trackerAt || !battleActive) && !encounter && nextAt <= time) {
+    if (fate && !fate.resolved && time >= fate.revealAt) resolveFate()
+    if (fate && time >= fate.endAt) fate = undefined
+    if (!fate && !challenge && !wildPaused && (!trackerAt || !battleActive) && !encounter && nextAt <= time) {
       if (nextLegendary) {
         trackerAt = undefined
         spawn(nextLegendary)
         nextLegendary = undefined
       } else if (config.wildEnabled) {
-        if (specialSpecies.length && random() < config.legendaryChancePercent / 100) {
+        const shinyWild = forceShiny ? wildSpecies.filter(item => shinySpecies.has(item.name)) : []
+        const participants = [...viewers].filter(([id, viewer]) => viewer.active && /^(twitch|kick):\d+$/.test(id))
+          .map(([id, viewer]) => [id, viewer.active.key])
+        if (!battleActive && !forceShiny && participants.length && random() < .1) {
+          let roll = random() * 100
+          const selected = fateOptions.findIndex(option => (roll -= option.weight) < 0)
+          fate = { startAt: time, revealAt: time + 7000, endAt: time + 15500, selected, participants }
+          nextAt = fate.endAt + config.interval * 60_000
+        } else if (shinyWild.length) {
+          spawn(shinyWild[Math.floor(random() * shinyWild.length)].name)
+        } else if (specialSpecies.length && random() < config.legendaryChancePercent / 100) {
           spawn(specialSpecies[Math.floor(random() * specialSpecies.length)])
         } else if (wildWeight) {
           const roll = random() * wildWeight
@@ -321,7 +384,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     const message = normalizeCommand(raw).toLowerCase()
     if (message !== '!legendaryticket') tick()
     const viewer = viewers.get(id)
-    if (battleActive && /^(?:!poke join|!catch|!summon|!summonshiny|!evolve|!candy|!legendaryticket|!shiny)(?: |$)/.test(message)) return 'battleLocked'
+    if (battleActive && !(challenge && /^!catch(?: |$)/.test(message)) && /^(?:!poke join|!catch|!summon|!summonshiny|!evolve|!candy|!legendaryticket|!shiny)(?: |$)/.test(message)) return 'battleLocked'
     if (message === '!poke join') {
       if (viewer && (!streamStarters || Object.keys(viewer.collection).length)) return 'alreadyJoined'
       const collection = viewer?.collection ?? {}
@@ -556,6 +619,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
             viewer.dnaBoosters[keys[0]] = dna + quantity
           }
           else if (item === 'vitamin-complex') viewer.vitamins = (viewer.vitamins ?? 0) + quantity
+          else if (item === 'challenge-ticket') viewer.challengeTickets = (viewer.challengeTickets ?? 0) + 1
           else if (item === 'tm-disk') viewer.tmDisks = (viewer.tmDisks ?? 0) + 1
           else if (item === 'ability-capsule') viewer.abilityCapsules = (viewer.abilityCapsules ?? 0) + 1
           else if (item === 'shiny-dust') viewer.shinyDust = (viewer.shinyDust ?? 0) + 1
@@ -732,6 +796,58 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       tick()
       return encounter
     },
+    fateWheel(preview = false) {
+      if (preview) {
+        const startAt = Math.floor(now() / 20_000) * 20_000
+        if (now() > startAt + 15_500) return null
+        const egg = eggChoices.find(choice => choice.rarity === 'epic')?.pool[0]
+        return { startAt, revealAt: startAt + 7000, endAt: startAt + 15_500, selected: 1, options: fateOptions,
+          hatch: now() >= startAt + 7000 && egg ? { id: egg.id, name: egg.name, rarity: 'epic' } : undefined }
+      }
+      if (!fate) return null
+      if (!fate.resolved && now() >= fate.revealAt) resolveFate()
+      if (now() >= fate.endAt) {
+        fate = undefined
+        return null
+      }
+      const { startAt, revealAt, endAt, selected, hatch } = fate
+      return { startAt, revealAt, endAt, selected, hatch, options: fateOptions }
+    },
+    challengePending: () => Boolean(challenge),
+    challengeCheck(from, to, stake) {
+      const host = viewers.get(from), guest = viewers.get(to)
+      if (from === to || !host?.active || !guest?.active || !Number.isInteger(stake) || stake < 0 || stake > 50_000) return 'roster'
+      if (!host.challengeTickets) return 'ticket'
+      if ([host, guest].some(viewer => (viewer.pokeDollars ?? 0) < stake ||
+          !Number.isSafeInteger((viewer.pokeDollars ?? 0) + stake))) return 'funds'
+      return null
+    },
+    beginChallenge(from, to, stake) {
+      if (challenge || battleActive || fate || this.challengeCheck(from, to, stake)) return false
+      challenge = { ids: [from, to], stake, since: now() }
+      viewers.get(from).challengeTickets--
+      for (const id of challenge.ids) {
+        const viewer = viewers.get(id)
+        viewer.pokeDollars = (viewer.pokeDollars ?? 0) - stake
+      }
+      return true
+    },
+    settleChallenge(winner, refundTicket = false) {
+      if (!challenge) return 0
+      const { ids, stake, since } = challenge
+      if (ids.includes(winner) && viewers.has(winner)) viewers.get(winner).pokeDollars += 2 * stake
+      else for (const id of ids) {
+        const viewer = viewers.get(id)
+        if (viewer) viewer.pokeDollars += stake
+      }
+      const host = viewers.get(ids[0])
+      if (refundTicket && host) host.challengeTickets++
+      const elapsed = now() - since
+      nextAt += elapsed
+      if (trackerAt) trackerAt += elapsed
+      challenge = undefined
+      return elapsed
+    },
     hasEncounter: () => Boolean(encounter && encounter.catchUntil > now()),
     ballInventory: id => viewers.get(id)?.balls,
     setBattleActive(active) {
@@ -760,14 +876,16 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       }
       else {
         encounter = null
+        fate = undefined
         recentCaptures.length = 0
         for (const viewer of viewers.values()) viewer.active = null
       }
     },
     schedule() {
       tick()
-      return wildPaused ? null : nextAt
+      return config.running === false || (!config.wildEnabled && !nextLegendary) || wildPaused || challenge || fate ? null : nextAt
     },
+    nextWildName: () => nextLegendary,
     chat(id, message, displayName, channel = 'local') {
       const result = chat(id, message, displayName, channel)
       notice = result
@@ -778,6 +896,8 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       shopReceipts.clear()
       recentCaptures.length = 0
       encounter = null
+      challenge = fate = undefined
+      forceShiny = false
       cycleWilds = cycleRoyales = 0
       nextLegendary = undefined
       trackerAt = undefined
@@ -827,6 +947,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         target.eggPity ??= source.eggPity
         target.tmDisks = Math.max(target.tmDisks ?? 0, source.tmDisks ?? 0)
         target.abilityCapsules = Math.max(target.abilityCapsules ?? 0, source.abilityCapsules ?? 0)
+        target.challengeTickets = Math.max(target.challengeTickets ?? 0, source.challengeTickets ?? 0)
         target.selectedAbilities = { ...source.selectedAbilities, ...target.selectedAbilities }
         target.tmFragments = Math.max(target.tmFragments ?? 0, source.tmFragments ?? 0)
         if (source.tmMoves) for (const [family, keys] of Object.entries(source.tmMoves)) {
@@ -861,7 +982,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     snapshot() {
       tick()
       const visibleEncounter = encounter && now() < encounter.endsAt ? encounter : null
-      return structuredClone({ config, encounter: visibleEncounter, nextAt: wildPaused || (!config.wildEnabled && !nextLegendary) ? null : nextAt, nextLegendary, notice, recentCaptures,
+      return structuredClone({ config, encounter: visibleEncounter, nextAt: wildPaused || challenge || fate || (!config.wildEnabled && !nextLegendary) ? null : nextAt, nextLegendary, notice, recentCaptures,
         encounterCount: encounterCount - encounterBaseline, captureCount: captureSequence - captureBaseline,
         statistics: statistics(), eventCycle: { wilds: cycleWilds, royales: cycleRoyales, due: nextCycleEvent() },
         viewers: Object.fromEntries(viewers) })
@@ -885,12 +1006,12 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         config, catchOverrides, rarityOverrides,
         statistics: statistics(),
         nextLegendary,
-        trackerAt,
+        trackerAt, forceShiny, challengeEscrow: challenge,
         erasedViewers: [...erasedViewers],
         viewerGenerations: Object.fromEntries(viewerGenerations),
         shopReceipts: Object.fromEntries(shopReceipts),
-        viewers: Object.fromEntries([...viewers].map(([id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials }]) =>
-          [id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials }]))
+        viewers: Object.fromEntries([...viewers].map(([id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials, challengeTickets }]) =>
+          [id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials, challengeTickets }]))
       }
     },
     recordBattle(participants, winner, speciesKey, performances = []) {

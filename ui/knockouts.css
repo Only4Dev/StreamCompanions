@@ -44,3 +44,5 @@ html, body { margin: 0; overflow: hidden; background: transparent; }
 #feed img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; }
 .defeated-by { font-size: 14px; color: #f6dce9; }
 .viewer { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#next-event { margin: 8px 6px; padding: 8px 12px; border-left: 4px solid #dfa85f; border-radius: 6px; background: #211823e8; color: #fff5fa; font: 700 17px system-ui, sans-serif; }
+#next-event strong { color: #ffdfa9; font-variant-numeric: tabular-nums; }

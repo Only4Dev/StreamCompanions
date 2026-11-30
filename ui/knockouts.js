@@ -93,6 +93,8 @@ function render(rows, language) {
   })
 }
 
+const upcoming = document.querySelector('#next-event')
+
 async function refresh() {
   let active = false
   let loaded = false
@@ -106,10 +108,19 @@ async function refresh() {
     render(state.rows, state.language)
     winner.hidden = !state.winner
     winner.textContent = state.winner ? (state.language === 'en' ? 'Last Winner: ' : 'Último ganador: ') + state.winner : ''
+    upcoming.hidden = !state.nextEvent
+    if (state.nextEvent) {
+      const seconds = Math.max(0, Math.ceil((state.nextEvent.at - Date.now()) / 1000))
+      const en = state.language === 'en'
+      upcoming.querySelector('span').textContent = (en ? 'Next event: ' : 'Próximo evento: ') + state.nextEvent.name
+      upcoming.querySelector('strong').textContent = (en ? 'Time remaining: ' : 'Tiempo restante: ') +
+        Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+    }
   } catch {
     render([], 'es')
     renderBoss(null, 'es')
     winner.hidden = true
+    upcoming.hidden = true
   }
   if (!preview || !loaded) setTimeout(refresh, active ? 180 : 600)
 }

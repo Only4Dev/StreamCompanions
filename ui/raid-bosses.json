@@ -9,17 +9,19 @@
         "raidvinewave",
         "solar",
         "giga",
-        "leaf"
+        "leaf",
+        "petaldance",
+        "sludgewave"
       ],
       "ultimate": "ultimate-grass",
       "stats": {
         "maxHp": 100000,
-        "attack": 120,
-        "defense": 158,
-        "specialAttack": 125,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.49,
+        "attack": 127,
+        "defense": 169,
+        "specialAttack": 143,
+        "specialDefense": 178,
+        "speed": 152,
+        "damageScale": 0.67,
         "damageReceivedScale": 5.9,
         "chipHp": 1300
       }
@@ -32,17 +34,19 @@
         "raidtorrent",
         "bubbles",
         "aquatail",
-        "rain"
+        "rain",
+        "aurorafountain",
+        "hydro"
       ],
       "ultimate": "ultimate-water",
       "stats": {
         "maxHp": 100000,
-        "attack": 125,
-        "defense": 158,
-        "specialAttack": 125,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.48,
+        "attack": 132,
+        "defense": 177,
+        "specialAttack": 133,
+        "specialDefense": 177,
+        "speed": 150,
+        "damageScale": 0.67,
         "damageReceivedScale": 5.5,
         "chipHp": 1300
       }
@@ -55,17 +59,19 @@
         "raidthunder",
         "discharge",
         "thunderpunch",
-        "lightning"
+        "lightning",
+        "voltswitch",
+        "thunderfang"
       ],
       "ultimate": "ultimate-electric",
       "stats": {
         "maxHp": 100000,
-        "attack": 130,
-        "defense": 158,
-        "specialAttack": 137,
-        "specialDefense": 158,
-        "speed": 160,
-        "damageScale": 0.55,
+        "attack": 133,
+        "defense": 154,
+        "specialAttack": 138,
+        "specialDefense": 160,
+        "speed": 184,
+        "damageScale": 0.67,
         "damageReceivedScale": 4.25,
         "chipHp": 1300
       }
@@ -79,7 +85,8 @@
         "raidgeysers",
         "raidshellslam",
         "surf",
-        "aquatail"
+        "aquatail",
+        "aurorafountain"
       ],
       "ultimate": "ultimate-water",
       "stats": {
@@ -103,17 +110,19 @@
         "raidwildfire",
         "heat",
         "fireblast",
-        "dragonclaw"
+        "dragonclaw",
+        "fly",
+        "aircutter"
       ],
       "ultimate": "ultimate-fire",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 130,
+        "defense": 159,
+        "specialAttack": 158,
+        "specialDefense": 164,
+        "speed": 158,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       }
@@ -127,17 +136,19 @@
         "raiddragonstorm",
         "quake",
         "dragonclaw",
-        "dragonpulse"
+        "dragonpulse",
+        "outrage",
+        "dracometeor"
       ],
       "ultimate": "ultimate-dragon",
       "stats": {
         "maxHp": 100000,
-        "attack": 140,
-        "defense": 158,
-        "specialAttack": 132,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 165,
+        "defense": 162,
+        "specialAttack": 137,
+        "specialDefense": 165,
+        "speed": 140,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.7,
         "chipHp": 1300
       }
@@ -150,17 +161,19 @@
         "raidmeteorcrash",
         "quake",
         "meteor",
-        "psychic"
+        "psychic",
+        "metalburst",
+        "astralstrike"
       ],
       "ultimate": "ultimate-steel",
       "stats": {
         "maxHp": 100000,
-        "attack": 143,
-        "defense": 169,
-        "specialAttack": 125,
-        "specialDefense": 150,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 168,
+        "defense": 193,
+        "specialAttack": 126,
+        "specialDefense": 149,
+        "speed": 133,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.95,
         "chipHp": 1300
       }
@@ -174,17 +187,19 @@
         "raidcreamwave",
         "fairy",
         "kiss",
-        "psychic"
+        "psychic",
+        "stardustwave",
+        "dazzlinggleam"
       ],
       "ultimate": "ultimate-fairy",
       "stats": {
         "maxHp": 100000,
-        "attack": 115,
-        "defense": 150,
-        "specialAttack": 142,
-        "specialDefense": 169,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 107,
+        "defense": 154,
+        "specialAttack": 165,
+        "specialDefense": 201,
+        "speed": 142,
+        "damageScale": 0.67,
         "damageReceivedScale": 4.1,
         "chipHp": 1300
       }
@@ -198,17 +213,19 @@
         "raidwildfire",
         "heat",
         "fireblast",
-        "dragonclaw"
+        "dragonclaw",
+        "fly",
+        "aircutter"
       ],
       "ultimate": "ultimate-fire",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 130,
+        "defense": 159,
+        "specialAttack": 158,
+        "specialDefense": 164,
+        "speed": 158,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -231,17 +248,21 @@
       "megaForm": "mega-stone-65",
       "moves": [
         "confusion",
-        "psychic"
+        "psychic",
+        "extrasensory",
+        "astralstrike",
+        "psyshock",
+        "mindblade"
       ],
       "ultimate": "ultimate-psychic",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 112,
+        "defense": 141,
+        "specialAttack": 175,
+        "specialDefense": 170,
+        "speed": 171,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -263,17 +284,20 @@
       "moves": [
         "water",
         "confusion",
-        "surf"
+        "surf",
+        "aurorafountain",
+        "psychic",
+        "hydro"
       ],
       "ultimate": "ultimate-water",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 132,
+        "defense": 185,
+        "specialAttack": 160,
+        "specialDefense": 167,
+        "speed": 125,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -295,17 +319,20 @@
       "moves": [
         "shadow",
         "poison",
-        "ambushgate"
+        "ambushgate",
+        "acidspray",
+        "spectralbeam",
+        "sludgewave"
       ],
       "ultimate": "ultimate-ghost",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 121,
+        "defense": 151,
+        "specialAttack": 172,
+        "specialDefense": 159,
+        "speed": 166,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -328,17 +355,19 @@
         "tackle",
         "bite",
         "drainpunch",
-        "punch"
+        "punch",
+        "relicsong",
+        "echoedvoice"
       ],
       "ultimate": "ultimate-normal",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 144,
+        "defense": 169,
+        "specialAttack": 126,
+        "specialDefense": 169,
+        "speed": 161,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -361,17 +390,19 @@
         "bite",
         "rocks",
         "wing",
-        "air"
+        "air",
+        "hurricane",
+        "fly"
       ],
       "ultimate": "ultimate-rock",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 145,
+        "defense": 154,
+        "specialAttack": 132,
+        "specialDefense": 160,
+        "speed": 178,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -394,17 +425,19 @@
         "confusion",
         "shadow",
         "aura",
-        "psychic"
+        "psychic",
+        "extrasensory",
+        "astralstrike"
       ],
       "ultimate": "ultimate-psychic",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 131,
+        "defense": 153,
+        "specialAttack": 171,
+        "specialDefense": 152,
+        "speed": 162,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -426,17 +459,20 @@
       "moves": [
         "rocks",
         "bulldoze",
-        "quake"
+        "quake",
+        "metalburst",
+        "dig",
+        "sandsear"
       ],
       "ultimate": "ultimate-steel",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 133,
+        "defense": 233,
+        "specialAttack": 129,
+        "specialDefense": 154,
+        "speed": 120,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -458,17 +494,20 @@
       "moves": [
         "peck",
         "slash",
-        "fly"
+        "fly",
+        "makeitrain",
+        "metalburst",
+        "aircutter"
       ],
       "ultimate": "ultimate-steel",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 134,
+        "defense": 202,
+        "specialAttack": 125,
+        "specialDefense": 161,
+        "speed": 147,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -490,17 +529,20 @@
       "moves": [
         "flamecharge",
         "solar",
-        "fireblast"
+        "fireblast",
+        "heat",
+        "blackwave",
+        "darkpulse"
       ],
       "ultimate": "ultimate-dark",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 137,
+        "defense": 147,
+        "specialAttack": 162,
+        "specialDefense": 164,
+        "speed": 159,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -522,17 +564,20 @@
       "moves": [
         "rockblast",
         "quake",
-        "focus"
+        "focus",
+        "blackwave",
+        "darkpulse",
+        "crystalburst"
       ],
       "ultimate": "ultimate-rock",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 154,
+        "defense": 173,
+        "specialAttack": 145,
+        "specialDefense": 167,
+        "speed": 130,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -554,17 +599,20 @@
       "moves": [
         "lunge",
         "focus",
-        "solar"
+        "solar",
+        "quake",
+        "petaldance",
+        "woodhammer"
       ],
       "ultimate": "ultimate-grass",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 130,
+        "defense": 151,
+        "specialAttack": 156,
+        "specialDefense": 163,
+        "speed": 169,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -586,17 +634,20 @@
       "moves": [
         "fairy",
         "aura",
-        "psychic"
+        "psychic",
+        "stardustwave",
+        "astralstrike",
+        "psyshock"
       ],
       "ultimate": "ultimate-psychic",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 120,
+        "defense": 152,
+        "specialAttack": 168,
+        "specialDefense": 182,
+        "speed": 147,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -618,17 +669,20 @@
       "moves": [
         "headbutt",
         "shadow",
-        "focus"
+        "focus",
+        "nightdaze",
+        "blackwave",
+        "spectralbeam"
       ],
       "ultimate": "ultimate-dark",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 140,
+        "defense": 172,
+        "specialAttack": 147,
+        "specialDefense": 166,
+        "speed": 144,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -650,17 +704,20 @@
       "moves": [
         "bite",
         "punch",
-        "focus"
+        "focus",
+        "makeitrain",
+        "metalburst",
+        "stardustwave"
       ],
       "ultimate": "ultimate-steel",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 145,
+        "defense": 178,
+        "specialAttack": 141,
+        "specialDefense": 161,
+        "speed": 144,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -682,17 +739,20 @@
       "moves": [
         "kick",
         "psychic",
-        "focus"
+        "focus",
+        "vacuumwave",
+        "astralstrike",
+        "auraburst"
       ],
       "ultimate": "ultimate-fighting",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 128,
+        "defense": 170,
+        "specialAttack": 142,
+        "specialDefense": 170,
+        "speed": 159,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -714,17 +774,20 @@
       "moves": [
         "thunder",
         "swift",
-        "lightning"
+        "lightning",
+        "discharge",
+        "voltswitch",
+        "thunderfang"
       ],
       "ultimate": "ultimate-electric",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 130,
+        "defense": 155,
+        "specialAttack": 162,
+        "specialDefense": 155,
+        "speed": 167,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -746,17 +809,20 @@
       "moves": [
         "bite",
         "hydro",
-        "aquatail"
+        "aquatail",
+        "surf",
+        "aurorafountain",
+        "blackwave"
       ],
       "ultimate": "ultimate-water",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 158,
+        "defense": 145,
+        "specialAttack": 158,
+        "specialDefense": 145,
+        "speed": 163,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -778,17 +844,20 @@
       "moves": [
         "flamecharge",
         "quake",
-        "fireblast"
+        "fireblast",
+        "dig",
+        "lavaplume",
+        "sandsear"
       ],
       "ultimate": "ultimate-fire",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 147,
+        "defense": 162,
+        "specialAttack": 164,
+        "specialDefense": 165,
+        "speed": 131,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -810,17 +879,20 @@
       "moves": [
         "wing",
         "dracometeor",
-        "outrage"
+        "outrage",
+        "raiddragonstorm",
+        "fairy",
+        "dragonpulse"
       ],
       "ultimate": "ultimate-dragon",
       "stats": {
         "maxHp": 100000,
         "attack": 127,
-        "defense": 158,
+        "defense": 171,
         "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "specialDefense": 180,
+        "speed": 151,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -842,17 +914,20 @@
       "moves": [
         "quick",
         "psychic",
-        "shadow"
+        "shadow",
+        "nightshade",
+        "spectralbeam",
+        "hex"
       ],
       "ultimate": "ultimate-ghost",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
+        "attack": 156,
+        "defense": 159,
+        "specialAttack": 151,
         "specialDefense": 158,
         "speed": 145,
-        "damageScale": 0.58,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -874,17 +949,20 @@
       "moves": [
         "quick",
         "fireblast",
-        "bite"
+        "bite",
+        "nightdaze",
+        "blackwave",
+        "darkpulse"
       ],
       "ultimate": "ultimate-dark",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 163,
+        "defense": 156,
+        "specialAttack": 145,
+        "specialDefense": 155,
+        "speed": 150,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -906,17 +984,20 @@
       "moves": [
         "bite",
         "spear",
-        "blizzard"
+        "blizzard",
+        "freezedry",
+        "iceshard",
+        "iciclecrash"
       ],
       "ultimate": "ultimate-ice",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 134,
+        "defense": 167,
+        "specialAttack": 148,
+        "specialDefense": 167,
+        "speed": 153,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -938,17 +1019,20 @@
       "moves": [
         "dragon",
         "psychic",
-        "dracometeor"
+        "dracometeor",
+        "extrasensory",
+        "outrage",
+        "astralstrike"
       ],
       "ultimate": "ultimate-dragon",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 120,
+        "defense": 159,
+        "specialAttack": 151,
+        "specialDefense": 182,
+        "speed": 157,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -970,17 +1054,20 @@
       "moves": [
         "dragon",
         "psychic",
-        "dracometeor"
+        "dracometeor",
+        "extrasensory",
+        "outrage",
+        "astralstrike"
       ],
       "ultimate": "ultimate-dragon",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 126,
+        "defense": 153,
+        "specialAttack": 163,
+        "specialDefense": 170,
+        "speed": 157,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1002,17 +1089,20 @@
       "moves": [
         "dualchop",
         "fireblast",
-        "outrage"
+        "outrage",
+        "hurricane",
+        "dracometeor",
+        "fly"
       ],
       "ultimate": "ultimate-dragon",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 155,
+        "defense": 152,
+        "specialAttack": 168,
+        "specialDefense": 152,
+        "speed": 142,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1035,17 +1125,19 @@
         "raidlopunnykick",
         "quick",
         "punch",
-        "focus"
+        "focus",
+        "relicsong",
+        "echoedvoice"
       ],
       "ultimate": "ultimate-normal",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 130,
+        "defense": 168,
+        "specialAttack": 131,
+        "specialDefense": 174,
+        "speed": 166,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1067,17 +1159,20 @@
       "moves": [
         "kick",
         "quake",
-        "focus"
+        "focus",
+        "metalburst",
+        "auraburst",
+        "flashcannon"
       ],
       "ultimate": "ultimate-fighting",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 145,
+        "defense": 155,
+        "specialAttack": 162,
+        "specialDefense": 155,
+        "speed": 152,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1099,17 +1194,20 @@
       "moves": [
         "quick",
         "drainpunch",
-        "focus"
+        "focus",
+        "vacuumwave",
+        "psychic",
+        "auraburst"
       ],
       "ultimate": "ultimate-psychic",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 155,
+        "defense": 152,
+        "specialAttack": 133,
+        "specialDefense": 182,
+        "speed": 147,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1131,17 +1229,20 @@
       "moves": [
         "confusion",
         "blizzard",
-        "focus"
+        "focus",
+        "blackwave",
+        "darkpulse",
+        "suckerpunch"
       ],
       "ultimate": "ultimate-dark",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
+        "attack": 125,
         "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "specialAttack": 165,
+        "specialDefense": 157,
+        "speed": 164,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1163,17 +1264,20 @@
       "moves": [
         "bulldoze",
         "slash",
-        "quake"
+        "quake",
+        "metalburst",
+        "dig",
+        "sandsear"
       ],
       "ultimate": "ultimate-ground",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
+        "attack": 166,
+        "defense": 156,
+        "specialAttack": 131,
         "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "speed": 158,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1195,17 +1299,20 @@
       "moves": [
         "kick",
         "dragonclaw",
-        "focus"
+        "focus",
+        "nightdaze",
+        "blackwave",
+        "darkpulse"
       ],
       "ultimate": "ultimate-dark",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 137,
+        "defense": 185,
+        "specialAttack": 125,
+        "specialDefense": 184,
+        "speed": 138,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1227,17 +1334,20 @@
       "moves": [
         "thunder",
         "drainpunch",
-        "focus"
+        "focus",
+        "discharge",
+        "voltswitch",
+        "thunderfang"
       ],
       "ultimate": "ultimate-electric",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 151,
+        "defense": 164,
+        "specialAttack": 159,
+        "specialDefense": 163,
+        "speed": 132,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1259,17 +1369,20 @@
       "moves": [
         "giga",
         "psychic",
-        "fairy"
+        "fairy",
+        "stardustwave",
+        "dazzlinggleam",
+        "magicalwhip"
       ],
       "ultimate": "ultimate-fairy",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 123,
+        "defense": 157,
+        "specialAttack": 155,
+        "specialDefense": 187,
+        "speed": 147,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1291,17 +1404,20 @@
       "moves": [
         "dragon",
         "hydro",
-        "dracometeor"
+        "dracometeor",
+        "acidspray",
+        "outrage",
+        "sludgewave"
       ],
       "ultimate": "ultimate-poison",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 128,
+        "defense": 169,
+        "specialAttack": 154,
+        "specialDefense": 189,
+        "speed": 129,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1323,17 +1439,20 @@
       "moves": [
         "wing",
         "drainpunch",
-        "focus"
+        "focus",
+        "hurricane",
+        "fly",
+        "aircutter"
       ],
       "ultimate": "ultimate-fighting",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 139,
+        "defense": 161,
+        "specialAttack": 142,
+        "specialDefense": 154,
+        "speed": 173,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1355,17 +1474,20 @@
       "moves": [
         "dualchop",
         "quake",
-        "outrage"
+        "outrage",
+        "dracometeor",
+        "dig",
+        "sandsear"
       ],
       "ultimate": "ultimate-dragon",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 135,
+        "defense": 180,
+        "specialAttack": 138,
+        "specialDefense": 165,
+        "speed": 151,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1387,17 +1509,20 @@
       "moves": [
         "rockblast",
         "psychic",
-        "powergem"
+        "powergem",
+        "fairy",
+        "stardustwave",
+        "crystalburst"
       ],
       "ultimate": "ultimate-rock",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 129,
+        "defense": 190,
+        "specialAttack": 142,
+        "specialDefense": 190,
+        "speed": 118,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1419,17 +1544,20 @@
       "moves": [
         "dragon",
         "fireblast",
-        "dracometeor"
+        "dracometeor",
+        "relicsong",
+        "outrage",
+        "echoedvoice"
       ],
       "ultimate": "ultimate-normal",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 122,
+        "defense": 169,
+        "specialAttack": 179,
+        "specialDefense": 172,
+        "speed": 127,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1451,17 +1579,20 @@
       "moves": [
         "quick",
         "lightning",
-        "focus"
+        "focus",
+        "discharge",
+        "voltswitch",
+        "thunderfang"
       ],
       "ultimate": "ultimate-electric",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 140,
+        "defense": 151,
+        "specialAttack": 147,
+        "specialDefense": 154,
+        "speed": 177,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1484,17 +1615,19 @@
         "water",
         "outrage",
         "hydro",
-        "dracometeor"
+        "dracometeor",
+        "surf",
+        "aurorafountain"
       ],
       "ultimate": "ultimate-dragon",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 116,
+        "defense": 154,
+        "specialAttack": 170,
+        "specialDefense": 175,
+        "speed": 154,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },
@@ -1516,17 +1649,20 @@
       "moves": [
         "confusion",
         "shadow",
-        "psychic"
+        "psychic",
+        "extrasensory",
+        "astralstrike",
+        "psyshock"
       ],
       "ultimate": "ultimate-psychic",
       "stats": {
         "maxHp": 100000,
-        "attack": 127,
-        "defense": 158,
-        "specialAttack": 140,
-        "specialDefense": 158,
-        "speed": 145,
-        "damageScale": 0.58,
+        "attack": 119,
+        "defense": 169,
+        "specialAttack": 159,
+        "specialDefense": 175,
+        "speed": 147,
+        "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
       },

@@ -6,6 +6,66 @@ import { captureCategories } from '../ui/capture-rates.js'
 import { xpAtLevel } from '../ui/levels.js'
 import { abilitiesFor, activeAbility, activeAbilityData, applyAbilities } from '../ui/abilities.js'
 
+test('challenge escrows both stakes, keeps the encounter catchable and shifts the next event by elapsed time', () => {
+  let time = 0
+  const make = progress => createGame({ now: () => time, random: () => .5, progress,
+    catalog: [{ id: 19, name: 'Rattata', shiny: true }] })
+  const from = 'twitch:1', to = 'kick:2'
+  const game = make({ config: { summonMoneyPerMinute: 0, summonXpPerSecond: 0 }, viewers: {
+    [from]: { collection: { Rattata: 0 }, pokeDollars: 20_000 },
+    [to]: { collection: { Rattata: 0 }, pokeDollars: 20_000, balls: { master: 1 } }
+  } })
+  for (const id of [from, to]) game.chat(id, '!summon Rattata')
+  assert.equal(game.fulfillOrder({ id: 'ticket', viewerId: from, item: 'challenge-ticket' }), 'purchased')
+  game.spawn('Rattata')
+  const next = game.schedule()
+  assert.equal(game.beginChallenge(from, to, 10_001), false)
+  assert.equal(game.beginChallenge(from, to, 5_000), true)
+  game.setBattleActive(true)
+  assert.equal(game.chat(from, '!summon out'), 'battleLocked')
+  assert.equal(game.chat(to, '!catch master'), 'duplicateReward')
+  const recovered = make(game.progress()).progress()
+  assert.equal(recovered.viewers[from].challengeTickets, 1)
+  assert.equal(recovered.viewers[from].pokeDollars, 10_000)
+  assert.equal(recovered.viewers[to].pokeDollars, 21_000)
+  time = 12_000
+  game.setBattleActive(false)
+  assert.equal(game.settleChallenge(to), 12_000)
+  assert.equal(game.settleChallenge(to), 0)
+  assert.equal(game.schedule(), next + 12_000)
+  assert.equal(game.progress().viewers[from].pokeDollars, 5_000)
+  assert.equal(game.progress().viewers[to].pokeDollars, 26_000)
+})
+
+test('Fate Wheel presents weighted choices and hatches the same reward for every active summon exactly once', () => {
+  let time = 0
+  const rolls = [0, .55]
+  const game = createGame({ now: () => time, random: () => rolls.shift() ?? .5, catalog: [
+    { id: 19, name: 'Rattata', shiny: true }, { id: 147, name: 'Dratini', shiny: true },
+    { id: 150, name: 'Mewtwo', shiny: true }
+  ], progress: { config: { interval: 5, summonMoneyPerMinute: 0, summonXpPerSecond: 0 }, viewers: {
+    'kick:1': { collection: { Rattata: 0 } }, 'twitch:2': { collection: { Rattata: 0 } }, 'kick:3': { collection: {} }
+  } } })
+  for (const id of ['kick:1', 'twitch:2']) game.chat(id, '!summon Rattata')
+  time = 300_000
+  game.snapshot()
+  const wheel = game.fateWheel()
+  assert.equal(wheel.selected, 1)
+  assert.deepEqual(wheel.options.map(option => option.weight), [40, 35, 15, 10])
+  assert.equal(game.hasEncounter(), false)
+  rolls.push(.5, 0, 0)
+  time = wheel.revealAt
+  const data = game.progress()
+  assert.deepEqual(game.fateWheel().hatch, { id: 147, name: 'Dratini', rarity: 'epic', shiny: true })
+  assert.ok(Object.hasOwn(data.viewers['kick:1'].collection, 'Dratini ✦'))
+  assert.ok(Object.hasOwn(data.viewers['twitch:2'].collection, 'Dratini ✦'))
+  assert.deepEqual(data.viewers['kick:3'].collection, {})
+  assert.deepEqual(game.progress().viewers, data.viewers)
+  time = wheel.endAt
+  game.snapshot()
+  assert.equal(game.fateWheel(), null)
+})
+
 test('the automatic cycle runs three wilds per royale and three royales per raid', () => {
   const catalog = [{ id: 19, name: 'Rattata' }]
   let now = 0

@@ -6,11 +6,12 @@ export const shopIconUrl = item => 'https://raw.githubusercontent.com/PokeAPI/sp
   (item === 'poke-egg' ? 'pokemon/egg.png' : 'items/' + (shopItems[item]?.icon ?? item) + '.png')
 
 export const featuredShopItems = ['poke-egg', 'legendary-tracker', 'shiny-dust', 'vitamin-complex', 'tm-disk',
-  'ability-capsule', megaBracelet, ...Object.keys(elementalGems).map(gemId)]
+  'ability-capsule', 'challenge-ticket', megaBracelet, ...Object.keys(elementalGems).map(gemId)]
 export const eggShopQuantities = [1, 5, 10]
 export { legendaryEggChance } from './egg-rules.js'
 
 export const shopItems = {
+  'challenge-ticket': { price: 10_000, names: ['Challenge Ticket', 'Challenge Ticket'], section: 'keys', icon: 's-s-ticket' },
   [megaBracelet]: { price: 100_000, names: ['Megabrazalete', 'Mega Bracelet'], section: 'keys', icon: 'mega-bracelet', unique: true },
   ...Object.fromEntries(Object.entries(elementalGems).map(([type, label]) => [gemId(type),
     { price: 50_000, names: ['Gema de tipo ' + label, type[0].toUpperCase() + type.slice(1) + ' Gem'], section: 'materials', icon: type + '-gem', material: true, bulk: true }])),
