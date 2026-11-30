@@ -63,6 +63,8 @@ labels.en.raidEveryRoyales = 'Royales per raid (0 = manual)'
 
 Object.assign(labels.es, { battleEnabled: 'Batallas automáticas', battleOff: 'Deshabilitadas', battleOn: 'Habilitadas', battleHpMultiplier: 'Multiplicador de PS', battleMoneyPerWin: 'Pokédólares por victoria', battleUnavailable: 'Habilita las batallas, inicia el juego y espera a que termine la ronda anterior.' })
 Object.assign(labels.en, { battleEnabled: 'Automatic battles', battleOff: 'Disabled', battleOn: 'Enabled', battleHpMultiplier: 'HP multiplier', battleMoneyPerWin: 'Pokédollars per win', battleUnavailable: 'Enable battles, start the game, and wait for the previous round to finish.' })
+Object.assign(labels.es, { teamBattleFormat: 'Formato de batalla', formatRoyale: 'Royale', formatDuels: 'Duelos 4v4 · el ganador sigue' })
+Object.assign(labels.en, { teamBattleFormat: 'Battle format', formatRoyale: 'Royale', formatDuels: '4v4 duels · winner stays' })
 labels.es.battleFocusSpread = 'Repartir el foco entre rivales cercanos'
 labels.en.battleFocusSpread = 'Spread focus among nearby opponents'
 labels.es.raidBossOpacity = 'Opacidad del jefe (%)'
@@ -1085,7 +1087,7 @@ if (panel) {
       event.preventDefault()
       const form = Object.fromEntries(new FormData(event.target))
       const configForm = id === 'settings' || id === 'event-settings'
-      const config = configForm ? Object.fromEntries([...event.target.elements].filter(field => field.name).map(field => [field.name, field.type === 'checkbox' ? field.checked : Number(field.value)])) : null
+      const config = configForm ? Object.fromEntries([...event.target.elements].filter(field => field.name).map(field => [field.name, field.type === 'checkbox' ? field.checked : field.name === 'teamBattleFormat' ? field.value : Number(field.value)])) : null
       const action = configForm ? { config } :
         id === 'spawn' ? { spawn: form.creature } : id === 'legendary-event' ? { queueLegendary: form.creature } : form
       if (id === 'event-settings') action.raidRewards = Array.from($('raid-rewards').children, row => ({

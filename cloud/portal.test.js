@@ -45,7 +45,7 @@ test('the wiki keeps community tabs and exposes the categorized move catalog', a
   assert.match(html, /name="community" value="tempo"/)
   assert.match(html, /name="region" value="alola"/)
   assert.match(html, /Paz Mental/)
-  assert.match(html, /8% por nivel/)
+  assert.match(html, /5% por nivel/)
   const url = new URL('https://example.test/data/moves.json')
   const data = await (await portal(new Request(url), url, {})).json()
   assert.equal(data.total, Object.keys(moves).length)

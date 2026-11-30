@@ -20,11 +20,26 @@ export function validateMegaBalance(data) {
           !Object.keys(row.stats).length || Object.entries(row.stats).some(([stat, factor]) =>
             !megaStatKeys.includes(stat) || !Number.isFinite(factor) || factor < .75 || factor > 1.35)
       })) throw Error('Invalid Mega balance')
-  return data
+  const normalized = Object.fromEntries(Object.entries(data).map(([id, row]) => [
+    id, { ...row, baseBoosts: row.baseBoosts ?? megaBalance[id].baseBoosts }
+  ]))
+  if (Object.values(normalized).some(({ baseBoosts }) => !baseBoosts || !Object.keys(baseBoosts).length ||
+      Object.entries(baseBoosts).some(([stat, points]) =>
+        !megaStatKeys.includes(stat) || !Number.isInteger(points) || points < -100 || points > 140))) {
+    throw Error('Invalid Mega base boosts')
+  }
+  return normalized
 }
 export const applyMegaBalance = data => { activeBalance = validateMegaBalance(data) }
-export function megaStats(stats, balance) {
-  return Object.fromEntries(megaStatKeys.map(key => [key, stats[key] * (balance.stats[key] ?? 1)]))
+export function battleLevelFactor(level) {
+  const delta = level - 1
+  return 1 + delta * .02 + delta ** 2 * .000025
+}
+export function megaStats(stats, balance, level) {
+  const factor = battleLevelFactor(level)
+  return Object.fromEntries(megaStatKeys.map(key => [key,
+    Math.max(1, stats[key] + (balance.baseBoosts[key] ?? 0) * factor)
+  ]))
 }
 export const elementalGems = {
   normal: 'Normal', fire: 'Fuego', water: 'Agua', electric: 'Eléctrico', grass: 'Planta', ice: 'Hielo',

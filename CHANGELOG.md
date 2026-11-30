@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.8
+
+- Add four-Pokémon viewer teams, consecutive team duels, royale pools and staged raids.
+- Make raid stages 30-second fights with focused boss strikes, chip-damage area attacks and rewards for eligible viewers in each stage.
+- Add stackable stat drops, up to six 5% stages, and Erosión de Guardia. Add faster heals, Support scaling, damage-class screens, Golden Sanctuary and new tactical effects.
+- Update Mega base-stat gains and add Mega Lopunny's raid signature.
+- Expand the offline viewer battle simulator with seeded replays, raid formations, adjustable speed and smoother rendering.
+
 ## 1.2.7
 
 - Add Mega Evolution, a local animation preview, 42 Mega forms with PMD sprites, and configurable Mega raid drops.

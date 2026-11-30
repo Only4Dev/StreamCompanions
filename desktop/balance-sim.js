@@ -11,7 +11,7 @@ export function simEntry(id, level, dna) {
 
 export function raidBossEntry(boss) {
   const [, , types] = battleSpecies(boss.species)
-  return { id: boss.species, name: boss.name, types: megaForms[boss.megaForm]?.types ?? types, level: 50, team: 'raid-boss', boss: true,
+  return { id: boss.species, name: boss.name, types: megaForms[boss.megaForm]?.types ?? types, level: 50, team: 'raid-boss', boss: true, stageHpFactor: boss.stageHpFactor,
     raidStats: { ...boss.stats, maxHp: 100_000 }, bossMoves: boss.moves, bossUltimate: boss.ultimate, bossUltimatePp: boss.ultimatePp, margin: 230 }
 }
 

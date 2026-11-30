@@ -70,7 +70,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   delete savedConfig.duplicateMode
   delete savedConfig.duplicateXpPercent
   delete savedConfig.duplicateXp
-  const config = { interval: 30, duration: 3, catchGraceSeconds: 10, legendaryChancePercent: .01, shiny: 128, nameLimit: 50, showPokemonName: true, showViewerName: true, visibleLimit: 100, spriteScale: 100, wildEnabled: true, raidEnabled: (savedConfig.raidChance ?? 0) > 0, raidChance: 0, raidDuration: 120, raidSizePercent: 400, raidCatch: false, raidRewards: [{ kind: 'money', amount: 2500 }, { kind: 'candy', amount: 1 }], teamBattles: true, ...savedConfig }
+  const config = { interval: 30, duration: 3, catchGraceSeconds: 10, legendaryChancePercent: .01, shiny: 128, nameLimit: 50, showPokemonName: true, showViewerName: true, visibleLimit: 100, spriteScale: 100, wildEnabled: true, raidEnabled: (savedConfig.raidChance ?? 0) > 0, raidChance: 0, raidDuration: 30, raidSizePercent: 400, raidCatch: false, raidRewards: [{ kind: 'money', amount: 2500 }, { kind: 'candy', amount: 1 }], teamBattles: true, ...savedConfig }
   if (!savedConfig.summonXpTuned && config.summonXpPerSecond === 1) config.summonXpPerSecond = defaultSummonXpPerSecond
   config.summonXpPerSecond ??= defaultSummonXpPerSecond
   delete config.battleXpPerOpponent
@@ -96,6 +96,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   }
   config.battleHpMultiplier ??= 1
   config.raidBossOpacity ??= 80
+  config.raidDuration = 30
   config.raidDamageMultiplier ??= 3
   config.raidBossBaseHpMultiplier ??= 1
   config.raidHpPerViewer ??= 1.25
@@ -103,6 +104,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   config.encounterCryVolume ??= 55
   config.ultimateChargePercent ??= 100
   config.battleFocusSpread ??= false
+  config.teamBattleFormat = config.teamBattleFormat === 'duels' ? 'duels' : 'royale'
   config.capturePercentages = normalizeCapturePercentages(config.capturePercentages) ??
     Object.fromEntries(captureCategories.map(({ id, defaults }) => [id, [...defaults]]))
   config.shopPrices = normalizeShopPrices(config.shopPrices ?? {}) ?? normalizeShopPrices({})
@@ -930,7 +932,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       const { summonMoneyPerMinute = config.summonMoneyPerMinute, summonXpPerSecond = config.summonXpPerSecond, battleXpPercentPerWin = config.battleXpPercentPerWin } = values
       const { battleEveryEncounters = config.battleEveryEncounters, battleMoneyPerWin = config.battleMoneyPerWin } = values
       const { raidEveryRoyales = config.raidEveryRoyales } = values
-      const { battleEnabled = config.battleEnabled, battleHpMultiplier = config.battleHpMultiplier } = values
+      const { battleEnabled = config.battleEnabled, battleHpMultiplier = config.battleHpMultiplier, teamBattleFormat = config.teamBattleFormat } = values
       const { ultimateChargePercent = config.ultimateChargePercent } = values
       const { interval, duration, catchGraceSeconds = config.catchGraceSeconds, legendaryChancePercent = config.legendaryChancePercent, shiny, nameLimit = config.nameLimit, visibleLimit = config.visibleLimit, spriteScale = config.spriteScale } = values
       if (!Number.isInteger(interval) || interval < 6 || interval > 1440 ||
@@ -947,7 +949,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
           !Number.isFinite(battleXpPercentPerWin) || battleXpPercentPerWin < 0 || battleXpPercentPerWin > 100 ||
           !Number.isSafeInteger(battleEveryEncounters) || battleEveryEncounters < 0 || battleEveryEncounters > 100 ||
           !Number.isSafeInteger(raidEveryRoyales) || raidEveryRoyales < 0 || raidEveryRoyales > 100 ||
-          ![0, 1].includes(battleEnabled) || ![1, 1.5, 2].includes(battleHpMultiplier) ||
+          !['royale', 'duels'].includes(teamBattleFormat) || ![0, 1].includes(battleEnabled) || ![1, 1.5, 2].includes(battleHpMultiplier) ||
           !Number.isInteger(ultimateChargePercent) || ultimateChargePercent < 25 || ultimateChargePercent > 250) throw new Error('Invalid configuration')
       if (values.raidSizePercent !== undefined && (!Number.isInteger(values.raidSizePercent) || values.raidSizePercent < 100 || values.raidSizePercent > 600)) throw new Error('Invalid boss size')
       if (values.raidBossOpacity !== undefined && (!Number.isInteger(values.raidBossOpacity) || values.raidBossOpacity < 20 || values.raidBossOpacity > 100)) throw new Error('Invalid boss opacity')
@@ -963,9 +965,8 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         if (values[key] !== undefined) config[key] = values[key]
       }
       if (values.encounterCryVolume !== undefined) config.encounterCryVolume = values.encounterCryVolume
-      if (Number.isInteger(values.raidDuration) && values.raidDuration >= 30 && values.raidDuration <= 600) config.raidDuration = values.raidDuration
       for (const name of ['showPokemonName', 'showViewerName', 'raidCatch', 'wildEnabled', 'raidEnabled', 'encounterCryEnabled']) if (typeof values[name] === 'boolean') config[name] = values[name]
-      Object.assign(config, { summonMoneyPerMinute, summonXpPerSecond, battleXpPercentPerWin, battleMoneyPerWin, battleEveryEncounters, raidEveryRoyales, battleEnabled, battleHpMultiplier })
+      Object.assign(config, { summonMoneyPerMinute, summonXpPerSecond, battleXpPercentPerWin, battleMoneyPerWin, battleEveryEncounters, raidEveryRoyales, battleEnabled, battleHpMultiplier, teamBattleFormat })
       config.ultimateChargePercent = ultimateChargePercent
       if (typeof values.battleFocusSpread === 'boolean') config.battleFocusSpread = values.battleFocusSpread
       if (Object.hasOwn(values, 'summonXpPerSecond')) config.summonXpTuned = true

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { activeMegaBalance, battleLevelFactor, megaStats } from '../ui/megas.js'
+import raidRoster from '../ui/raid-bosses.json' with { type: 'json' }
 import test from 'node:test'
-import { activeLearnsets, addNewMovesToLegacyLearnsets, battleMovePp, battleSpecies, arenaBaseStats, createBattle, formAtLevel, moveOptions, movePp, moves, movesFor, hpColor, ultimateOptions, validBattleBehaviour, withBattleData } from './battle.js'
+import { activeLearnsets, addNewMovesToLegacyLearnsets, battleMovePp, battleSpecies, arenaBaseStats, createBattle, createBatchedBattle, createTeamDuelSeries, raidRoundSeconds, formAtLevel, moveOptions, movePp, moves, movesFor, hpColor, ultimateOptions, validBattleBehaviour, withBattleData } from './battle.js'
 import { nationalStats } from './national-stats.js'
 import { activeStatusMoves, applyStatusMoves } from './battle.js'
 
@@ -11,6 +13,192 @@ const example = (id, level = 20) => {
 const run = (battle, seconds) => {
   for (let i = 0; i < seconds * 30; i++) battle.step(1 / 30)
 }
+
+test('six viewers play five consecutive duels with fresh teams of four', () => {
+  const entries = Array.from({ length: 6 }, (_, team) =>
+    [25, 19, 122, 6].map(id => ({ ...example(id), team, viewerId: 'team-' + team, speciesKey: String(id) }))).flat()
+  const series = createTeamDuelSeries(entries, { auto: false }, { intermission: .2 })
+  assert.equal(series.total, 5)
+  for (let round = 1; round <= 5; round++) {
+    const battle = series.battle
+    assert.equal(series.round, round)
+    assert.equal(battle.actors.length, 8)
+    assert.deepEqual([...new Set(battle.actors.map(actor => actor.team))], [round - 1, round])
+    for (const actor of battle.actors) assert.equal(actor.hp, actor.maxHp)
+    for (const actor of battle.actors.slice(0, 4)) actor.hp = 0
+    series.step(1 / 30)
+    assert.equal(battle.winner.team, round)
+    if (round < 5) {
+      assert.equal(series.over, false)
+      assert.equal(series.battle, battle)
+      for (let i = 0; i < 8; i++) series.step(1 / 30)
+    }
+  }
+  assert.equal(series.over, true)
+  assert.equal(series.winner.team, 5)
+  assert.equal(series.performances.length, 24)
+})
+
+test('raid helpers return without getting a second reward', () => {
+  const players = Array.from({ length: 4 }, (_, i) =>
+    [25, 19, 122, 6].map(id => ({ ...example(id), team: 'party', viewerId: i + 1 }))).flat()
+  const boss = { ...example(9), boss: true, team: 'boss' }
+  const series = createBatchedBattle(players, { auto: false, raid: true, random: () => .5 }, { boss, intermission: 0 })
+  assert.equal(series.total, 2)
+  assert.equal(series.battle.actors.length, 13)
+  series.battle.actors.at(-1).hp = 0
+  series.step(1 / 30)
+  assert.deepEqual(series.rewardedViewers, [1, 2, 3])
+  series.step(1 / 30)
+  assert.equal(series.battle.actors.length, 13)
+  assert.ok(series.battle.actors.some(actor => actor.viewerId === 4))
+  series.battle.actors.at(-1).hp = 0
+  series.step(1 / 30)
+  assert.deepEqual(series.rewardedViewers, [1, 2, 3, 4])
+  assert.equal(series.over, true)
+})
+
+test('two royale pools of ten send their winners into one final duel', () => {
+  const players = Array.from({ length: 20 }, (_, i) =>
+    [25, 19, 122, 6].map(id => ({ ...example(id), team: i + 1, viewerId: i + 1 }))).flat()
+  const series = createBatchedBattle(players, { auto: false }, { intermission: 0 })
+  for (const [round, team, slots] of [[1, 1, 40], [2, 11, 40], [3, 11, 8]]) {
+    assert.equal(series.round, round)
+    assert.equal(series.battle.actors.length, slots)
+    for (const actor of series.battle.actors) if (actor.team !== team) actor.hp = 0
+    series.step(1 / 30)
+    assert.equal(series.winner.team, team)
+    if (round < 3) series.step(1 / 30)
+  }
+  assert.equal(series.over, true)
+})
+
+test('Golden Sanctuary prevents incoming damage for three seconds', () => {
+  const battle = createBattle([{ ...example(242, 50), team: 'a' }, { ...example(25, 50), team: 'a' },
+    { ...example(6, 50), team: 'b' }], { auto: false, random: () => .5 })
+  const [healer, ally, foe] = battle.actors
+  healer.x = 690
+  ally.x = 800
+  foe.x = 895
+  assert.ok(battle.manual(0, 'ultimate-sanctuary'))
+  run(battle, .8)
+  assert.ok(ally.sanctuaryUntil - battle.time > 2.8)
+  assert.ok(battle.manual(2, 'psychic'))
+  run(battle, .8)
+  assert.equal(ally.hp, ally.maxHp)
+  run(battle, 2.3)
+  assert.ok(battle.manual(2, 'psychic'))
+  run(battle, .8)
+  assert.ok(ally.hp < ally.maxHp)
+})
+
+test('a healer can use its ally heal on itself and scales it with support power', () => {
+  const battle = createBattle([{ ...example(242, 50), team: 'a' }, { ...example(25, 50), team: 'b' }],
+    { auto: false, random: () => .5 })
+  const [healer] = battle.actors
+  healer.hp = 1
+  assert.ok(battle.manual(0, 'healbeam'))
+  run(battle, 1)
+  assert.equal(healer.hp, 1 + Math.round(healer.maxHp * .35 * healer.supportPower / 100))
+})
+
+test('the ice ridge telegraphs its reach and only hits in front', () => {
+  const battle = createBattle([131, 19, 25, 6].map((id, i) => ({ ...example(id, 50), team: i ? 'b' : 'a' })),
+    { auto: false, random: () => .5 })
+  const [caster, front, behind, out] = battle.actors
+  caster.x = 700
+  front.x = 795
+  behind.x = 570
+  out.x = 1300
+  assert.ok(battle.manual(0, 'icefanfare'))
+  const warning = battle.effects.find(effect => effect.kind === 'area-range')
+  assert.equal(warning.direction, 1)
+  assert.equal(warning.reach, moves.icefanfare.reach)
+  run(battle, 1)
+  assert.ok(front.hp < front.maxHp)
+  assert.equal(behind.hp, behind.maxHp)
+  assert.equal(out.hp, out.maxHp)
+  assert.ok(battle.effects.some(effect => effect.kind === 'ice-wave'))
+})
+
+test('raid stages end at 30 seconds even when an older duration is requested', () => {
+  const boss = { ...example(9, 50), team: 'boss', boss: true }
+  const players = [{ ...example(25, 50), team: 'party', viewerId: 'a' }]
+  const series = createBatchedBattle(players, { duration: 120, random: () => .5 }, { boss })
+  for (const actor of series.battle.actors) actor.next = 100
+  while (!series.over) series.step(1 / 17)
+  assert.equal(series.battle.time, raidRoundSeconds)
+  assert.equal(series.winner.boss, true)
+})
+
+test('raid bosses take burn, slow and seal but reject sleep and roots', () => {
+  const boss = { ...example(9, 50), team: 'boss', boss: true, bossMoves: ['water', 'aquatail'] }
+  const battle = createBattle([{ ...example(94, 50), team: 'party', viewerId: 'a' }, boss],
+    { raid: true, stagedRaid: true, auto: false, random: () => .5 })
+  const [source, target] = battle.actors
+  source.x = 800
+  target.x = 940
+  assert.equal(battle.manual(0, 'gravityanchor'), false)
+  assert.ok(battle.manual(0, 'hypnosis'))
+  run(battle, 1)
+  assert.notEqual(target.status?.kind, 'sleep')
+  assert.ok(battle.manual(0, 'wisp'))
+  run(battle, 1)
+  assert.equal(target.status?.kind, 'burn')
+  assert.ok(battle.manual(0, 'string'))
+  run(battle, 1)
+  assert.ok(target.slowUntil > battle.time)
+  assert.ok(battle.manual(0, 'elementalseal'))
+  run(battle, 1)
+  assert.equal(battle.manual(1, 'water'), false)
+  assert.ok(battle.manual(1, 'aquatail'))
+})
+
+test('every raid boss can use all of its own moves and ultimate', () => {
+  for (const boss of raidRoster.bosses) for (const id of [...boss.moves, boss.ultimate]) {
+    const events = []
+    const battle = createBattle([{ ...example(boss.species, 50), team: 'boss', boss: true, raidStats: boss.stats,
+      bossMoves: boss.moves, bossUltimate: boss.ultimate },
+    { ...example(242, 50), types: [], team: 'party', viewerId: 'party' }],
+    { raid: true, stagedRaid: true, auto: false, random: () => .5, onCombatEvent: event => events.push(event) })
+    const [caster, target] = battle.actors
+    target.hp = target.maxHp = 100000
+    caster.x = 840
+    target.x = 925
+    const label = boss.name + ' / ' + id
+    assert.ok(battle.manual(0, id), label)
+    run(battle, 7)
+    assert.equal(caster.cast, null, label)
+    assert.equal(battle.ultimate, null, label)
+    if (moves[id].power > 0) assert.ok(events.some(event =>
+      event.kind === 'damage' && event.source === caster.index && event.target === target.index), label)
+  }
+})
+
+test('Mega Lopunny adds base points without multiplying vitamin investment', () => {
+  const balance = activeMegaBalance()['mega-stone-428']
+  const stats = { attack: 400, defense: 380, specialAttack: 123, specialDefense: 450, speed: 320 }
+  const boosted = megaStats(stats, balance, 50)
+  assert.deepEqual(balance.baseBoosts, { attack: 60, defense: 10, speed: 30 })
+  assert.equal(boosted.attack, stats.attack + 60 * battleLevelFactor(50))
+  assert.equal(boosted.specialDefense, stats.specialDefense)
+})
+
+test('six stacking debuffs reduce each defense by 30 percent and cannot exceed the cap', () => {
+  const battle = createBattle([{ ...example(94, 50), team: 'party', viewerId: 'a' },
+    { ...example(9, 50), team: 'boss', boss: true }],
+  { raid: true, stagedRaid: true, auto: false, random: () => .5 })
+  const [caster, boss] = battle.actors
+  caster.x = 800
+  boss.x = 920
+  for (let i = 1; i <= 6; i++) {
+    assert.ok(battle.manual(0, 'guarderosion'))
+    run(battle, 1)
+    assert.equal(boss.stages.defense, -i)
+    assert.equal(boss.stages.specialDefense, -i)
+  }
+  assert.equal(battle.manual(0, 'guarderosion'), false)
+})
 
 test('raid HP counts each unique viewer once and does not scale the party', () => {
   const boss = { ...example(9, 50), boss: true, team: 'boss',
@@ -70,7 +258,7 @@ test('Mega Evolution queues matching holders before the battle clock starts', ()
   assert.equal(battle.actors[3].megaForm, undefined)
   assert.equal(battle.actors[0].form, 'mega-stone-282')
   assert.equal(battle.actors[0].maxHp, plain.maxHp)
-  assert.equal(battle.actors[0].specialAttack, plain.specialAttack * 1.24)
+  assert.equal(battle.actors[0].specialAttack, plain.specialAttack + 40 * battleLevelFactor(50))
   assert.deepEqual([...battle.actors[0].abilities], ['serene-grace'])
   run(battle, .6)
   assert.equal(battle.megaIntro.index, 3)
@@ -95,6 +283,20 @@ function tacticalScenario(fighters, log, raid = false) {
   return battle
 }
 
+test('an exposed healer draws DPS fire even with a tank closer', () => {
+  const battle = tacticalScenario([
+    { x: 650, kit: ['psychic', 'shadow'] },
+    { x: 785, kit: ['taunt', 'tackle'], side: 'b', wait: 99 },
+    { x: 945, kit: ['healbeam', 'tackle'], side: 'b', wait: 99 }
+  ], [])
+  const [dps, tank, healer] = battle.actors
+  dps.behaviour = 'ranged'
+  tank.behaviour = 'defender'
+  healer.behaviour = 'support'
+  battle.step(1 / 30)
+  assert.equal(dps.cast?.target, healer)
+})
+
 test('healers reserve different wounded allies instead of stacking the same heal in a frame', () => {
   const log = []
   const battle = tacticalScenario([
@@ -103,7 +305,7 @@ test('healers reserve different wounded allies instead of stacking the same heal
     { x: 839, kit: ['tackle'], health: .42, wait: 99 },
     { x: 1020, kit: ['tackle'], side: 'b', wait: 99 }
   ], log)
-  run(battle, .55)
+  run(battle, 1)
   const heals = log.filter(event => event.kind === 'heal')
   assert.deepEqual(heals.map(event => event.target), [2, 3])
   assert.equal(log.filter(event => event.kind === 'cast' && event.moveId === 'healbeam').length, 2)
@@ -132,7 +334,7 @@ test('a backline support can heal at 460 px and retreats after a contact attack'
   const [healer, ally, enemy] = battle.actors
   healer.behaviour = 'support'
   ally.rootedUntil = enemy.rootedUntil = 99
-  run(battle, .8)
+  run(battle, 1)
   assert.ok(log.some(event => event.kind === 'heal' && event.source === 0 && event.target === 1))
   healer.x = 1100
   ally.x = 1100
@@ -206,7 +408,7 @@ test('a second screen waits and picks the incoming category from another Royale 
   assert.ok(log.some(event => event.kind === 'absorbed' && event.source === 4))
 })
 
-test('a second taunt waits until the first expires and keeps the boss focus unchanged', () => {
+test('a second taunt waits through the four-second recovery window and keeps the boss focus unchanged', () => {
   const battle = tacticalScenario([
     { x: 855, kit: ['followme'] }, { x: 900, kit: ['taunt'] },
     { x: 945, kit: ['tackle'], health: .42, wait: 99 },
@@ -231,6 +433,10 @@ test('a second taunt waits until the first expires and keeps the boss focus unch
   second.next = 99
   run(battle, 3.1)
   assert.equal(boss.focusIndex, ally.index)
+  second.next = 0
+  assert.equal(battle.manual(second.index, 'taunt'), false)
+  second.next = 99
+  run(battle, 4)
   second.next = 0
   assert.ok(battle.manual(second.index, 'taunt'))
   run(battle, .4)
@@ -375,7 +581,7 @@ test('Medical Expert boosts single and group support, and Reinforced Barrier boo
   battle.actors.forEach((actor, index) => { actor.x = 730 + index * 60; actor.maxHp = 1000; actor.hp = 400 })
   ally.hp = 350
   assert.ok(battle.manual(0, 'healbeam'))
-  run(battle, .55)
+  run(battle, 1)
   assert.equal(ally.hp, 752)
   ally.hp = 350
   assert.ok(battle.manual(0, 'lifedew'))
@@ -384,8 +590,8 @@ test('Medical Expert boosts single and group support, and Reinforced Barrier boo
   assert.equal(other.hp, 573)
   assert.ok(battle.manual(0, 'reflect'))
   run(battle, .45)
-  assert.equal(ally.teamShield.hp, 240)
-  assert.ok(ally.teamShield.until - battle.time > 5.9 && ally.teamShield.until - battle.time <= 6)
+  assert.equal(ally.screens.physical.hp, 240)
+  assert.ok(ally.screens.physical.until - battle.time > 5.9 && ally.screens.physical.until - battle.time <= 6)
 })
 
 test('Iron Fist, Sniper and Executioner apply only to their qualifying damage', () => {
@@ -554,7 +760,7 @@ test('team support heals allies and area attacks cannot hurt them', () => {
   enemy.x = 650
   ally.hp = Math.floor(ally.maxHp / 2)
   const hp = ally.hp
-  assert.equal(healer.pp.healpulse, 15)
+  assert.equal(healer.pp.healpulse, 4)
   assert.ok(battle.manual(0, 'healpulse'))
   run(battle, 1)
   assert.ok(ally.hp > hp)
@@ -801,7 +1007,7 @@ test('Recover is limited to low HP, with the configured battle HP multiplier', (
   const battle = createBattle(entries, { auto: false, hpMultiplier: 2, random: () => .5 })
   const [actor] = battle.actors
   assert.equal(actor.maxHp, base * 2)
-  assert.equal(moves.recover.pp, 15)
+  assert.equal(moves.recover.pp, 1)
   assert.equal(moves.guard.pp, 3)
   assert.equal(battle.manual(0, 'recover'), false)
   actor.hp = Math.floor(actor.maxHp * .2)
@@ -1162,7 +1368,7 @@ test('empty PP forces fixed-damage Struggle past immunities with recoil damage',
 })
 
 test('all 18 ultimate scenes complete and cannot overlap', () => {
-  const keys = Object.keys(moves).filter(key => moves[key].ultimate)
+  const keys = Object.keys(moves).filter(key => moves[key].ultimate && key !== 'ultimate-sanctuary')
   assert.equal(keys.length, 18)
   for (const key of keys) {
     const battle = createBattle([example(143, 31), example(3, 31), example(9, 31)], { auto: false, random: () => .5 })
@@ -1484,29 +1690,68 @@ test('a channel continues after taking damage and a saved set is validated again
 })
 
 
-test('team screens have two PP, absorb damage by class, and cannot overlap', () => {
+test('team screens coexist, absorb by class, and recover separately after breaking or expiring', () => {
   const log = []
   const battle = createBattle([{ ...example(122), team: 'a' }, { ...example(19), team: 'a' },
     { ...example(6), team: 'b' }], { auto: false, random: () => .5, onCombatEvent: event => log.push(event) })
   const [caster, ally, rival] = battle.actors
-  Object.assign(caster, { x: 580 })
-  Object.assign(ally, { x: 550 })
-  Object.assign(rival, { x: 650 })
+  caster.x = 580
+  ally.x = 530
+  rival.x = 650
   assert.equal(moves.reflect.pp, 2)
   assert.ok(battle.manual(0, 'reflect'))
-  assert.equal(battle.manual(1, 'lightscreen'), false)
+  assert.equal(battle.manual(1, 'reflect'), false)
+  assert.ok(battle.manual(1, 'lightscreen'))
+  run(battle, .5)
+  assert.ok(battle.manual(1, 'auroraveil'))
+  run(battle, .5)
+  assert.equal(caster.screens.physical.hp, Math.ceil(caster.maxHp * .2))
+  assert.equal(caster.screens.special.hp, Math.ceil(caster.maxHp * .2))
+  assert.ok(caster.screens.status.until > battle.time)
+  assert.equal(caster.screens.status.hp, undefined)
+  assert.equal(rival.screens, undefined)
+  assert.ok(battle.manual(2, 'wisp'))
   run(battle, 1)
-  assert.equal(caster.teamShield.hp, Math.ceil(caster.maxHp * .2))
-  assert.equal(ally.teamShield.hp, Math.ceil(ally.maxHp * .2))
-  assert.equal(rival.teamShield, undefined)
+  assert.equal(caster.status, null)
+  rival.x = caster.x + 70
   assert.ok(battle.manual(2, 'tackle'))
-  run(battle, 1)
+  run(battle, .5)
   assert.ok(log.some(event => event.kind === 'absorbed' && event.target === caster.index))
+  assert.equal(caster.screens.special.hp, Math.ceil(caster.maxHp * .2))
+  ally.x = 350
+  rival.x = caster.x + 70
+  assert.ok(battle.manual(2, 'brickbreak'))
+  run(battle, .5)
+  assert.ok(caster.screens.special.until <= battle.time)
+  assert.ok(caster.screens.status.until > battle.time)
   assert.equal(battle.manual(1, 'lightscreen'), false)
   run(battle, 5)
-  assert.equal(battle.manual(1, 'lightscreen'), false)
-  run(battle, 10)
+  assert.equal(battle.manual(1, 'auroraveil'), false)
   assert.ok(battle.manual(1, 'lightscreen'))
+  run(battle, 3)
+  assert.ok(battle.manual(1, 'auroraveil'))
+})
+
+test('Elemental Seal spends one of three PP and interrupts a heal without locking other moves', () => {
+  const log = []
+  const battle = tacticalScenario([
+    { x: 700, kit: ['elementalseal'], wait: 99 },
+    { x: 850, kit: ['healbeam', 'tackle'], side: 'b' },
+    { x: 900, kit: ['tackle'], side: 'b', health: .4, wait: 99 }
+  ], log)
+  const [source, healer] = battle.actors
+  assert.equal(moves.elementalseal.pp, 3)
+  source.pp.elementalseal = moves.elementalseal.pp
+  battle.step(1 / 30)
+  assert.equal(healer.cast?.move.healingCast, true)
+  source.next = battle.time
+  run(battle, .7)
+  assert.equal(source.pp.elementalseal, 2)
+  assert.equal(healer.tactics['seal+'].moveId, 'healbeam')
+  assert.ok(!log.some(event => event.kind === 'heal'))
+  healer.next = battle.time
+  assert.equal(battle.manual(1, 'healbeam'), false)
+  assert.ok(battle.manual(1, 'tackle'))
 })
 
 test('Helping Hand boosts only attackers belonging to the same viewer during raids', () => {
@@ -1618,8 +1863,8 @@ test('AoE and single-target healing cannot heal another viewer in a raid', () =>
   assert.ok(ally.hp > ally.maxHp * .8)
   assert.ok(battle.manual(0, 'reflect'))
   run(battle, 1)
-  assert.ok(ally.teamShield)
-  assert.equal(outsider.teamShield, undefined)
+  assert.ok(ally.screens.physical)
+  assert.equal(outsider.screens, undefined)
 })
 
 test('Friend Guard redirects one share without cascading or crossing viewer boundaries', () => {
@@ -1756,7 +2001,7 @@ test('stages give capped additive boosts and legacy learnsets keep existing move
     run(battle, 1)
     return target.maxHp - target.hp
   }
-  assert.ok(Math.abs(damage(6) / damage(0) - 1.48) < .06)
+  assert.ok(Math.abs(damage(6) / damage(0) - 1.30) < .06)
 })
 
 test('Moxie and Beast Boost are credited to the KO and Anger Point requires a surviving critical hit', () => {
@@ -1858,6 +2103,7 @@ test('every move can emit a typed animation cue through the shared combat engine
         caster.x = 680
         ally.x = other.x = 790
       }
+      if (move.tactical.effect === 'grip') target.x = 1000
       if (move.tactical.effect === 'areaReduce') target.x = 805
     }
     assert.ok(battle.manual(0, id), id)
@@ -1994,8 +2240,8 @@ test('lifecurse reduces healing, and Haze clears positive stages without removin
   run(battle, .65)
   const before = target.hp
   assert.ok(battle.manual(2, 'healbeam'))
-  run(battle, .55)
-  assert.equal(target.hp - before, Math.round(target.maxHp * .35) * .5)
+  run(battle, 1)
+  assert.equal(target.hp - before, Math.round(target.maxHp * .35 * healer.supportPower / 100) * .5)
   assert.ok(battle.manual(0, 'haze'))
   run(battle, .65)
   assert.deepEqual(target.stages, { defense:-1 })

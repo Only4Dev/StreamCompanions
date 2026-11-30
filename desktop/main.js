@@ -27,7 +27,9 @@ import { evolutionParent, isFirstStage } from '../ui/evolution.js'
 
 if (!app.requestSingleInstanceLock()) app.exit(0)
 let mainWindow
-const localOrigin = 'http://127.0.0.1:43127'
+const previewPort = !app.isPackaged && Number(app.commandLine.getSwitchValue('sc-local-port'))
+const localPort = Number.isInteger(previewPort) && previewPort >= 1024 && previewPort <= 65535 ? previewPort : 43127
+const localOrigin = 'http://127.0.0.1:' + localPort
 const controlToken = randomBytes(32).toString('hex')
 const hasLocalControl = req => (req.headers.cookie ?? '').split(';').some(part => part.trim() === 'sc_local_control=' + controlToken)
 app.on('second-instance', () => {
@@ -52,6 +54,7 @@ function validateRaidBosses(data) {
         (boss.id !== undefined && (typeof boss.id !== 'string' || !/^[a-z0-9-]{1,60}$/.test(boss.id))) ||
         (boss.megaForm && (megaForms[boss.megaForm]?.id !== boss.species || !boss.id)) ||
         (boss.dropTable !== undefined && !validRaidRewards(boss.dropTable)) ||
+        (boss.stageHpFactor !== undefined && (!Number.isFinite(boss.stageHpFactor) || boss.stageHpFactor < .25 || boss.stageHpFactor > 2)) ||
         (boss.replaceGlobalDrops !== undefined && typeof boss.replaceGlobalDrops !== 'boolean')) ||
       new Set(data.bosses.map(raidBossKey)).size !== data.bosses.length) throw new Error('Invalid raid boss roster')
   const bosses = data.bosses.map(boss => {
@@ -59,7 +62,7 @@ function validateRaidBosses(data) {
       defaultRaidBosses.bosses.find(entry => entry.species === boss.species)
     return { ...defaults, ...boss, stats: { ...(defaults ?? defaultRaidBosses.bosses[0]).stats, ...boss.stats, maxHp: 100_000 } }
   })
-  for (const stock of defaultRaidBosses.bosses.filter(boss => boss.gigantamax || boss.megaForm)) {
+  for (const stock of defaultRaidBosses.bosses.filter(boss => manifest.species.some(item => Number(item.id) === boss.species))) {
     if (!bosses.some(boss => raidBossKey(boss) === raidBossKey(stock))) bosses.push(stock)
   }
   if (bosses.some(boss => ['attack','defense','specialAttack','specialDefense','speed','damageScale','damageReceivedScale','chipHp']
@@ -88,6 +91,9 @@ let lastTeamWinner
 let previewBattle
 const attackPreviews = new Map()
 let battleTimer
+function communityBattleActive() {
+  return Boolean(communityBattle && !(communityBattle.series ?? communityBattle.battle).over)
+}
 let battleDueAt = 0
 let battleBannerUntil = 0
 let battleStarting = false
@@ -528,7 +534,7 @@ function mergeLinkedViewers(kickId, twitchId) {
 
 function queueManualBattle() {
   if (!game.config.battleEnabled || game.config.running === false || battleDueAt || battleStarting ||
-      (communityBattle && !communityBattle.battle.over)) return 409
+      (communityBattleActive())) return 409
   const active = Object.keys(game.overlay('companions').viewers).filter(id => /^(twitch|kick):\d+$/.test(id))
   if (active.length < 2) return 422
   battleDueAt = Date.now() + 60_000
@@ -893,8 +899,8 @@ function battleTicker(battle, onFrame) {
 }
 
 function raidBattleOptions() {
-  const { raidDuration, raidDamageMultiplier, raidBossBaseHpMultiplier, raidHpPerViewer } = game.config
-  return { raid: true, duration: raidDuration, raidDamageMultiplier, raidBossBaseHpMultiplier, raidHpPerViewer }
+  const { raidDamageMultiplier, raidBossBaseHpMultiplier, raidHpPerViewer } = game.config
+  return { raid: true, duration: battleRules.raidRoundSeconds, raidDamageMultiplier, raidBossBaseHpMultiplier, raidHpPerViewer }
 }
 
 function makeRaidBoss(boss) {
@@ -972,23 +978,25 @@ function previewAttack(params, now) {
 
 function launchBattlePreview(mode, species) {
   if (!['raid', 'team'].includes(mode)) return 400
-  if (battleStarting || communityBattle && !communityBattle.battle.over) return 409
+  if (battleStarting || communityBattleActive()) return 409
   const names = new Map(manifest.species.map(item => [Number(item.id), item.name]))
   const info = (id, rank, team, extras) => ({ ...simEntry(id, rank, 2), name: names.get(id), team, ...extras })
-  const party = [3, 6, 9, 149].map((id,index) => info(id, 45, mode === 'raid' ? 'party' : 'a', {
-    support: index === 0 ? 'healpulse' : null, ...(mode === 'raid' ? { viewerId: 'preview-' + Math.floor(index / 3) } : {})
-  }))
-  let entries = party
+  let battle
   if (mode === 'raid') {
     const boss = raidBosses.bosses.find(item => raidBossKey(item) === String(species) && names.has(item.species))
     if (!boss) return 404
-    entries = [...party, makeRaidBoss(boss)]
-  } else entries = [...party.slice(0,3), ...[94, 130, 65].map((id,index) => info(id, 45, 'b', { support: index === 1 ? 'pollenpuff' : null }))]
-  const battle = battleRules.createBattle(entries, {
-    ultimateChargePercent: game.config.ultimateChargePercent,
-    ...(mode === 'raid' ? raidBattleOptions() :
-      { hpMultiplier: game.config.battleHpMultiplier, spreadFocus: game.config.battleFocusSpread })
-  })
+    const series = battleRules.createRoyalePreview({ teamCount: 3, level: 50,
+      seed: Math.floor(Math.random() * 2 ** 32), format: 'raid', boss: makeRaidBoss(boss),
+      raidBuild: 'full', species: id => names.has(id) ? info(id, 50, 'party') : undefined,
+      raidOptions: { ...raidBattleOptions(), ultimateChargePercent: game.config.ultimateChargePercent } })
+    if (!series) return 404
+    battle = series.battle
+  } else {
+    const left = [3, 6, 9, 149].map(id => info(id, 45, 'a'))
+    const right = [94, 130, 65, 242].map(id => info(id, 45, 'b'))
+    battle = battleRules.createBattle([...left, ...right], { hpMultiplier: game.config.battleHpMultiplier,
+      spreadFocus: game.config.battleFocusSpread, ultimateChargePercent: game.config.ultimateChargePercent })
+  }
   const current = { battle, finishedAt: 0 }
   communityBattle = current
   battleTimer = battleTicker(battle, () => {
@@ -1000,10 +1008,12 @@ function launchBattlePreview(mode, species) {
   return 204
 }
 
-function publicBattle(battle) {
+function publicBattle(battle, series) {
   const teams = [...new Set(battle.actors.map(actor => actor.team).filter(Boolean))]
   const ultimate = battle.ultimate
-  return { over: battle.over, winner: battle.winner?.ownerName || battle.winner?.name,
+  const winner = battle.over && series ? series.winner : battle.winner
+  return { over: battle.over, winner: winner?.ownerName || winner?.name,
+    ...(series && { duelRound: series.round, duelTotal: series.total, stagePhase: series.phase }),
     time: battle.time, raid: battle.raid, remaining: battle.remaining, megaIntro: battle.megaIntro, field: battle.field, effects: battle.effects,
     projectiles: battle.projectiles.map(({ x, origin, at, end, move, direction, actor }) => ({
       x, origin, at, end, move: { type: move.type, effect: move.effect, visual: move.visual, animationProfile: move.animationProfile },
@@ -1011,6 +1021,9 @@ function publicBattle(battle) {
     })),
     actors: battle.actors.map(actor => {
       const { name, ownerName, shiny, hp, maxHp, x, direction, motion, level, types, status, ongoing, boosts, flinchUntil } = actor
+      const physicalScreen = actor.screens?.physical?.until > battle.time ? actor.screens.physical.hp : 0
+      const specialScreen = actor.screens?.special?.until > battle.time ? actor.screens.special.hp : 0
+      const genericShield = actor.teamShield?.until > battle.time ? actor.teamShield.hp : 0
       return { name, ownerName, shiny, ulting: ultimate?.index === actor.index, teamIndex: actor.boss ? 0 : teams.indexOf(actor.team) + 1, bossHop: actor.boss && actor.dashUntil > battle.time ? Math.sin(Math.PI * Math.min(1, (actor.dashUntil - battle.time) / .24)) * 62 : 0, boss: Boolean(actor.boss), bossScale: actor.bossScale, form: actor.bossForm ?? actor.form, appearance: actor.appearance, hp, maxHp, x, direction, motion, level, flying: types.includes('flying') || actor.abilities.has('levitate'), status: status?.kind,
         dragonChannel: ultimate?.index === actor.index && ultimate.type === 'dragon',
         bossOpacity: actor.bossOpacity,
@@ -1025,11 +1038,14 @@ function publicBattle(battle) {
           boosts.evasion > battle.time ? 'evasion' : ''
         ].filter(Boolean),
         ongoing: ongoing?.kind, maneuver: battleRules.battleManeuver(actor, battle.time),
-        physicalBarrier: actor.teamShield?.hp > 0 && actor.teamShield.until > battle.time && actor.teamShield.kind !== 'special',
-        barrierHp: actor.teamShield?.until > battle.time ? actor.teamShield.hp : 0,
+        physicalBarrier: physicalScreen > 0 || genericShield > 0 && actor.teamShield.kind !== 'special',
+        barrierHp: physicalScreen + specialScreen + genericShield,
+        statusBarrier: actor.screens?.status?.until > battle.time,
+        healingCast: Boolean(actor.cast?.move.healingCast),
+        sanctuary: actor.sanctuaryUntil > battle.time,
         secondaryStatuses: Object.keys(actor.damageStatuses ?? {}),
-        healingAura: actor.tactics?.['healOverTime+']?.until > battle.time,
-        specialBarrier: actor.teamShield?.hp > 0 && actor.teamShield.until > battle.time && actor.teamShield.kind !== 'physical',
+        healingAura: battle.hasHealingAura(actor),
+        specialBarrier: specialScreen > 0 || genericShield > 0 && actor.teamShield.kind !== 'physical',
         enraged: Boolean(actor.enteredEnrage), ghost: actor.ghostUntil > battle.time, aromaRange: battle.aromaRange(actor), rooted: actor.rootedUntil > battle.time,
         evasion: boosts.evasion > battle.time, flinched: flinchUntil > battle.time }
     }) }
@@ -1048,14 +1064,18 @@ async function startCommunityBattle(waitForBanner = false, raidBoss, manual = fa
 }
 
 async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
-  if (!battleRules || (!twitchClientId && !syncDevice) || game.config.running === false || (communityBattle && !communityBattle.battle.over)) {
+  if (!battleRules || (!twitchClientId && !syncDevice) || game.config.running === false || (communityBattleActive())) {
     return 409
   }
   const byName = new Map(manifest.species.map(species => [species.name.toLowerCase(), species]))
   const viewers = game.snapshot().viewers
   const activeIds = Object.keys(viewers).filter(id => viewers[id].active && /^(twitch|kick):\d{1,24}$/.test(id))
   const teamMode = !raidBoss
-  if (teamMode) activeIds.splice(12)
+  const duels = teamMode && game.config.teamBattleFormat === 'duels'
+  if (teamMode) for (let index = activeIds.length - 1; index > 0; index--) {
+    const next = Math.floor(Math.random() * (index + 1))
+    ;[activeIds[index], activeIds[next]] = [activeIds[next], activeIds[index]]
+  }
   let savedTeams = {}
   if (syncDevice && stopSync) {
     for (let offset = 0; offset < activeIds.length; offset += 12) {
@@ -1090,7 +1110,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
   }
   let entries = activeIds.flatMap(viewerId => {
     const slots = savedTeams[viewerId] ?? []
-    const team = slots.slice(0, 3).map(slot => entriesForViewer(viewerId, slot.pokemon, slot.heldItem, slot.behaviour)).filter(Boolean)
+    const team = slots.slice(0, battleRules.battleTeamSize).map(slot => entriesForViewer(viewerId, slot.pokemon, slot.heldItem, slot.behaviour)).filter(Boolean)
     return team.length ? team : [entriesForViewer(viewerId, viewers[viewerId].active.key, slots[0]?.heldItem)].filter(Boolean)
   })
   if (new Set(entries.map(entry => entry.viewerId)).size < (raidBoss ? 1 : 2)) {
@@ -1121,14 +1141,14 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
     await new Promise(resolve => setTimeout(resolve, 2000))
     battleBannerUntil = 0
   }
-  if (kickAbort.signal.aborted || !manual && !raidBoss && !game.config.battleEnabled || game.config.running === false || (communityBattle && !communityBattle.battle.over)) return 409
+  if (kickAbort.signal.aborted || !manual && !raidBoss && !game.config.battleEnabled || game.config.running === false || (communityBattleActive())) return 409
   if (cycleEvent && cycleEvent !== game.nextCycleEvent()) return 409
   const active = game.overlay('companions').viewers
   const currentViewers = game.snapshot().viewers
   entries = entries.filter(entry => active[entry.viewerId] && Object.hasOwn(currentViewers[entry.viewerId].collection, entry.speciesKey))
   if (new Set(entries.map(entry => entry.viewerId)).size < (raidBoss ? 1 : 2)) return 422
-  if (raidBoss) entries.push(makeRaidBoss(raidBoss))
-  const battle = battleRules.createBattle(entries, {
+  const raidEntry = raidBoss && makeRaidBoss(raidBoss)
+  const options = {
     ultimateChargePercent: game.config.ultimateChargePercent,
     ...(raidBoss ? raidBattleOptions() :
       { hpMultiplier: game.config.battleHpMultiplier, spreadFocus: game.config.battleFocusSpread }),
@@ -1138,28 +1158,41 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
         persistGame()
       }
     }
-  })
+  }
+  const series = duels ? battleRules.createTeamDuelSeries(entries, options) :
+    raidEntry || new Set(entries.map(entry => entry.viewerId)).size > 10 ? battleRules.createBatchedBattle(entries, options, { boss: raidEntry }) : undefined
+  const battle = series?.battle ?? battleRules.createBattle(entries, options)
   game.setBattleActive(true)
   const boss = battle.actors.find(actor => actor.boss)
   const viewerCount = new Set(entries.filter(entry => !entry.boss).map(entry => entry.viewerId)).size
-  logDiagnostic('battle_started', { participants: entries.length - Number(Boolean(boss)), viewers: viewerCount,
+  logDiagnostic('battle_started', { participants: entries.length, viewers: viewerCount,
     ...(boss ? { boss: boss.id, baseHp: boss.raidBaseHp, maxHp: boss.maxHp, hpMultiplier: boss.hpBoost,
       duration: game.config.raidDuration } : {}) })
-  communityBattle = { battle, finishedAt: 0 }
-  battleTimer = battleTicker(battle, () => {
-    if (!battle.over || communityBattle.finishedAt) return
-    communityBattle.finishedAt = Date.now()
+  const current = { battle, series, finishedAt: 0, rewarded: new Set() }
+  communityBattle = current
+  battleTimer = battleTicker(series ?? battle, () => {
+    if (communityBattle !== current || current.finishedAt) return
+    if (series) current.battle = series.battle
+    if (raidBoss) {
+      const earned = series.rewardedViewers.filter(id => !current.rewarded.has(id))
+      if (earned.length) {
+        game.grantRaidRewards(earned, raidBoss.dropTable, raidBoss.replaceGlobalDrops)
+        for (const id of earned) current.rewarded.add(id)
+        persistGame()
+      }
+    }
+    if (!(series ?? battle).over) return
+    const winner = series?.winner ?? battle.winner
+    current.finishedAt = Date.now()
     clearInterval(battleTimer)
     game.setBattleActive(false)
     if (cycleEvent) game.completeCycleEvent(cycleEvent)
     if (raidBoss) {
-      const boss = entries.find(entry => entry.boss)
-      if (battle.winner && !battle.winner.boss) {
-        const participants = [...new Set(entries.filter(entry => !entry.boss).map(entry => entry.viewerId))]
-        game.grantRaidRewards(participants, raidBoss.dropTable, raidBoss.replaceGlobalDrops)
+      const participants = series.rewardedViewers
+      if (participants.length) {
         if (game.config.raidCatch) {
           game.setWildPaused(false)
-          game.spawnRaidPrize(boss.name, participants)
+          game.spawnRaidPrize(raidEntry.name, participants)
         }
         announceInLiveChats(botSignature(bot, bot.language === 'en' ? 'The Dynamax boss was defeated!' : '¡Derrotaron al jefe Dinamax!'))
       } else {
@@ -1168,11 +1201,11 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
       persistGame()
       return
     }
-    if (teamMode && battle.winner?.viewerId) {
-      lastTeamWinner = { id: battle.winner.viewerId, name: battle.winner.ownerName || battle.winner.name }
+    if (teamMode && winner?.viewerId) {
+      lastTeamWinner = { id: winner.viewerId, name: winner.ownerName || winner.name }
     }
-    const money = game.recordBattle(entries.map(entry => entry.viewerId), battle.winner?.viewerId, battle.winner?.speciesKey, battle.actors)
-    logDiagnostic('battle_finished', { winner: Boolean(battle.winner), money })
+    const money = game.recordBattle(entries.map(entry => entry.viewerId), winner?.viewerId, winner?.speciesKey, series?.performances ?? battle.actors)
+    logDiagnostic('battle_finished', { winner: Boolean(winner), money, ...(series && { rounds: series.total }) })
     persistGame()
   })
   return 204
@@ -1181,7 +1214,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent) {
 function tickBattleSchedule() {
   const running = game.config.running !== false
   const due = running ? game.nextCycleEvent() : null
-  const inBattle = communityBattle && !communityBattle.battle.over
+  const inBattle = communityBattleActive()
   const active = game.activeCommunityCount()
   const enough = due && active >= (due === 'raid' ? 1 : 2)
   const cancelled = Boolean(battleDueAt && (!running || !game.config.battleEnabled ||
@@ -1202,7 +1235,9 @@ function tickBattleSchedule() {
   }
   if (!enough || now < battleRetryAt) return
   const english = bot.language === 'en'
-  let message = english ? 'Battle royale starts in 1 minute!' : '¡La batalla campal empieza en 1 minuto!'
+  let message = game.config.teamBattleFormat === 'duels' ?
+    (english ? '4v4 team duels start in 1 minute!' : '¡Los duelos 4v4 empiezan en 1 minuto!') :
+    english ? 'Battle royale starts in 1 minute!' : '¡La batalla campal empieza en 1 minuto!'
   if (due === 'raid') {
     const pool = raidBosses.bosses.filter(boss => manifest.species.some(item => Number(item.id) === boss.species))
     queuedRaid = pool[Math.floor(Math.random() * pool.length)]
@@ -1210,8 +1245,8 @@ function tickBattleSchedule() {
     const difficulty = raidDifficulties[queuedRaid.difficulty][Number(english)]
     const mega = megaForms[queuedRaid.megaForm]
     const name = mega ? megaName(mega) : manifest.species.find(item => Number(item.id) === queuedRaid.species).name
-    message = english ? 'A Dynamax boss approaches! ' + name + ' · ' + difficulty :
-      '¡Se aproxima un jefe Dinamax! ' + name + ' · dificultad ' + difficulty
+    message = english ? name + ' · ' + difficulty + ' · raid starts in 1 minute. Set your team for a 30-second fight.' :
+      name + ' · dificultad ' + difficulty + ' · incursión en 1 minuto. Prepara tu equipo para una pelea de 30 segundos.'
   }
   queuedCycleEvent = due
   battleDueAt = now + 60_000
@@ -1222,7 +1257,7 @@ function tickBattleSchedule() {
 function nextScheduledEvent(nextWildAt) {
   if (game.config.running === false) return null
   if (startingEvent) return { kind: startingEvent, status: 'starting' }
-  if (communityBattle && !communityBattle.battle.over) return { kind: communityBattle.battle.raid ? 'raid' : 'royale', status: 'active' }
+  if (communityBattleActive()) return { kind: communityBattle.battle.raid ? 'raid' : 'royale', status: 'active' }
   if (battleDueAt) return { kind: queuedRaid ? 'raid' : 'royale', at: Math.max(battleDueAt, game.encounterDeadline()) }
   return nextWildAt ? { kind: 'wild', at: Math.max(nextWildAt, game.encounterDeadline()) } : null
 }
@@ -1252,6 +1287,7 @@ const routes = new Map([
   ['/ui/moves.json', ['moves.json', 'application/json']],
   ['/ui/battle-moves.json', ['battle-moves.json', 'application/json']],
   ['/ui/tactical-moves.json', ['tactical-moves.json', 'application/json']],
+  ['/ui/move-animation.js', ['move-animation.js', 'text/javascript']],
   ['/ui/combat-balance.json', ['combat-balance.json', 'application/json']],
   ['/ui/move-tags.json', ['move-tags.json', 'application/json']],
   ['/ui/tmlearn.json', ['tmlearn.json', 'application/json']],
@@ -1423,11 +1459,11 @@ const server = createServer(async (req, res) => {
         const current = communityBattle
         if (current && (!current.finishedAt || Date.now() - current.finishedAt < 4500)) {
           const battle = current.battle
-          state.battle = publicBattle(battle)
+          state.battle = publicBattle(battle, current.series)
         }
       }
       if (!overlay && communityBattle && (!communityBattle.finishedAt || Date.now() - communityBattle.finishedAt < 4500)) {
-        state.battle = publicBattle(communityBattle.battle)
+        state.battle = publicBattle(communityBattle.battle, communityBattle.series)
         state.battleStart = battleBannerUntil > Date.now()
       }
       res.end(JSON.stringify(state))
@@ -1693,14 +1729,14 @@ const server = createServer(async (req, res) => {
         void syncGameData().catch(() => {})
       }
       else if (action.reloadGameData === true || configFiles.includes(action.balanceData) || action.learnsets === 'choose' || action.raidBosses === 'choose') {
-        if (simulating || battleStarting || communityBattle && !communityBattle.battle.over) { res.writeHead(409).end(); return }
+        if (simulating || battleStarting || communityBattleActive()) { res.writeHead(409).end(); return }
         let report
         if (action.reloadGameData === true) report = reloadGameData()
         else {
           const name = action.learnsets === 'choose' ? 'learnsets' : action.raidBosses === 'choose' ? 'raid-bosses' : action.balanceData
           const selection = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] })
           if (selection.canceled) { res.writeHead(204).end(); return }
-          if (simulating || battleStarting || communityBattle && !communityBattle.battle.over) { res.writeHead(409).end(); return }
+          if (simulating || battleStarting || communityBattleActive()) { res.writeHead(409).end(); return }
           try {
             const data = parseConfig(name, await readFile(selection.filePaths[0]))
             applyConfigFile(name, data)
@@ -1947,10 +1983,10 @@ app.whenReady().then(() => {
   checkpoint = setInterval(persistGame, 5_000)
   shopTimer = setTimeout(pollShop, 1000)
   server.once('error', error => {
-    console.error(error.code === 'EADDRINUSE' ? 'El puerto 43127 está ocupado. Cierra la otra instancia de Stream Companions.' : error.message)
+    console.error(error.code === 'EADDRINUSE' ? 'El puerto ' + localPort + ' está ocupado. Cierra la otra instancia de Stream Companions.' : error.message)
     app.quit()
   })
-  server.listen(43127, '127.0.0.1', async () => {
+  server.listen(localPort, '127.0.0.1', async () => {
     try {
       await session.defaultSession.cookies.set({ url: localOrigin, name: 'sc_local_control', value: controlToken, httpOnly: true, sameSite: 'strict' })
     } catch (error) {

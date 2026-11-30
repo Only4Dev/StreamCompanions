@@ -9,6 +9,7 @@ const effects = {
   brace: ["Protege contra desplazamientos e interrupciones de impacto","Protects against displacement and impact interruptions"],
   heal: ["Recupera una fracción de los PS máximos","Restores a fraction of max HP","pct"],
   healOverTime: ["Recupera PS máximos de cada objetivo por segundo","Restores each target’s max HP each second","pct"],
+  statDrop: ['Debilitamiento acumulable', 'Stacking stat drop'],
   physicalDebuff: ["Reduce el Ataque físico","Reduces physical Attack","signed"],
   healZone: ["Crea una zona que recupera PS máximos por segundo","Creates a zone that restores max HP each second","pct"],
   cleanse: ["Elimina estados y confusión","Clears statuses and confusion"],
@@ -28,10 +29,11 @@ const effects = {
   root: ["Impide desplazarse. Permite atacar al alcance actual","Prevents movement while allowing attacks in range"],
   antiHealZone: ["Crea una zona que reduce la curación recibida por rivales","Creates a zone that reduces enemy healing","pct"],
   accuracy: ["Aumenta la probabilidad de fallar ataques normales","Increases the miss chance of standard attacks","pct"],
-  seal: ["Bloquea el ataque ofensivo disponible de mayor potencia","Blocks the strongest available offensive move"],
+  seal: ["Interrumpe o bloquea temporalmente un solo movimiento del rival","Interrupts or temporarily disables one opposing move"],
   swap: ["Intercambia posiciones con un aliado en peligro","Swaps positions with a teammate in danger"],
   rescue: ["Acerca un aliado en peligro al usuario","Pulls an endangered teammate toward the caster"],
   mark: ["El equipo del usuario prioriza al rival marcado y le hace más daño","The caster’s team prioritizes the marked opponent and deals more damage","pct"],
+  grip: ['Atrae a un rival hacia el usuario', 'Pulls an enemy toward the user', 'px'],
   pull: ["Atrae a rivales cercanos hasta la distancia indicada","Pulls nearby opponents up to the indicated distance","raw"],
   safeZone: ["Crea una zona de protección que reduce el daño recibido","Creates a protection zone that reduces incoming damage","pct"],
   breakShield: ["Elimina los escudos activos del rival","Removes the opponent’s active shields"],
@@ -65,6 +67,15 @@ export function describeTactic(move, en = false) {
   }
   const magnitude = unit === 'raw' ? amount : unit ? (unit === 'signed' && amount > 0 ? '+' : '') + pct(amount) : ''
   const details = [l(es, english) + (magnitude === '' ? '.' : ' · ' + magnitude), targets[target]]
+  if (effect === 'statDrop') {
+    const statNames = {
+      attack: l('Ataque', 'Attack'), defense: l('Defensa', 'Defense'), speed: l('Velocidad', 'Speed'),
+      specialAttack: l('Ataque Especial', 'Special Attack'), specialDefense: l('Defensa Especial', 'Special Defense')
+    }
+    details.push(Object.entries(move.tactical.stages).map(([stat, value]) => statNames[stat] + ' ' + value).join(' / '))
+    details.push(l('Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.',
+      'Each stage reduces the stat by 5%, up to 6 stages. Lasts until the end of battle or until cleared.'))
+  }
   if (move.name === 'Mofa') details.push(l('Interrumpe la preparación de movimientos de apoyo en rivales normales.',
     'Interrupts support windups on regular opponents.'))
   if (cost) details.push(l('Coste en PS máximos del usuario', 'Cost in caster max HP') + ' · ' + pct(cost))

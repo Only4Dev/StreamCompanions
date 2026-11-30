@@ -52,3 +52,14 @@
 @media (prefers-reduced-motion: reduce) {
   .lab-victory:not([hidden]) { animation: none; }
 }
+.lab-royale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  padding: 12px 0;
+  border-top: 1px solid #45606a;
+}
+.lab-royale label { display: grid; gap: 4px; }
+.lab-royale button { min-height: 36px; }
+.lab-royale [hidden] { display: none; }

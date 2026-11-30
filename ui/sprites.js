@@ -41,6 +41,12 @@ function loadImage(animation) {
   return image.complete && image.naturalWidth ? image : null
 }
 
+export function warmBattleSprites(animations) {
+  for (const key of ['Idle', 'Walk', 'Run', 'Attack', 'Shoot', 'Special0', 'Hurt', 'Faint']) {
+    if (animations?.[key]) loadImage(animations[key])
+  }
+}
+
 function readyClip(clip, animations) {
   return [clip, animations?.Idle, animations?.Walk].find(candidate => candidate && loadImage(candidate))
 }
@@ -513,7 +519,8 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           if (effect.animationProfile === 'speed-strike' && aroundCaster && effect.style === 'rush') agilityPoses.set(effect.source, effect)
           drawMeleeVolume(particles, effect, x, y, renderTime)
           if (!drawSignatureCue(context, particles, effect, x, y, renderTime)) drawMoveCue(context, particles, effect, x, y, renderTime)
-        } else if (effect.kind === 'muzzle') drawBattleContact(context, effect.x, floor - 40, effect, renderTime)
+        } else if (['area-range', 'ice-wave', 'grip'].includes(effect.kind)) drawArea(context, effect, floor, color, renderTime)
+        else if (effect.kind === 'muzzle') drawBattleContact(context, effect.x, floor - 40, effect, renderTime)
         else if (effect.kind === 'geyser') {
           const age = renderTime - effect.at
           context.save()
@@ -669,6 +676,12 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           context.stroke()
           context.restore()
         }
+        if (fighter.hp && fighter.sanctuary) {
+          drawChannel(context, x, y - 22, renderTime, '#ffce57')
+          particles.volume('halo', x, y - 36, 44, 50, 'electric', .82, renderTime)
+        }
+        if (fighter.hp && fighter.healingCast) drawChannel(context, x, y - 18, renderTime, '#67f59a')
+        if (fighter.hp && fighter.statusBarrier) drawChannel(context, x, y - 32, renderTime, '#bda7ff')
         if (fighter.hp && fighter.rooted) drawWeb(context, x, y - 6, 41, 21)
         if (fighter.hp) {
           if (fighter.physicalBarrier || fighter.specialBarrier) {
@@ -735,6 +748,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           }
           const spriteDirection = spin && !animations?.Rotate && !animations?.Twirl && Math.floor(motionTime / 65) % 2 ?
             -fighter.direction : fighter.direction
+          if (fighter.sanctuary) context.filter = 'sepia(1) saturate(2.3) brightness(1.45)'
           sprite(context, readyClip(clip, variant?.animations), x + speedShift + (activeHit ? (activeHit.direction ?? 1) * 4 : 0),
             y, spriteDirection, motionTime, false, scale, oneShot, true)
           context.restore()
@@ -840,14 +854,25 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           context.beginPath()
           context.ellipse(x, y - 6, 25 + phase * 21, 8 + phase * 5, 0, 0, Math.PI * 2)
           context.stroke()
+          for (let i = 0; i < 3; i++) {
+            const rise = (renderTime * .85 + i / 3) % 1
+            context.globalAlpha = Math.sin(rise * Math.PI) * .9
+            label(context, '+', x + (i - 1) * 22, y - 12 - rise * 55, 19, '#88ffae', 2)
+          }
+          context.restore()
+        }
+        const taunt = battle.effects?.findLast(effect => effect.kind === 'taunt-feedback' && effect.target === index && effect.expires > feedbackTime)
+        if (taunt) {
+          context.save()
+          context.globalAlpha = Math.min(1, (taunt.expires - feedbackTime) * 5)
+          label(context, 'Taunted!', x, Math.max(22, top - 25 - (feedbackTime - taunt.at) * 38), 23, '#ffbb71', 4)
           context.restore()
         }
         if (fighter.evasion || fighter.flinched) label(context, fighter.flinched ? '✦ ✦' : '≋', x + 32, top - 49, 20)
-        if (fighter.boss) continue
         drawStageMarks(context, fighter.stages, x, Math.max(16, top - 40), fighter.intimidated, fighter.temporaryStats)
         const displayName = appearance.disguised ? appearance.name : fighter.name
         const megaVariant = mega ? appearance.form.match(/-([xy])$/)?.[1].toUpperCase() : undefined
-        label(context, (fighter.teamIndex ? '#T' + fighter.teamIndex + ' · ' : '') + (fighter.ownerName ? fighter.ownerName + ' | ' : '') +
+        if (!fighter.boss) label(context, (fighter.teamIndex ? '#T' + fighter.teamIndex + ' · ' : '') + (fighter.ownerName ? fighter.ownerName + ' | ' : '') +
           (mega ? 'Mega ' : '') + displayName + (megaVariant ? ' ' + megaVariant : '') + ' · Lv. ' + fighter.level, x, top - 14, 21)
         const hp = fighter.hp / fighter.maxHp
         if (fighter.barrierHp > 0) {
@@ -859,9 +884,27 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         if (heal) {
           context.save()
           context.globalAlpha = Math.min(1, (heal.expires - feedbackTime) * 5)
+          const age = feedbackTime - heal.at
+          if (!heal.periodic && age < .48) {
+            const phase = Math.max(0, age / .48)
+            context.fillStyle = '#65ffa8'
+            context.shadowColor = '#32eb83'
+            context.shadowBlur = 10
+            context.globalAlpha = (1 - phase) * .85
+            for (let i = 0; i < 9; i++) {
+              const angle = i * Math.PI * 2 / 9
+              context.beginPath()
+              context.arc(x + Math.cos(angle) * (10 + phase * 42),
+                y - 30 + Math.sin(angle) * (6 + phase * 26), 2 + (1 - phase) * 3, 0, Math.PI * 2)
+              context.fill()
+            }
+            context.shadowBlur = 0
+            context.globalAlpha = Math.min(1, (heal.expires - feedbackTime) * 5)
+          }
           label(context, '+' + Math.round(heal.amount), x + 30, Math.max(25, top - 42 - (feedbackTime - heal.at) * 42), 23, '#8bffaa', 4)
           context.restore()
         }
+        if (fighter.boss) continue
         context.fillStyle = '#131b22'
         context.fillRect(x - 46, top - 8, 92, 9)
         context.fillStyle = hp <= .2 ? '#ed5863' : hp <= .5 ? '#ffce66' : '#65e595'
@@ -875,6 +918,12 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         }
       }
       particles.paint(context, width, height)
+      if (battle.duelTotal > 1) {
+        label(context, (battle.stagePhase === 'raid' ? (state.bot?.language === 'en' ? 'Raid stage ' : 'Tanda ') :
+          battle.stagePhase === 'pool' ? (state.bot?.language === 'en' ? 'Royale pool ' : 'Grupo royale ') :
+          (state.bot?.language === 'en' ? 'Duel ' : 'Duelo ')) + battle.duelRound + ' / ' + battle.duelTotal,
+          width / 2, 34, 24, '#a9f4d6')
+      }
       if (battle.raid && battle.over) label(context, state.battle.actors.some(actor => actor.boss && actor.hp) ?
         (state.bot?.language === 'es' ? 'Incursión terminada' : 'Raid ended') : (state.bot?.language === 'es' ? '¡Jefe derrotado!' : 'Boss defeated!'), width / 2, height * .63, 49, '#ffe7a6')
       else if (state.battle.over && state.battle.winner) label(context, state.battle.winner +

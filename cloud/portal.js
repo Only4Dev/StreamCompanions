@@ -20,7 +20,7 @@ import { webEnglish } from "./web-copy.js"
 import { authorizeUrl, eraseAccount, platformIdentity, providerConfig, sessionKey, signIn, unlinkIdentity } from './auth.js'
 import { nationalDex } from './national-dex.js'
 import { kanto } from './kanto.js'
-import { baseStatsData, battleBehaviours, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves, moveStatusRule, validBattleBehaviour, withBattleData } from '../dev/battle.js'
+import { baseStatsData, battleBehaviours, battleTeamSize, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves, moveStatusRule, validBattleBehaviour, withBattleData } from '../dev/battle.js'
 import { gameDataNames, readCommunityGameData } from './game-data.js'
 import { renderMovesWiki } from './move-wiki.js'
 import { attackRangeClass, rangeLabels } from './move-range.js'
@@ -1434,7 +1434,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const body = await request.text()
     if (body.length > 2048) return new Response(null, { status: 413 })
     const form = new URLSearchParams(body)
-    const slots = [0, 1, 2].map(index => ({ pokemon: form.get('pokemon' + index) ?? '',
+    const slots = Array.from({ length: battleTeamSize }, (_, index) => ({ pokemon: form.get('pokemon' + index) ?? '',
       ...(form.has('behaviour' + index) && form.get('behaviour' + index) !== 'auto' ? { behaviour: form.get('behaviour' + index) } : {}),
       ...(form.has('item' + index) ? { heldItem: form.get('item' + index) } : {}) }))
     const team = slots.filter(slot => slot.pokemon)
@@ -1676,7 +1676,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
         (batch ? quantity + editor : legacy) + '</section>' + (batch || pending ? '<script src="/assets/training.js?v=3" defer></script>' : '')
     }
     const stats = [['PS', 'HP', 'maxHp'], ['ATK', 'ATK', 'attack'], ['SPA', 'SPA', 'specialAttack'],
-      ['DEF', 'DEF', 'defense'], ['SPD', 'SPD', 'specialDefense'], ['SPE', 'SPE', 'speed']]
+      ['DEF', 'DEF', 'defense'], ['SPD', 'SPD', 'specialDefense'], ['SPE', 'SPE', 'speed'], ['Apoyo', 'Support', 'supportPower']]
     const returnToDex = '/?' + new URLSearchParams(locationParams)
     const suffix = speciesKey.endsWith(' ✦') ? ' ✦' : ''
     const members = familyLinks(detail.id)
@@ -1740,7 +1740,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const megaPreview = !megaVariants.length ? '' : '<details class="held-frame"><summary class="button">' +
       (en ? 'View Mega stats' : 'Ver estadísticas Mega') + '</summary>' + megaVariants.map(([id, form]) => {
         const balance = megaBalance[id]
-        const effective = { ...detail.stats, ...megaStats(detail.stats, balance) }
+        const effective = { ...detail.stats, ...megaStats(detail.stats, balance, detail.rank) }
         const ability = abilitiesData.definitions[balance.ability]
         return '<h3>' + escape(megaName(form)) + form.types.map(type => typeIcon(type, en)).join('') + '</h3><dl class="battle-stats">' +
           stats.map(([es, english, key]) => '<div><dt>' + (en ? english : es) + '</dt><dd>' +
@@ -1999,9 +1999,9 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       const id = dexByName.get(name.replace(/ ✦$/, ''))
       return id ? [[name, encounterSprite(id, name.endsWith(' ✦'))]] : []
     }))
-    const slotNames = en ? ['Lead', 'Teammate', 'Third slot'] : ['Líder', 'Compañero', 'Tercer puesto']
+    const slotNames = en ? ['Lead', 'Teammate', 'Third slot', 'Fourth slot'] : ['Líder', 'Compañero', 'Tercer puesto', 'Cuarto puesto']
     teamPage = '<section class="sheet"><h2>' + (en ? 'Battle team' : 'Equipo de batalla') + '</h2><p>' +
-      (en ? 'Choose up to three Pokémon from different evolution lines. If your team is empty, your summoned Pokémon leads.' : 'Elige hasta tres Pokémon de líneas evolutivas distintas. Si dejas el equipo vacío, tu Pokémon invocado ocupa el primer puesto.') +
+      (en ? 'Choose up to four Pokémon from different evolution lines. If your team is empty, your summoned Pokémon leads.' : 'Elige hasta cuatro Pokémon de líneas evolutivas distintas. Si dejas el equipo vacío, tu Pokémon invocado ocupa el primer puesto.') +
       '</p><p class="meta">' + (en ? 'Edit and save the active moves to unlock behaviours. Each option shows how many moves it requires.' :
         'Edita y guarda los ataques activos para habilitar comportamientos. Cada opción indica cuántos ataques necesita.') + '</p>' +
       (url.searchParams.has('movesSaved') ? '<p role="status">' + (en ? 'Moves saved.' : 'Ataques guardados.') + '</p>' : '') + (message ? '<p role="status">' + escape(message) + '</p>' : '') +

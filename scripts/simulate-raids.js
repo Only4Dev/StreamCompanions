@@ -1,7 +1,7 @@
 import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs'
 import { once } from 'node:events'
 import { join, resolve } from 'node:path'
-import { createBattle } from '../dev/battle.js'
+import { battleTeamSize, createBatchedBattle, raidRoundSeconds } from '../dev/battle.js'
 import { raidBossEntry, simEntry } from '../desktop/balance-sim.js'
 import roster from '../ui/raid-bosses.json' with { type: 'json' }
 import learnsets from '../ui/learnsets.json' with { type: 'json' }
@@ -41,16 +41,16 @@ for (const boss of bosses) for (const scenario of scenarios) {
     const party = attackers.slice(0, scenario.count - scenario.utilitySlots).map(id => entry(id))
     const supports = support.slice(0, scenario.utilitySlots).map(([id, selected]) => entry(id, scenario.useSupport ? selected : undefined))
     if (scenario.tank) party[0] = entry(967)
-    const raidParty = Array.from({ length: Math.ceil(scenario.count / 3) }, (_, group) => {
+    const raidParty = Array.from({ length: Math.ceil(scenario.count / battleTeamSize) }, (_, group) => {
       const lead = supports[group] ? [supports[group]] : []
-      return [...lead, ...party.splice(0, 3 - lead.length)].map(member => ({ ...member, viewerId: 'viewer-' + group }))
+      return [...lead, ...party.splice(0, battleTeamSize - lead.length)].map(member => ({ ...member, viewerId: 'viewer-' + group }))
     }).flat()
     const entries = [...raidParty, raidBossEntry(boss)]
     const fighter = entries.length - 1
     const events = []
     const damageByPokemon = entries.slice(0, fighter).map((member, index) => ({ index, name: member.name, fromBoss: 0, toBoss: 0, absorbed: 0 }))
     let bossDamage = 0, partyDamage = 0, absorbed = 0, healed = 0, guarded = 0, missedProjectiles = 0, distance = 0, enragedAt = null
-    const battle = createBattle(entries, { raid: true, duration: 120, random, onCombatEvent(event) {
+    const stage = createBatchedBattle(raidParty, { random, onCombatEvent(event) {
       if (event.kind === 'damage') {
         if (event.source === fighter) {
           bossDamage += event.amount
@@ -68,11 +68,12 @@ for (const boss of bosses) for (const scenario of scenarios) {
       if (event.kind === 'heal') healed += event.amount
       if (event.kind === 'miss' && event.source === fighter) missedProjectiles++
       if (run === 0) events.push(event)
-    } })
+    } }, { boss: entries[fighter] })
+    const battle = stage.battle
     const actor = battle.actors[fighter]
     let prior = actor.x
     while (!battle.over) {
-      battle.step(1 / 60)
+      stage.step(1 / 60)
       distance += Math.abs(actor.x - prior)
       prior = actor.x
       if (enragedAt === null && actor.hp <= actor.maxHp * .2) enragedAt = Math.round(battle.time * 10) / 10
@@ -95,5 +96,5 @@ for (const boss of bosses) for (const scenario of scenarios) {
 }
 stream.end()
 await once(stream, 'finish')
-writeFileSync(join(destination, 'resumen.json'), JSON.stringify({ duration: 120, rounds, results }, null, 2) + '\n')
+writeFileSync(join(destination, 'resumen.json'), JSON.stringify({ duration: raidRoundSeconds, rounds, results }, null, 2) + '\n')
 console.table(results.map(({ samples, ...summary }) => summary))

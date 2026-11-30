@@ -1,6 +1,6 @@
 {
   "notas": "Los índices usan IDs de ataques. Una entrada puede pertenecer a varias categorías. Los datos salen del motor y de los JSON incluidos en el repositorio. Regenera con npm run moves:generate.",
-  "total": 338,
+  "total": 343,
   "categorias": {
     "normal": [
       "accelerock",
@@ -75,8 +75,10 @@
       "frost",
       "giga",
       "gravelwave",
+      "gravityanchor",
       "growth",
       "guard",
+      "guarderosion",
       "gunkshot",
       "gust",
       "headbutt",
@@ -93,6 +95,7 @@
       "hydro",
       "hypnosis",
       "ice",
+      "icefanfare",
       "icefang",
       "icepunch",
       "iceshard",
@@ -143,6 +146,7 @@
       "poisonpowder",
       "poisontail",
       "pollenblast",
+      "pollenpuff",
       "populationbomb",
       "powergem",
       "powerwhip",
@@ -166,6 +170,7 @@
       "seed",
       "shadow",
       "shadowflare",
+      "shadowgrip",
       "shadowsneak",
       "sharedguard",
       "silkstorm",
@@ -275,6 +280,7 @@
       "raidcreamwave",
       "raiddragonstorm",
       "raidgeysers",
+      "raidlopunnykick",
       "raidmeteorcrash",
       "raidshellslam",
       "raidthunder",
@@ -377,6 +383,7 @@
       "ultimate-poison",
       "ultimate-psychic",
       "ultimate-rock",
+      "ultimate-sanctuary",
       "ultimate-steel",
       "ultimate-water"
     ],
@@ -448,7 +455,6 @@
       "faketears",
       "fortress",
       "grassField",
-      "gravityanchor",
       "hail",
       "haze",
       "healbell",
@@ -462,7 +468,6 @@
       "mentalresonance",
       "metalcoat",
       "overcharge",
-      "pollenpuff",
       "preymark",
       "protectiveinstinct",
       "razorshell",
@@ -658,30 +663,32 @@
     },
     "alpharoar": {
       "nombre": "Rugido Alfa",
-      "descripcion": "Reduce el Ataque físico · -10 % · Rivales dentro del alcance",
+      "descripcion": "Debilitamiento acumulable. · Rivales dentro del alcance · Ataque -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "normal"
       ],
       "tipo": "normal",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 15,
-      "ppJugadorIncursion": 15,
+      "pp": 6,
+      "ppJugadorIncursion": 6,
       "alcance": 300,
       "claseAlcance": null,
-      "recargaSegundos": 12,
+      "recargaSegundos": 8,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
         "status",
         "debuff"
       ],
-      "animacion": "tactic-physicalDebuff",
-      "duracionSegundos": 5,
+      "animacion": "tactic-statDrop",
       "tactica": {
         "target": "enemies",
-        "effect": "physicalDebuff",
-        "amount": -0.1
+        "effect": "statDrop",
+        "amount": -1,
+        "stages": {
+          "attack": -1
+        }
       }
     },
     "ambushgate": {
@@ -961,7 +968,7 @@
     },
     "auroraveil": {
       "nombre": "Velo Aurora",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Escudo para el equipo. Absorbe daño físico y especial hasta el 20% de los PS máximos de cada aliado.",
+      "descripcion": "Activa un efecto de campo, defensa o mejora. Impide nuevos estados alterados durante 5 s. Se puede reaplicar 5 s después de que termine.",
       "categorias": [
         "normal",
         "tm",
@@ -978,11 +985,10 @@
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
-        "support",
-        "shield"
+        "support"
       ],
       "animacion": "tactic-shield",
-      "duracionSegundos": 6
+      "duracionSegundos": 5
     },
     "avalanche": {
       "nombre": "Alud",
@@ -1179,7 +1185,7 @@
     },
     "brickbreak": {
       "nombre": "Demolición",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Rompe los escudos de daño del objetivo antes de infligir daño.",
       "categorias": [
         "normal"
       ],
@@ -1316,7 +1322,7 @@
     },
     "calmmind": {
       "nombre": "Paz Mental",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque Especial +1 y Defensa Especial +1 (8% por nivel).",
+      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque Especial +1 y Defensa Especial +1 (5% por nivel).",
       "categorias": [
         "normal",
         "mejora"
@@ -1342,30 +1348,32 @@
     },
     "charm": {
       "nombre": "Encanto",
-      "descripcion": "Modifica el Ataque físico · -25 % · Un rival",
+      "descripcion": "Debilitamiento acumulable. · Un rival · Ataque -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "sinAsignar"
       ],
       "tipo": "fairy",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 3,
-      "ppJugadorIncursion": 3,
+      "pp": 6,
+      "ppJugadorIncursion": 6,
       "alcance": 360,
       "claseAlcance": null,
-      "recargaSegundos": 12,
+      "recargaSegundos": 5,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
         "status",
         "debuff"
       ],
-      "animacion": "tactic-attack",
-      "duracionSegundos": 6,
+      "animacion": "tactic-statDrop",
       "tactica": {
         "target": "enemy",
-        "effect": "attack",
-        "amount": -0.25
+        "effect": "statDrop",
+        "amount": -1,
+        "stages": {
+          "attack": -1
+        }
       }
     },
     "claw": {
@@ -1449,7 +1457,7 @@
     },
     "cosmicpower": {
       "nombre": "Masa Cósmica",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Defensa +1 y Defensa Especial +1 (8% por nivel).",
+      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Defensa +1 y Defensa Especial +1 (5% por nivel).",
       "categorias": [
         "normal",
         "mejora"
@@ -1837,7 +1845,7 @@
     },
     "dragondance": {
       "nombre": "Danza Dragón",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque +1 y Velocidad +1 (8% por nivel).",
+      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque +1 y Velocidad +1 (5% por nivel).",
       "categorias": [
         "normal",
         "mejora"
@@ -2135,18 +2143,18 @@
     },
     "elementalseal": {
       "nombre": "Sello Elemental",
-      "descripcion": "Bloquea el ataque ofensivo disponible de mayor potencia. · Un rival",
+      "descripcion": "Interrumpe o bloquea temporalmente un solo movimiento del rival. · Un rival",
       "categorias": [
         "sinAsignar"
       ],
       "tipo": "ghost",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 2,
-      "ppJugadorIncursion": 2,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
       "alcance": 370,
       "claseAlcance": null,
-      "recargaSegundos": 16,
+      "recargaSegundos": 15,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
@@ -2155,7 +2163,7 @@
         "crowdControl"
       ],
       "animacion": "tactic-seal",
-      "duracionSegundos": 4,
+      "duracionSegundos": 3.5,
       "tactica": {
         "target": "enemy",
         "effect": "seal",
@@ -2311,30 +2319,32 @@
     },
     "faketears": {
       "nombre": "Llanto Falso",
-      "descripcion": "Modifica la Defensa Especial · -25 % · Un rival",
+      "descripcion": "Debilitamiento acumulable. · Un rival · Defensa Especial -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "sinAsignar"
       ],
       "tipo": "dark",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 3,
-      "ppJugadorIncursion": 3,
+      "pp": 6,
+      "ppJugadorIncursion": 6,
       "alcance": 360,
       "claseAlcance": null,
-      "recargaSegundos": 12,
+      "recargaSegundos": 5,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
         "status",
         "debuff"
       ],
-      "animacion": "tactic-specialDefense",
-      "duracionSegundos": 6,
+      "animacion": "tactic-statDrop",
       "tactica": {
         "target": "enemy",
-        "effect": "specialDefense",
-        "amount": -0.25
+        "effect": "statDrop",
+        "amount": -1,
+        "stages": {
+          "specialDefense": -1
+        }
       }
     },
     "fireblast": {
@@ -2741,7 +2751,7 @@
       "nombre": "Ancla Gravitacional",
       "descripcion": "Impide desplazarse. Permite atacar al alcance actual. · Un rival",
       "categorias": [
-        "sinAsignar"
+        "normal"
       ],
       "tipo": "psychic",
       "clase": "status",
@@ -2767,7 +2777,7 @@
     },
     "growth": {
       "nombre": "Desarrollo",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque +1 y Ataque Especial +1 (8% por nivel).",
+      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque +1 y Ataque Especial +1 (5% por nivel).",
       "categorias": [
         "normal",
         "mejora"
@@ -2811,6 +2821,37 @@
         "shield"
       ],
       "animacion": "ward"
+    },
+    "guarderosion": {
+      "nombre": "Erosión de Guardia",
+      "descripcion": "Debilitamiento acumulable. · Un rival · Defensa -1 / Defensa Especial -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "ghost",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 6,
+      "ppJugadorIncursion": 6,
+      "alcance": 420,
+      "claseAlcance": null,
+      "recargaSegundos": 5,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff"
+      ],
+      "animacion": "tactic-statDrop",
+      "tactica": {
+        "target": "enemy",
+        "effect": "statDrop",
+        "amount": -1,
+        "stages": {
+          "defense": -1,
+          "specialDefense": -1
+        }
+      }
     },
     "gunkshot": {
       "nombre": "Lanzamugre",
@@ -2928,11 +2969,11 @@
       "tipo": "psychic",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 15,
-      "ppJugadorIncursion": 15,
+      "pp": 5,
+      "ppJugadorIncursion": 5,
       "alcance": 620,
       "claseAlcance": null,
-      "recargaSegundos": 9,
+      "recargaSegundos": 6,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
@@ -2984,7 +3025,7 @@
       "ppJugadorIncursion": 15,
       "alcance": 480,
       "claseAlcance": null,
-      "recargaSegundos": 10,
+      "recargaSegundos": 7,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
@@ -3003,11 +3044,11 @@
       "tipo": "psychic",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 15,
-      "ppJugadorIncursion": 15,
+      "pp": 4,
+      "ppJugadorIncursion": 4,
       "alcance": 500,
       "claseAlcance": null,
-      "recargaSegundos": 11,
+      "recargaSegundos": 7,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
@@ -3241,6 +3282,25 @@
       "duracionEstado": 5,
       "etiquetas": [],
       "animacion": "bolt"
+    },
+    "icefanfare": {
+      "nombre": "Cresta de Hielo",
+      "descripcion": "Golpea a los rivales dentro del alcance por delante del usuario.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "ice",
+      "clase": "special",
+      "potenciaBase": 48,
+      "pp": 7,
+      "ppJugadorIncursion": 21,
+      "alcance": 390,
+      "claseAlcance": "A distancia media",
+      "recargaSegundos": 7,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "eruption"
     },
     "icefang": {
       "nombre": "Colmillo Hielo",
@@ -3673,7 +3733,7 @@
       "ppJugadorIncursion": 15,
       "alcance": 480,
       "claseAlcance": null,
-      "recargaSegundos": 16,
+      "recargaSegundos": 10,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
@@ -3728,8 +3788,8 @@
       "tipo": "fairy",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 15,
-      "ppJugadorIncursion": 15,
+      "pp": 2,
+      "ppJugadorIncursion": 2,
       "alcance": 480,
       "claseAlcance": null,
       "recargaSegundos": 16,
@@ -3771,7 +3831,7 @@
     },
     "lightscreen": {
       "nombre": "Pantalla Luz",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Escudo para el equipo. Absorbe daño especial hasta el 20% de los PS máximos de cada aliado.",
+      "descripcion": "Activa un efecto de campo, defensa o mejora. Escudo para el equipo. Absorbe daño especial hasta el 20% de los PS máximos de cada aliado. Se puede reaplicar 5 s después de que se rompa o expire.",
       "categorias": [
         "normal",
         "tm",
@@ -3973,30 +4033,33 @@
     },
     "mentaldistortion": {
       "nombre": "Distorsión Mental",
-      "descripcion": "Modifica la recarga de ataques ofensivos iniciados durante el efecto · +25 % · Un rival",
+      "descripcion": "Debilitamiento acumulable. · Un rival · Ataque Especial -1 / Velocidad -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "sinAsignar"
       ],
       "tipo": "psychic",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 2,
-      "ppJugadorIncursion": 2,
+      "pp": 6,
+      "ppJugadorIncursion": 6,
       "alcance": 370,
       "claseAlcance": null,
-      "recargaSegundos": 15,
+      "recargaSegundos": 5,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
         "status",
         "debuff"
       ],
-      "animacion": "tactic-tempo",
-      "duracionSegundos": 5,
+      "animacion": "tactic-statDrop",
       "tactica": {
         "target": "enemy",
-        "effect": "tempo",
-        "amount": 0.25
+        "effect": "statDrop",
+        "amount": -1,
+        "stages": {
+          "specialAttack": -1,
+          "speed": -1
+        }
       }
     },
     "mentalresonance": {
@@ -4297,7 +4360,7 @@
     },
     "nastyplot": {
       "nombre": "Maquinación",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque Especial +2 (8% por nivel).",
+      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque Especial +2 (5% por nivel).",
       "categorias": [
         "normal",
         "mejora"
@@ -4725,19 +4788,19 @@
     },
     "pollenpuff": {
       "nombre": "Bola de Polen",
-      "descripcion": "Afecta a compañeros del mismo viewer. Cura al aliado seleccionado un 25% de sus PS máximos.",
+      "descripcion": "Afecta a compañeros del mismo viewer. Cura al aliado seleccionado un 12% de sus PS máximos.",
       "categorias": [
-        "apoyo",
-        "sinAsignar"
+        "normal",
+        "apoyo"
       ],
       "tipo": "bug",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 2,
-      "ppJugadorIncursion": 2,
+      "pp": 15,
+      "ppJugadorIncursion": 15,
       "alcance": 500,
       "claseAlcance": null,
-      "recargaSegundos": 9,
+      "recargaSegundos": 2,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
@@ -5123,6 +5186,25 @@
       "etiquetas": [],
       "animacion": "eruption"
     },
+    "raidlopunnykick": {
+      "nombre": "Patada Meteórica de Lopunny",
+      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "categorias": [
+        "jefe"
+      ],
+      "tipo": "fighting",
+      "clase": "physical",
+      "potenciaBase": 88,
+      "pp": 8,
+      "ppJugadorIncursion": 24,
+      "alcance": 215,
+      "claseAlcance": "Cuerpo a cuerpo",
+      "recargaSegundos": 5,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "kick"
+    },
     "raidmeteorcrash": {
       "nombre": "Colisión Meteórica",
       "descripcion": "Ataca dentro del área de impacto.",
@@ -5307,8 +5389,8 @@
       "tipo": "normal",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 15,
-      "ppJugadorIncursion": 15,
+      "pp": 1,
+      "ppJugadorIncursion": 1,
       "alcance": 0,
       "claseAlcance": null,
       "recargaSegundos": 10,
@@ -5321,7 +5403,7 @@
     },
     "reflect": {
       "nombre": "Reflejo",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Escudo para el equipo. Absorbe daño físico hasta el 20% de los PS máximos de cada aliado.",
+      "descripcion": "Activa un efecto de campo, defensa o mejora. Escudo para el equipo. Absorbe daño físico hasta el 20% de los PS máximos de cada aliado. Se puede reaplicar 5 s después de que se rompa o expire.",
       "categorias": [
         "normal",
         "tm",
@@ -5358,7 +5440,7 @@
       "ppJugadorIncursion": 15,
       "alcance": 180,
       "claseAlcance": null,
-      "recargaSegundos": 18,
+      "recargaSegundos": 13,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
@@ -5699,30 +5781,32 @@
     },
     "screech": {
       "nombre": "Chirrido",
-      "descripcion": "Modifica la Defensa física · -25 % · Un rival",
+      "descripcion": "Debilitamiento acumulable. · Un rival · Defensa -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "sinAsignar"
       ],
       "tipo": "normal",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 3,
-      "ppJugadorIncursion": 3,
+      "pp": 6,
+      "ppJugadorIncursion": 6,
       "alcance": 360,
       "claseAlcance": null,
-      "recargaSegundos": 12,
+      "recargaSegundos": 5,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
         "status",
         "debuff"
       ],
-      "animacion": "tactic-defense",
-      "duracionSegundos": 6,
+      "animacion": "tactic-statDrop",
       "tactica": {
         "target": "enemy",
-        "effect": "defense",
-        "amount": -0.25
+        "effect": "statDrop",
+        "amount": -1,
+        "stages": {
+          "defense": -1
+        }
       }
     },
     "seed": {
@@ -5822,6 +5906,34 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "bolt"
+    },
+    "shadowgrip": {
+      "nombre": "Garra Sombría de Arrastre",
+      "descripcion": "Atrae a un rival hacia el usuario · 29.500 % · Un rival",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "ghost",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 450,
+      "claseAlcance": null,
+      "recargaSegundos": 14,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "reposition",
+        "crowdControl"
+      ],
+      "animacion": "tactic-grip",
+      "tactica": {
+        "target": "enemy",
+        "effect": "grip",
+        "amount": 295
+      }
     },
     "shadowsneak": {
       "nombre": "Sombra Vil",
@@ -6819,30 +6931,33 @@
     },
     "tickle": {
       "nombre": "Cosquillas",
-      "descripcion": "Reduce el Ataque físico · -18 % · Un rival",
+      "descripcion": "Debilitamiento acumulable. · Un rival · Ataque -1 / Defensa -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "normal"
       ],
       "tipo": "normal",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 15,
-      "ppJugadorIncursion": 15,
+      "pp": 6,
+      "ppJugadorIncursion": 6,
       "alcance": 270,
       "claseAlcance": null,
-      "recargaSegundos": 10,
+      "recargaSegundos": 5,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
         "status",
         "debuff"
       ],
-      "animacion": "tactic-physicalDebuff",
-      "duracionSegundos": 5,
+      "animacion": "tactic-statDrop",
       "tactica": {
         "target": "enemy",
-        "effect": "physicalDebuff",
-        "amount": -0.18
+        "effect": "statDrop",
+        "amount": -1,
+        "stages": {
+          "attack": -1,
+          "defense": -1
+        }
       }
     },
     "toxic": {
@@ -7237,6 +7352,26 @@
       "etiquetas": [],
       "animacion": "ultimate"
     },
+    "ultimate-sanctuary": {
+      "nombre": "Santuario Dorado",
+      "descripcion": "Protege al equipo de daño y estados nuevos durante 3 s.",
+      "categorias": [
+        "definitivo"
+      ],
+      "tipo": "fairy",
+      "clase": "adaptive",
+      "potenciaBase": 0,
+      "pp": 1,
+      "ppJugadorIncursion": 1,
+      "alcance": 1920,
+      "claseAlcance": null,
+      "recargaSegundos": null,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "ultimate",
+      "duracionSegundos": 3
+    },
     "ultimate-steel": {
       "nombre": "Viga Colosal",
       "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 3 pulsos.",
@@ -7542,11 +7677,11 @@
       "tipo": "normal",
       "clase": "status",
       "potenciaBase": 0,
-      "pp": 15,
-      "ppJugadorIncursion": 15,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
       "alcance": 480,
       "claseAlcance": null,
-      "recargaSegundos": 12,
+      "recargaSegundos": 10,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
@@ -7559,7 +7694,7 @@
         "target": "ally",
         "effect": "heal",
         "amount": 0.3,
-        "channel": 2
+        "channel": 1.25
       }
     },
     "wisp": {

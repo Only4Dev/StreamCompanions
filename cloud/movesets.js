@@ -54,7 +54,7 @@ export function creatureMoves(speciesKey, xp, dna = 0, training, tmMoves) {
     unlockedAt,
     options: [...new Set([...moveOptions(form, types, final, rank).filter(key => !moves[key].ultimate), ...learned])],
     learned,
-    ultimates: ultimateOptions(types, rank)
+    ultimates: ultimateOptions(types, rank, form)
   }
 }
 

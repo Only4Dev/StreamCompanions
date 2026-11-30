@@ -267,10 +267,46 @@ export function drawStatus(ctx, kind, x, y, time, width = 48, height = 55) {
 
 export function drawArea(ctx, effect, floor, color, time) {
   const { x, reach, visual, kind } = effect
+  if (!Number.isFinite(x) || kind !== 'grip' && !(reach >= 0)) return
   const progress = Math.max(0, Math.min(1, (time - effect.at) / (effect.expires - effect.at)))
   const warning = kind === 'warning'
   ctx.save()
-  if (visual === 'quake') {
+  if (kind === 'area-range') {
+    const left = effect.direction === 1 ? x : x - reach
+    const right = effect.direction === -1 ? x : x + reach
+    ctx.fillStyle = color
+    ctx.globalAlpha = .22 * (1 - progress * .6)
+    ctx.fillRect(left, floor - 12, right - left, 14)
+    ctx.globalAlpha = .65 * (1 - progress * .6)
+    ctx.fillRect(left, floor - 2, right - left, 3)
+  } else if (kind === 'ice-wave') {
+    for (let index = 0; index < 9; index++) {
+      const age = progress - index * .052
+      if (age < 0 || age > .6) continue
+      const spikeX = x + effect.direction * reach * (index + 1) / 9
+      const height = (22 + index * 9) * Math.min(1, age * 12)
+      ctx.globalAlpha = Math.min(1, (1 - age) * 1.25)
+      ctx.fillStyle = '#91eaff'
+      ctx.strokeStyle = '#eaffff'
+      ctx.beginPath()
+      ctx.moveTo(spikeX - 15, floor)
+      ctx.lineTo(spikeX + effect.direction * 17, floor - height)
+      ctx.lineTo(spikeX + 17, floor)
+      ctx.closePath()
+      ctx.fill()
+      ctx.stroke()
+    }
+  } else if (kind === 'grip') {
+    ctx.strokeStyle = '#de98ff'
+    ctx.shadowColor = '#ad49db'
+    ctx.shadowBlur = 18
+    ctx.lineWidth = 7 * (1 - progress) + 2
+    ctx.beginPath()
+    ctx.moveTo(effect.origin, floor - 44)
+    for (let i = 1; i <= 10; i++) ctx.lineTo(effect.origin + (x - effect.origin) * i / 10,
+      floor - 44 + Math.sin(i * 2 + time * 37) * 11)
+    ctx.stroke()
+  } else if (visual === 'quake') {
     const surface = floor - 4
     const spread = reach * (warning ? progress : 1)
     ctx.strokeStyle = warning ? '#d9a66b' : '#f6d396'

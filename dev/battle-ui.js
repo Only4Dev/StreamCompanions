@@ -1,5 +1,6 @@
-import { battleClip, sprite, spriteScale } from '/sprites.js'
-import { arena, battleRoster, battleManeuver, createBattle, formAtLevel, hpColor, moveOptions, moves, movesFor, ultimateOptions } from './battle.js'
+import { battleClip, sprite, spriteScale, warmBattleSprites } from '/sprites.js'
+import { arena, battleRoster, battleManeuver, battleTeamSize, createBattle, createRoyalePreview, formAtLevel, hpColor, moveOptions, moves, movesFor, ultimateOptions } from './battle.js'
+import raidBosses from '/ui/raid-bosses.json' with { type: 'json' }
 import { maxLevel, ultimateLevel } from '/levels.js'
 import { drawArea, drawBattleContact, drawChannel, drawClash, drawDigMound, drawField, drawGraveyard, drawHeavyFireImpact, drawHyper, drawOngoing, drawPoisonHazard, drawProjectile, drawPunch, drawStatus, drawTarget, drawUltimate, drawWaterImpact } from './battle-vfx.js'
 
@@ -11,14 +12,16 @@ const auras = {
   speed: ['↑', '#9af36b'], evasion: ['≋', '#e1b5ff'], mind: ['✦', '#f2b3ff']
 }
 const palette = type => colors[type] ?? '#e1b5ff'
+const teamColors = ['#79e0ff', '#ff9777', '#ffe080', '#cba6ff', '#9cf6ab',
+  '#ffabd9', '#fcb460', '#8aafff', '#f0a2ff', '#9bebe0']
 const words = {
-  es: { tab: 'Combate dev', title: 'Laboratorio de combate', random: 'Ronda aleatoria', test: 'Probar movimiento',
+  es: { roles: { defender: 'tanque', support: 'apoyo', melee: 'cuerpo a cuerpo', ranged: 'rango', mixed: 'mixto' }, tab: 'Combate dev', title: 'Laboratorio de combate', random: 'Ronda aleatoria', test: 'Probar movimiento',
     level: 'Nivel', pokemon: 'Pokémon de prueba', move: 'Movimiento', idle: 'Elige una ronda o un movimiento.',
     over: 'Fin de la ronda sin ganador', wins: 'ganó', victory: 'Victoria', live: 'Ronda en curso', manual: 'Prueba de movimiento',
     sudden: 'Muerte súbita', kit: 'Ataques disponibles en la prueba', all: 'Probar cualquier ataque', community: 'Batalla de viewers',
     communityError: 'Conecta Twitch y reúne al menos dos summons activos. Solo puede haber una batalla en curso.',
     hint: 'Pokédex Nacional · Las pruebas usan las mismas probabilidades de estado que la ronda.' },
-  en: { tab: 'Battle dev', title: 'Battle lab', random: 'Random round', test: 'Test move',
+  en: { roles: { defender: 'tank', support: 'support', melee: 'melee', ranged: 'ranged', mixed: 'mixed' }, tab: 'Battle dev', title: 'Battle lab', random: 'Random round', test: 'Test move',
     level: 'Level', pokemon: 'Test Pokémon', move: 'Move', idle: 'Choose a round or a move.',
     over: 'Round ended without a winner', wins: 'wins', victory: 'Victory', live: 'Round in progress', manual: 'Move test',
     sudden: 'Sudden death', kit: 'Moves available for testing', all: 'Try any move', community: 'Viewer battle',
@@ -32,18 +35,30 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
   pane.innerHTML = '<section><h2></h2><p class="lab-hint"></p><form class="lab-controls">' +
     '<label><span></span><select name="pokemon"></select></label>' +
     '<label><span></span><select name="move"></select></label>' +
-    '<label><span></span><input name="level" type="number" min="1" max="' + maxLevel + '" value="20" required></label>' +
+    '<label><span></span><input name="level" type="number" min="1" max="' + maxLevel + '" value="45" required></label>' +
     '<label><input type="checkbox" name="allMoves"> <span></span></label>' +
     '<button type="button" data-start="random"></button><button type="submit" data-start="test"></button>' +
-    '<button type="button" data-start="community"></button></form><p class="lab-error" role="status"></p>' +
+    '<button type="button" data-start="community"></button></form>' +
+    '<form class="lab-royale"><label><span></span><select name="format"><option value="royale"></option><option value="duels"></option><option value="raid"></option></select></label>' +
+    '<label><span></span><select name="teams"></select></label>' +
+    '<label class="lab-boss" hidden><span></span><select name="boss"></select></label>' +
+    '<label class="lab-raid-build" hidden><span></span><select name="raidBuild"><option value="full"></option><option value="untrained"></option><option value="offense"></option><option value="control"></option><option value="synergy"></option><option value="varied"></option></select></label>' +
+    '<label><span></span><select name="pp"><option value="limited"></option><option value="unlimited"></option></select></label>' +
+    '<label><span></span><select name="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>' +
+    '<button type="submit" data-start="royale"></button><button type="button" data-start="replay" disabled></button>' +
+    '<button type="button" data-start="pause" disabled></button></form><p class="lab-error" role="status"></p>' +
     '<p class="lab-learnset lab-hint"></p><p class="lab-status" role="status"></p><div class="lab-stage"><canvas width="1920" height="550"></canvas>' +
-    '<div class="lab-victory" hidden aria-hidden="true"><span></span><strong></strong></div></div></section>'
+    '<div class="lab-victory" hidden aria-hidden="true"><span></span><strong></strong></div></div>' +
+    '<details class="lab-teams" hidden><summary></summary><ul></ul></details></section>'
   mount.append(pane)
   const css = document.createElement('link')
   css.rel = 'stylesheet'
   css.href = '/dev/battle.css'
   document.head.append(css)
   const form = pane.querySelector('form')
+  const royale = pane.querySelector('.lab-royale')
+  const replayButton = royale.querySelector('[data-start="replay"]')
+  const pauseButton = royale.querySelector('[data-start="pause"]')
   const canvas = pane.querySelector('canvas')
   const ctx = canvas.getContext('2d')
   const flash = document.createElement('canvas')
@@ -62,6 +77,29 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
   const art = new Map(catalog.map(species => [Number(species.id), species]))
   const roster = battleRoster.filter(([id]) => art.has(id))
   const rosterById = new Map(roster.map(row => [row[0], row]))
+  const bossOptions = raidBosses.bosses.filter(entry => rosterById.has(entry.species))
+  bossOptions.forEach((entry, index) => royale.elements.boss.add(new Option(entry.name, index)))
+  const defaultBoss = bossOptions.findIndex(entry => entry.species === 9)
+  if (defaultBoss >= 0) royale.elements.boss.value = defaultBoss
+  const teamDetails = pane.querySelector('.lab-teams')
+  const showBoss = () => {
+    const hidden = royale.elements.format.value !== 'raid'
+    pane.querySelector('.lab-boss').hidden = hidden
+    pane.querySelector('.lab-raid-build').hidden = hidden
+  }
+  royale.elements.format.addEventListener('change', showBoss)
+  function showBuilds() {
+    teamDetails.hidden = !localRoyale
+    if (!localRoyale) return
+    const list = teamDetails.querySelector('ul')
+    list.replaceChildren(...battle.actors.filter(actor => !actor.boss).map(actor => {
+      const row = document.createElement('li')
+      const role = words[language()].roles[actor.behaviour] ?? actor.behaviour
+      row.textContent = '#' + (actor.viewerId ?? actor.team) + ' · ' + actor.name + ' · ' + role + ' · ' +
+        (language() === 'es' ? 'Apoyo ' : 'Support ') + actor.supportPower + ' · ' + actor.kit.map(id => moves[id].name).join(' / ')
+      return row
+    }))
+  }
   const importHint = { es: 'Importa el catálogo PMD para ver todos los sprites.', en: 'Import the PMD catalog to see every sprite.' }
   for (const [id] of roster) form.elements.pokemon.add(new Option(art.get(id).name, id))
   function showLearnset() {
@@ -94,7 +132,12 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
   let postRound = 0
   let decisive = false
   let healthBars = new Map()
+  let previousPositions = []
+  let series
   let remote = false
+  let royaleSeed
+  let localRoyale = false
+  let paused = false
   let pollId = 0
   function build(species, previewEvolution = false) {
     const level = Number(form.elements.level.value)
@@ -104,10 +147,17 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
     return { id, stats, types, final, name: pokemon.name, level,
       margin: Math.max(75, ...Object.values(pokemon.normal?.animations ?? {}).map(clip => clip.width * spriteScale(clip, 3) / 2 + 18)) }
   }
-  function reset(entries, auto) {
+  function reset(entries, auto, preview) {
+    series = preview?.battle ? preview : undefined
+    localRoyale = Boolean(preview)
+    paused = false
+    pauseButton.disabled = !preview
+    updatePauseLabel()
     pollId++
-    remote = !entries
-    battle = entries ? createBattle(entries, { auto }) : null
+    remote = !entries && !preview
+    battle = series?.battle ?? preview ?? (entries ? createBattle(entries, { auto }) : null)
+    previousPositions = battle?.actors.map(actor => actor.x) ?? []
+    for (const actor of battle?.actors ?? []) warmBattleSprites(art.get(actor.id)?.normal?.animations)
     error.textContent = ''
     isAuto = auto
     learnset.hidden = auto
@@ -117,7 +167,46 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
     decisive = false
     healthBars = new Map()
     victory.hidden = true
+    showBuilds()
   }
+  function updatePauseLabel() {
+    pauseButton.textContent = language() === 'es' ? (paused ? 'Continuar' : 'Pausar') : (paused ? 'Resume' : 'Pause')
+  }
+  function startRoyale() {
+    if (!form.reportValidity()) return
+    if (Number(royale.elements.teams.value) < 2 && royale.elements.format.value !== 'raid') {
+      error.textContent = language() === 'es' ? 'Elige al menos dos equipos.' : 'Choose at least two teams.'
+      return
+    }
+    const isRaid = royale.elements.format.value === 'raid'
+    const selectedBoss = bossOptions[Number(royale.elements.boss.value)]
+    if (isRaid && !selectedBoss) { error.textContent = importHint[language()]; return }
+    const boss = isRaid ? { ...build(rosterById.get(selectedBoss.species)), name: selectedBoss.name,
+      level: 50, boss: true, team: 'raid-boss', bossMoves: selectedBoss.moves, bossUltimate: selectedBoss.ultimate,
+      bossForm: selectedBoss.megaForm, stageHpFactor: selectedBoss.stageHpFactor,
+      raidStats: { ...selectedBoss.stats, maxHp: 100000 }, margin: 180 } : undefined
+    const preview = createRoyalePreview({
+      teamCount: Number(royale.elements.teams.value), level: Number(form.elements.level.value), seed: royaleSeed,
+      infinitePp: royale.elements.pp.value === 'unlimited', format: royale.elements.format.value,
+      boss, raidBuild: royale.elements.raidBuild.value, species: id => rosterById.has(id) ? build(rosterById.get(id)) : undefined
+    })
+    if (!preview) {
+      error.textContent = importHint[language()]
+      return
+    }
+    reset(null, true, preview)
+    replayButton.disabled = false
+  }
+  royale.addEventListener('submit', event => {
+    event.preventDefault()
+    royaleSeed = Math.floor(Math.random() * 2 ** 32)
+    startRoyale()
+  })
+  replayButton.addEventListener('click', startRoyale)
+  pauseButton.addEventListener('click', () => {
+    paused = !paused
+    updatePauseLabel()
+  })
   communityButton.addEventListener('click', async () => {
     communityButton.disabled = true
     try {
@@ -272,23 +361,37 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
     if (battle.over) {
       decisive = isAuto && !!battle.winner && battle.actors.some(actor => actor.faintedAt === battle.time)
       postRound += delta
-    } else if (!remote) {
-      accumulated += delta
-      while (accumulated >= 1 / 30 && !battle.over) {
-        battle.step(1 / 30)
-        accumulated -= 1 / 30
+    }
+    const step = 1 / 30
+    if (!remote && !paused && !(series ?? battle).over) {
+      accumulated = Math.min(.15, accumulated + delta * (localRoyale ? Number(royale.elements.speed.value) : 1))
+      while (accumulated >= step && !(series ?? battle).over) {
+        previousPositions = battle.actors.map(actor => actor.x)
+        ;(series ?? battle).step(step)
+        if (series && battle !== series.battle) {
+          battle = series.battle
+          previousPositions = battle.actors.map(actor => actor.x)
+          postRound = 0
+          decisive = false
+          healthBars.clear()
+          victory.hidden = true
+          showBuilds()
+        }
+        accumulated -= step
       }
-      decisive = isAuto && !!battle.winner && battle.actors.some(actor => actor.faintedAt === battle.time)
     }
     const slowWindow = decisive ? Math.min(postRound, .95) : 0
-    const visualTime = battle.time + slowWindow * .28 + postRound - slowWindow
-    const showWinner = !!battle.winner && postRound >= (decisive ? 1.35 : .65)
-    ctx.clearRect(0, 0, arena.width, arena.height)
+    const fraction = remote || battle.over ? 1 : Math.min(1, accumulated / step)
+    const visualTime = battle.time + (battle.over ? slowWindow * .28 + postRound - slowWindow : accumulated)
+    const winner = battle.over ? series?.winner ?? battle.winner : undefined
+    const showWinner = !!winner && postRound >= (decisive ? 1.35 : .65)
+    ctx.reset()
     ctx.imageSmoothingEnabled = false
     ctx.save()
     const recentHit = battle.effects.find(effect => effect.kind === 'hit' && effect.damage && visualTime - effect.at < .12)
     const release = battle.effects.find(effect => effect.kind === 'ultimate' && visualTime - effect.at < .11)
-    if (recentHit) {
+    const crowded = localRoyale && battle.actors.length > 9
+    if (recentHit && !crowded) {
       const age = visualTime - recentHit.at
       ctx.translate(Math.sin(age * 155) * (1 - age / .12) * (release ? 11 : decisive ? 8 : 3),
         release ? Math.cos(age * 137) * (1 - age / .12) * 4 : 0)
@@ -306,8 +409,16 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
         ctx.fillRect(0, 0, arena.width, arena.height)
       }
     }
+    const healFeedback = new Map()
+    const tauntFeedback = new Set()
     for (const effect of battle.effects) {
-      if (effect.expires <= visualTime || effect.kind === 'hit') continue
+      if (effect.kind === 'heal-feedback' && effect.expires > visualTime) healFeedback.set(effect.target, effect)
+      if (effect.kind === 'taunt-feedback' && effect.expires > visualTime) tauntFeedback.add(effect.target)
+      if (effect.expires <= visualTime || ['hit', 'move-cue', 'heal-feedback', 'taunt-feedback', 'sanctuary'].includes(effect.kind)) continue
+      if (effect.kind === 'geyser') {
+        if (effect.at <= visualTime) drawArea(ctx, { ...effect, reach: 76, visual: 'storm' }, arena.floor, '#89d9ff', visualTime)
+        continue
+      }
       if (effect.kind === 'muzzle') { drawBattleContact(ctx, effect.x, arena.floor, effect, visualTime); continue }
       if (effect.kind === 'ultimate') {
         drawUltimate(ctx, effect, arena.width, arena.floor, visualTime, palette(effect.type))
@@ -335,12 +446,15 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
       }
       drawArea(ctx, effect, arena.floor, palette(effect.type), visualTime)
     }
+    const scene = battle.effects.find(effect => effect.kind === 'ultimate' && effect.expires > visualTime)
     for (const actor of battle.actors) {
       const faintAge = actor.hp ? 0 : visualTime - actor.faintedAt
       if (!actor.hp && (!Number.isFinite(faintAge) || faintAge >= .62)) continue
+      if (actor.sanctuaryUntil > battle.time) drawChannel(ctx, actor.x, arena.floor - 15, visualTime, '#ffce57')
+      if (actor.cast?.move.healingCast) drawChannel(ctx, actor.x, arena.floor, visualTime, '#67f59a')
       const appearance = actor.appearance ?? actor
       const base = art.get(appearance.id)
-      const form = base?.battleForms?.[appearance.form]
+      const form = base?.battleForms?.[actor.bossForm ?? appearance.form]
       const pokemon = form ? { ...base, normal: form.normal ?? base.normal, shiny: form.shiny ?? base.shiny } : base
       const animations = (appearance.shiny ? pokemon?.shiny ?? pokemon?.normal : pokemon?.normal)?.animations
       const hurt = actor.hurtUntil > battle.time
@@ -352,13 +466,16 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
       const clip = battleClip(animations, motion, actor.cast?.move.kind)
       const opacity = actor.hp ? 1 : Math.max(0, 1 - faintAge / .62)
       const drift = actor.hp ? 0 : 1 - Math.exp(-6 * faintAge)
-      const scene = battle.effects.find(effect => effect.kind === 'ultimate' && effect.expires > visualTime)
       const lifted = ultimate && ultimate.index !== actor.index && scene &&
         (scene.visual === 'tornado' || scene.visual === 'telekinesis' && !scene.pulse)
-      const orbit = lifted && scene.visual === 'tornado' ? arena.width / 2 + Math.cos(visualTime * 8 + actor.index) * 185 : actor.x
+      const previousX = previousPositions[actor.index] ?? actor.x
+      const position = Math.abs(actor.x - previousX) > 100 ? actor.x : previousX + (actor.x - previousX) * fraction
+      const orbit = lifted && scene.visual === 'tornado' ? arena.width / 2 + Math.cos(visualTime * 8 + actor.index) * 185 : position
       const x = Math.min(arena.width - actor.margin, Math.max(actor.margin, orbit + drift * actor.knockback * .11))
       const maneuver = battleManeuver(actor, battle.time)
-      const y = arena.floor + drift * 19 - (lifted ? 64 + Math.sin(visualTime * 12 + actor.index) * 23 : 0) -
+      const lane = localRoyale && battle.actors.length > 9 ? ((actor.index * 3 + Math.floor(actor.index / 3)) % 7 - 3) * 23 : 0
+      const scale = actor.boss ? 5 : localRoyale && battle.actors.length > 9 ? 1.9 : 3
+      const y = arena.floor + lane + drift * 19 - (lifted ? 64 + Math.sin(visualTime * 12 + actor.index) * 23 : 0) -
         (maneuver?.kind === 'fly' ? Math.sin(Math.PI * maneuver.phase) * 130 : 0)
       ctx.save()
       ctx.globalAlpha = opacity
@@ -374,16 +491,18 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
       const elapsed = !actor.hp ? faintAge * 1000 :
         frozen ? 0 : Math.max(0, visualTime - (hurt ? actor.hurtUntil - .35 : actor.motionSince)) * 1000
       const frameTime = motion === 'Run' && !animations?.Run ? elapsed * 1.8 : elapsed
+      if (actor.sanctuaryUntil > battle.time) ctx.filter = 'sepia(1) saturate(2.3) brightness(1.45)'
       if (maneuver?.kind === 'dig') drawDigMound(ctx, x, y, battle.time)
-      else if (!sprite(ctx, clip, x, y, actor.direction, frameTime, frozen, 3, !actor.hp || hurt || !!actor.cast)) {
+      else if (!sprite(ctx, clip, x, y, actor.direction, frameTime, frozen, scale, !actor.hp || hurt || !!actor.cast)) {
         text(actor.name.slice(0, 1), x, y + 5, 36, '#e7e0be')
       }
+      ctx.filter = 'none'
       if (ultimate?.index === actor.index) {
         const pulse = .58 + Math.sin(visualTime * 16) * .18
         for (const offset of [-4, 4]) flashSprite(clip, x + offset, y, actor.direction, elapsed, pulse, '#78e9ff')
         sprite(ctx, clip, x, y, actor.direction, elapsed, false, 3, true)
       }
-      if (hurtAge >= 0 && hurtAge < .16) flashSprite(clip, x, y, actor.direction, elapsed, .88 * (1 - hurtAge / .16))
+      if (!crowded && hurtAge >= 0 && hurtAge < .16) flashSprite(clip, x, y, actor.direction, elapsed, .88 * (1 - hurtAge / .16))
       if (actor.hp && actor.status && !asleep) {
         drawStatus(ctx, actor.status.kind, x, y - 110, visualTime, 30, 26)
       }
@@ -399,12 +518,40 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
         text(symbol, x + (index - (activeEffects.length - 1) / 2) * 27 + Math.cos(phase) * 8,
           y - 106 + Math.sin(phase) * 7, 24, color)
       })
-      text((actor.ownerName ? actor.ownerName + ' · ' : '') + (appearance.disguised ? appearance.name : actor.name) + ' · Lv. ' + actor.level, x, y - 76)
-      drawHealth(actor, x, y, visualTime, delta)
+      if (localRoyale && actor.hp && battle.hasHealingAura(actor)) {
+        drawChannel(ctx, x, y - 15, visualTime, '#67f59a')
+        for (let i = 0; i < 3; i++) {
+          const rise = (visualTime + i / 3) % 1
+          text('+', x + (i - 1) * 15, y - 16 - rise * 44, 16, '#88ffae', 2)
+        }
+      }
+      if (localRoyale && tauntFeedback.has(actor.index)) {
+        text('Taunted!', x, y - 101, 18, '#ffbb71', 3)
+      }
+      const heal = healFeedback.get(actor.index)
+      if (localRoyale && heal) {
+        const age = visualTime - heal.at
+        if (!heal.periodic && age < .45) drawChannel(ctx, x, y - 22, visualTime, '#65ffa8')
+        text('+' + Math.round(heal.amount), x + 16, y - 93 - age * 30, 17, '#88ffae', 2)
+      }
+      if (localRoyale) {
+        const color = actor.boss ? '#ffd37b' : teamColors[((actor.viewerId ?? actor.team) - 1) % teamColors.length]
+        const width = scale === 3 ? 74 : 42
+        text(actor.boss ? actor.name : String(actor.viewerId ?? actor.team), x, y + 17, 17, color, 3)
+        ctx.fillStyle = '#142229'
+        ctx.fillRect(x - width / 2, y - 51, width, 5)
+        ctx.fillStyle = color
+        ctx.fillRect(x - width / 2, y - 51, width * actor.hp / actor.maxHp, 5)
+      } else {
+        text((actor.ownerName ? actor.ownerName + ' · ' : '') + (appearance.disguised ? appearance.name : actor.name) + ' · Lv. ' + actor.level, x, y - 76)
+        drawHealth(actor, x, y, visualTime, delta)
+      }
       if (ultimate?.index === actor.index) drawUltimateMarker(x, y, visualTime)
       ctx.restore()
     }
-    for (const shot of battle.projectiles) {
+    for (const projectile of battle.projectiles) {
+      const shot = remote || battle.over ? projectile : { ...projectile, x: projectile.x -
+        projectile.direction * 720 * Math.min(step * (1 - fraction), Math.max(0, battle.time - projectile.at)) }
       if (visualTime >= shot.end || (battle.over && postRound > .3)) continue
       const color = palette(shot.move.type ?? shot.actor.types[0])
       if (shot.move.visual === 'beam') {
@@ -437,7 +584,7 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
         ctx.stroke()
         ctx.restore()
       }
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < (crowded ? 2 : 6); i++) {
         const angle = i * Math.PI / 3
         const distance = 8 + elapsed * 92
         ctx.fillRect(effect.x + Math.cos(angle) * distance, arena.floor + Math.sin(angle) * distance, 6, 6)
@@ -450,14 +597,22 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
     const copy = words[language()]
     if (showWinner) {
       if (victory.hidden) {
-        victory.lastElementChild.textContent = battle.winner.name
+        victory.lastElementChild.textContent = localRoyale && !battle.raid ? (language() === 'es' ? 'Equipo ' : 'Team ') + winner.team : battle.raid && !winner.boss ? (language() === 'es' ? 'Jefe derrotado' : 'Boss defeated') : winner.name
         victory.hidden = false
       }
       if (victory.firstElementChild.textContent !== copy.victory) victory.firstElementChild.textContent = copy.victory
     }
-    const nextStatus = showWinner ? battle.winner.name + ' ' + copy.wins :
+    const remaining = localRoyale ? new Set(battle.actors.filter(actor => actor.hp > 0 && !actor.boss).map(actor => actor.viewerId ?? actor.team)).size : 0
+    if ((series ?? battle).over && localRoyale) pauseButton.disabled = true
+    const nextStatus = localRoyale ? (showWinner ? victory.lastElementChild.textContent + ' · ' + copy.victory :
+      (battle.over ? copy.over : (language() === 'es' ? remaining + ' equipos activos' : remaining + ' active teams')) +
+      ' · ' + Math.ceil(battle.remaining) + ' s') : showWinner ? battle.winner.name + ' ' + copy.wins :
       battle.over && !battle.winner ? copy.over : battle.suddenDeath ? copy.sudden : isAuto ? copy.live : copy.manual
-    if (status.textContent !== nextStatus) status.textContent = nextStatus
+    const stage = series?.phase === 'raid' ? (language() === 'es' ? 'Tanda ' : 'Raid stage ') :
+      series?.phase === 'pool' ? (language() === 'es' ? 'Grupo ' : 'Pool ') : (language() === 'es' ? 'Duelo ' : 'Duel ')
+    const displayStatus = series ? stage + series.round +
+      ' / ' + series.total + ' · ' + nextStatus : nextStatus
+    if (status.textContent !== displayStatus) status.textContent = displayStatus
   }
   requestAnimationFrame(draw)
   return () => {
@@ -467,6 +622,27 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
     for (const [index, label] of form.querySelectorAll('label span').entries()) {
       label.textContent = [copy.pokemon, copy.move, copy.level, copy.all][index]
     }
+    const es = language() === 'es'
+    const teamCount = royale.elements.teams.value || '2'
+    royale.elements.teams.replaceChildren(...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 20, 40, 60, 100].map(count =>
+      new Option(count + (es ? (count === 1 ? ' equipo · ' : ' equipos · ') : (count === 1 ? ' team · ' : ' teams · ')) + count * battleTeamSize + ' Pokémon', count)))
+    royale.elements.teams.value = teamCount
+    for (const [index, label] of royale.querySelectorAll('label span').entries()) {
+      label.textContent = [es ? 'Formato offline' : 'Offline format', es ? 'Equipos' : 'Teams', es ? 'Jefe' : 'Boss', es ? 'Composición' : 'Composition', es ? 'Recursos' : 'Resources', es ? 'Velocidad' : 'Speed'][index]
+    }
+    royale.elements.format.options[0].text = 'Royale'
+    royale.elements.format.options[1].text = es ? 'Duelos 4v4' : '4v4 duels'
+    royale.elements.format.options[2].text = es ? 'Jefe por tandas' : 'Staged boss raid'
+    const trainingLabels = es ? ['Equilibrado · 75 vitaminas', 'Equilibrado · sin vitaminas', '4 DPS · 75 vitaminas',
+      'Debuffer · 75 vitaminas', 'Buff + debuff + parálisis', 'Composiciones variadas'] : ['Balanced · 75 vitamins', 'Balanced · no vitamins',
+      '4 DPS · 75 vitamins', 'Debuffer · 75 vitamins', 'Buff + debuff + paralysis', 'Varied teams']
+    trainingLabels.forEach((label, i) => { royale.elements.raidBuild.options[i].text = label })
+    teamDetails.querySelector('summary').textContent = es ? 'Ver composiciones y movimientos' : 'View teams and moves'
+    royale.elements.pp.options[0].text = es ? 'Con PP' : 'With PP'
+    royale.elements.pp.options[1].text = es ? 'Sin PP · solo cooldown' : 'No PP · cooldowns only'
+    royale.querySelector('[data-start="royale"]').textContent = es ? 'Simular' : 'Simulate'
+    replayButton.textContent = es ? 'Repetir semilla' : 'Replay seed'
+    updatePauseLabel()
     form.querySelector('[data-start="random"]').textContent = copy.random
     form.querySelector('[data-start="test"]').textContent = copy.test
     communityButton.textContent = copy.community

@@ -1,5 +1,5 @@
 {
-  "notes": "Each boss uses fixed 100000 HP, level 50 and independent combat stats. damageScale moderates outgoing damage; damageReceivedScale tunes hit damage taken, without changing HP. All bosses use the same AI and enrage at 20% HP. Moves and ultimate refer to learnsets.json IDs. A boss can add independent per-viewer drops under dropTable. Set replaceGlobalDrops to true to use only that table. Material: raw-mega-stone.",
+  "notes": "Bosses use a 100000 HP reference, level 50 and independent combat stats. The 30-second raid applies a smaller HP and damage-received scale; stageHpFactor can tune a boss individually. damageScale moderates outgoing damage; damageReceivedScale tunes hit damage taken, without changing HP. All bosses use the same AI and enrage at 20% HP. Moves and ultimate refer to learnsets.json IDs. A boss can add independent per-viewer drops under dropTable. Set replaceGlobalDrops to true to use only that table. Material: raw-mega-stone.",
   "bosses": [
     {
       "species": 1,
@@ -122,6 +122,7 @@
       "species": 149,
       "name": "Dragonite",
       "difficulty": "expert",
+      "stageHpFactor": 0.91,
       "moves": [
         "raiddragonstorm",
         "quake",
@@ -1031,6 +1032,7 @@
       "difficulty": "hard",
       "megaForm": "mega-stone-428",
       "moves": [
+        "raidlopunnykick",
         "quick",
         "punch",
         "focus"

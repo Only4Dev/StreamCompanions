@@ -31,6 +31,8 @@ const tm = new Set(families.flatMap(family => family.standard))
 const ancestral = new Set(families.flatMap(family => family.ancestral))
 
 function describe(move) {
+  if (move.visual === 'sanctuary') return 'Protege al equipo de daño y estados nuevos durante 3 s.'
+  if (move.forwardArea) return 'Golpea a los rivales dentro del alcance por delante del usuario.'
   if (move.tactical) return describeTactic(move).join(' · ')
   const text = [move.ultimate ? 'Ataque definitivo que requiere llenar el medidor de carga.' : techniques[move.kind]]
   if (move.maxCount) text.push('Dispara entre ' + move.count + ' y ' + move.maxCount + ' golpes. Ojo de Loca siempre dispara diez e ignora la evasión aleatoria.')
@@ -52,10 +54,12 @@ function describe(move) {
   if (move.reviveAlly) text.push('Revive al último compañero caído con ' + pct(move.reviveAlly) + ' de sus PS máximos.')
   if (move.teamCleanse) text.push('Quita los estados del equipo.')
   if (move.teamBoost) text.push('Aumenta el daño del equipo un ' + pct(move.teamBoost) + '.')
-  if (move.teamBarrier) {
+  if (move.teamBarrier === 'status') text.push('Impide nuevos estados alterados durante 5 s. Se puede reaplicar 5 s después de que termine.')
+  else if (move.teamBarrier) {
     const damage = { physical: 'físico', special: 'especial', both: 'físico y especial' }
-    text.push('Escudo para el equipo. Absorbe daño ' + damage[move.teamBarrier] + ' hasta el 20% de los PS máximos de cada aliado.')
+    text.push('Escudo para el equipo. Absorbe daño ' + damage[move.teamBarrier] + ' hasta el 20% de los PS máximos de cada aliado. Se puede reaplicar 5 s después de que se rompa o expire.')
   }
+  if (move.breakScreens) text.push('Rompe los escudos de daño del objetivo antes de infligir daño.')
   if (move.hazard) text.push(move.hazard === 'web' ? 'Coloca redes que inmovilizan.' : 'Coloca una trampa venenosa.')
   if (move.protect) text.push('Bloquea ataques normales brevemente.')
   if (move.field) text.push('Cambia el campo a ' + move.field + '.')
