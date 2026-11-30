@@ -1407,7 +1407,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         actor.gripTarget = target.index
         actor.gripFollowUntil = time + 3.6
         if (move.tactical.root) {
-          target.vineRootUntil = time + duration * controlScale(target, 'root')
+          target.vinePullUntil = time + .38
+          target.vineRootUntil = target.vinePullUntil + duration * controlScale(target, 'root')
           target.rootedUntil = Math.max(target.rootedUntil ?? 0, target.vineRootUntil)
         }
         effects.push({ kind: 'grip', type: move.type, x: target.x, origin: actor.x, at: time, expires: time + .6 })
@@ -2508,7 +2509,12 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   }
 
   function advanceKnockback(actor, dt) {
-    if (actor.boss || !actor.hp || immobilized(actor) || value(actor, 'brace') || value(actor, 'root') || Math.abs(actor.knockback) <= 3) return
+    if (actor.vinePullUntil && actor.vinePullUntil <= time) {
+      actor.knockback = 0
+      actor.vinePullUntil = 0
+    }
+    if (actor.boss || !actor.hp || immobilized(actor) && !actor.vinePullUntil ||
+        value(actor, 'brace') || value(actor, 'root') || Math.abs(actor.knockback) <= 3) return
     actor.x = bound(actor.x + actor.knockback * dt, actor)
     actor.knockback *= Math.exp(-8 * dt)
   }

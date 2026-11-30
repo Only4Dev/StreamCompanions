@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.11
+
+- Let Vine Grip finish pulling its target before the root holds it in place.
+
 ## 1.2.10
 
 - Organize moves by combat category and put TM unlocks next to level-up moves. Give each battle team slot its own editor and equipment icon.

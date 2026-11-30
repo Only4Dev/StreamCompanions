@@ -2020,6 +2020,20 @@ test('stages give capped additive boosts and legacy learnsets keep existing move
   assert.ok(Math.abs(damage(6) / damage(0) - 1.30) < .06)
 })
 
+test('Vine Grip pulls an enemy before holding it in place', () => {
+  const battle = createBattle([example(3, 50), example(143, 50)], { auto: false, random: () => .5 })
+  const [caster, target] = battle.actors
+  caster.x = 500
+  target.x = 850
+  assert.ok(battle.manual(0, 'vinegrip'))
+  run(battle, 1.2)
+  assert.ok(target.x < 670)
+  assert.ok(target.rootedUntil > battle.time)
+  const landing = target.x
+  run(battle, 1.35)
+  assert.equal(target.x, landing)
+})
+
 test('combined defense stages, tactical defense and mitigation cannot halve a hit twice', () => {
   const damage = boosted => {
     const battle = createBattle([example(19, 45), example(19, 45)], { auto: false, random: () => .5 })
