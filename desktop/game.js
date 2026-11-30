@@ -24,7 +24,7 @@ export const validRaidRewards = rewards => Array.isArray(rewards) && rewards.len
     (kind !== 'held' || Object.hasOwn(heldItems, item) && amount === 1) &&
     (kind !== 'material' || materialIds.has(item)))
 
-export function createGame({ now = Date.now, random = Math.random, streamStarters = false, progress, onEvolution = () => {}, onSummonChange = () => {}, onEncounter = () => {}, catalog = creatures.map(name => ({ name, shiny: true })) } = {}) {
+export function createGame({ now = Date.now, random = Math.random, streamStarters = false, progress, onEvolution = () => {}, onSummonChange = () => {}, onEncounter = () => {}, onFateStart = () => {}, catalog = creatures.map(name => ({ name, shiny: true })) } = {}) {
   const species = catalog.map(item => item.name)
   const starterSpecies = catalog.filter(item => item.id && !item.legendary && !evolutionParent(item.id) && [1,4,7,152,155,158,252,255,258,387,390,393,495,498,501,650,653,656,722,725,728,810,813,816,906,909,912].includes(item.id))
   const shinySpecies = new Set(catalog.filter(item => item.shiny).map(item => item.name))
@@ -326,6 +326,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     let roll = random() * 100
     const selected = fateOptions.findIndex(option => (roll -= option.weight) < 0)
     fate = { startAt: time, revealAt: time + 7000, endAt: time + 15500, selected, participants }
+    onFateStart()
   }
 
   function tick() {

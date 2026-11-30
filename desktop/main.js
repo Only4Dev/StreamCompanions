@@ -258,6 +258,7 @@ let lastKickLink = 0
 const kickAbort = new AbortController()
 
 let shinyCue
+let fateCue
 let syncedShinyCue
 let syncingShinyCue = false
 let syncedAbilityRoster
@@ -267,6 +268,7 @@ let gameDataRevision = 0
 let syncedGameData
 let syncingGameData = false
 const shinyCueFile = () => join(app.getPath('userData'), 'shiny-cue')
+const fateCueFile = () => join(app.getPath('userData'), 'fate-cue.mp3')
 
 async function syncAbilityRoster() {
   if (!syncDevice || syncingAbilityRoster) return
@@ -1582,6 +1584,12 @@ const server = createServer(async (req, res) => {
       res.end(shinyCue.bytes)
       return
     }
+    if (req.method === 'GET' && pathname === '/sfx/fate-cue.mp3') {
+      if (!hasLocalControl(req)) return res.writeHead(403).end()
+      if (!fateCue) return res.writeHead(404).end()
+      res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' })
+      return res.end(fateCue)
+    }
     const cryPath = /^\/sfx\/cry\/(latest|legacy)\/([1-9]\d{0,5})\.ogg$/.exec(pathname)
     if (req.method === 'GET' && cryPath && hasLocalControl(req)) {
       const [, recording, species] = cryPath
@@ -1613,6 +1621,26 @@ const server = createServer(async (req, res) => {
         if (body.length > 16384) throw new Error('Request too large')
       }
       const action = JSON.parse(body)
+      if (action.fateCue === 'choose' || action.fateCue === 'reset') {
+        if (action.fateCue === 'reset') {
+          rmSync(fateCueFile(), { force: true })
+          fateCue = undefined
+        } else {
+          const selection = await dialog.showOpenDialog(mainWindow, {
+            properties: ['openFile'], filters: [{ name: 'MP3', extensions: ['mp3'] }]
+          })
+          if (selection.canceled) return res.writeHead(204).end()
+          const file = selection.filePaths[0]
+          if (statSync(file).size > maxCueBytes) return res.writeHead(422).end()
+          const bytes = await readFile(file)
+          if (bytes.length > maxCueBytes || cueType(bytes) !== 'audio/mpeg') return res.writeHead(422).end()
+          const target = fateCueFile()
+          writeFileSync(target + '.tmp', bytes)
+          renameSync(target + '.tmp', target)
+          fateCue = bytes
+        }
+        return res.writeHead(204).end()
+      }
       if (action.shinyCue === 'choose' || action.shinyCue === 'reset') {
         if (action.shinyCue === 'reset') {
           rmSync(shinyCueFile(), { force: true })
@@ -1919,6 +1947,12 @@ app.whenReady().then(() => {
   const profile = app.getPath('userData')
   mkdirSync(profile, { recursive: true })
   try { setShinyCue(readFileSync(shinyCueFile())) } catch { /* use the built-in cue */ }
+  try {
+    if (statSync(fateCueFile()).size <= maxCueBytes) {
+      const bytes = readFileSync(fateCueFile())
+      if (cueType(bytes) === 'audio/mpeg') fateCue = bytes
+    }
+  } catch { /* wheel is silent before an MP3 has been selected */ }
   if (useInstalledUpdate(profile)) return
   setupFile = join(profile, 'startup.json')
   setup = {
@@ -1952,6 +1986,9 @@ app.whenReady().then(() => {
   diagnosticsFile = join(profile, 'game-diagnostics.jsonl')
   logDiagnostic('app_started', { version: app.getVersion() })
   game = createGame({ catalog, progress: savedProgress, streamStarters: setup.platform !== 'demo',
+    onFateStart() {
+      if (fateCue && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('fate-start-cue')
+    },
     onEncounter(cry) {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('encounter-cry', cry)
     },

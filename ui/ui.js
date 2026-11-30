@@ -250,6 +250,8 @@ function renderUpdateStatus() {
 }
 let viewer = 'Demo'
 let state
+Object.assign(labels.es, { fateSound: 'Sonido de aparición', fateChooseSound: 'Elegir MP3', fatePreviewSound: 'Probar sonido', fateRemoveSound: 'Quitar sonido' })
+Object.assign(labels.en, { fateSound: 'Appearance sound', fateChooseSound: 'Choose MP3', fatePreviewSound: 'Preview sound', fateRemoveSound: 'Remove sound' })
 Object.assign(labels.es, { shinyCue: 'Sonido shiny', chooseShinyCue: 'Elegir MP3 o WAV', resetShinyCue: 'Restablecer' })
 Object.assign(labels.en, { shinyCue: 'Shiny sound', chooseShinyCue: 'Choose MP3 or WAV', resetShinyCue: 'Reset' })
 Object.assign(labels.es, { encounterCryEnabled: 'Gritos de Pokémon salvajes', encounterCryVolume: 'Volumen de los gritos', previewEncounterCry: 'Probar grito', encounterCryHelp: 'La app reproduce los gritos en el audio del PC.' })
@@ -317,6 +319,16 @@ function playShinyCue() {
   cue.volume = .55
   return cue.play()
 }
+let fateCueAudio
+function playFateCue() {
+  fateCueAudio?.pause()
+  fateCueAudio = new Audio('/sfx/fate-cue.mp3')
+  fateCueAudio.volume = .55
+  return fateCueAudio.play()
+}
+if (panel) window.streamCompanionsAudio?.onFateStart(() => {
+  playFateCue().catch(error => console.warn('Could not play wheel sound', error))
+})
 let settingsLoaded = false
 let setupLoaded = false
 let translateLab
@@ -356,6 +368,29 @@ if (panel) {
 }
 if (panel) {
   const cueStatus = $('shiny-cue-status')
+  const fateStatus = $('fate-cue-status')
+  for (const action of ['choose', 'reset']) $(action + '-fate-cue').addEventListener('click', async event => {
+    const button = event.currentTarget
+    const en = $('language').value === 'en'
+    button.disabled = true
+    fateStatus.textContent = ''
+    try {
+      const response = await fetch('/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fateCue: action }) })
+      if (!response.ok) throw new Error('Could not update the wheel sound')
+      if (action === 'reset') {
+        fateCueAudio?.pause()
+        fateStatus.textContent = en ? 'Wheel sound removed.' : 'Sonido de la ruleta eliminado.'
+      }
+    } catch {
+      fateStatus.textContent = en ? 'Choose a valid MP3 up to 512 KB.' : 'Elige un MP3 válido de hasta 512 KB.'
+    } finally { button.disabled = false }
+  })
+  $('preview-fate-cue').addEventListener('click', () => {
+    fateStatus.textContent = ''
+    playFateCue().catch(() => { fateStatus.textContent = $('language').value === 'en' ?
+      'Select a playable MP3 first.' : 'Selecciona primero un MP3 que se pueda reproducir.' })
+  })
   const reportCueError = () => cueStatus.textContent = $('language').value === 'en' ?
     'Choose a valid MP3 or WAV up to 512 KB.' : 'Elige un MP3 o WAV válido de hasta 512 KB.'
   for (const action of ['choose', 'reset']) $(action + '-shiny-cue').addEventListener('click', async () => {

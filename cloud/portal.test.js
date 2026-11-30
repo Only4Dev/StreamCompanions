@@ -145,20 +145,22 @@ test('a signed-in viewer can save unlocked moves for an owned variant only', asy
   assert.match(familyHtml, /Se aprende al Nv\. 31/)
 })
 
-test('the moveset form disables saving when its last move is cleared', async () => {
+test('moveset selection toggles only Save and leaves an unavailable TM disabled', async () => {
   const url = new URL('https://example.test/assets/moveset.js')
   const response = await portal(new Request(url), url, {})
   const choice = { checked: true }
   const button = { disabled: false }
+  const lockedTm = { disabled: true }
   const output = { textContent: '' }
   let change
   const form = {
     querySelectorAll: () => [choice],
-    querySelector: selector => selector === 'output' ? output : button,
+    querySelector: selector => selector === 'output' ? output : selector === '[data-save-moves]' ? button : lockedTm,
     addEventListener: (_, listener) => { change = listener }
   }
   runInNewContext(await response.text(), { document: { querySelector: () => form, addEventListener() {} } })
   assert.equal(button.disabled, false)
+  assert.equal(lockedTm.disabled, true)
   choice.checked = false
   change()
   assert.equal(button.disabled, true)
@@ -166,6 +168,10 @@ test('the moveset form disables saving when its last move is cleared', async () 
   choice.checked = true
   change()
   assert.equal(button.disabled, false)
+  assert.equal(lockedTm.disabled, true)
+  const teamUrl = new URL('https://example.test/assets/battle-team.js')
+  const team = await portal(new Request(teamUrl), teamUrl, {})
+  assert.match(await team.text(), /const save = form\.querySelector\('\[data-save-moves\]'\)/)
 })
 
 test('the portal uses the authenticated viewer and escapes synced display names', async () => {

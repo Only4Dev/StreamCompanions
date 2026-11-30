@@ -785,7 +785,7 @@ export async function portal(request, url, env) {
   if (request.method === 'GET' && url.pathname === '/assets/moveset.js') {
     return new Response(moveFilterScript + `const form = document.querySelector('.moveset-form');
       const choices = [...form.querySelectorAll('input[name=move]')];
-      const save = form.querySelector('button[type=submit]');
+      const save = form.querySelector('[data-save-moves]');
       function update() {
         const selected = choices.filter(choice => choice.checked).length;
         for (const choice of choices) choice.disabled = selected >= 4 && !choice.checked;
@@ -1023,7 +1023,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       const tmForms = html.querySelector('[data-tm-forms]');
       editor.replaceChildren(form, ...(tmForms ? [tmForms] : []));
       const inputs = Array.from(form.querySelectorAll('input[name="move"]'));
-      const save = form.querySelector('button[type="submit"]');
+      const save = form.querySelector('[data-save-moves]');
       function updateMoves() {
         const count = inputs.filter(input => input.checked).length;
         for (const input of inputs) input.disabled = count >= 4 && !input.checked;
@@ -1824,10 +1824,10 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
         detail.ultimates.map(key => '<option value="' + escape(key) + '"' + (key === ultimate ? ' selected' : '') + '>' + escape(moves[key].name) + '</option>').join('') + '</select>' :
         '<div class="move-options">' + withBattleData(gameData, () => moveCard(ultimate, true, en)) + '</div><input type="hidden" name="ultimate" value="' + escape(ultimate) + '">') :
         '<p class="meta">' + (en ? 'Unlocks at Lv. ' : 'Se aprende al Nv. ') + ultimateLevel + '</p>') + '</fieldset>' +
-      '<button type="submit"' + (active.length ? '' : ' disabled') + '>' + (en ? 'Save moves' : 'Guardar ataques') + '</button></form>' +
+      '<button type="submit" data-save-moves' + (active.length ? '' : ' disabled') + '>' + (en ? 'Save moves' : 'Guardar ataques') + '</button></form>' +
       (url.searchParams.has('saved') ? '<p role="status">' + (en ? 'Moves saved.' : 'Ataques guardados.') + '</p>' : '') +
       tmSection +
-      '</section><script src="/assets/moveset.js?v=2" defer></script><script type="module" src="/assets/shop-status.js?v=10"></script>')
+      '</section><script src="/assets/moveset.js?v=3" defer></script><script type="module" src="/assets/shop-status.js?v=10"></script>')
   }
   const requestedTab = url.searchParams.get('tab')
   const tab = ['inventory', 'overview', 'shop', 'team', 'craft'].includes(requestedTab) ? requestedTab : 'dex'
@@ -2102,7 +2102,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
           Object.entries(battleBehaviours).map(([id, names]) => '<option value="' + id + '"' +
             (slots[index]?.behaviour === id ? ' selected' : '') + '>' + escape(names[Number(en)]) + '</option>').join('') +
           '</select></label></section>'
-      }).join('') + '</div><button form="save-battle-team">' + (en ? 'Save team' : 'Guardar equipo') + '</button><script src="/assets/battle-team.js?v=5" defer></script></section>'
+      }).join('') + '</div><button form="save-battle-team">' + (en ? 'Save team' : 'Guardar equipo') + '</button><script src="/assets/battle-team.js?v=6" defer></script></section>'
   }
   const nav = communityTabs(selected.community_id, language, tab, region[0])
   const dexSearch = '<form class="dex-search" method="get" data-dex-search><input type="hidden" name="tab" value="dex">' +

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.13
+
+- Keep unavailable TM buttons disabled when editing active moves in the Pokédex or team editor.
+- Let the desktop app play a configurable MP3 when the Wheel of Fate appears.
+
 ## 1.2.12
 
 - Show OBS source dimensions and add a safe preview for each Wheel of Fate outcome.
