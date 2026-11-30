@@ -60,7 +60,9 @@ function validateRaidBosses(data) {
   const bosses = data.bosses.map(boss => {
     const defaults = defaultRaidBosses.bosses.find(entry => raidBossKey(entry) === raidBossKey(boss)) ??
       defaultRaidBosses.bosses.find(entry => entry.species === boss.species)
-    return { ...defaults, ...boss, stats: { ...(defaults ?? defaultRaidBosses.bosses[0]).stats, ...boss.stats, maxHp: 100_000 } }
+    const previousLopunnyMoves = boss.moves?.join(',') === 'quick,punch,focus'
+    const moves = raidBossKey(boss) === 'mega-428' && previousLopunnyMoves ? defaults.moves : boss.moves ?? defaults?.moves
+    return { ...defaults, ...boss, moves, stats: { ...(defaults ?? defaultRaidBosses.bosses[0]).stats, ...boss.stats, maxHp: 100_000 } }
   })
   for (const stock of defaultRaidBosses.bosses.filter(boss => manifest.species.some(item => Number(item.id) === boss.species))) {
     if (!bosses.some(boss => raidBossKey(boss) === raidBossKey(stock))) bosses.push(stock)
