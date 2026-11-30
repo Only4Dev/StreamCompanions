@@ -62,7 +62,9 @@ export const mobileStyles = `
 .team-item-icon{grid-row:span 2;display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--line);border-radius:10px;background:#8273a328}
 .team-item-icon img{object-fit:contain;image-rendering:pixelated}
 .classified-moves{max-height:clamp(260px,55dvh,560px);overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:3px}
-.move-tile{min-width:0;display:grid;grid-template-rows:1fr auto}
+.move-tile{min-width:0;display:grid;grid-template-rows:1fr auto auto}
+.tm-balance{margin:.35rem 0 .25rem;font-variant-numeric:tabular-nums}
+.tm-lock-reason{color:var(--muted);padding:.25rem .25rem 0}
 .move-tile .move-card{height:100%}
 .tm-unlock{display:flex;gap:.45rem;align-items:center;justify-content:center;min-height:42px;margin-top:4px;font-size:.82rem;padding:.25rem .45rem}
 .tm-unlock:disabled{opacity:.52;filter:grayscale(.8);cursor:not-allowed}

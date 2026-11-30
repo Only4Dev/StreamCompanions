@@ -86,7 +86,7 @@ test('a signed-in viewer can save unlocked moves for an owned variant only', asy
       if (sql.includes('row_number')) return { all: async () => ({ results: [{
         community_id: 'channel', viewer_id: 'twitch:123',
         payload: JSON.stringify({ collection: { Rattata: 0, Charmander: 30 ** 2 * 120, Charizard: 30 ** 2 * 120,
-          Dreepy: 15 ** 2 * 120, Drakloak: 15 ** 2 * 120 }, tmMoves: { 4: ['flareblitz'] } })
+          Dreepy: 15 ** 2 * 120, Drakloak: 15 ** 2 * 120 }, tmFragments: 1, tmMoves: { 4: ['flareblitz'] } })
       }] }) }
       if (sql.startsWith('SELECT moves')) return { first: async () => saved ? { moves: saved[3] } : null }
       return { run: async () => { saved = args } }
@@ -130,6 +130,9 @@ test('a signed-in viewer can save unlocked moves for an owned variant only', asy
   assert.match(html, /data-move-filter="support"/)
   assert.match(html, /class="tm-unlock" form="learn-[^"]+" disabled/)
   assert.match(html, /ancestral-icon[^]*?Desbloquear · 5 fragmentos ancestrales/)
+  assert.match(html, /Discos TM · 0 \| Fragmentos ancestrales · 1/)
+  assert.match(html, /No tienes discos TM\./)
+  assert.match(html, /Fragmentos que faltan · 4/)
   assert.match(html, /name="move" value="flareblitz"/)
   assert.equal((await save('Charmander', 'flareblitz')).status, 303)
   assert.equal((await save('Charizard', 'ancestraltempest')).status, 400)

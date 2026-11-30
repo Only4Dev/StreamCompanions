@@ -1731,6 +1731,9 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const tmState = webGameState(null, tmRow || (tmReceipt ? { result: /^[a-f0-9-]{36}$/.test(tmReceipt) ? 'expired' : tmReceipt } : null), language)
     const tmStatus = '/live/status?' + new URLSearchParams({community:selected.community_id, platform:tmPlatform, game:tmReceipt ?? ''})
     const tmForms = []
+    const tmBalance = '<p class="tm-balance meta" data-tm-balance>' +
+      (en ? 'TM Disks' : 'Discos TM') + ' · ' + tmDisks + ' | ' +
+      (en ? 'Ancestral fragments' : 'Fragmentos ancestrales') + ' · ' + tmFragments + '</p>'
     const tabs = { all: en ? 'All' : 'Todos', melee: en ? 'Melee' : 'Cuerpo a cuerpo', ranged: en ? 'Long range' : 'Larga distancia',
       support: en ? 'Support' : 'Apoyo', buff: 'Buff', debuff: 'Debuff', status: en ? 'Status' : 'Estado', area: en ? 'Area' : 'Área' }
     const tile = (key, markup) => {
@@ -1748,6 +1751,13 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
           const ancestral = kind === 'ancestral'
           const cost = ancestral ? tmFragments >= ancestralFragmentCost : tmDisks > 0
           const disabled = !cost || tmState.pending || !shopOpen || !Object.hasOwn(published ?? {}, 'tm-disk')
+          const missing = ancestralFragmentCost - tmFragments
+          const reason = !cost ? (ancestral ?
+            (en ? 'Missing fragments · ' : 'Fragmentos que faltan · ') + missing :
+            (en ? 'You have no TM Disks.' : 'No tienes discos TM.')) :
+            tmState.pending ? (en ? 'Another TM is being processed.' : 'Hay otra TM en proceso.') :
+            !shopOpen || !Object.hasOwn(published ?? {}, 'tm-disk') ?
+              (en ? 'Streamer app unavailable for TM unlocks.' : 'La app del streamer no está disponible para desbloquear TM.') : ''
           const material = ancestral ? ancestralFragmentCost + (en ? ' ancestral fragments' : ' fragmentos ancestrales') : (en ? '1 TM Disk' : '1 Disco TM')
           const receipt = crypto.randomUUID(), id = 'learn-' + receipt
           tmForms.push('<form id="' + id + '" method="post" action="' + escape(tmAction) + '">' +
@@ -1755,7 +1765,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
             '<input type="hidden" name="pokemon" value="' + escape(speciesKey) + '"><input type="hidden" name="move" value="' + escape(key) + '"></form>')
           return tile(key, moveCard(key, false, en, 0, true) + '<button type="submit" class="tm-unlock" form="' + id + '"' +
             (disabled ? ' disabled' : '') + '>' + itemIcon(ancestral ? 'shard-yellow' : 'tm-normal') +
-            (en ? 'Unlock · ' : 'Desbloquear · ') + material + '</button>')
+            (en ? 'Unlock · ' : 'Desbloquear · ') + material + '</button>' +
+            (reason ? '<small class="tm-lock-reason">' + reason + '</small>' : ''))
         }))
       return [...natural, ...locked].join('')
     })
@@ -1807,7 +1818,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       abilitySection + xpBar + '</div></div><dl class="battle-stats">' + stats.map(([es, english, key]) => '<div><dt>' + (en ? english : es) +
         '</dt><dd data-trained-stat="' + key + '">' + Math.round(detail.stats[key]) + '</dd></div>').join('') + '</dl>' + megaPreview + (supportsVitamins ? trainingSection : dnaSection) +
       '<div class="section-with-help"><h2>' + (en ? 'Moveset' : 'Ataques activos') + '</h2>' + helpHint(en ? 'About cooldowns and PP' : 'Sobre recarga y PP', en ? 'CD is the cooldown in seconds after the move finishes. PP is how many times the move can be used per battle. Ultimates use a charge meter.' : 'CD es la recarga en segundos después del ataque. PP indica cuántas veces puedes usarlo por batalla. Los ataques definitivos requieren carga.') + '</div><form class="moveset-form" method="post" action="' + escape(action) +
-      '"><fieldset><legend>' + (en ? 'Choose up to four' : 'Elige hasta cuatro') + ' · <output>' + active.length + ' / 4</output></legend>' + moveTabs + '<div class="move-options classified-moves">' + moveCards +
+      '"><fieldset><legend>' + (en ? 'Choose up to four' : 'Elige hasta cuatro') + ' · <output>' + active.length + ' / 4</output></legend>' + tmBalance + moveTabs + '<div class="move-options classified-moves">' + moveCards +
       '</div></fieldset><fieldset class="ultimate-slot"><legend>' + (en ? 'Ultimate' : 'Ataque definitivo') + '</legend>' +
       (ultimate ? (detail.ultimates.length > 1 ? '<select name="ultimate" aria-label="' + (en ? 'Ultimate' : 'Ataque definitivo') + '">' +
         detail.ultimates.map(key => '<option value="' + escape(key) + '"' + (key === ultimate ? ' selected' : '') + '>' + escape(moves[key].name) + '</option>').join('') + '</select>' :
