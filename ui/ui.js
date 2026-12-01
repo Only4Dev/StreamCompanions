@@ -76,8 +76,6 @@ Object.assign(labels.es, { battleEnabled: 'Batallas automáticas', battleOff: 'D
 Object.assign(labels.en, { battleEnabled: 'Automatic battles', battleOff: 'Disabled', battleOn: 'Enabled', battleHpMultiplier: 'HP multiplier', battleMoneyPerWin: 'Pokédollars per win', battleUnavailable: 'Enable battles, start the game, and wait for the previous round to finish.' })
 Object.assign(labels.es, { teamBattleFormat: 'Formato de batalla', formatRoyale: 'Royale', formatDuels: 'Duelos 4v4 · el ganador sigue' })
 Object.assign(labels.en, { teamBattleFormat: 'Battle format', formatRoyale: 'Royale', formatDuels: '4v4 duels · winner stays' })
-labels.es.battleFocusSpread = 'Repartir el foco entre rivales cercanos'
-labels.en.battleFocusSpread = 'Spread focus among nearby opponents'
 labels.es.raidBossOpacity = 'Opacidad del jefe (%)'
 labels.en.raidBossOpacity = 'Boss opacity (%)'
 Object.assign(labels.es, { raidDamageMultiplier: 'Daño del jefe (×)', raidBossBaseHpMultiplier: 'PS base del jefe (×)', raidHpPerViewer: 'PS por viewer adicional (×)' })
@@ -199,9 +197,12 @@ function loadWheelRows(rows) {
       Object.assign(input, { type: 'number', min, max, step, value: Number.isFinite(value) ? value : '', required: true })
       return input
     }
-    for (const [label, field] of [[copy.wheelAction, action], [copy.wheelItem, item], [copy.wheelAmount, number('amount', spec.amount, 1, 1000000, 1)], [copy.wheelWeight, number('weight', spec.weight, .01, 100, .01)]]) {
+    for (const [key, field] of [['wheelAction', action], ['wheelItem', item], ['wheelAmount', number('amount', spec.amount, 1, 1000000, 1)], ['wheelWeight', number('weight', spec.weight, .01, 100, .01)]]) {
       const wrapper = document.createElement('label')
-      wrapper.append(label, field)
+      const caption = document.createElement('span')
+      caption.textContent = copy[key] + ' '
+      caption.append(helpTip(tips[key][Number($('language').value === 'en')]))
+      wrapper.append(caption, field)
       row.append(wrapper)
     }
     const remove = document.createElement('button')
@@ -218,6 +219,138 @@ function loadWheelRows(rows) {
 function updateWheelTotal() {
   $('wheel-total').textContent = 'Σ ' + (readWheelRows().reduce((sum, row) => sum + Math.round((row.weight || 0) * 100), 0) / 100) + ' %'
 }
+Object.assign(labels.es, {
+  "adminUser": "Usuario",
+  "wildSound": "Sonido de salvajes",
+  "shinySoundHelp": "El aviso suena cuando aparece un shiny.",
+  "wheelHelp": "Cada fila define un resultado. La suma debe ser 100 % para activar la ruleta.",
+  "wheelSoundHelp": "Sonido que se reproduce al iniciar la ruleta.",
+  "challengeOfferedAction": "Reto enviado",
+  "challengeAcceptedAction": "Reto aceptado",
+  "challengeDeclinedAction": "Reto rechazado",
+  "challengeExpiredAction": "Reto vencido",
+  "challengeMissingAction": "Sin reto pendiente",
+  "challengeBusyAction": "Otro evento activo",
+  "challengeUsageAction": "Cómo retar",
+  "challengeMinimumAction": "Apuesta mínima",
+  "challengeTicketAction": "Sin ticket",
+  "challengeNoFundsAction": "Saldo insuficiente",
+  "challengeRosterAction": "Rival no disponible",
+  "challengeInvalidTeamsAction": "Reto cancelado por equipo incompleto"
+})
+Object.assign(labels.en, {
+  "adminUser": "User",
+  "wildSound": "Wild encounter sound",
+  "shinySoundHelp": "Plays when a shiny appears.",
+  "wheelHelp": "Each row defines an outcome. The total must be 100% to enable the wheel.",
+  "wheelSoundHelp": "Plays when the wheel starts.",
+  "challengeOfferedAction": "Challenge offered",
+  "challengeAcceptedAction": "Challenge accepted",
+  "challengeDeclinedAction": "Challenge declined",
+  "challengeExpiredAction": "Challenge expired",
+  "challengeMissingAction": "No pending challenge",
+  "challengeBusyAction": "Another event is active",
+  "challengeUsageAction": "How to challenge",
+  "challengeMinimumAction": "Minimum wager",
+  "challengeTicketAction": "No challenge ticket",
+  "challengeNoFundsAction": "Insufficient funds",
+  "challengeRosterAction": "Opponent unavailable",
+  "challengeInvalidTeamsAction": "Challenge canceled because the team is incomplete"
+})
+Object.assign(tips, {
+  "wildEnabled": [
+    "Programa encuentros aunque el streamer no los inicie manualmente.",
+    "Schedules encounters without manual input."
+  ],
+  "wildSound": [
+    "Ajusta el grito que se reproduce al aparecer un salvaje.",
+    "Adjusts the cry played when a wild Pokémon appears."
+  ],
+  "encounterCryEnabled": [
+    "Reproduce el grito del Pokémon salvaje al aparecer.",
+    "Plays the wild Pokémon’s cry when it appears."
+  ],
+  "encounterCryVolume": [
+    "Volumen del grito en el PC del streamer.",
+    "Cry volume on the streamer’s PC."
+  ],
+  "shinyCue": [
+    "Elige qué audio se reproduce al aparecer un shiny.",
+    "Choose the audio played when a shiny appears."
+  ],
+  "wheelEnabled": [
+    "Permite iniciar la ruleta y añade la ruleta al ciclo tras una incursión.",
+    "Allows starting the wheel and adds it to the cycle after a raid."
+  ],
+  "fateSound": [
+    "Elige un MP3 que suene al comenzar la ruleta.",
+    "Choose an MP3 to play when the wheel starts."
+  ],
+  "raidDuration": [
+    "Duración de cada ronda de la incursión, en segundos.",
+    "Length of each raid round in seconds."
+  ],
+  "raidEnabled": [
+    "Añade incursiones al ciclo automático.",
+    "Adds raids to the automatic event cycle."
+  ],
+  "raidCatch": [
+    "Abre una captura para los participantes elegibles al derrotar al jefe.",
+    "Opens a catch for eligible participants after defeating the boss."
+  ],
+  "raidTmChance": [
+    "Probabilidad del premio TM por participante.",
+    "TM reward chance per participant."
+  ],
+  "raidSizePercent": [
+    "Tamaño visual del jefe en la fuente.",
+    "Visual boss size in the source."
+  ],
+  "raidBossOpacity": [
+    "Visibilidad del sprite del jefe.",
+    "Visibility of the boss sprite."
+  ],
+  "raidDamageMultiplier": [
+    "Modifica el daño que causa el jefe.",
+    "Scales the boss’s outgoing damage."
+  ],
+  "raidBossBaseHpMultiplier": [
+    "Modifica los PS base del jefe.",
+    "Scales the boss’s base HP."
+  ],
+  "raidHpPerViewer": [
+    "Ajusta cómo aumentan los PS del jefe con más participantes.",
+    "Adjusts how boss HP scales with participants."
+  ],
+  "showViewerName": [
+    "Muestra la etiqueta del usuario sobre su compañero.",
+    "Shows the user label above their companion."
+  ],
+  "showPokemonName": [
+    "Muestra el nombre de la especie en pantalla.",
+    "Shows the Pokémon’s species name on screen."
+  ],
+  "cycleSettings": [
+    "Define cuándo el juego pasa de salvajes a batallas e incursiones.",
+    "Controls when wild encounters progress to battles and raids."
+  ],
+  "adminUser": [
+    "Selecciona quién recibe el objeto.",
+    "Select who receives the item."
+  ],
+  "adminGrantType": [
+    "Selecciona qué clase de objeto entregar.",
+    "Select the type of item to grant."
+  ],
+  "adminAmount": [
+    "Cantidad de objetos a entregar al usuario.",
+    "Number of items to grant to the user."
+  ],
+  "adminItem": [
+    "Elige el objeto específico de la categoría.",
+    "Choose the specific item from the category."
+  ]
+})
 function showPane(name, section) {
   const isConfig = name === 'config' || settingsPanes.has(name)
   if (settingsPanes.has(name)) configPane = name
@@ -603,7 +736,7 @@ async function refresh() {
     : state.paused ? (english ? 'Paused. Events and summons resume where they left off.' : 'En pausa. Los eventos e invocaciones continúan al reanudar.')
     : (english ? 'Game stopped. Your connected accounts stay linked.' : 'Juego detenido. Las cuentas siguen vinculadas.')
   const nextEvent = running && state.nextEvent
-  const eventNames = { wheel: english ? 'Wheel' : 'Ruleta', wild: english ? 'Wild encounter' : 'Encuentro salvaje', royale: 'Royale', raid: english ? 'Dynamax boss' : 'Jefe Dinamax' }
+  const eventNames = { challenge: english ? 'Challenge' : 'Reto', wheel: english ? 'Wheel' : 'Ruleta', wild: english ? 'Wild encounter' : 'Encuentro salvaje', royale: 'Royale', raid: english ? 'Dynamax boss' : 'Jefe Dinamax' }
   const next = nextEvent ? eventNames[nextEvent.kind] + ' · ' + (nextEvent.at ? remaining(nextEvent.at) :
     nextEvent.status === 'active' ? (english ? 'In progress' : 'En curso') : (english ? 'Starting' : 'Iniciando')) : '—'
   $('next').textContent = next
@@ -656,13 +789,12 @@ if (panel) {
   const replaceChoices = () => {
     const kind = adminGrant.elements.kind.value
     const en = $('language').value === 'en'
-    const choices = kind === 'pokemon' ? catalog.flatMap(entry => entry.shiny ? [entry.name, entry.name + ' ✦'] : [entry.name]).map(name => [name, name]) :
-      kind === 'balls' ? [['normal', 'Poké Ball'], ['great', en ? 'Great Ball' : 'Super Ball'], ['ultra', 'Ultra Ball'], ['master', 'Master Ball']] :
+    const choices = kind === 'balls' ? [['normal', 'Poké Ball'], ['great', en ? 'Great Ball' : 'Super Ball'], ['ultra', 'Ultra Ball'], ['master', 'Master Ball']] :
       kind === 'held' ? Object.entries(shopItems).filter(([, product]) => product.held).map(([id, product]) => [id, product.names[Number(en)]]) : []
     adminGrant.elements.namedItem('item').replaceChildren(...choices.map(([id, name]) => new Option(name, id)))
     $('admin-item-label').hidden = !choices.length
     const amount = adminGrant.elements.amount
-    amount.max = kind === 'money' ? '1000000' : kind === 'held' || kind === 'pokemon' ? '1' : '999'
+    amount.max = kind === 'held' ? '1' : '999'
     if (Number(amount.value) > Number(amount.max)) amount.value = amount.max
   }
   adminGrant.elements.kind.addEventListener('change', replaceChoices)
@@ -774,6 +906,23 @@ function loadCapturePercentages(percentages) {
   }
 }
 
+Object.assign(tips, {
+  wheelAction: ['Elige si el resultado entrega o quita un objeto.', 'Choose whether the outcome gives or takes an item.'],
+  wheelItem: ['Objeto o moneda que cambia cuando sale este resultado.', 'Item or currency changed when this outcome is selected.'],
+  wheelAmount: ['Unidades que se entregan o se quitan.', 'Number of units given or taken.'],
+  wheelWeight: ['Probabilidad de este resultado. Todas las filas deben sumar 100 %.', 'Chance of this outcome. All rows together must total 100%.']
+})
+
+function helpTip(text) {
+  const hint = document.createElement('span')
+  hint.className = 'help-tip'
+  hint.tabIndex = 0
+  hint.setAttribute('aria-label', text)
+  hint.dataset.tip = text
+  hint.textContent = 'i'
+  return hint
+}
+
 function translate() {
   if (panel && $('wheel-outcomes').children.length) loadWheelRows(readWheelRows())
   for (const element of document.querySelectorAll('[data-about]')) element.textContent = aboutCopy[$('language').value][element.dataset.about]
@@ -791,17 +940,11 @@ function translate() {
   for (const item of document.querySelectorAll('[data-copy]')) item.textContent =
     copy[item.dataset.copy] ?? item.dataset.copy.replace(/Action$/, '')
   const helpLanguage = Number($('language').value === 'en')
-  const targets = [...document.querySelectorAll('.grouped-settings label > [data-copy], h2[data-copy], .connection-strip > strong')]
+  const targets = [...document.querySelectorAll('main label > [data-copy], h2[data-copy], h3[data-copy], .connection-strip > strong')]
   for (const target of targets) {
     const tip = tips[target.dataset.copy]?.[helpLanguage]
     if (!tip) continue
-    const hint = document.createElement('span')
-    hint.className = 'help-tip'
-    hint.tabIndex = 0
-    hint.setAttribute('aria-label', tip)
-    hint.dataset.tip = tip
-    hint.textContent = 'i'
-    target.append(' ', hint)
+    target.append(' ', helpTip(tip))
   }
   $('game-toggle').title = tips.gameToggle[helpLanguage]
   for (const item of document.querySelectorAll('[data-aria]')) item.setAttribute('aria-label', copy[item.dataset.aria])

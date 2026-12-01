@@ -124,3 +124,16 @@ body:has(#overlay:not([hidden])) { overflow: hidden; }
   display:grid;align-content:start;gap:8px;padding:12px;border:1px solid #395058;border-radius:9px;background:#17242b
 }
 #event-settings [data-event-section="wild"] .settings-grid > label input[type=checkbox] { width:auto;justify-self:start }
+.sound-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:16px}
+.settings-card{border:1px solid #395058;border-radius:10px;background:#17242b;padding:14px;min-width:0}
+.settings-card h3,.settings-card h4{margin:0 0 8px}
+.settings-card p{margin:0 0 12px;color:#c4d6ce}
+.settings-card [role=status]:empty{display:none}
+.sound-options{display:grid;gap:12px}
+.setting-switch{display:flex!important;align-items:center;justify-content:flex-start;gap:.65rem;margin:0 0 10px}
+.setting-switch input[type=checkbox]{width:auto;margin:0}
+.settings-card input[type=range]{display:block;margin-top:5px;width:100%}
+.settings-card output{font-variant-numeric:tabular-nums;color:#c4d6ce}
+[data-event-section=wheel]>.settings-card+.settings-card{margin-top:14px}
+.wheel-settings .overview-actions{margin-top:10px}
+.wheel-row{padding:10px;background:#202d34;border:1px solid #395058;border-radius:8px}

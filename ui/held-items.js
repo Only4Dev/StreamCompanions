@@ -25,8 +25,8 @@ const effects = {
   'legendary-tracker': ['Hace que el próximo encuentro sea legendario. Se usa fuera de combate.', 'Makes the next wild encounter legendary. Use it outside battle.'],
   'rare-candy': ['Da experiencia al Pokémon invocado.', 'Gives experience to the summoned Pokémon.'],
   'challenge-ticket': [
-    'Con ambos Pokémon invocados, escribe !challenge nombreviewer 50000 en el chat. Elige una apuesta de 0 a 50 000 Pokédólares y asegúrate de que ambos puedan pagarla. El rival tiene 60 s para usar !accept o !decline. El ticket se consume al aceptar, el ganador se lleva el bote y debes esperar 1 minuto entre retos. Úsalo fuera de batalla.',
-    'With both Pokémon summoned, type !challenge viewername 50000 in chat. Choose a stake of 0 to 50,000 Pokédollars that both players can cover. Your opponent has 60 s to type !accept or !decline. The ticket is consumed on acceptance, the winner takes the pot, and there is a 1-minute cooldown between requests. Use outside battle.'
+    'Invoca un Pokémon y prepara un equipo de cuatro. Usa !challenge usuario apuesta. El mínimo es el precio del ticket. Tu rival tiene 60 s para usar !challenge accept o !challenge cancel. Al aceptar se consume el ticket y el combate empieza en 30 s. El ganador se lleva el bote.',
+    'Summon a Pokémon and prepare a team of four. Use !challenge user wager. The minimum is the ticket price. Your opponent has 60 seconds to use !challenge accept or !challenge cancel. Acceptance consumes the ticket and starts a 30-second countdown. The winner takes the pot.'
   ],
   'poke-egg': ['Eclosiona al comprarlo y revela un Pokémon en su primera etapa.', 'Hatches on purchase and reveals a first-stage Pokémon.']
 }

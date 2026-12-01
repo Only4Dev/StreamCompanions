@@ -152,56 +152,88 @@ function publicCommunityLink() {
   return portal.href
 }
 
-const challengeRequests = new Map()
-const challengeAttempts = new Map()
+let challengeOffer
+let pendingChallengeStart
 
-function challengeCommand(id, text) {
-  const [command, target, amount = '0', extra] = normalizeCommand(text).split(' ')
-  const reply = message => ({ code: 'challengeReply', message })
-  const now = Date.now()
-  for (const [key, value] of challengeAttempts) if (value <= now) challengeAttempts.delete(key)
-  for (const [key, value] of challengeRequests) if (value.expires <= now) challengeRequests.delete(key)
+function expireChallengeOffer(now = Date.now()) {
+  if (!challengeOffer || challengeOffer.expires > now) return
+  const { names } = challengeOffer
+  challengeOffer = undefined
+  announceChallenge('challengeExpired', names)
+}
+
+function announceChallenge(code, names) {
+  const message = formatBotReply(bot, code, { from: names[0], to: names[1] })
+  if (message) announceInLiveChats(botSignature(bot, message))
+}
+
+function challengeCommand(id, text, platform) {
+  const [command, target, amount, extra] = normalizeCommand(text).split(' ')
+  const reply = (code, values = {}) => {
+    if (['challengeOffered', 'challengeAccepted', 'challengeDeclined'].includes(code)) {
+      const message = botSignature(bot, formatBotReply(bot, code, values))
+      if (message && platform === 'twitch' && kickConnected && isLive('kick')) void sendKickMessage(message).catch(() => {})
+      if (message && platform === 'kick' && twitchAllowed() && isLive('twitch')) void disconnectTwitch?.announce(message).catch(() => {})
+    }
+    return { code, ...values }
+  }
+  expireChallengeOffer()
+  const offer = challengeOffer
   if (command === '!decline') {
-    return reply(challengeRequests.delete(id) ? 'Reto rechazado.' : 'No tienes un reto pendiente.')
+    if (offer?.to !== id) return reply('challengeMissing')
+    challengeOffer = undefined
+    return reply('challengeDeclined', { from: offer.names[0], to: offer.names[1] })
   }
-  if (game.config.running === false || battleStarting || communityBattleActive() || game.fateWheel()) {
-    return reply('Los retos se pueden iniciar entre batallas y ruletas.')
+  if (game.config.running === false || battleStarting || communityBattleActive() || game.fateWheel() || game.challengePending()) {
+    return reply('challengeBusy')
   }
+  const minimum = game.config.shopPrices['challenge-ticket']
+  const fundsReply = (problem, names) => reply({
+    minimum: 'challengeMinimum', ticket: 'challengeTicket', hostFunds: 'challengeNoFunds',
+    guestFunds: 'challengeNoFunds', roster: 'challengeRoster'
+  }[problem], { minimum, viewer: names[problem === 'guestFunds' ? 1 : 0] })
   if (command === '!accept') {
-    const offer = challengeRequests.get(id)
-    if (!offer) return reply('No tienes un reto pendiente.')
-    challengeRequests.delete(id)
-    if (!game.beginChallenge(offer.from, id, offer.stake)) return reply('Reto cancelado. Comprueba los Pokémon invocados, el ticket y los fondos.')
+    if (offer?.to !== id) return reply('challengeMissing')
+    challengeOffer = undefined
+    const problem = game.challengeCheck(offer.from, id, offer.stake)
+    if (problem) return fundsReply(problem, offer.names)
+    if (!game.beginChallenge(offer.from, id, offer.stake)) return reply('challengeBusy')
     game.setBattleActive(true)
+    pendingChallengeStart = { ...offer, at: Date.now() + 30_000 }
     persistGame()
-    void startCommunityBattle(false, undefined, true, undefined, offer)
-      .then(status => { if (status !== 204) finishChallenge(undefined, true) })
-      .catch(error => { console.error('Could not start challenge:', error); finishChallenge(undefined, true) })
-    return reply(offer.names.join(' vs ') + ' · ' + offer.stake.toLocaleString('es') + ' Pokédólares por jugador.')
+    return reply('challengeAccepted', { from: offer.names[0], to: offer.names[1] })
   }
-  if (challengeAttempts.has(id)) return reply('Espera un minuto entre solicitudes de reto.')
-  challengeAttempts.set(id, now + 60_000)
-  if (!target || extra || !/^\d{1,5}$/.test(amount) || Number(amount) > 50_000) {
-    return reply('Usa !challenge nombreviewer apuesta. La apuesta puede ir de 0 a 50 000 Pokédólares.')
-  }
+  if (offer) return reply('challengeBusy')
+  if (!target || extra || !amount || !/^\d+$/.test(amount) || !Number.isSafeInteger(Number(amount))) return reply('challengeUsage', { minimum })
   const viewers = game.snapshot().viewers
   const name = target.replace(/^@/, '')
   const matches = Object.entries(viewers).filter(([key, viewer]) => /^(twitch|kick):\d+$/.test(key) &&
     viewer.active && viewer.displayName?.toLowerCase() === name)
-  if (matches.length !== 1 || matches[0][0] === id) return reply('Busca un rival con un nombre único y un Pokémon invocado.')
+  if (matches.length !== 1 || matches[0][0] === id) return reply('challengeRoster')
   const [to, guest] = matches[0]
   const stake = Number(amount)
+  const names = [viewers[id]?.displayName ?? id, guest.displayName]
   const problem = game.challengeCheck(id, to, stake)
-  if (problem === 'ticket') return reply('Necesitas un Challenge Ticket de la tienda.')
-  if (problem === 'funds') return reply('Ambos jugadores deben poder cubrir la apuesta.')
-  if (problem) return reply('Ambos jugadores deben tener un Pokémon invocado.')
-  if (challengeRequests.has(to)) return reply('El rival ya tiene un reto pendiente.')
-  const names = [viewers[id].displayName, guest.displayName]
-  challengeRequests.set(to, { from: id, to, stake, names, expires: now + 60_000 })
-  return reply(names.join(' vs ') + ' · ' + stake.toLocaleString('es') + ' Pokédólares por jugador. @' + guest.displayName + ' usa !accept o !decline en 60 s.')
+  if (problem) return fundsReply(problem, names)
+  challengeOffer = { from: id, to, stake, names, expires: Date.now() + 60_000 }
+  return reply('challengeOffered', { from: names[0], to: names[1], stake })
+}
+
+function startDueChallenge() {
+  if (!pendingChallengeStart || pendingChallengeStart.at > Date.now()) return
+  const offer = pendingChallengeStart
+  pendingChallengeStart = undefined
+  const fail = () => {
+    finishChallenge(undefined, true)
+    announceChallenge('challengeInvalidTeams', offer.names)
+  }
+  void startCommunityBattle(false, undefined, true, undefined, offer)
+    .then(status => { if (status !== 204) fail() })
+    .catch(error => { console.error('Could not start challenge:', error); fail() })
 }
 
 function finishChallenge(winner, cancelled = false) {
+  pendingChallengeStart = undefined
   game.setBattleActive(false)
   const elapsed = game.settleChallenge(winner, cancelled)
   if (battleDueAt) battleDueAt += elapsed
@@ -213,7 +245,7 @@ function finishChallenge(winner, cancelled = false) {
 function chatAction(viewer, displayName, text, platform, save = true, sharedSummon = false) {
   if (pendingReset || !isLive(platform)) return ''
   const [action, ball = 'normal'] = normalizeCommand(text).split(' ')
-  if (['!challenge', '!accept', '!decline'].includes(action)) return challengeCommand(viewer, text)
+  if (['!challenge', '!accept', '!decline'].includes(action)) return challengeCommand(viewer, text, platform)
   if (action.startsWith('!') && action !== '!balls') {
     if (!['!poke', '!catch', '!summon', '!summonshiny', '!evolve', '!candy', '!balls', '!legendaryticket', '!shiny'].includes(action)) return ''
     const now = Date.now()
@@ -799,8 +831,7 @@ function finishCommunityReset() {
       clearQueuedBattle()
       battleBannerUntil = battleRetryAt = 0
       game.resetCommunity()
-      challengeRequests.clear()
-      challengeAttempts.clear()
+      challengeOffer = pendingChallengeStart = undefined
       lastTeamWinner = undefined
       activityLog.length = 0
       progress.save({ ...game.progress(), kickCursor, activityLog, lastTeamWinner }, { clearQueue: true })
@@ -1076,7 +1107,7 @@ function launchBattlePreview(mode, species, source = false) {
     const left = [3, 6, 9, 149].map(id => info(id, 45, 'a'))
     const right = [94, 130, 65, 242].map(id => info(id, 45, 'b'))
     battle = battleRules.createBattle([...left, ...right], { hpMultiplier: game.config.battleHpMultiplier,
-      spreadFocus: game.config.battleFocusSpread, ultimateChargePercent: game.config.ultimateChargePercent })
+      ultimateChargePercent: game.config.ultimateChargePercent })
   }
   if (source) {
     sourcePreview = { kind: 'battle', battle, last: Date.now(), until: Date.now() + 25_000 }
@@ -1145,12 +1176,12 @@ async function startCommunityBattle(waitForBanner = false, raidBoss, manual = fa
   if (battleStarting || game.fateWheel() || !challenge && game.challengePending() ||
       !manual && !raidBoss && !game.config.battleEnabled) return 409
   battleStarting = true
-  startingEvent = raidBoss ? 'raid' : 'royale'
+  startingEvent = challenge ? 'challenge' : raidBoss ? 'raid' : 'royale'
   try { return await runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, challenge, format) }
   finally { battleStarting = false; startingEvent = undefined }
 }
 
-async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, challenge) {
+async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, challenge, format) {
   if (!battleRules || (!twitchClientId && !syncDevice) || game.config.running === false || (communityBattleActive())) {
     return 409
   }
@@ -1159,7 +1190,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
   const activeIds = challenge ? [challenge.from, challenge.to] :
     Object.keys(viewers).filter(id => viewers[id].active && /^(twitch|kick):\d{1,24}$/.test(id))
   const teamMode = !raidBoss
-  const duels = teamMode && !challenge && (format ?? game.config.teamBattleFormat) === 'duels'
+  const duels = teamMode && (Boolean(challenge) || (format ?? game.config.teamBattleFormat) === 'duels')
   if (teamMode && !challenge) for (let index = activeIds.length - 1; index > 0; index--) {
     const next = Math.floor(Math.random() * (index + 1))
     ;[activeIds[index], activeIds[next]] = [activeIds[next], activeIds[index]]
@@ -1200,12 +1231,13 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
   let entries = activeIds.flatMap(viewerId => {
     const slots = savedTeams[viewerId] ?? []
     const summoned = viewers[viewerId]?.active?.key
-    if (challenge || format === 'solo') {
+    if (format === 'solo') {
       if (!summoned) return []
       const slot = slots.find(item => item.pokemon === summoned)
       return [entriesForViewer(viewerId, summoned, slot?.heldItem, slot?.behaviour)].filter(Boolean)
     }
     const team = slots.slice(0, battleRules.battleTeamSize).map(slot => entriesForViewer(viewerId, slot.pokemon, slot.heldItem, slot.behaviour)).filter(Boolean)
+    if (challenge) return team.length === battleRules.battleTeamSize && new Set(team.map(entry => entry.speciesKey)).size === team.length ? team : []
     return team.length ? team : [entriesForViewer(viewerId, viewers[viewerId].active.key, slots[0]?.heldItem)].filter(Boolean)
   })
   if (new Set(entries.map(entry => entry.viewerId)).size < (raidBoss ? 1 : 2)) {
@@ -1242,11 +1274,12 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
   const currentViewers = game.snapshot().viewers
   entries = entries.filter(entry => active[entry.viewerId] && Object.hasOwn(currentViewers[entry.viewerId].collection, entry.speciesKey))
   if (new Set(entries.map(entry => entry.viewerId)).size < (raidBoss ? 1 : 2)) return 422
+  if (challenge && entries.length !== 2 * battleRules.battleTeamSize) return 422
   const raidEntry = raidBoss && makeRaidBoss(raidBoss)
   const options = {
     ultimateChargePercent: game.config.ultimateChargePercent,
     ...(raidBoss ? raidBattleOptions() :
-      { bodyCollision: duels, hpMultiplier: game.config.battleHpMultiplier, spreadFocus: game.config.battleFocusSpread }),
+      { bodyCollision: duels, hpMultiplier: game.config.battleHpMultiplier }),
     onMoveReward(actor, amount) {
       if (challenge) return
       if (game.creditBattleMove(actor.viewerId, amount)) {
@@ -1279,7 +1312,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
       }
     }
     if (!(series ?? battle).over) return
-    const winner = series?.winner ?? battle.winner
+    const winner = challenge ? battle.winner : series?.winner ?? battle.winner
     current.finishedAt = Date.now()
     clearInterval(battleTimer)
     game.setBattleActive(false)
@@ -1298,7 +1331,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
       persistGame()
       return
     }
-    if (teamMode && winner?.viewerId) {
+    if (teamMode && !challenge && !duels && format !== 'solo' && winner?.viewerId) {
       lastTeamWinner = { id: winner.viewerId, name: winner.ownerName || winner.name }
     }
     if (challenge) {
@@ -1359,6 +1392,8 @@ function tickBattleSchedule() {
 
 function nextScheduledEvent(nextWildAt) {
   if (game.config.running === false) return null
+  if (pendingChallengeStart) return { kind: 'challenge', at: pendingChallengeStart.at }
+  if (communityBattle?.challenge && communityBattleActive()) return { kind: 'challenge', status: 'active' }
   if (startingEvent) return { kind: startingEvent, status: 'starting' }
   if (communityBattleActive()) return { kind: communityBattle.battle.raid ? 'raid' : 'royale', status: 'active' }
   if (game.fateWheel()) return { kind: 'wheel', status: 'active' }
@@ -1566,7 +1601,7 @@ const server = createServer(async (req, res) => {
           if (!previewBattle || now - previewBattle.last > 5000 || previewBattle.finished && now - previewBattle.finished > 4000) {
             const entries = samples.map(({id}, index) => previewEntry(Number(id), index < 3 ? 'a' : 'b', index < 3 ? 'A' : 'B')).filter(Boolean)
             previewBattle = { battle: battleRules.createBattle(entries, {
-              hpMultiplier: game.config.battleHpMultiplier, spreadFocus: game.config.battleFocusSpread,
+              hpMultiplier: game.config.battleHpMultiplier,
               ultimateChargePercent: game.config.ultimateChargePercent
             }), last: now }
           }
@@ -1876,6 +1911,7 @@ const server = createServer(async (req, res) => {
         if (battleStarting) return res.writeHead(409).end()
         const elapsed = game.setPaused(action.paused)
         if (elapsed && battleDueAt) battleDueAt += elapsed
+        if (elapsed && pendingChallengeStart) pendingChallengeStart.at += elapsed
         persistGame()
         return res.writeHead(204).end()
       }
@@ -1949,8 +1985,9 @@ const server = createServer(async (req, res) => {
       else if (action.capturePercentages) game.setCapturePercentages(action.capturePercentages)
       else if (action.shopPrices) game.setShopPrices(action.shopPrices)
       else if (action.config) {
-        if (action.raidRewards) game.setRaidRewards(action.raidRewards)
+        if (action.raidRewards !== undefined && !validRaidRewards(action.raidRewards)) return res.writeHead(400).end()
         game.configure({ ...game.config, ...action.config })
+        if (action.raidRewards !== undefined) game.setRaidRewards(action.raidRewards)
       }
       else if (twitchClientId) {
         res.writeHead(403).end()
@@ -2165,7 +2202,9 @@ app.whenReady().then(() => {
   if (disconnectTwitch || syncDevice) {
     const notices = createEncounterNotices(message => announceInLiveChats(botSignature(bot, message)))
     noticeTimer = setInterval(() => {
+      expireChallengeOffer()
       if (game.config.running === false) return
+      startDueChallenge()
       tickBattleSchedule()
       const wild = game.overlay('encounter').encounter
       if (wild && wild.id !== lastWild) {

@@ -2,6 +2,7 @@ const aliases = new Map([
   ['!captura', '!catch'], ['!capturar', '!catch'],
   ['!invocar', '!summon'], ['!invocarshiny', '!summonshiny'],
   ['!retirar', '!summon out'], ['!registrar', '!poke join'],
+  ['!challengue', '!challenge'], ['!reto', '!challenge'],
   ['!caramelo', '!candy'], ['!bolas', '!balls'], ['!inventory', '!balls'], ['!inventario', '!balls'],
   ['!evolución', '!evolve'], ['!evolucion', '!evolve'], ['!evolucionar', '!evolve']
 ])
@@ -13,6 +14,7 @@ export function normalizeCommand(raw) {
   const [command, ...args] = text.toLowerCase().split(/\s+/)
   let name = aliases.get(command) ?? command
   let argument = args.join(' ')
+  if (name === '!challenge' && ['accept', 'cancel'].includes(argument)) { name = argument === 'accept' ? '!accept' : '!decline'; argument = '' }
   if (name === '!poke' && argument === 'bag') { name = '!balls'; argument = '' }
   if (name === '!poke' && argument === 'unir') argument = 'join'
   if (name === '!summon' && argument === 'fuera') argument = 'out'

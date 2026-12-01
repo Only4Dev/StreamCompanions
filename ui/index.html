@@ -29,8 +29,8 @@
 <button type="button" data-view="events" data-copy="encounterSettings" data-section="wild"></button>
 <button type="button" data-view="events" data-copy="battleSettings" data-section="battle"></button>
 <button type="button" data-view="events" data-copy="raidTitle" data-section="raid"></button>
-<button type="button" data-view="events" data-copy="cycleSettings" data-section="cycle"></button>
 <button type="button" data-view="events" data-copy="obsFateWheel" data-section="wheel"></button>
+<button type="button" data-view="events" data-copy="cycleSettings" data-section="cycle"></button>
 <button type="button" data-view="game" data-copy="companionSettings"></button>
 <button type="button" data-view="capture" data-copy="captureTab"></button>
 <button type="button" data-view="shop" data-copy="shopTab"></button>
@@ -38,11 +38,11 @@
 <button type="button" data-view="data" data-copy="dataTab"></button></nav><div id="config-content"></div></div>
   <div data-pane="admin" hidden>
     <section><h2 data-copy="adminTab"></h2><form id="admin-grant" class="settings-grid">
-      <label><span data-copy="viewer"></span><select name="viewerId" required></select></label>
+      <label><span data-copy="adminUser"></span><select name="viewerId" required></select></label>
       <label><span data-copy="adminGrantType"></span><select name="kind">
-        <option value="money">Pokédólares</option><option value="candy" data-copy="adminCandy"></option>
+        <option value="candy" data-copy="adminCandy"></option>
         <option value="tracker">Legendary Tracker</option><option value="balls">Poké Balls</option>
-        <option value="held" data-copy="adminHeld"></option><option value="pokemon">Pokémon</option>
+        <option value="held" data-copy="adminHeld"></option>
       </select></label>
       <label id="admin-item-label" hidden><span data-copy="adminItem"></span><select name="item"></select></label>
       <label><span data-copy="adminAmount"></span><input name="amount" type="number" min="1" max="1000000" value="1" required></label>
@@ -133,16 +133,18 @@
 
     <form id="event-settings" class="grouped-settings" novalidate>
       <section data-event-section="wild"><h2 data-copy="encounterSettings"></h2><div class="settings-grid"><label><span data-copy="wildEnabled"></span><input name="wildEnabled" type="checkbox" checked></label>
-    <label><span data-copy="encounterCryEnabled"></span><input name="encounterCryEnabled" type="checkbox" checked></label>
-    <label><span data-copy="encounterCryVolume"></span><input name="encounterCryVolume" type="range" min="0" max="100" value="55"><output id="encounter-cry-volume">55%</output></label>
-    <div><button type="button" id="preview-encounter-cry" data-copy="previewEncounterCry"></button><small id="encounter-cry-help" data-copy="encounterCryHelp"></small><small id="encounter-cry-status" role="status"></small></div>
-    <label><span data-copy="interval"></span><input name="interval" type="number" min="1" value="30" required></label>
-    <label><span data-copy="duration"></span><input name="duration" type="number" min="1" value="3" required></label>
+    <label><span data-copy="interval"></span><input name="interval" type="number" min="1" max="1440" value="30" required></label>
+    <label><span data-copy="duration"></span><input name="duration" type="number" min="1" max="1440" value="3" required></label>
     <label><span data-copy="legendaryChancePercent"></span><input name="legendaryChancePercent" type="number" min="0" max="100" step="0.01" value="0.01" required></label>
     <label><span data-copy="catchGraceSeconds"></span><input name="catchGraceSeconds" type="number" min="0" max="120" value="10" required></label>
-    <div><span data-copy="shinyCue"></span><div><button type="button" id="choose-shiny-cue" data-copy="chooseShinyCue"></button> <button type="button" id="preview-shiny-cue" data-copy="preview"></button> <button type="button" id="reset-shiny-cue" data-copy="resetShinyCue"></button></div><small id="shiny-cue-status" role="status"></small></div>
     <label><span data-copy="shiny"></span><input name="shiny" type="number" min="1" max="100000" value="128" required></label>
-  </div></section><section data-event-section="battle"><h2 data-copy="battleSettings"></h2><p data-copy="teamBattleHelp"></p><div class="settings-grid">
+  </div><div class="sound-cards"><article class="settings-card">
+<h3 data-copy="wildSound"></h3><p data-copy="encounterCryHelp"></p><div class="sound-options"><label class="setting-switch"><input name="encounterCryEnabled" type="checkbox" checked> <span data-copy="encounterCryEnabled"></span></label>
+    <label><span data-copy="encounterCryVolume"></span><input name="encounterCryVolume" type="range" min="0" max="100" value="55"><output id="encounter-cry-volume">55%</output></label>
+    <div class="overview-actions"><button type="button" id="preview-encounter-cry" data-copy="previewEncounterCry"></button><small id="encounter-cry-status" role="status"></small></div>
+</div></article>
+<article class="settings-card"><h3 data-copy="shinyCue"></h3><p data-copy="shinySoundHelp"></p>    <div><div class="overview-actions"><button type="button" id="choose-shiny-cue" data-copy="chooseShinyCue"></button> <button type="button" id="preview-shiny-cue" data-copy="preview"></button> <button type="button" id="reset-shiny-cue" data-copy="resetShinyCue"></button></div><small id="shiny-cue-status" role="status"></small></div>
+</article></div></section><section data-event-section="battle"><h2 data-copy="battleSettings"></h2><p data-copy="teamBattleHelp"></p><div class="settings-grid">
     <label><span data-copy="battleMoneyPerWin"></span><input name="battleMoneyPerWin" type="number" min="0" max="1000000" required></label>
     <label><span data-copy="battleXpPercentPerWin"></span><input name="battleXpPercentPerWin" type="number" min="0" max="100" step="0.1" required></label>
 
@@ -150,12 +152,11 @@
     <label><span data-copy="battleHpMultiplier"></span><select name="battleHpMultiplier"><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
     <label><span data-copy="ultimateChargePercent"></span><input name="ultimateChargePercent" type="number" min="25" max="250" required></label>
     <label><span data-copy="teamBattleFormat"></span><select name="teamBattleFormat"><option value="royale" data-copy="formatRoyale"></option><option value="duels" data-copy="formatDuels"></option></select></label>
-    <label><span data-copy="battleFocusSpread"></span><input name="battleFocusSpread" type="checkbox"></label>
   </div></section><section data-event-section="raid"><h2 data-copy="raidTitle"></h2>
 
 <div class="settings-grid"><label><span data-copy="raidEnabled"></span><input name="raidEnabled" type="checkbox"></label>
 
-    <label><span data-copy="raidDuration"></span><input name="raidDuration" type="number" min="1" required></label>
+    <label><span data-copy="raidDuration"></span><input name="raidDuration" type="number" min="1" max="3600" required></label>
     <label><span data-copy="raidTmChance"></span><input name="raidTmChance" type="number" min="0" max="100" step="any" required></label>
 
     <label><span data-copy="raidDamageMultiplier"></span><input name="raidDamageMultiplier" type="number" min="0.1" max="10" step="0.01" required></label>
@@ -167,13 +168,13 @@
   </div>
     <h3 data-copy="raidRewards"></h3><p data-copy="raidDropsHelp"></p><div id="raid-rewards"></div><button id="add-raid-reward" type="button" aria-label="Add reward">+</button>
   </section><section data-event-section="cycle"><h2 data-copy="cycleSettings"></h2><p data-copy="cycleHelp"></p><div class="settings-grid"><label><span data-copy="battleEveryEncounters"></span><input name="battleEveryEncounters" type="number" min="0" required></label><label><span data-copy="raidEveryRoyales"></span><input name="raidEveryRoyales" type="number" min="0" required></label></div><p id="event-cycle-progress" aria-live="polite"></p></section>
-<section data-event-section="wheel"><h2 data-copy="obsFateWheel"></h2><label><input name="wheelEnabled" type="checkbox"> <span data-copy="wheelEnabled"></span></label><div id="wheel-outcomes"></div><button id="add-wheel-outcome" type="button" data-copy="wheelAdd"></button><output id="wheel-total"></output>        <h4 data-copy="fateSound"></h4>
+<section data-event-section="wheel"><h2 data-copy="obsFateWheel"></h2><article class="settings-card wheel-settings"><label class="setting-switch"><input name="wheelEnabled" type="checkbox"> <span data-copy="wheelEnabled"></span></label><p data-copy="wheelHelp"></p><div id="wheel-outcomes"></div><div class="overview-actions"><button id="add-wheel-outcome" type="button" data-copy="wheelAdd"></button><output id="wheel-total"></output></div></article><article class="settings-card"><h3 data-copy="fateSound"></h3><p data-copy="wheelSoundHelp"></p>
         <div class="overview-actions">
           <button id="choose-fate-cue" type="button" data-copy="fateChooseSound"></button>
           <button id="preview-fate-cue" type="button" data-copy="fatePreviewSound"></button>
           <button id="reset-fate-cue" type="button" data-copy="fateRemoveSound"></button>
         </div>
-        <p id="fate-cue-status" role="status"></p>
+        <p id="fate-cue-status" role="status"></p></article>
 </section><button data-copy="saveEvents"></button><p id="event-settings-status" role="status"></p></form></div>
   <div data-pane="data" hidden>
     <section><h2 data-copy="dataTab"></h2>

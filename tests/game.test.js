@@ -6,12 +6,12 @@ import { captureCategories } from '../ui/capture-rates.js'
 import { xpAtLevel } from '../ui/levels.js'
 import { abilitiesFor, activeAbility, activeAbilityData, applyAbilities } from '../ui/abilities.js'
 
-test('challenge escrows both stakes, keeps the encounter catchable and shifts the next event by elapsed time', () => {
+test('challenge escrows both stakes, freezes the encounter and shifts the next event by elapsed time', () => {
   let time = 0
   const make = progress => createGame({ now: () => time, random: () => .5, progress,
     catalog: [{ id: 19, name: 'Rattata', shiny: true }] })
   const from = 'twitch:1', to = 'kick:2'
-  const game = make({ config: { summonMoneyPerMinute: 0, summonXpPerSecond: 0 }, viewers: {
+  const game = make({ config: { summonMoneyPerMinute: 0, summonXpPerSecond: 0, shopPrices: { 'challenge-ticket': 5_000 } }, viewers: {
     [from]: { collection: { Rattata: 0 }, pokeDollars: 20_000 },
     [to]: { collection: { Rattata: 0 }, pokeDollars: 20_000, balls: { master: 1 } }
   } })
@@ -19,22 +19,26 @@ test('challenge escrows both stakes, keeps the encounter catchable and shifts th
   assert.equal(game.fulfillOrder({ id: 'ticket', viewerId: from, item: 'challenge-ticket' }), 'purchased')
   game.spawn('Rattata')
   const next = game.schedule()
-  assert.equal(game.beginChallenge(from, to, 10_001), false)
+  const deadline = game.encounterDeadline()
+  assert.equal(game.challengeCheck(from, to, 4_999), 'minimum')
+  assert.equal(game.challengeCheck(from, to, 20_001), 'guestFunds')
+  assert.equal(game.beginChallenge(from, to, 15_001), false)
   assert.equal(game.beginChallenge(from, to, 5_000), true)
   game.setBattleActive(true)
   assert.equal(game.chat(from, '!summon out'), 'battleLocked')
-  assert.equal(game.chat(to, '!catch master'), 'duplicateReward')
+  assert.equal(game.chat(to, '!catch master'), 'battleLocked')
   const recovered = make(game.progress()).progress()
   assert.equal(recovered.viewers[from].challengeTickets, 1)
-  assert.equal(recovered.viewers[from].pokeDollars, 10_000)
-  assert.equal(recovered.viewers[to].pokeDollars, 21_000)
+  assert.equal(recovered.viewers[from].pokeDollars, 15_000)
+  assert.equal(recovered.viewers[to].pokeDollars, 20_000)
   time = 12_000
   game.setBattleActive(false)
   assert.equal(game.settleChallenge(to), 12_000)
   assert.equal(game.settleChallenge(to), 0)
   assert.equal(game.schedule(), next + 12_000)
-  assert.equal(game.progress().viewers[from].pokeDollars, 5_000)
-  assert.equal(game.progress().viewers[to].pokeDollars, 26_000)
+  assert.equal(game.encounterDeadline(), deadline + 12_000)
+  assert.equal(game.progress().viewers[from].pokeDollars, 10_000)
+  assert.equal(game.progress().viewers[to].pokeDollars, 25_000)
 })
 
 test('the configured wheel follows a raid, affects only active viewers and resolves once', () => {

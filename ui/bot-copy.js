@@ -38,6 +38,18 @@ export const botCopy = {
     candyQuantity: 'Indica una cantidad entera mayor que cero.',
     battleLocked: 'Espera a que termine la batalla para hacer eso.',
     noCandy: 'No tienes Caramelos Raros.',
+    challengeOffered: "¡{from} reta a @{to} por {stake} Pokédólares! Esperando respuesta: !challenge accept o !challenge cancel.",
+    challengeAccepted: "¡{to} acepta el reto de {from}! El combate inicia en 30 segundos.",
+    challengeDeclined: "¡{to} se acobardó! Reto cancelado.",
+    challengeExpired: "El reto de {from} a {to} venció sin respuesta.",
+    challengeMissing: "No tienes un reto pendiente.",
+    challengeBusy: "Espera a que termine el reto, combate o ruleta actual.",
+    challengeUsage: "Usa !challenge usuario apuesta. Apuesta mínima: {minimum} Pokédólares.",
+    challengeMinimum: "La apuesta mínima es {minimum} Pokédólares, el precio del Challenge Ticket.",
+    challengeTicket: "Necesitas un Challenge Ticket de la tienda.",
+    challengeNoFunds: "{viewer} no tiene saldo suficiente para combatir.",
+    challengeRoster: "Ambos usuarios deben tener un Pokémon invocado. Indica un rival con un nombre único.",
+    challengeInvalidTeams: "Se canceló el reto entre {from} y {to}. Cada jugador necesita cuatro Pokémon distintos en su equipo. Se devolvieron el ticket y la apuesta.",
     web: '{url}'
   },
   en: {
@@ -79,12 +91,24 @@ export const botCopy = {
     candyQuantity: 'Enter a positive whole number.',
     battleLocked: 'Wait until the battle ends to do that.',
     noCandy: 'You do not have any Rare Candies.',
+    challengeOffered: "{from} challenges @{to} for {stake} Pokédollars! Waiting for !challenge accept or !challenge cancel.",
+    challengeAccepted: "{to} accepted {from}’s challenge! The battle starts in 30 seconds.",
+    challengeDeclined: "{to} backed out! Challenge canceled.",
+    challengeExpired: "The challenge from {from} to {to} expired without a reply.",
+    challengeMissing: "You have no pending challenge.",
+    challengeBusy: "Wait for the current challenge, battle, or wheel to finish.",
+    challengeUsage: "Use !challenge user wager. Minimum wager: {minimum} Pokédollars.",
+    challengeMinimum: "The minimum wager is {minimum} Pokédollars, the price of a Challenge Ticket.",
+    challengeTicket: "You need a Challenge Ticket from the shop.",
+    challengeNoFunds: "{viewer} does not have enough Pokédollars to battle.",
+    challengeRoster: "Both users need a summoned Pokémon. Choose an opponent with a unique name.",
+    challengeInvalidTeams: "The challenge between {from} and {to} was canceled. Each player needs four different Pokémon on their team. The ticket and wagers were refunded.",
     web: '{url}'
   }
 }
 
 export const defaultBot = { nickname: '', language: 'es', announceInChat: true, captureInChat: true, actionInChat: true, responses: {} }
-export const botCategory = (code, command) => ['web', 'ballInventory', 'follow', 'challengeReply'].includes(code) || command === '!balls' ? 'info' :
+export const botCategory = (code, command) => ['web', 'ballInventory', 'follow', 'challengeReply'].includes(code) || (typeof code === 'string' && code.startsWith('challenge')) || command === '!balls' ? 'info' :
   ['catchSuccess', 'escaped', 'noBalls', 'invalidBall', 'alreadyCaught', 'noEncounter'].includes(code) ? 'capture' : 'action'
 export const chatBotEnabled = (bot, category) => category === 'info' ||
   bot[category === 'capture' ? 'captureInChat' : category === 'action' ? 'actionInChat' : 'announceInChat'] !== false
