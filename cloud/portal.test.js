@@ -225,7 +225,7 @@ test('the portal uses the authenticated viewer and escapes synced display names'
   assert.match(compactHtml, /class="slot owned" data-dex-id="13"/)
   assert.doesNotMatch(compactHtml, /data-dex-id="152"/)
   assert.ok(compactHtml.length < html.length / 10)
-  const catalogue = new URL('/assets/dex-catalog-v1.html?lang=es', url)
+  const catalogue = new URL('/assets/dex-catalog-v2.html?lang=es', url)
   const publicCards = await portal(new Request(catalogue), catalogue, {})
   assert.match(publicCards.headers.get('Cache-Control'), /public.*immutable/)
   const baseline = await publicCards.text()

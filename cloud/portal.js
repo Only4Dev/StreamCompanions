@@ -569,7 +569,7 @@ function renderPage(body, status, language, theme, url, signedIn) {
   return new Response('<!doctype html><html lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
     '<title>Stream Companions</title><link rel="stylesheet" href="/assets/portal-v1.css">' +
     '<main>' + (signedIn ? '<header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
-    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' : '') + body + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=6" defer></script></main></html>', { status, headers })
+    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' : '') + body + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=7" defer></script></main></html>', { status, headers })
 }
 
 function redirect(location, cookies) {
@@ -657,7 +657,7 @@ export async function portal(request, url, env) {
       'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff'
     } })
   }
-  if (request.method === 'GET' && url.pathname === '/assets/dex-catalog-v1.html') {
+  if (request.method === 'GET' && url.pathname === '/assets/dex-catalog-v2.html') {
     const language = url.searchParams.get('lang') === 'en' ? 'en' : 'es'
     if (!staticDexHtml.has(language)) staticDexHtml.set(language, staticDexCards(language === 'en'))
     return new Response(staticDexHtml.get(language), { headers: {
@@ -687,7 +687,7 @@ export async function portal(request, url, env) {
       let cards = Array.from(grid.children);
       const patches = document.querySelector('[data-dex-patches]');
       const language = document.documentElement.lang === 'en' ? 'en' : 'es';
-      const asset = '/assets/dex-catalog-v1.html?lang=' + language;
+      const asset = '/assets/dex-catalog-v2.html?lang=' + language;
       const remember = () => {
         document.cookie = 'sc_dex_catalog=1; Path=/; Max-Age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
       };
@@ -2348,7 +2348,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       (compactDex ? '<template data-dex-patches data-dex-roles="' + escape(JSON.stringify(customDexRoles)) + '">' + slots +
         '</template><noscript><a href="?' + escape(new URLSearchParams({community: selected.community_id, tab: 'dex', region: region[0], dexFull: '1'})) +
         '">' + (en ? 'Open Pokédex' : 'Abrir Pokédex') + '</a></noscript>' : '') +
-      '</section><script src="/assets/dex-new.js" defer></script><script type="module" src="/assets/dex-search.js?v=5"></script>'
+      '</section><script src="/assets/dex-new.js" defer></script><script type="module" src="/assets/dex-search.js?v=6"></script>'
       : tab === 'team' ? teamPage : tab === 'overview' ? overview : tab === 'shop' ? shopPage : tab === 'craft' ? craftPage : inventoryPage) +
     '<div class="toolbar"><p class="meta">' + (updated ? t('Última sincronización · ') + escape(updated) + ' (Lima)' : t('Todavía no hay progreso sincronizado')) +
     '</p></div>')
