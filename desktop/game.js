@@ -24,6 +24,23 @@ export const validRaidRewards = rewards => Array.isArray(rewards) && rewards.len
     (kind !== 'held' || Object.hasOwn(heldItems, item) && amount === 1) &&
     (kind !== 'material' || materialIds.has(item)))
 
+const wheelCounters = { money: 'pokeDollars', candy: 'rareCandies', vitamins: 'vitamins', tm: 'tmDisks' }
+const wheelColors = ['#a43861', '#6749aa', '#a56524', '#167a72', '#416ab2']
+function normalizeWheelOutcomes(rows) {
+  if (!Array.isArray(rows) || rows.length > 24) return null
+  let weight = 0
+  const clean = []
+  for (const row of rows) {
+    if (!row || !['give', 'take'].includes(row.action) || !Number.isSafeInteger(row.amount) ||
+        row.amount < 1 || row.amount > 1_000_000 || !Number.isFinite(row.weight) ||
+        row.weight <= 0 || row.weight > 100 || Math.abs(row.weight * 100 - Math.round(row.weight * 100)) > 1e-8) return null
+    if (row.action === 'take' ? !['money', 'candy'].includes(row.item) :
+        !Object.hasOwn(wheelCounters, row.item) && !materialIds.has(row.item)) return null
+    clean.push({ action: row.action, item: row.item, amount: row.amount, weight: row.weight })
+    weight += Math.round(row.weight * 100)
+  }
+  return !clean.length || weight === 10_000 ? clean : null
+}
 export function createGame({ now = Date.now, random = Math.random, streamStarters = false, progress, onEvolution = () => {}, onSummonChange = () => {}, onEncounter = () => {}, onFateStart = () => {}, catalog = creatures.map(name => ({ name, shiny: true })) } = {}) {
   const species = catalog.map(item => item.name)
   const starterSpecies = catalog.filter(item => item.id && !item.legendary && !evolutionParent(item.id) && [1,4,7,152,155,158,252,255,258,387,390,393,495,498,501,650,653,656,722,725,728,810,813,816,906,909,912].includes(item.id))
@@ -89,14 +106,19 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   config.battleEnabled ??= 0
   let cycleWilds = 0
   let cycleRoyales = 0
+  let wheelDue = false
+  let pausedAt = null
+  config.wheelOutcomes = normalizeWheelOutcomes(config.wheelOutcomes) ?? []
+  config.wheelEnabled = config.wheelEnabled === true && config.wheelOutcomes.length > 0
   const nextCycleEvent = () => {
+    if (wheelDue && config.wheelEnabled) return 'wheel'
     if (!config.battleEnabled || !config.battleEveryEncounters) return null
     if (config.raidEnabled && config.raidEveryRoyales && cycleRoyales >= config.raidEveryRoyales) return 'raid'
     return cycleWilds >= config.battleEveryEncounters ? 'royale' : null
   }
   config.battleHpMultiplier ??= 1
   config.raidBossOpacity ??= 80
-  config.raidDuration = 30
+  if (!Number.isSafeInteger(config.raidDuration) || config.raidDuration < 1) config.raidDuration = 30
   config.raidDamageMultiplier ??= 3
   config.raidBossBaseHpMultiplier ??= 1
   config.raidHpPerViewer ??= 1.25
@@ -121,7 +143,6 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   const interruptedHost = viewers.get(progress?.challengeEscrow?.ids?.[0])
   if (interruptedHost) interruptedHost.challengeTickets = (interruptedHost.challengeTickets ?? 0) + 1
   let fate
-  const fateMoney = 50_000
   const fateOptions = [
     { id: 'levels', text: '−20 niveles a todos', weight: 25, color: '#a43861' },
     { id: 'egg', text: 'Huevo para todos', weight: 50, color: '#6749aa' },
@@ -284,35 +305,16 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
 
   function resolveFate() {
     fate.resolved = true
-    if (fate.selected === 3) forceShiny = true
-    if (fate.selected === 1) {
-      const tier = random() < .1 ? 'legendary' : 'epic'
-      const choice = eggChoices.find(item => item.rarity === tier) ??
-        eggChoices.find(item => ['epic', 'legendary'].includes(item.rarity))
-      if (choice) {
-        const shiny = random() < 1 / 30
-        const compatible = shiny ? choice.pool.filter(item => shinySpecies.has(item.name)) : choice.pool
-        const pool = compatible.length ? compatible : choice.pool
-        const pokemon = pool[Math.floor(random() * pool.length)]
-        fate.hatch = { id: pokemon.id, name: pokemon.name, rarity: choice.rarity, shiny: shiny && shinySpecies.has(pokemon.name) }
-      }
-    }
-    for (const [id, key] of fate.participants) {
+    const { action, item, amount } = fate.options[fate.selected]
+    for (const [id] of fate.participants) {
       const viewer = viewers.get(id)
       if (!viewer) continue
-      if (fate.selected === 0 && Object.hasOwn(viewer.collection, key) && level(viewer.collection[key]) > 1) {
-        shareFamily(viewer, key, xpAtLevel(Math.max(1, level(viewer.collection[key]) - 20)), false)
-      }
-      if (fate.selected === 2) viewer.pokeDollars = (viewer.pokeDollars ?? 0) + fateMoney
-      if (fate.hatch) {
-        const pokemon = fate.hatch.name + (fate.hatch.shiny ? ' ✦' : '')
-        const duplicate = Object.hasOwn(viewer.collection, pokemon)
-        const xp = familyXp(viewer, pokemon)
-        if (!duplicate) {
-          viewer.collection[pokemon] = xp
-          ;(viewer.dexAcquired ??= {})[pokemon] = now()
-        }
-        shareFamily(viewer, pokemon, duplicate ? Math.max(xp, xpAtLevel(Math.min(maxLevel, level(xp) + 1))) : xp, false)
+      if (Object.hasOwn(wheelCounters, item)) {
+        const counter = wheelCounters[item]
+        viewer[counter] = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, (viewer[counter] ?? 0) + (action === 'take' ? -amount : amount)))
+      } else {
+        viewer.materials ??= {}
+        viewer.materials[item] = Math.min(Number.MAX_SAFE_INTEGER, (viewer.materials[item] ?? 0) + amount)
       }
     }
   }
@@ -324,9 +326,24 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
 
   function openFate(time, participants) {
     let roll = random() * 100
-    const selected = fateOptions.findIndex(option => (roll -= option.weight) < 0)
-    fate = { startAt: time, revealAt: time + 7000, endAt: time + 15500, selected, participants }
+    const options = config.wheelOutcomes.map((option, index) => ({
+      ...option, id: option.item, color: wheelColors[index % wheelColors.length]
+    }))
+    const selected = options.findIndex(option => (roll -= option.weight) < 0)
+    fate = { startAt: time, revealAt: time + 7000, endAt: time + 12_550, selected: selected < 0 ? options.length - 1 : selected, participants, options }
+    wheelDue = false
     onFateStart()
+  }
+
+  function spawnWeightedWild() {
+    const shinyWild = forceShiny ? wildSpecies.filter(item => shinySpecies.has(item.name)) : []
+    const pool = shinyWild.length ? shinyWild : specialSpecies.length && random() < config.legendaryChancePercent / 100 ?
+      specialSpecies.map(name => ({ name })) : null
+    const roll = pool || !wildWeight ? 0 : random() * wildWeight
+    const selected = pool ? pool[Math.floor(random() * pool.length)] : wildSpecies.find(item => roll < item.upper)
+    if (!selected) return false
+    spawn(selected.name)
+    return true
   }
 
   function tick() {
@@ -341,20 +358,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         spawn(nextLegendary)
         nextLegendary = undefined
       } else if (config.wildEnabled) {
-        const shinyWild = forceShiny ? wildSpecies.filter(item => shinySpecies.has(item.name)) : []
-        const participants = fateParticipants()
-        if (!battleActive && !forceShiny && participants.length && random() < .1) {
-          openFate(time, participants)
-          nextAt = fate.endAt + config.interval * 60_000
-        } else if (shinyWild.length) {
-          spawn(shinyWild[Math.floor(random() * shinyWild.length)].name)
-        } else if (specialSpecies.length && random() < config.legendaryChancePercent / 100) {
-          spawn(specialSpecies[Math.floor(random() * specialSpecies.length)])
-        } else if (wildWeight) {
-          const roll = random() * wildWeight
-          const selected = wildSpecies.find(item => roll < item.upper)
-          if (selected) spawn(selected.name)
-        }
+        if (!wheelDue || !config.wheelEnabled || !fateParticipants().length) spawnWeightedWild()
       }
     }
     if (battleActive) return
@@ -781,7 +785,10 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       if (kind === 'royale') {
         cycleWilds = 0
         cycleRoyales = Math.min(config.raidEveryRoyales || 100, cycleRoyales + 1)
-      } else if (kind === 'raid') cycleWilds = cycleRoyales = 0
+      } else if (kind === 'raid') {
+        cycleWilds = cycleRoyales = 0
+        wheelDue = config.wheelEnabled
+      }
     },
     clearStatistics() {
       savedEncounters = 0
@@ -807,16 +814,22 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       tick()
       return encounter
     },
+    forceWildEncounter() {
+      if (config.running === false || battleActive || wildPaused || challenge || fate || trackerAt || encounter?.catchUntil > now()) return 409
+      return spawnWeightedWild() ? 204 : 422
+    },
     startFateWheel() {
       const time = now()
+      if (!config.wheelEnabled) return 409
       if (config.running === false || battleActive || wildPaused || challenge || fate || encounter?.catchUntil > time) return 409
       const participants = fateParticipants()
       if (!participants.length) return 422
       openFate(time, participants)
-      nextAt = Math.max(nextAt, fate.endAt)
+      nextAt = Math.max(nextAt, fate.endAt + config.interval * 60_000)
       return 204
     },
     fateWheel(preview = null, requestedStart = null) {
+      if (pausedAt !== null && !preview) return null
       if (preview) {
         const time = now()
         const selected = fateOptions.findIndex(option => option.id === (preview === '1' ? 'egg' : preview))
@@ -834,8 +847,8 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         fate = undefined
         return null
       }
-      const { startAt, revealAt, endAt, selected, hatch } = fate
-      return { startAt, revealAt, endAt, selected, hatch, options: fateOptions }
+      const { startAt, revealAt, endAt, selected, options } = fate
+      return { startAt, revealAt, endAt, selected, options }
     },
     challengePending: () => Boolean(challenge),
     challengeCheck(from, to, stake) {
@@ -888,6 +901,30 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     },
     spawn,
     spawnRaidPrize(name, viewerIds) { spawn(name, viewerIds) },
+    setPaused(paused) {
+      const time = now()
+      if (paused) {
+        if (config.running === false) return 0
+        tick()
+        pausedAt = time
+        config.running = false
+        return 0
+      }
+      if (pausedAt === null) { this.setRunning(true); return 0 }
+      const elapsed = time - pausedAt
+      pausedAt = null
+      config.running = true
+      nextAt += elapsed
+      if (trackerAt) trackerAt += elapsed
+      if (encounter) { encounter.endsAt += elapsed; encounter.catchUntil += elapsed }
+      if (fate) { fate.startAt += elapsed; fate.revealAt += elapsed; fate.endAt += elapsed }
+      if (challenge) challenge.since += elapsed
+      for (const viewer of viewers.values()) if (viewer.active) {
+        viewer.active.last += elapsed
+        if (Number.isFinite(viewer.active.expires)) viewer.active.expires += elapsed
+      }
+      return elapsed
+    },
     setRunning(running) {
       if ((config.running !== false) === running) return
       tick()
@@ -895,6 +932,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       notice = ''
       if (running) {
         cycleWilds = cycleRoyales = 0
+        wheelDue = false
         wildPaused = false
         nextAt = trackerAt ? Math.max(trackerAt, now() + 60_000) : now() + config.interval * 60_000
       }
@@ -923,6 +961,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       challenge = fate = undefined
       forceShiny = false
       cycleWilds = cycleRoyales = 0
+      wheelDue = false
       nextLegendary = undefined
       trackerAt = undefined
       notice = ''
@@ -1006,12 +1045,13 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     snapshot() {
       tick()
       const visibleEncounter = encounter && now() < encounter.endsAt ? encounter : null
-      return structuredClone({ config, encounter: visibleEncounter, nextAt: wildPaused || challenge || fate || (!config.wildEnabled && !nextLegendary) ? null : nextAt, nextLegendary, notice, recentCaptures,
+      return structuredClone({ config, paused: pausedAt !== null, encounter: visibleEncounter, nextAt: wildPaused || challenge || fate || (!config.wildEnabled && !nextLegendary) ? null : nextAt, nextLegendary, notice, recentCaptures,
         encounterCount: encounterCount - encounterBaseline, captureCount: captureSequence - captureBaseline,
         statistics: statistics(), eventCycle: { wilds: cycleWilds, royales: cycleRoyales, due: nextCycleEvent() },
         viewers: Object.fromEntries(viewers) })
     },
     overlay(kind) {
+      if (pausedAt !== null) return kind === 'encounter' ? { config, encounter: null, recentCaptures: [] } : { config, viewers: {} }
       tick()
       if (kind === 'encounter') {
         return { config, encounter: encounter && now() < encounter.endsAt ? encounter : null, recentCaptures }
@@ -1076,12 +1116,12 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     configure(values) {
       const { summonMoneyPerMinute = config.summonMoneyPerMinute, summonXpPerSecond = config.summonXpPerSecond, battleXpPercentPerWin = config.battleXpPercentPerWin } = values
       const { battleEveryEncounters = config.battleEveryEncounters, battleMoneyPerWin = config.battleMoneyPerWin } = values
-      const { raidEveryRoyales = config.raidEveryRoyales } = values
+      const { raidEveryRoyales = config.raidEveryRoyales, raidDuration = config.raidDuration } = values
       const { battleEnabled = config.battleEnabled, battleHpMultiplier = config.battleHpMultiplier, teamBattleFormat = config.teamBattleFormat } = values
       const { ultimateChargePercent = config.ultimateChargePercent } = values
       const { interval, duration, catchGraceSeconds = config.catchGraceSeconds, legendaryChancePercent = config.legendaryChancePercent, shiny, nameLimit = config.nameLimit, visibleLimit = config.visibleLimit, spriteScale = config.spriteScale } = values
-      if (!Number.isInteger(interval) || interval < 6 || interval > 1440 ||
-          !Number.isInteger(duration) || duration < 1 || duration > interval ||
+      if (!Number.isSafeInteger(raidDuration) || raidDuration < 1 || !Number.isSafeInteger(interval) || interval < 1 ||
+          !Number.isInteger(duration) || duration < 1 ||
           !Number.isFinite(legendaryChancePercent) || legendaryChancePercent < 0 || legendaryChancePercent > 100 ||
           !Number.isInteger(catchGraceSeconds) || catchGraceSeconds < 0 || catchGraceSeconds > 120 ||
           !Number.isInteger(shiny) || shiny < 1 || shiny > 100000 ||
@@ -1092,8 +1132,8 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
           !Number.isFinite(summonXpPerSecond) || summonXpPerSecond < 0 || summonXpPerSecond > 100 ||
           !Number.isSafeInteger(battleMoneyPerWin) || battleMoneyPerWin < 0 || battleMoneyPerWin > 1_000_000 ||
           !Number.isFinite(battleXpPercentPerWin) || battleXpPercentPerWin < 0 || battleXpPercentPerWin > 100 ||
-          !Number.isSafeInteger(battleEveryEncounters) || battleEveryEncounters < 0 || battleEveryEncounters > 100 ||
-          !Number.isSafeInteger(raidEveryRoyales) || raidEveryRoyales < 0 || raidEveryRoyales > 100 ||
+          !Number.isSafeInteger(battleEveryEncounters) || battleEveryEncounters < 0 ||
+          !Number.isSafeInteger(raidEveryRoyales) || raidEveryRoyales < 0 ||
           !['royale', 'duels'].includes(teamBattleFormat) || ![0, 1].includes(battleEnabled) || ![1, 1.5, 2].includes(battleHpMultiplier) ||
           !Number.isInteger(ultimateChargePercent) || ultimateChargePercent < 25 || ultimateChargePercent > 250) throw new Error('Invalid configuration')
       if (values.raidSizePercent !== undefined && (!Number.isInteger(values.raidSizePercent) || values.raidSizePercent < 100 || values.raidSizePercent > 600)) throw new Error('Invalid boss size')
@@ -1102,6 +1142,11 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         if (values[key] !== undefined && (!Number.isFinite(values[key]) || values[key] < min || values[key] > max)) throw new Error('Invalid raid multiplier: ' + key)
       }
       if (values.encounterCryVolume !== undefined && (!Number.isInteger(values.encounterCryVolume) || values.encounterCryVolume < 0 || values.encounterCryVolume > 100)) throw new Error('Invalid cry volume')
+      const wheelOutcomes = normalizeWheelOutcomes(values.wheelOutcomes ?? config.wheelOutcomes)
+      const wheelEnabled = values.wheelEnabled ?? config.wheelEnabled
+      if (!wheelOutcomes || typeof wheelEnabled !== 'boolean' || wheelEnabled && !wheelOutcomes.length) throw new Error('Invalid wheel outcomes')
+      if (!wheelEnabled) wheelDue = false
+      Object.assign(config, { wheelEnabled, wheelOutcomes })
       Object.assign(config, { interval, duration, catchGraceSeconds, legendaryChancePercent, shiny, nameLimit, visibleLimit, spriteScale })
       if (Number.isFinite(values.raidTmChance) && values.raidTmChance >= 0 && values.raidTmChance <= 100) config.raidTmChance = values.raidTmChance
       if (values.raidSizePercent !== undefined) config.raidSizePercent = values.raidSizePercent
@@ -1111,7 +1156,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       }
       if (values.encounterCryVolume !== undefined) config.encounterCryVolume = values.encounterCryVolume
       for (const name of ['showPokemonName', 'showViewerName', 'raidCatch', 'wildEnabled', 'raidEnabled', 'encounterCryEnabled']) if (typeof values[name] === 'boolean') config[name] = values[name]
-      Object.assign(config, { summonMoneyPerMinute, summonXpPerSecond, battleXpPercentPerWin, battleMoneyPerWin, battleEveryEncounters, raidEveryRoyales, battleEnabled, battleHpMultiplier, teamBattleFormat })
+      Object.assign(config, { summonMoneyPerMinute, summonXpPerSecond, battleXpPercentPerWin, battleMoneyPerWin, battleEveryEncounters, raidEveryRoyales, raidDuration, battleEnabled, battleHpMultiplier, teamBattleFormat })
       config.ultimateChargePercent = ultimateChargePercent
       if (typeof values.battleFocusSpread === 'boolean') config.battleFocusSpread = values.battleFocusSpread
       if (Object.hasOwn(values, 'summonXpPerSecond')) config.summonXpTuned = true

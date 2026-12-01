@@ -796,7 +796,7 @@ export function createBatchedBattle(entries, options, { boss, intermission = 2.4
       damageReceivedScale: boss.raidStats.damageReceivedScale * .36,
       maxHp: Math.max(1, Math.round(boss.raidStats.maxHp * .15 * (boss.stageHpFactor ?? 1) * Math.max(.25, active.length / (3 * battleTeamSize)))) } } : boss
     const roundOptions = boss ? { raidDamageMultiplier: 3, raidHpPerViewer: 1.25, ...options,
-      duration: raidRoundSeconds, raid: true, stagedRaid: true } : options
+      duration: options.raidStageSeconds ?? raidRoundSeconds, raid: true, stagedRaid: true } : options
     battle = createBattle(stagedBoss ? [...active, stagedBoss] : active, roundOptions)
     prepare?.(battle, active)
   }

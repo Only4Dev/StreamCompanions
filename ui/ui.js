@@ -105,12 +105,12 @@ Object.assign(labels.es, { homeTab: 'Inicio', sourcesTab: 'Fuentes', next: 'Pró
   encounterSettings: 'Encuentros salvajes', companionSettings: 'Compañeros en pantalla', battleSettings: 'Batallas por equipos', teamBattleHelp: 'Cada viewer participa con su equipo guardado. Con el equipo vacío entra su Pokémon invocado.', raidHelp: 'Inicia una incursión con uno o más compañeros invocados o lanza una prueba sin premios. Ambas se ven en la fuente Compañeros de OBS o Streamlabs.', startRaidNow: 'Iniciar incursión ahora', interval: 'Cada cuántos minutos aparece un salvaje', duration: 'Minutos para capturar', catchGraceSeconds: 'Margen por retraso (s)',
   eventsTab: 'Eventos', dataTab: 'Data Config', liveEvents: 'Controles en directo', startBattleNow: 'Iniciar batalla ahora', saveEvents: 'Guardar programación y premios', wildEnabled: 'Apariciones automáticas', raidEnabled: 'Incursiones automáticas', dataHelp: 'Descarga una plantilla, edítala y cárgala para aplicar los cambios en esta app.', balanceLab: 'Pruebas y balance', forceRaid: 'Probar jefe en la fuente', forceTeam: 'Probar equipos en la fuente', simulationRounds: 'Simulaciones', runSimulation: 'Simular y descargar informe', raidSizePercent: 'Tamaño del jefe (%)', raidTitle: 'Jefes Dinamax', raidDuration: 'Tiempo límite (s)', raidCatch: 'Permitir capturar al jefe vencido', teamBattles: 'Activar equipos de tres en batalla', raidRewards: 'Drops por vencer al jefe', raidDropsHelp: 'Cada premio se sortea por separado para cada viewer. Con 100% está garantizado.', speciesRules: 'Reglas por Pokémon', importRules: 'Cargar JSON', showPokemonName: 'Mostrar nombre del Pokémon', showViewerName: 'Mostrar nombre del viewer', nameLimit: 'Ocultar nombres a partir de', visibleLimit: 'Compañeros visibles', battleEveryEncounters: 'Encuentros entre batallas', previewEncounter: 'Probar encuentro salvaje', previewLocal: 'Simular en la app', spawn: 'Lanzar en directo',
   obsTitle: 'Fuentes de navegador', obsHelp: 'Copia cada enlace a una fuente de navegador en OBS, Streamlabs o tu programa de directo. Usa 1920 × 550 para compañeros y batallas. Redimensiona la fuente en la escena desde una esquina para mantener la proporción.',
-  connectionHelp: 'Conecta Twitch primero para activar tu comunidad. Después puedes añadir Kick. El portal de viewers se configura automáticamente.', connected: 'Conectado', disconnected: 'Desconectado', editBotReplies: 'Personalizar respuestas del chat' })
+  connectionHelp: 'Conecta Twitch o Kick para crear tu comunidad. Si conectas el otro canal desde esta app, se añade a la misma comunidad.', connected: 'Conectado', disconnected: 'Desconectado', editBotReplies: 'Personalizar respuestas del chat' })
 Object.assign(labels.en, { homeTab: 'Home', sourcesTab: 'Sources', next: 'Next event', wildCount: 'Encounters this session', caughtCount: 'Catches this session',
-  encounterSettings: 'Wild encounters', companionSettings: 'On-screen companions', battleSettings: 'Team Battles', teamBattleHelp: 'Each viewer fights with their saved team. An empty team uses their summoned Pokémon.', raidHelp: 'Start a raid with one or more summoned companions or run a test without rewards. Both appear in the Companions source in OBS or Streamlabs.', startRaidNow: 'Start raid now', interval: 'Minutes between wild encounters', duration: 'Minutes to catch', catchGraceSeconds: 'Stream delay grace (s)',
+  encounterSettings: 'Wild encounters', companionSettings: 'On-screen companions', battleSettings: 'Battles', teamBattleHelp: 'Each viewer fights with their saved team. An empty team uses their summoned Pokémon.', raidHelp: 'Start a raid with one or more summoned companions or run a test without rewards. Both appear in the Companions source in OBS or Streamlabs.', startRaidNow: 'Start raid now', interval: 'Minutes between wild encounters', duration: 'Minutes to catch', catchGraceSeconds: 'Stream delay grace (s)',
   eventsTab: 'Events', dataTab: 'Data Config', liveEvents: 'Live controls', startBattleNow: 'Start battle now', saveEvents: 'Save scheduling and rewards', wildEnabled: 'Automatic wild encounters', raidEnabled: 'Automatic raids', dataHelp: 'Download a template, edit it, and load it to apply the changes in this app.', balanceLab: 'Testing and balance', forceRaid: 'Force a test raid', forceTeam: 'Force a team test', simulationRounds: 'Simulations', runSimulation: 'Simulate and download report', raidSizePercent: 'Boss size (%)', raidTitle: 'Dynamax bosses', raidDuration: 'Time limit (sec)', raidCatch: 'Open a catch after defeating a boss', teamBattles: 'Enable three-slot battle teams', raidRewards: 'Rewards for defeating a boss', speciesRules: 'Rules by Pokémon', importRules: 'Load JSON', showPokemonName: 'Show Pokémon name', showViewerName: 'Show viewer name', nameLimit: 'Hide names above this count', visibleLimit: 'Visible companions', battleEveryEncounters: 'Encounters between battles', previewEncounter: 'Wild encounter preview', previewLocal: 'Simulate in app', spawn: 'Spawn on stream',
   obsTitle: 'Browser sources', obsHelp: 'Copy each link into a browser source in OBS, Streamlabs, or your streaming software. Set the companion and battle source to 1920 × 550. Resize it from a corner in your scene to keep its proportions.',
-  connectionHelp: 'Connect Twitch first to activate your community. Then you can add Kick. The viewer portal is set automatically.', connected: 'Connected', disconnected: 'Disconnected', editBotReplies: 'Customize chat replies' })
+  connectionHelp: 'Connect Twitch or Kick to create your community. Connecting the other channel from this app adds it to that same community.', connected: 'Connected', disconnected: 'Disconnected', editBotReplies: 'Customize chat replies' })
 
 const tips = {
   encounterSettings: ['Controla cuándo aparecen salvajes y cuánto duran.', 'Controls when wild Pokémon appear and how long they stay.'],
@@ -158,37 +158,80 @@ Object.assign(labels.en, { kickBotHelp: 'Connect your channel and click Test Kic
 Object.assign(labels.es, { kickPermission: 'Kick rechazó el permiso del bot. Confirma que tu chat permite escribir a @streamcompanionsbot y prueba de nuevo.', kickRateLimited: 'Kick limitó los envíos. Espera un momento y vuelve a probar.', kickRejected: 'Kick rechazó el mensaje. Revisa las restricciones de tu chat y prueba de nuevo.', kickSameAccount: 'Conecta tu canal de streamer. @streamcompanionsbot es el remitente.', kickUnavailable: 'El bot compartido de Kick aún no está disponible.' })
 Object.assign(labels.en, { kickPermission: 'Kick denied the bot permission. Check that @streamcompanionsbot can post in your chat and try again.', kickRateLimited: 'Kick rate-limited the message. Wait a moment and try again.', kickRejected: 'Kick rejected the message. Check your chat restrictions and try again.', kickSameAccount: 'Connect your streamer channel. @streamcompanionsbot is the sender.', kickUnavailable: 'The shared Kick bot is currently unavailable.' })
 let botTestPlatform
-function renderActivity(id, entries) {
-  const node = document.getElementById(id)
-  if (node.closest('[data-pane]').hidden) return
-  node.replaceChildren(...[...(entries ?? [])].reverse().filter(entry => !String(entry.message).startsWith('activity:')).map(entry => {
-    const row = document.createElement('li')
-    row.textContent = [new Date(entry.at).toLocaleTimeString(), entry.platform, entry.name, entry.message, entry.result].filter(Boolean).join(' · ')
-    return row
+const settingsPanes = new Set(['connections', 'events', 'game', 'capture', 'shop', 'bot', 'data'])
+let configPane = 'connections', configSection = 'wild'
+Object.assign(labels.es, { aboutTab: 'Acerca de', forceWild: 'Aparición salvaje', forceRoyale: 'Iniciar royale', forceDuel: 'Iniciar 1 vs 1', cycleSettings: 'Reglas de eventos', cycleHelp: 'Salvajes → batalla → incursión → ruleta, si está activa. Usa 0 para desactivar el paso automático.', wheelEnabled: 'Activar ruleta', wheelAdd: '+ Agregar resultado', wheelInvalid: 'Las probabilidades deben sumar 100 %.','openGameData': 'Abrir carpeta DATA', sourceTest: 'Probar', sourceTestBattle: 'Probar batalla', sourceTesting: 'Prueba visible en la fuente.', eventStarted: 'Evento iniciado.', eventUnavailable: 'Inicia el juego o espera a que termine el evento activo.', shopGroupballs: 'Poké Balls', shopGroupheld: 'Equipables', shopGroupeggs: 'Huevos', shopGroupkeys: 'Objetos', shopGroupmaterials: 'Materiales', wheelGive: 'Dar', wheelTake: 'Quitar', wheelMoney: 'Pokédólares', wheelCandy: 'Caramelos', wheelVitamins: 'Vitaminas', wheelTm: 'Disco TM', wheelAmount: 'Cantidad', wheelWeight: 'Probabilidad (%)', wheelRemove: 'Eliminar', wheelItem: 'Objeto', wheelAction: 'Acción' })
+Object.assign(labels.en, { aboutTab: 'About', forceWild: 'Spawn wild Pokémon', forceRoyale: 'Start royale', forceDuel: 'Start 1 vs 1', cycleSettings: 'Event rules', cycleHelp: 'Wild encounters → battle → raid → wheel, when enabled. Use 0 to disable an automatic step.', wheelEnabled: 'Enable wheel', wheelAdd: '+ Add outcome', wheelInvalid: 'Probabilities must add up to 100 %.', openGameData: 'Open DATA folder', sourceTest: 'Test', sourceTestBattle: 'Test battle', sourceTesting: 'Test is visible in the source.', eventStarted: 'Event started.', eventUnavailable: 'Start the game or wait for the active event to finish.', shopGroupballs: 'Poké Balls', shopGroupheld: 'Held items', shopGroupeggs: 'Eggs', shopGroupkeys: 'Items', shopGroupmaterials: 'Materials', wheelGive: 'Give', wheelTake: 'Take', wheelMoney: 'Pokédollars', wheelCandy: 'Rare Candy', wheelVitamins: 'Vitamins', wheelTm: 'TM Disk', wheelAmount: 'Quantity', wheelWeight: 'Probability (%)', wheelRemove: 'Remove', wheelItem: 'Item', wheelAction: 'Action' })
+
+function readWheelRows() {
+  return [...$('wheel-outcomes').children].map(row => ({
+    action: row.querySelector('[data-wheel-action]').value, item: row.querySelector('[data-wheel-item]').value,
+    amount: row.querySelector('[data-wheel-amount]').valueAsNumber, weight: row.querySelector('[data-wheel-weight]').valueAsNumber
   }))
 }
 
-Object.assign(labels.es, { animationTab: 'Animaciones', attackAnimationTitle: 'Probar efectos de ataques', megaAnimationTitle: 'Probar megaevolución', eggAnimationTitle: 'Probar eclosión de huevos',
-  animationMove: 'Movimiento', animationAttacker: 'Atacante', animationTarget: 'Objetivo', animationPlay: 'Reproducir',
-  animationRarity: 'Rareza', animationCommon: 'Común', animationRare: 'Raro', animationEpic: 'Épico', animationLegendary: 'Legendario', animationBatch: 'Lote mixto' })
-Object.assign(labels.en, { animationTab: 'Animations', attackAnimationTitle: 'Preview attack effects', megaAnimationTitle: 'Preview Mega Evolution', eggAnimationTitle: 'Preview egg hatches',
-  animationMove: 'Move', animationAttacker: 'Attacker', animationTarget: 'Target', animationPlay: 'Play',
-  animationRarity: 'Rarity', animationCommon: 'Common', animationRare: 'Rare', animationEpic: 'Epic', animationLegendary: 'Legendary', animationBatch: 'Mixed batch' })
-let animationPreview
-let animationLoading
-function showPane(name) {
-  for (const pane of document.querySelectorAll('[data-pane]')) pane.hidden = pane.dataset.pane !== name
-  for (const button of document.querySelectorAll('[data-view]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.view === name))
+function loadWheelRows(rows) {
+  const root = $('wheel-outcomes')
+  root.replaceChildren()
+  const copy = labels[$('language').value]
+  const materials = [['raw-mega-stone', rawMegaStoneInfo.names[Number($('language').value === 'en')]],
+    ...Object.entries(shopItems).filter(([, item]) => item.material).map(([id, item]) => [id, item.names[Number($('language').value === 'en')]])]
+  for (const spec of rows) {
+    const row = document.createElement('div')
+    row.className = 'wheel-row'
+    const action = document.createElement('select')
+    action.dataset.wheelAction = ''
+    action.append(new Option(copy.wheelGive, 'give'), new Option(copy.wheelTake, 'take'))
+    action.value = spec.action
+    const item = document.createElement('select')
+    item.dataset.wheelItem = ''
+    const updateItems = value => {
+      const choices = [['money', copy.wheelMoney], ['candy', copy.wheelCandy]]
+      if (action.value === 'give') choices.push(['vitamins', copy.wheelVitamins], ['tm', copy.wheelTm], ...materials)
+      item.replaceChildren(...choices.map(([id, text]) => new Option(text, id)))
+      if (choices.some(([id]) => id === value)) item.value = value
+    }
+    updateItems(spec.item)
+    action.onchange = () => updateItems(item.value)
+    const number = (key, value, min, max, step) => {
+      const input = document.createElement('input')
+      input.setAttribute('data-wheel-' + key, '')
+      Object.assign(input, { type: 'number', min, max, step, value: Number.isFinite(value) ? value : '', required: true })
+      return input
+    }
+    for (const [label, field] of [[copy.wheelAction, action], [copy.wheelItem, item], [copy.wheelAmount, number('amount', spec.amount, 1, 1000000, 1)], [copy.wheelWeight, number('weight', spec.weight, .01, 100, .01)]]) {
+      const wrapper = document.createElement('label')
+      wrapper.append(label, field)
+      row.append(wrapper)
+    }
+    const remove = document.createElement('button')
+    remove.type = 'button'
+    remove.textContent = copy.wheelRemove
+    remove.onclick = () => { row.remove(); updateWheelTotal() }
+    row.append(remove)
+    root.append(row)
   }
-  if (name !== 'animations') animationPreview?.stop()
-  else {
-    animationLoading ??= import('/animation-preview.js').then(({ mountAnimationPreview }) => {
-      animationPreview = mountAnimationPreview({ language: () => $('language').value })
-      return animationPreview
-    }).catch(() => { animationLoading = undefined })
-    void animationLoading.then(preview => preview?.prepare())
+  root.oninput = updateWheelTotal
+  updateWheelTotal()
+}
+
+function updateWheelTotal() {
+  $('wheel-total').textContent = 'Σ ' + (readWheelRows().reduce((sum, row) => sum + Math.round((row.weight || 0) * 100), 0) / 100) + ' %'
+}
+function showPane(name, section) {
+  const isConfig = name === 'config' || settingsPanes.has(name)
+  if (settingsPanes.has(name)) configPane = name
+  if (section) configSection = section
+  const active = isConfig ? configPane : name
+  $('config-layout').hidden = !isConfig
+  for (const pane of document.querySelectorAll('[data-pane]')) {
+    if (settingsPanes.has(pane.dataset.pane) && pane.parentElement !== $('config-content')) $('config-content').append(pane)
+    pane.hidden = pane.dataset.pane !== active
   }
+  for (const node of document.querySelectorAll('[data-event-section]')) node.hidden = node.dataset.eventSection !== configSection
+  for (const button of document.querySelectorAll('#panel-navigation [data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === (isConfig ? 'config' : name)))
+  for (const button of document.querySelectorAll('#config-navigation [data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === active && (!button.dataset.section || button.dataset.section === configSection)))
+  if (active === 'admin' && state) updateAdminViewer()
 }
 
 function loadBotEditor(bot) {
@@ -248,7 +291,6 @@ function renderUpdateStatus() {
     $(id).disabled = status === 'installing'
   }
 }
-let viewer = 'Demo'
 let state
 Object.assign(labels.es, { fateSound: 'Sonido de aparición', fateChooseSound: 'Elegir MP3', fatePreviewSound: 'Probar sonido', fateRemoveSound: 'Quitar sonido' })
 Object.assign(labels.en, { fateSound: 'Appearance sound', fateChooseSound: 'Choose MP3', fatePreviewSound: 'Preview sound', fateRemoveSound: 'Remove sound' })
@@ -331,7 +373,6 @@ if (panel) window.streamCompanionsAudio?.onFateStart(() => {
 })
 let settingsLoaded = false
 let setupLoaded = false
-let translateLab
 const { species: catalog, catalogVersion } = await (await fetch('/catalog', { cache: 'no-store' })).json()
 if (panel) {
   const slider = $('event-settings').elements.encounterCryVolume
@@ -349,8 +390,7 @@ if (panel) {
     }
   })
   $('preview-encounter-cry').addEventListener('click', async () => {
-    const name = $('spawn').elements.creature.value
-    const id = Number(catalog.find(item => item.name === name)?.id ?? 25)
+    const id = 25
     const volume = Number($('event-settings').elements.encounterCryVolume.value) / 100
     const status = $('encounter-cry-status')
     const en = $('language').value === 'en'
@@ -419,47 +459,38 @@ if (panel) {
     label.append(heading, input)
     $('shop-price-fields').append(label)
   }
-  const legendary = $('legendary-event')
-  for (const entry of catalog.filter(item => item.specialTag && item.wildEligible)) {
-    legendary.elements.creature.add(new Option(entry.name, entry.name))
+  const shopEntries = [...$('shop-price-fields').children]
+  const categories = { balls: [], held: [], eggs: [], keys: [], materials: [] }
+  for (const field of shopEntries) {
+    const item = shopItems[field.querySelector('input').name]
+    categories[item.ball ? 'balls' : item.held ? 'held' : item.section ?? 'keys'].push(field)
   }
-  legendary.hidden = !legendary.elements.creature.options.length
-  for (const form of ['spawn', 'encounter-preview-form', 'summon-preview']) {
-    const select = $(form).elements.namedItem('creature')
-    for (const entry of catalog) if (form === 'summon-preview' || entry.wildEligible) select.add(new Option(entry.name, entry.name))
+  let shopGroup = 'balls', shopPage = 0
+  function renderShopPage() {
+    const visible = categories[shopGroup]
+    const pages = Math.ceil(visible.length / 6)
+    for (const field of shopEntries) field.hidden = !visible.slice(shopPage * 6, shopPage * 6 + 6).includes(field)
+    for (const tab of $('shop-groups').children) tab.setAttribute('aria-pressed', String(tab.dataset.group === shopGroup))
+    $('shop-pages').replaceChildren(...Array.from({ length: pages }, (_, index) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = index + 1
+      button.setAttribute('aria-pressed', String(index === shopPage))
+      button.onclick = () => { shopPage = index; renderShopPage() }
+      return button
+    }))
   }
-  let preview
-  let encounterPreview
-  $('preview-encounter').addEventListener('click', () => {
-    const name = $('encounter-preview-form').elements.creature.value
-    if (name) encounterPreview = { id: 'preview:' + Date.now(), name, level: 1, endsAt: Date.now() + 12_000 }
-  })
-  let previewLayer = 0
-  const testForm = $('summon-preview')
-  const updateShiny = () => {
-    const entry = catalog.find(item => item.name === testForm.elements.creature.value)
-    testForm.elements.shiny.disabled = !entry?.shiny
-    if (!entry?.shiny) testForm.elements.shiny.checked = false
+  for (const group of Object.keys(categories)) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.dataset.copy = 'shopGroup' + group
+    button.dataset.group = group
+    button.onclick = () => { shopGroup = group; shopPage = 0; renderShopPage() }
+    $('shop-groups').append(button)
   }
-  testForm.elements.creature.addEventListener('change', updateShiny)
-  updateShiny()
-  testForm.addEventListener('submit', event => {
-    event.preventDefault()
-    const key = testForm.elements.creature.value + (testForm.elements.shiny.checked ? ' ✦' : '')
-    preview = {
-      Preview: { active: { key, expires: Infinity, layer: ++previewLayer }, collection: { [key]: 0 } }
-    }
-  })
-  $('clear-preview').addEventListener('click', () => { preview = undefined })
+  renderShopPage()
   $('sprite-scale').addEventListener('input', updateScaleLabel)
-  for (const kind of ['encounter', 'companions']) {
-    showScene($(kind), kind, catalog, () => state && ({
-      ...state,
-      encounter: kind === 'encounter' && encounterPreview?.endsAt > Date.now() ? encounterPreview : state.encounter,
-      config: { ...state.config, spriteScale: Number($('sprite-scale').value) },
-      viewers: kind === 'companions' && preview ? preview : state.viewers
-    }), remaining, { strip: kind === 'companions' })
-  }
+  $('panel').hidden = false
 } else {
   document.getElementById('overlay').hidden = false
   showScene(document.getElementById('overlay'), location.pathname.slice(1), catalog, () => state, remaining, {
@@ -504,7 +535,6 @@ async function refresh() {
   }
   if (!panel) return
   $('connection').textContent = connectionMessage(state.syncStatus) || ''
-  $('chat').closest('section').hidden = state.live || !state.battleLab
   if (!setupLoaded && state.setup) {
     setupLoaded = true
     const form = document.getElementById('startup-form')
@@ -512,19 +542,12 @@ async function refresh() {
       const input = form.elements.namedItem(field)
       if (input) input.value = value
     }
-    try {
-      const { mountBattleLab } = await import('/dev/battle-ui.js')
-      translateLab = mountBattleLab({ catalog, mount: $('battle-preview-mount'), language: () => $('language').value })
-    } catch (error) {
-      console.warn('Battle preview unavailable', error)
-    }
     if (state.bot) {
       $('language').value = state.bot.language
       loadBotEditor(state.bot)
     }
     translate()
   }
-  updateBossChoices(state.raidBosses)
   if (!settingsLoaded) {
     for (const reward of state.config.raidRewards ?? []) addRaidReward(reward)
     loadCapturePercentages(state.config.capturePercentages)
@@ -536,9 +559,11 @@ async function refresh() {
     }
     cryVolumeLabel()
     updateScaleLabel()
+    loadWheelRows(state.config.wheelOutcomes ?? [])
     settingsLoaded = true
   }
   const copy = labels[$('language').value]
+  $('start-fate-wheel').disabled = !state.config.wheelEnabled || state.config.running === false
   if (state.eventCycle) {
     const en = $('language').value === 'en'
     const { wilds, royales, due } = state.eventCycle
@@ -550,13 +575,9 @@ async function refresh() {
         due === 'royale' ? (en ? ' · Royale due' : ' · Royale pendiente') : '') :
       (en ? 'Automatic cycle paused' : 'Ciclo automático en pausa')
   }
-  $('legendary-status').textContent = state.nextLegendary ? copy.queuedLegendary + ' · ' + state.nextLegendary : ''
-  $('demo-master').hidden = !state.battleLab || state.live
   $('twitch-card-status').textContent = connectionMessage(state.twitchStatus) || copy.twitchDisconnected
   $('reset-community').hidden = !state.canReset
   $('reset-community').disabled = Boolean(state.resettingCommunity)
-  renderActivity('activity-list', state.activityLog)
-  renderActivity('live-chat-list', state.localChat)
   $('test-twitch-bot').disabled = !state.twitchConnected
   $('test-kick-bot').disabled = !state.kickConnected
   const tested = state.botTestStatus?.[botTestPlatform]
@@ -575,14 +596,14 @@ async function refresh() {
   const english = $('language').value === 'en'
   const toggle = $('game-toggle')
   toggle.dataset.running = String(running)
-  toggle.textContent = running ? (english ? 'Stop game' : 'Detener juego') : (english ? 'Start game' : 'Iniciar juego')
+  toggle.textContent = running ? (english ? 'Pause game' : 'Pausar juego') : state.paused ? (english ? 'Resume game' : 'Reanudar juego') : (english ? 'Start game' : 'Iniciar juego')
   toggle.disabled = toggle.dataset.pending === 'true'
-  $('spawn').querySelector('button').disabled = !running
   $('game-status').textContent = running
-    ? (english ? 'Game active. Stopping ends current encounters and summons.' : 'Juego activo. Detenerlo termina el encuentro y las invocaciones actuales.')
+    ? (english ? 'Game active.' : 'Juego activo.')
+    : state.paused ? (english ? 'Paused. Events and summons resume where they left off.' : 'En pausa. Los eventos e invocaciones continúan al reanudar.')
     : (english ? 'Game stopped. Your connected accounts stay linked.' : 'Juego detenido. Las cuentas siguen vinculadas.')
   const nextEvent = running && state.nextEvent
-  const eventNames = { wild: english ? 'Wild encounter' : 'Encuentro salvaje', royale: 'Royale', raid: english ? 'Dynamax boss' : 'Jefe Dinamax' }
+  const eventNames = { wheel: english ? 'Wheel' : 'Ruleta', wild: english ? 'Wild encounter' : 'Encuentro salvaje', royale: 'Royale', raid: english ? 'Dynamax boss' : 'Jefe Dinamax' }
   const next = nextEvent ? eventNames[nextEvent.kind] + ' · ' + (nextEvent.at ? remaining(nextEvent.at) :
     nextEvent.status === 'active' ? (english ? 'In progress' : 'En curso') : (english ? 'Starting' : 'Iniciando')) : '—'
   $('next').textContent = next
@@ -591,14 +612,7 @@ async function refresh() {
   $('total-encounters').textContent = state.statistics.encounters
   $('total-captures').textContent = state.statistics.captures
   renderUpdateStatus()
-  $('start-battle').hidden = !state.config.battleEnabled || !running
-  $('notice').textContent = copy[state.notice] || botCopy[$('language').value][state.notice]?.replace(/\{\w+\}/g, '…') || ''
   updateAdminViewer()
-  const data = state.viewers[viewer]
-  $('inventory').textContent = data ? [
-    Object.entries(data.balls).map(([name, count]) => name + ' ×' + count).join(' · '),
-    ...Object.entries(data.collection).map(([name, xp]) => name + ' · Lv. ' + level(xp))
-  ].join('\n') : ''
 }
 function updateAdminViewer() {
   if (document.querySelector('[data-pane=admin]').hidden) return
@@ -613,17 +627,32 @@ function updateAdminViewer() {
     if (Object.hasOwn(state.viewers, selected)) selector.value = selected
   }
   const entry = state.viewers[selector.value]
-  $('admin-viewer-summary').textContent = entry ? [
-    '$' + (entry.pokeDollars ?? 0) + ' · ' + labels[$('language').value].adminCandy + ' ×' + (entry.rareCandies ?? 0) + ' · Legendary Tracker ×' + (entry.legendaryTrackers ?? 0),
-    Object.entries(entry.balls ?? {}).map(([ball, count]) => ball + ' ×' + count).join(' · '),
-    (entry.heldItems ?? []).map(id => shopItems[id]?.names[Number(en)] ?? id).join(' · '),
-    Object.entries(entry.collection).map(([name, xp]) => name + ' · Lv. ' + level(xp)).join(' / ')
-  ].filter(Boolean).join('\n') : ''
+  const summary = $('admin-viewer-summary')
+  if (!entry) { summary.replaceChildren(); delete summary.dataset.values; return }
+  const fields = [
+    ['Pokédólares', '$' + (entry.pokeDollars ?? 0)],
+    [labels[$('language').value].adminCandy, entry.rareCandies ?? 0],
+    [en ? 'Pokémon owned' : 'Pokémon registrados', Object.keys(entry.collection ?? {}).length],
+    ...Object.entries(entry.balls ?? {}).map(([id, count]) => [Object.values(shopItems).find(item => item.ball === id)?.names[Number(en)] ?? id, count])
+  ]
+  const packed = JSON.stringify(fields)
+  if (summary.dataset.values === packed) return
+  summary.dataset.values = packed
+  summary.replaceChildren()
+  for (const [name, count] of fields) {
+    const cell = document.createElement('div')
+    const term = document.createElement('dt')
+    const value = document.createElement('dd')
+    term.textContent = name
+    value.textContent = count
+    cell.append(term, value)
+    summary.append(cell)
+  }
+
 }
 
 if (panel) {
   const adminGrant = $('admin-grant')
-  const adminSpawn = $('admin-spawn')
   const replaceChoices = () => {
     const kind = adminGrant.elements.kind.value
     const en = $('language').value === 'en'
@@ -638,7 +667,6 @@ if (panel) {
   }
   adminGrant.elements.kind.addEventListener('change', replaceChoices)
   adminGrant.elements.viewerId.addEventListener('change', updateAdminViewer)
-  adminSpawn.elements.creature.replaceChildren(...catalog.filter(entry => entry.wildEligible).map(entry => new Option(entry.name, entry.name)))
   const adminPost = async (button, action, success, failure) => {
     button.disabled = true
     const copy = labels[$('language').value]
@@ -656,20 +684,10 @@ if (panel) {
     if (event.submitter.disabled) return
     void adminPost(event.submitter, { adminGrant: { ...values, amount: Number(values.amount) } }, 'adminGranted', 'adminRejected')
   })
-  adminSpawn.addEventListener('submit', event => {
-    event.preventDefault()
-    if (event.submitter.disabled) return
-    void adminPost(event.submitter, { spawn: adminSpawn.elements.creature.value }, 'adminSpawned', 'unavailable')
-  })
-  $('admin-start-battle').addEventListener('click', event => {
-    void adminPost(event.currentTarget, { startCommunityBattle: true }, 'battleStarted', 'battleUnavailable')
-  })
-  replaceChoices()
-  $('panel').hidden = false
   $('start-fate-wheel').addEventListener('click', async event => {
     const button = event.currentTarget
     const copy = labels[$('language').value]
-    const status = $('fate-live-status')
+    const status = $('event-action-status')
     button.disabled = true
     try {
       const response = await fetch('/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -679,18 +697,7 @@ if (panel) {
       status.textContent = copy.fateUnavailable
     } finally { button.disabled = false }
   })
-  $('start-battle').addEventListener('click', async event => {
-    const button = event.currentTarget
-    const copy = labels[$('language').value]
-    button.disabled = true
-    try {
-      const response = await fetch('/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ startCommunityBattle: true }) })
-      $('battle-status').textContent = response.ok ? copy.battleStarted : response.status === 422 ? copy.battleNeedsPlayers : copy.battleUnavailable
-    } catch {
-      $('battle-status').textContent = copy.battleUnavailable
-    } finally { button.disabled = false }
-  })
+
   $('game-toggle').addEventListener('click', async event => {
     const button = event.currentTarget
     button.dataset.pending = 'true'
@@ -698,17 +705,21 @@ if (panel) {
     try {
       const response = await fetch('/demo', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ running: button.dataset.running !== 'true' })
+        body: JSON.stringify({ paused: button.dataset.running === 'true' })
       })
       if (!response.ok) throw new Error('Could not change game status')
       await refresh()
     } catch {
-      $('notice').textContent = $('language').value === 'en' ? 'Could not change game status.' : 'No se pudo cambiar el estado del juego.'
+      $('game-status').textContent = $('language').value === 'en' ? 'Could not change game status.' : 'No se pudo cambiar el estado del juego.'
     } finally {
       delete button.dataset.pending
       button.disabled = false
     }
   })
+  $('add-wheel-outcome').onclick = () => {
+    const rows = readWheelRows()
+    if (rows.length < 24) loadWheelRows([...rows, { action: 'give', item: 'money', amount: 1, weight: rows.length ? NaN : 100 }])
+  }
   showPane('home')
   for (const id of ['update-home', 'update-about', 'update-notes']) {
     $(id).addEventListener('click', async () => {
@@ -752,7 +763,7 @@ if (panel) {
   })
   for (const provider of ['twitch', 'kick']) $('status-' + provider).addEventListener('click', () => showPane('connections'))
   for (const button of document.querySelectorAll('[data-view]')) {
-    button.addEventListener('click', () => showPane(button.dataset.view))
+    button.addEventListener('click', () => showPane(button.dataset.view, button.dataset.section))
   }
 }
 function loadCapturePercentages(percentages) {
@@ -764,6 +775,7 @@ function loadCapturePercentages(percentages) {
 }
 
 function translate() {
+  if (panel && $('wheel-outcomes').children.length) loadWheelRows(readWheelRows())
   for (const element of document.querySelectorAll('[data-about]')) element.textContent = aboutCopy[$('language').value][element.dataset.about]
   renderUpdateStatus()
   for (const item of document.querySelectorAll('[data-shop-item]')) {
@@ -774,13 +786,12 @@ function translate() {
     const category = captureCategories.find(({ id }) => id === item.dataset.captureCategory)
     item.textContent = category.names[Number($('language').value === 'en')]
   }
-  translateLab?.()
   document.documentElement.lang = $('language').value
   const copy = labels[$('language').value]
   for (const item of document.querySelectorAll('[data-copy]')) item.textContent =
     copy[item.dataset.copy] ?? item.dataset.copy.replace(/Action$/, '')
   const helpLanguage = Number($('language').value === 'en')
-  const targets = [...document.querySelectorAll('#settings label > [data-copy], h2[data-copy], .connection-strip > strong')]
+  const targets = [...document.querySelectorAll('.grouped-settings label > [data-copy], h2[data-copy], .connection-strip > strong')]
   for (const target of targets) {
     const tip = tips[target.dataset.copy]?.[helpLanguage]
     if (!tip) continue
@@ -793,7 +804,6 @@ function translate() {
     target.append(' ', hint)
   }
   $('game-toggle').title = tips.gameToggle[helpLanguage]
-  $('preview-encounter').title = tips.previewLocal[helpLanguage]
   for (const item of document.querySelectorAll('[data-aria]')) item.setAttribute('aria-label', copy[item.dataset.aria])
   for (const button of document.querySelectorAll('[data-lang]')) {
     button.setAttribute('aria-pressed', String(button.dataset.lang === $('language').value))
@@ -857,6 +867,10 @@ if (panel) {
     event.preventDefault()
     const copy = labels[$('language').value]
     const prices = Object.fromEntries([...new FormData(event.currentTarget)].map(([id, price]) => [id, Number(price)]))
+    if (Object.values(prices).some(price => !Number.isSafeInteger(price) || price < 1)) {
+      $('shop-price-status').textContent = copy.invalidSettings
+      return
+    }
     try {
       const response = await fetch('/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shopPrices: prices }) })
       $('shop-price-status').textContent = response.ok ? copy.shopPricesSaved : copy.invalidSettings
@@ -884,18 +898,9 @@ if (panel) {
   }
   translate()
   const strip = [companionWidth, companionStripHeight]
-  const fateFrame = $('fate-animation-stage')
-  $('fate-animation-form').addEventListener('submit', event => {
-    event.preventDefault()
-    const query = new URLSearchParams({ preview: event.currentTarget.elements.outcome.value, start: Date.now() })
-    fateFrame.title = labels[$('language').value].obsFateWheel
-    fateFrame.src = '/fate-wheel?' + query
-    fateFrame.hidden = false
-  })
   for (const [path, name, size] of [['/encounter', 'obsEncounter', [420, 320]], ['/companions?layout=strip', 'obsCompanions', strip],
     ['/knockouts', 'obsKnockouts'], ['/fate-wheel', 'obsFateWheel', [540, 600]],
-    ['/companions?layout=strip&preview=summon', 'summonSourcePreview', strip],
-    ['/companions?layout=strip&preview=battle', 'battleSourcePreview', strip]]) {
+    ]) {
     const row = document.createElement('section')
     const label = document.createElement('label')
     const title = document.createElement('strong')
@@ -926,51 +931,21 @@ if (panel) {
       }
     })
     row.append(label, button)
+    const tests = { obsEncounter: ['wild'], obsCompanions: ['summon', 'battle'], obsKnockouts: ['knockouts'], obsFateWheel: ['wheel'] }
+    for (const kind of tests[name] ?? []) {
+      const test = document.createElement('button')
+      test.type = 'button'
+      test.dataset.copy = kind === 'battle' ? 'sourceTestBattle' : 'sourceTest'
+      test.onclick = async () => {
+        const response = await testAction({ sourcePreview: kind })
+        const copy = labels[$('language').value]
+        $('obs-status').textContent = response.ok ? copy.sourceTesting : copy.eventUnavailable
+      }
+      row.append(test)
+    }
     if (name === 'obsKnockouts') {
-      const controls = document.createElement('div')
-      const sliderLabel = document.createElement('label')
-      const caption = document.createElement('strong')
-      caption.dataset.copy = 'obsKnockoutScale'
-      const slider = document.createElement('input')
-      slider.type = 'range'
-      slider.min = 100
-      slider.max = 300
-      slider.step = 5
-      const value = document.createElement('output')
-      sliderLabel.append(caption, slider, value)
-      const details = document.createElement('details')
-      const summary = document.createElement('summary')
-      summary.dataset.copy = 'obsKnockoutPreview'
-      const viewport = document.createElement('div')
-      viewport.className = 'knockout-preview-viewport'
-      const frame = document.createElement('iframe')
-      frame.title = title.textContent || 'Knockout feed preview'
-      viewport.append(frame)
-      const mode = document.createElement('select')
-      for (const [id, copy] of [['1', 'obsPreviewTeam'], ['raid', 'obsPreviewRaid']]) {
-        const option = new Option('', id)
-        option.dataset.copy = copy
-        mode.add(option)
-      }
-      details.append(summary, mode, viewport)
-      controls.className = 'knockout-source-controls'
-      controls.append(sliderLabel, details)
-      row.append(controls)
-      slider.value = localStorage.getItem('knockout-source-scale') || 150
-      function updateSource() {
-        const percent = slider.valueAsNumber
-        address.value = location.origin + path + '?scale=' + percent
-        frame.width = Math.ceil(620 * percent / 100)
-        frame.height = Math.ceil(174 * percent / 100)
-        dimensionValue.textContent = frame.width + ' × ' + frame.height + ' px'
-        const preview = address.value + '&preview=' + mode.value
-        if (details.open && frame.src !== preview) frame.src = preview
-        localStorage.setItem('knockout-source-scale', String(percent))
-      }
-      slider.addEventListener('input', updateSource)
-      details.addEventListener('toggle', updateSource)
-      mode.addEventListener('change', updateSource)
-      updateSource()
+      address.value += '?scale=150'
+      dimensionValue.textContent = '930 × 261 px'
     }
     $('sources').append(row)
   }
@@ -1055,30 +1030,6 @@ if (panel) {
       $('bot-status').textContent = copy.unavailable
     }
   })
-  $('demo-master').addEventListener('click', async () => {
-    const id = $('chat').elements.viewer.value
-    viewer = id
-    const result = await fetch('/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ demoMasterBall: id }) })
-    if (result.ok) await refresh()
-    else $('notice').textContent = labels[$('language').value].joinFirst
-  })
-  for (const [index, id, rank, dna] of [[0, 42, 22, 0], [1, 384, 25, 0]]) {
-    const field = document.createElement('fieldset')
-    const selector = document.createElement('select')
-    selector.name = 'species' + index
-    selector.setAttribute('aria-label', 'Pokémon ' + (index + 1))
-    selector.replaceChildren(...catalog.filter(entry => Number(entry.id))
-      .map(entry => new Option(entry.name, Number(entry.id))))
-    selector.value = id
-    field.append(selector)
-    for (const [key, label, value, maximum] of [['level','Lv.',rank,100], ['dna','DNA',dna,10]]) {
-      const wrapper = document.createElement('label')
-      wrapper.textContent = label
-      wrapper.append(Object.assign(document.createElement('input'), { name:key + index, type:'number', min:key === 'dna' ? 0 : 1, max:maximum, value, required:true }))
-      field.append(wrapper)
-    }
-    $('simulation-fighters').append(field)
-  }
   function testAction(action) {
     return fetch('/demo', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(action) })
   }
@@ -1106,85 +1057,53 @@ if (panel) {
       status.textContent = en ? 'Could not reload the JSON files.' : 'No se pudieron recargar los JSON.'
     } finally { button.disabled = false }
   }
-  for (const button of document.querySelectorAll('[data-balance-data]')) {
-    button.addEventListener('click', () => showDataImport({ balanceData: button.dataset.balanceData }, button))
+  $('open-game-data').addEventListener('click', async () => {
+    if (!(await testAction({ openGameData: true })).ok) $('balance-status').textContent = labels[$('language').value].unavailable
+  })
+  for (const [id, action] of [['force-wild', {forceWild:true}], ['start-event-duel', {startEventDuel:true}]]) {
+    $(id).addEventListener('click', async () => {
+      const response = await testAction(action)
+      const copy = labels[$('language').value]
+      $('event-action-status').textContent =
+        response.ok ? copy.eventStarted : response.status === 422 && id !== 'force-wild' ? copy.battleNeedsPlayers : copy.eventUnavailable
+    })
   }
   $('reload-game-data').addEventListener('click', event => showDataImport({ reloadGameData: true }, event.currentTarget))
-  for (const button of document.querySelectorAll('[data-force-battle], #start-raid-now, #start-event-battle')) button.addEventListener('click', async () => {
-    button.disabled = true
-    const english = $('language').value === 'en'
-    try {
-      const mode = button.dataset.forceBattle
-      const species = $(mode === 'raid' ? 'preview-only-raid-species' : 'preview-raid-species').value
-      const real = button.id === 'start-raid-now'
-      const team = button.id === 'start-event-battle'
-      const status = $(team ? 'event-battle-status' : mode === 'team' ? 'team-test-status' : mode === 'raid' ? 'raid-preview-status' : real ? 'raid-test-status' : 'balance-status')
-      const response = await testAction(team ? {startEventBattle:true} : real ? {startRaid:species} : mode ? {forceBattle:mode, species} : {balanceData:button.dataset.balanceData})
-      status.textContent = response.ok ? (real || team || mode ? (english ? 'Started in the Companions source.' : 'Inició en la fuente Compañeros.') : (english ? 'Ready.' : 'Listo.')) :
-        response.status === 422 ? team ? labels[$('language').value].battleNeedsPlayers : (english ? 'Summon a Pokémon to start a raid.' : 'Invoca un Pokémon para iniciar la incursión.') :
-        response.status === 409 ? (english ? 'Wait for the current battle or start the game.' : 'Espera la batalla actual o inicia el juego.') :
-        (english ? 'Could not start or import.' : 'No se pudo iniciar o importar.')
-    } finally { button.disabled = false }
-  })
-  $('balance-simulation').addEventListener('submit', async event => {
-    event.preventDefault()
-    const form = event.currentTarget
-    const values = new FormData(form)
-    const button = form.querySelector('button')
-    const english = $('language').value === 'en'
-    button.disabled = true
-    $('balance-status').textContent = english ? 'Simulating…' : 'Simulando…'
-    try {
-      const fighters = [0,1].map(index => ({id:Number(values.get('species'+index)), level:Number(values.get('level'+index)), dna:Number(values.get('dna'+index))}))
-      const response = await testAction({balanceSimulation:{fighters, rounds:Number(values.get('rounds'))}})
-      if (!response.ok) throw new Error('Simulation failed')
-      const report = await response.json()
-      const output = $('simulation-result')
-      output.textContent = JSON.stringify(report, null, 2)
-      output.hidden = false
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(new Blob([output.textContent], {type:'application/json'}))
-      link.download = 'balance-simulation.json'
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
-      $('balance-status').textContent = english ? 'Simulation complete.' : 'Simulación completa.'
-    } catch { $('balance-status').textContent = english ? 'Simulation failed.' : 'No se pudo simular.' }
-    finally { button.disabled = false }
-  })
+  for (const [id, event] of [
+    ['start-event-battle', { startEventBattle: true }],
+    ['start-raid-now', { startRaid: 'random' }]
+  ]) $(id).onclick = async () => {
+    const response = await testAction(event)
+    const copy = labels[$('language').value]
+    $('event-action-status').textContent = response.ok ? copy.eventStarted : response.status === 422 ? copy.battleNeedsPlayers : copy.eventUnavailable
+  }
   $('add-raid-reward').addEventListener('click', () => addRaidReward({kind: 'money', amount: 2500}))
-  for (const [button, key] of [['load-raid-bosses', 'raidBosses'], ['load-learnsets', 'learnsets']]) $(button).addEventListener('click', async () => {
-    await showDataImport({ [key]: 'choose' }, $(button))
-  })
-  for (const id of ['settings', 'event-settings', 'spawn', 'chat', 'legendary-event']) {
+  for (const id of ['settings', 'event-settings']) {
     $(id).addEventListener('submit', async event => {
       event.preventDefault()
-      const form = Object.fromEntries(new FormData(event.target))
-      const configForm = id === 'settings' || id === 'event-settings'
-      const config = configForm ? Object.fromEntries([...event.target.elements].filter(field => field.name).map(field => [field.name, field.type === 'checkbox' ? field.checked : field.name === 'teamBattleFormat' ? field.value : Number(field.value)])) : null
-      const action = configForm ? { config } :
-        id === 'spawn' ? { spawn: form.creature } : id === 'legendary-event' ? { queueLegendary: form.creature } : form
-      if (id === 'event-settings') action.raidRewards = Array.from($('raid-rewards').children, row => ({
+      const fields = [...event.target.elements].filter(field => !field.closest('section[hidden]'))
+      if (fields.some(field => !field.checkValidity())) {
+        fields.find(field => !field.checkValidity())?.reportValidity()
+        return
+      }
+      const config = Object.fromEntries(fields.filter(field => field.name).map(field => [field.name, field.type === 'checkbox' ? field.checked : field.name === 'teamBattleFormat' ? field.value : Number(field.value)]))
+      const action = { config }
+      if (id === 'event-settings' && configSection === 'wheel') {
+        config.wheelOutcomes = readWheelRows()
+        if ((config.wheelEnabled || config.wheelOutcomes.length) &&
+            config.wheelOutcomes.reduce((sum, row) => sum + Math.round(row.weight * 100), 0) !== 10_000) {
+          $('event-settings-status').textContent = labels[$('language').value].wheelInvalid
+          return
+        }
+      }
+      if (id === 'event-settings' && configSection === 'raid') action.raidRewards = Array.from($('raid-rewards').children, row => ({
         kind: row.querySelector('[data-kind]').value, item: row.querySelector('[data-item]').value, amount: row.querySelector('[data-amount]').valueAsNumber, chance: row.querySelector('[data-drop-chance]').valueAsNumber
       }))
-      if (id === 'chat') viewer = form.viewer
       const result = await fetch('/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action) })
       const copy = labels[$('language').value]
       if (result.ok) await refresh()
-      if (configForm) $(id === 'settings' ? 'settings-status' : 'event-settings-status').textContent = result.ok ? copy.saved : copy.invalidSettings
-      else if (id === 'spawn') $('event-wild-status').textContent = result.ok ? copy.adminSpawned : copy.unavailable
-      else if (!result.ok) $(id === 'chat' ? 'notice' : 'legendary-status').textContent = copy.invalidSettings
+      $(id === 'settings' ? 'settings-status' : 'event-settings-status').textContent = result.ok ? copy.saved : copy.invalidSettings
     })
-  }
-}
-function updateBossChoices(roster = []) {
-  const version = JSON.stringify(roster)
-  for (const id of ['preview-raid-species', 'preview-only-raid-species']) {
-    const field = $(id)
-    if (version === field.dataset.version) continue
-    const selected = field.value || '9'
-    field.replaceChildren(...roster.map(boss => new Option(boss.name, boss.id ?? boss.species)))
-    if ([...field.options].some(option => option.value === selected)) field.value = selected
-    field.dataset.version = version
   }
 }
 function addRaidReward(reward) {

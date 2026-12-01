@@ -19,22 +19,23 @@
     <button type="button" id="status-kick" class="connection-chip"><span class="status-dot" aria-hidden="true"></span>Kick</button>
     <small id="connection" role="status"></small>
   </div>
-  <nav id="panel-navigation" aria-label="Stream Companions">
-    <button type="button" data-view="home" data-copy="homeTab"></button>
-    <button type="button" data-view="events" data-copy="eventsTab"></button>
-    <button type="button" data-view="data" data-copy="dataTab"></button>
-    <button type="button" data-view="game" data-copy="config"></button>
-    <button type="button" data-view="obs" data-copy="sourcesTab"></button>
-    <button type="button" data-view="animations" data-copy="animationTab"></button>
-    <button type="button" data-view="bot" data-copy="botTab"></button>
-    <button type="button" data-view="capture" data-copy="captureTab"></button>
-    <button type="button" data-view="shop" data-copy="shopTab"></button>
-    <button type="button" data-view="connections" data-copy="connectionsTab"></button>
-    <button type="button" data-view="admin" data-copy="adminTab"></button>
-    <button type="button" data-view="activity" data-copy="activityTab"></button>
-    <button type="button" data-view="live-chat" data-copy="liveChatTab"></button>
-    <button type="button" data-view="about" data-about="about"></button>
-  </nav>
+  <nav id="panel-navigation" aria-label="Stream Companions"><button type="button" data-view="home" data-copy="homeTab"></button>
+<button type="button" data-view="obs" data-copy="sourcesTab"></button>
+<button type="button" data-view="admin" data-copy="adminTab"></button>
+<button type="button" data-view="config" data-copy="config"></button>
+<button type="button" data-view="about" data-copy="aboutTab"></button></nav>
+<div id="config-layout" hidden><nav id="config-navigation" data-aria="config">
+<button type="button" data-view="connections" data-copy="connectionsTab"></button>
+<button type="button" data-view="events" data-copy="encounterSettings" data-section="wild"></button>
+<button type="button" data-view="events" data-copy="battleSettings" data-section="battle"></button>
+<button type="button" data-view="events" data-copy="raidTitle" data-section="raid"></button>
+<button type="button" data-view="events" data-copy="cycleSettings" data-section="cycle"></button>
+<button type="button" data-view="events" data-copy="obsFateWheel" data-section="wheel"></button>
+<button type="button" data-view="game" data-copy="companionSettings"></button>
+<button type="button" data-view="capture" data-copy="captureTab"></button>
+<button type="button" data-view="shop" data-copy="shopTab"></button>
+<button type="button" data-view="bot" data-copy="botTab"></button>
+<button type="button" data-view="data" data-copy="dataTab"></button></nav><div id="config-content"></div></div>
   <div data-pane="admin" hidden>
     <section><h2 data-copy="adminTab"></h2><form id="admin-grant" class="settings-grid">
       <label><span data-copy="viewer"></span><select name="viewerId" required></select></label>
@@ -46,18 +47,15 @@
       <label id="admin-item-label" hidden><span data-copy="adminItem"></span><select name="item"></select></label>
       <label><span data-copy="adminAmount"></span><input name="amount" type="number" min="1" max="1000000" value="1" required></label>
       <button data-copy="adminGrant"></button>
-    </form><pre id="admin-viewer-summary" class="admin-summary"></pre></section>
-    <section><h2 data-copy="adminGame"></h2><form id="admin-spawn">
-      <select name="creature" data-aria="creature" required></select><button data-copy="spawn"></button>
-    </form><button type="button" id="admin-start-battle" data-copy="startBattle"></button><p id="admin-status" role="status"></p></section>
+    </form><dl id="admin-viewer-summary" class="overview-grid"></dl></section>
+    <p id="admin-status" class="reserved-status" role="status"></p><button type="button" id="reset-community" data-copy="resetCommunity" hidden></button><p id="reset-community-status" role="status"></p>
   </div>
-  <div data-pane="activity" hidden><section><h2 data-copy="activityTab"></h2><ol id="activity-list"></ol></section></div>
-  <div data-pane="live-chat" hidden><section><h2 data-copy="liveChatTab"></h2><p data-copy="liveChatHelp"></p><ol id="live-chat-list"></ol></section></div>
   <div data-pane="about" hidden><section>
     <h2 data-about="about"></h2>
     <p><strong>Stream Companions</strong> · <span data-about="version"></span> <span id="app-version"></span></p>
     <p><span data-about="by"></span> <button type="button" data-project-link="author">Only4Dev</button></p>
     <p data-about="project"></p>
+    <button type="button" data-project-link="repository">GitHub</button>
     <button type="button" id="check-updates" data-about="check"></button>
     <button type="button" id="update-about" data-about="install" hidden></button>
     <button type="button" id="view-releases" data-project-link="releases" data-about="viewReleases" hidden></button>
@@ -71,17 +69,21 @@
   <div data-pane="home" hidden>
     <section id="update-banner" hidden><p id="update-banner-status" role="status"></p><button type="button" id="update-notes" data-about="notes"></button> <button type="button" id="update-home" data-about="install" hidden></button></section>
     <section class="overview-head"><div><h2 data-copy="homeTab"></h2><p id="game-status" role="status"></p></div>
-      <div class="overview-actions"><button type="button" id="game-toggle" disabled></button><button type="button" id="start-battle" data-copy="startBattle" hidden></button></div>
-      <p id="battle-status" role="status"></p>
+      <div class="overview-actions"><button type="button" id="game-toggle" disabled></button></div>
+
     </section>
-    <dl class="overview-grid">
+    <section class="quick-events"><h2 data-copy="liveEvents"></h2><div class="overview-actions">
+<button type="button" id="force-wild" data-copy="forceWild"></button><button type="button" id="start-event-battle" data-copy="forceRoyale"></button><button type="button" id="start-event-duel" data-copy="forceDuel"></button><button type="button" id="start-raid-now" data-copy="startRaidNow"></button><button type="button" id="start-fate-wheel" data-copy="fateStart"></button></div>
+
+<p id="event-action-status" class="reserved-status" role="status"></p>
+</section><dl class="overview-grid">
       <div><dt data-copy="next"></dt><dd id="next">—</dd></div>
       <div><dt data-copy="wildCount"></dt><dd id="wild-count">0</dd></div>
       <div><dt data-copy="caughtCount"></dt><dd id="caught-count">0</dd></div>
       <div><dt data-copy="totalEncounters"></dt><dd id="total-encounters">0</dd></div>
       <div><dt data-copy="totalCaptures"></dt><dd id="total-captures">0</dd></div>
     </dl>
-    <button type="button" id="reset-community" data-copy="resetCommunity" hidden></button><p id="reset-community-status" role="status"></p>
+
     <button type="button" id="clear-statistics" data-copy="clearStatistics"></button>
     <button type="button" id="open-portal" data-copy="openPortal"></button>
     <p id="portal-status" role="status"></p>
@@ -95,7 +97,7 @@
     <p id="capture-status" role="status"></p>
   </section></div>
   <div data-pane="shop" hidden><section><h2 data-copy="shopTab"></h2><p data-copy="shopPricesHelp"></p>
-    <form id="shop-prices"><div id="shop-price-fields"></div><button data-copy="publishShopPrices"></button></form>
+    <form id="shop-prices" novalidate><div id="shop-groups" class="overview-actions"></div><div id="shop-price-fields"></div><div id="shop-pages" class="overview-actions"></div><button data-copy="publishShopPrices"></button></form>
     <p id="shop-price-status" role="status"></p>
   </section></div>
   <div data-pane="connections" hidden>
@@ -128,49 +130,34 @@
     <p id="bot-status" role="status"></p>
   </section></div>
   <div data-pane="events" hidden>
-    <section><h2 data-copy="liveEvents"></h2><div class="event-actions">
-      <article><h3 data-copy="battleSettings"></h3><button id="start-event-battle" type="button" data-copy="startBattleNow"></button><p id="event-battle-status" role="status"></p></article>
-      <article><h3 data-copy="raidTitle"></h3>  <div class="overview-actions"><label><span data-copy="raidTitle"></span><select id="preview-raid-species"></select></label><button type="button" id="start-raid-now" data-copy="startRaidNow"></button></div>
-  <p role="status" id="raid-test-status"></p></article><article><h3 data-copy="encounterSettings"></h3><form id="spawn"><select name="creature" aria-label="Pokémon" required></select><button data-copy="spawn"></button></form><p id="event-wild-status" role="status"></p><form id="legendary-event" hidden>
-    <select name="creature" aria-label="Legendary or mythical Pokémon"></select>
-    <button data-copy="queueLegendary"></button>
-  </form><p id="legendary-status" role="status"></p></article>
-      <article><h3 data-copy="obsFateWheel"></h3><button id="start-fate-wheel" type="button" data-copy="fateStart"></button><p id="fate-live-status" role="status"></p>
-        <h4 data-copy="fateSound"></h4>
-        <div class="overview-actions">
-          <button id="choose-fate-cue" type="button" data-copy="fateChooseSound"></button>
-          <button id="preview-fate-cue" type="button" data-copy="fatePreviewSound"></button>
-          <button id="reset-fate-cue" type="button" data-copy="fateRemoveSound"></button>
-        </div>
-        <p id="fate-cue-status" role="status"></p>
-      </article>
-    </div></section>
-    <form id="event-settings" class="grouped-settings">
-      <section><h2 data-copy="encounterSettings"></h2><div class="settings-grid"><label><span data-copy="wildEnabled"></span><input name="wildEnabled" type="checkbox" checked></label>
+
+    <form id="event-settings" class="grouped-settings" novalidate>
+      <section data-event-section="wild"><h2 data-copy="encounterSettings"></h2><div class="settings-grid"><label><span data-copy="wildEnabled"></span><input name="wildEnabled" type="checkbox" checked></label>
     <label><span data-copy="encounterCryEnabled"></span><input name="encounterCryEnabled" type="checkbox" checked></label>
     <label><span data-copy="encounterCryVolume"></span><input name="encounterCryVolume" type="range" min="0" max="100" value="55"><output id="encounter-cry-volume">55%</output></label>
     <div><button type="button" id="preview-encounter-cry" data-copy="previewEncounterCry"></button><small id="encounter-cry-help" data-copy="encounterCryHelp"></small><small id="encounter-cry-status" role="status"></small></div>
-    <label><span data-copy="interval"></span><input name="interval" type="number" min="6" max="1440" value="30" required></label>
+    <label><span data-copy="interval"></span><input name="interval" type="number" min="1" value="30" required></label>
     <label><span data-copy="duration"></span><input name="duration" type="number" min="1" value="3" required></label>
     <label><span data-copy="legendaryChancePercent"></span><input name="legendaryChancePercent" type="number" min="0" max="100" step="0.01" value="0.01" required></label>
     <label><span data-copy="catchGraceSeconds"></span><input name="catchGraceSeconds" type="number" min="0" max="120" value="10" required></label>
     <div><span data-copy="shinyCue"></span><div><button type="button" id="choose-shiny-cue" data-copy="chooseShinyCue"></button> <button type="button" id="preview-shiny-cue" data-copy="preview"></button> <button type="button" id="reset-shiny-cue" data-copy="resetShinyCue"></button></div><small id="shiny-cue-status" role="status"></small></div>
     <label><span data-copy="shiny"></span><input name="shiny" type="number" min="1" max="100000" value="128" required></label>
-  </div></section><section><h2 data-copy="battleSettings"></h2><p data-copy="teamBattleHelp"></p><div class="settings-grid">
+  </div></section><section data-event-section="battle"><h2 data-copy="battleSettings"></h2><p data-copy="teamBattleHelp"></p><div class="settings-grid">
     <label><span data-copy="battleMoneyPerWin"></span><input name="battleMoneyPerWin" type="number" min="0" max="1000000" required></label>
     <label><span data-copy="battleXpPercentPerWin"></span><input name="battleXpPercentPerWin" type="number" min="0" max="100" step="0.1" required></label>
-    <label><span data-copy="battleEveryEncounters"></span><input name="battleEveryEncounters" type="number" min="0" max="100" required></label>
+
     <label><span data-copy="battleEnabled"></span><select name="battleEnabled"><option value="0" data-copy="battleOff"></option><option value="1" data-copy="battleOn"></option></select></label>
     <label><span data-copy="battleHpMultiplier"></span><select name="battleHpMultiplier"><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
     <label><span data-copy="ultimateChargePercent"></span><input name="ultimateChargePercent" type="number" min="25" max="250" required></label>
     <label><span data-copy="teamBattleFormat"></span><select name="teamBattleFormat"><option value="royale" data-copy="formatRoyale"></option><option value="duels" data-copy="formatDuels"></option></select></label>
     <label><span data-copy="battleFocusSpread"></span><input name="battleFocusSpread" type="checkbox"></label>
-  </div></section><section><h2 data-copy="raidTitle"></h2>
-<p id="event-cycle-progress" aria-live="polite"></p>
+  </div></section><section data-event-section="raid"><h2 data-copy="raidTitle"></h2>
+
 <div class="settings-grid"><label><span data-copy="raidEnabled"></span><input name="raidEnabled" type="checkbox"></label>
-    <label><span data-copy="raidEveryRoyales"></span><input name="raidEveryRoyales" type="number" min="0" max="100" required></label>
+
+    <label><span data-copy="raidDuration"></span><input name="raidDuration" type="number" min="1" required></label>
     <label><span data-copy="raidTmChance"></span><input name="raidTmChance" type="number" min="0" max="100" step="any" required></label>
-    <label><span data-copy="raidDuration"></span><input name="raidDuration" type="number" min="30" max="30" readonly></label>
+
     <label><span data-copy="raidDamageMultiplier"></span><input name="raidDamageMultiplier" type="number" min="0.1" max="10" step="0.01" required></label>
     <label><span data-copy="raidBossBaseHpMultiplier"></span><input name="raidBossBaseHpMultiplier" type="number" min="0.1" max="10" step="0.01" required></label>
     <label><span data-copy="raidHpPerViewer"></span><input name="raidHpPerViewer" type="number" min="1" max="2" step="0.01" required></label>
@@ -179,30 +166,20 @@
     <label><span data-copy="raidCatch"></span><input name="raidCatch" type="checkbox"></label>
   </div>
     <h3 data-copy="raidRewards"></h3><p data-copy="raidDropsHelp"></p><div id="raid-rewards"></div><button id="add-raid-reward" type="button" aria-label="Add reward">+</button>
-  </section><button data-copy="saveEvents"></button><p id="event-settings-status" role="status"></p></form></div>
+  </section><section data-event-section="cycle"><h2 data-copy="cycleSettings"></h2><p data-copy="cycleHelp"></p><div class="settings-grid"><label><span data-copy="battleEveryEncounters"></span><input name="battleEveryEncounters" type="number" min="0" required></label><label><span data-copy="raidEveryRoyales"></span><input name="raidEveryRoyales" type="number" min="0" required></label></div><p id="event-cycle-progress" aria-live="polite"></p></section>
+<section data-event-section="wheel"><h2 data-copy="obsFateWheel"></h2><label><input name="wheelEnabled" type="checkbox"> <span data-copy="wheelEnabled"></span></label><div id="wheel-outcomes"></div><button id="add-wheel-outcome" type="button" data-copy="wheelAdd"></button><output id="wheel-total"></output>        <h4 data-copy="fateSound"></h4>
+        <div class="overview-actions">
+          <button id="choose-fate-cue" type="button" data-copy="fateChooseSound"></button>
+          <button id="preview-fate-cue" type="button" data-copy="fatePreviewSound"></button>
+          <button id="reset-fate-cue" type="button" data-copy="fateRemoveSound"></button>
+        </div>
+        <p id="fate-cue-status" role="status"></p>
+</section><button data-copy="saveEvents"></button><p id="event-settings-status" role="status"></p></form></div>
   <div data-pane="data" hidden>
-    <section><h2 data-copy="dataTab"></h2><p data-copy="dataHelp"></p><p><a href="/ui/training.json" download>training.json</a></p><div class="data-files">    <h3 data-copy="speciesRules"></h3>
-    <p><a href="/ui/catch-rates.json" download>catch-rates.json</a>
-      <button type="button" data-species-rules="catch" data-copy="importRules"></button>
-      <button type="button" data-species-rules="catch" data-reset data-copy="captureDefaults"></button></p>
-    <p><a href="/ui/encounter-rarities.json" download>encounter-rarities.json</a>
-      <button type="button" data-species-rules="rarity" data-copy="importRules"></button>
-      <button type="button" data-species-rules="rarity" data-reset data-copy="captureDefaults"></button></p>
-    <p id="species-rules-status" role="status"></p>
-<p><a href="/ui/raid-bosses.json" download>raid-bosses.json</a> <button id="load-raid-bosses" type="button" data-copy="importRules"></button></p>
-    <p><a href="/ui/mega-balance.json" download>mega-balance.json</a> <button type="button" data-balance-data="mega-balance" data-copy="importRules"></button></p>
-    <p><a href="/ui/learnsets.json" download>learnsets.json</a> <button id="load-learnsets" type="button" data-copy="importRules"></button></p>
-    <p><a href="/ui/statusmoves.json" download>statusmoves.json</a> <button type="button" data-balance-data="statusmoves" data-copy="importRules"></button></p>
-    <p><a href="/ui/tmlearn.json" download>tmlearn.json</a> <button type="button" data-balance-data="tmlearn" data-copy="importRules"></button> · <a href="/ui/battle-moves.json" download>battle-moves.json</a></p>
-    <p><button id="reload-game-data" type="button" data-copy="reloadGameData"></button></p>
-    <p><a href="/ui/base-stats.json" download>base-stats.json</a> <button type="button" data-balance-data="base-stats" data-copy="importRules"></button></p>
-    <p><a href="/ui/pokemon-abilities.json" download>pokemon-abilities.json</a> <button type="button" data-balance-data="pokemon-abilities" data-copy="importRules"></button></p>
-    <p><a href="/ui/egg-pool.json" download>egg-pool.json</a> <button type="button" data-balance-data="egg-pool" data-copy="importRules"></button></p>
-    <p role="status" id="balance-status"></p>
-</div></section>  <section><h2 data-copy="balanceLab"></h2>    <form id="balance-simulation"><div id="simulation-fighters" class="settings-grid"></div>
-      <label><span data-copy="simulationRounds"></span><input type="number" name="rounds" min="1" max="10000" value="100" required></label>
-      <button data-copy="runSimulation"></button></form><pre id="simulation-result" hidden></pre></section>
-</div>
+    <section><h2 data-copy="dataTab"></h2>
+    <div class="overview-actions"><button id="open-game-data" type="button" data-copy="openGameData"></button><button id="reload-game-data" type="button" data-copy="reloadGameData"></button></div>
+    <p class="reserved-status" role="status" id="balance-status"></p></section>
+  </div>
   <div data-pane="game">
   <form id="settings" class="grouped-settings">
 <section><h2 data-copy="companionSettings"></h2><div class="settings-grid">
@@ -215,70 +192,7 @@
     <label><span data-copy="summonXpPerSecond"></span><input name="summonXpPerSecond" type="number" min="0" max="100" step="0.1" required></label>
   </div></section><button data-copy="save"></button><p id="settings-status" role="status"></p></form>
   </div><div data-pane="obs" hidden>
-  <div id="battle-preview-mount"></div>
-  <section><h2 data-copy="obsTitle"></h2><p data-copy="obsHelp"></p><div id="sources"></div><p id="obs-status" role="status"></p></section>
-  <section><h2 data-copy="previewEncounter"></h2><form id="encounter-preview-form">
-    <select name="creature" data-aria="creature"></select>
-    <button type="button" id="preview-encounter" data-copy="previewLocal"></button>
-  </form><canvas id="encounter" data-aria="encounter"></canvas></section>
-  <section><h2 data-copy="testSummon"></h2><button type="button" data-force-battle="team" data-copy="forceTeam"></button><p id="team-test-status" role="status"></p><label><span data-copy="raidTitle"></span><select id="preview-only-raid-species"></select></label><button type="button" data-force-battle="raid" data-copy="forceRaid"></button><p id="raid-preview-status" role="status"></p>
-  <form id="summon-preview">
-    <select name="creature" aria-label="Pokémon"></select>
-    <label><span>Shiny</span><input type="checkbox" name="shiny"></label>
-    <button data-copy="testSummon"></button>
-    <button type="button" id="clear-preview" data-copy="clearPreview"></button>
-  </form>
-  <canvas id="companions" data-aria="companions"></canvas></section>
-  <section><h2 data-copy="viewer"></h2><form id="chat">
-    <input name="viewer" value="Demo" required aria-label="Viewer">
-    <input name="message" value="!poke join" required data-aria="command">
-    <button data-copy="send"></button>
-  </form><button type="button" id="demo-master" data-copy="demoMaster" hidden></button><p id="notice" role="status"></p><pre id="inventory"></pre></section>
-  </div>
-  <div data-pane="animations" hidden>
-    <section><h2 data-copy="attackAnimationTitle"></h2>
-      <form id="attack-animation-form" class="settings-grid">
-        <label><span data-copy="animationMove"></span><select name="move" required></select></label>
-        <label><span data-copy="animationAttacker"></span><select name="attacker" required></select></label>
-        <label><span data-copy="animationTarget"></span><select name="target" required></select></label>
-        <button data-copy="animationPlay"></button>
-      </form>
-      <p id="attack-animation-status" role="status"></p>
-      <div id="attack-animation-stage"></div>
-    </section>
-    <section><h2 data-copy="megaAnimationTitle"></h2>
-      <form id="mega-animation-form" class="settings-grid">
-        <label><span data-copy="megaAnimationTitle"></span><select name="mega" required></select></label>
-        <button data-copy="animationPlay"></button>
-      </form>
-      <p id="mega-animation-status" role="status"></p>
-      <div id="mega-animation-stage" class="animation-stage"></div>
-    </section>
-    <section><h2 data-copy="eggAnimationTitle"></h2>
-      <form id="egg-animation-form" class="settings-grid">
-        <label><span data-copy="animationRarity"></span><select name="rarity">
-          <option value="common" data-copy="animationCommon"></option><option value="rare" data-copy="animationRare"></option>
-          <option value="epic" data-copy="animationEpic"></option><option value="legendary" data-copy="animationLegendary"></option>
-          <option value="batch" data-copy="animationBatch"></option>
-          <option value="shiny">Shiny</option>
-        </select></label>
-        <button data-copy="animationPlay"></button>
-      </form>
-      <p id="egg-animation-status" role="status"></p><div id="egg-animation-stage"></div>
-    </section>
-    <section><h2 data-copy="obsFateWheel"></h2>
-      <form id="fate-animation-form" class="settings-grid">
-        <label><span data-copy="fatePreviewResult"></span><select name="outcome">
-          <option value="egg" data-copy="fateEgg"></option>
-          <option value="shiny" data-copy="fateShiny"></option>
-          <option value="levels" data-copy="fateLevels"></option>
-          <option value="money" data-copy="fateMoney"></option>
-        </select></label>
-        <button data-copy="animationPlay"></button>
-      </form>
-      <p data-copy="fatePreviewHelp"></p>
-      <iframe id="fate-animation-stage" width="540" height="600" hidden></iframe>
-    </section>
+<section><h2 data-copy="obsTitle"></h2><p data-copy="obsHelp"></p><div id="sources"></div><p id="obs-status" role="status"></p></section>
   </div>
 </main>
 <canvas id="overlay" hidden></canvas>

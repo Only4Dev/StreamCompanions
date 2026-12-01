@@ -92,3 +92,35 @@ body:has(#overlay:not([hidden])) { overflow: hidden; }
 .data-files>p{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 0;margin:0;border-bottom:1px solid #45606a}
 .data-files>p a{margin-right:auto;overflow-wrap:anywhere}
 #attack-animation-stage iframe,#mega-animation-stage iframe{display:block;width:100%;aspect-ratio:1920 / 550;border:1px solid #45606a;border-radius:10px;background:#121c2a}
+#panel-navigation{grid-template-columns:repeat(5,minmax(0,1fr))}
+#panel-navigation button{min-width:0;padding-inline:6px;min-height:52px}
+#config-layout:not([hidden]){display:grid;grid-template-columns:minmax(142px,185px) minmax(0,1fr);gap:16px;align-items:start}
+#config-navigation{display:grid;gap:5px}
+#config-navigation button,#shop-groups button,#shop-pages button{background:#26363e;color:#eef4ef;border:1px solid #45606a}
+#config-navigation button{text-align:start;min-height:35px}
+#config-navigation button[aria-pressed=true],#shop-groups button[aria-pressed=true],#shop-pages button[aria-pressed=true]{background:#92e0b3;color:#122520}
+#config-content{min-width:0}
+#config-content section{margin-top:0}
+.retired-control,[data-event-section][hidden],#shop-price-fields>[hidden]{display:none!important}
+.quick-events .overview-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}
+.quick-events button{min-height:48px}
+.reserved-status{min-height:2em;overflow-wrap:anywhere}
+.quick-events .reserved-status{min-height:1.4em;margin:4px 0}
+#shop-price-fields{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(82px,auto);min-height:268px;align-content:start}
+#shop-groups,#shop-pages{margin-block:9px}
+#sources section{grid-template-columns:minmax(0,1fr) auto auto auto}
+.wheel-row{display:grid;grid-template-columns:1fr minmax(120px,2fr) 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px}
+.wheel-row label{display:grid;gap:4px;min-width:0}
+.wheel-row input,.wheel-row select{width:100%;min-width:0}
+#event-settings-status{min-height:2em}
+@media(max-width:650px){#config-layout:not([hidden]){grid-template-columns:1fr}#config-navigation{grid-template-columns:repeat(2,minmax(0,1fr))}.wheel-row{grid-template-columns:1fr 1fr}#sources section{grid-template-columns:1fr auto}}
+#sources section { display:grid;align-items:end;gap:10px }
+#sources label { min-width:0 }
+#sources label input { width:100% }
+.quick-events .reserved-status { min-height:0;height:2.75rem;overflow:auto }
+#admin-viewer-summary { grid-template-columns:repeat(auto-fit,minmax(120px,1fr)) }
+#admin-viewer-summary dd { font-size:1.4rem }
+#event-settings [data-event-section="wild"] .settings-grid > label {
+  display:grid;align-content:start;gap:8px;padding:12px;border:1px solid #395058;border-radius:9px;background:#17242b
+}
+#event-settings [data-event-section="wild"] .settings-grid > label input[type=checkbox] { width:auto;justify-self:start }

@@ -967,6 +967,7 @@ function battleTicker(battle, onFrame) {
   let pending = 0
   return setInterval(() => {
     const now = performance.now()
+    if (game.config.running === false) { previous = now; return }
     pending = Math.min(.25, pending + (now - previous) / 1000)
     previous = now
     while (!battle.over && pending >= step) {
@@ -979,7 +980,7 @@ function battleTicker(battle, onFrame) {
 
 function raidBattleOptions() {
   const { raidDamageMultiplier, raidBossBaseHpMultiplier, raidHpPerViewer } = game.config
-  return { raid: true, duration: battleRules.raidRoundSeconds, raidDamageMultiplier, raidBossBaseHpMultiplier, raidHpPerViewer }
+  return { raid: true, duration: game.config.raidDuration, raidStageSeconds: game.config.raidDuration, raidDamageMultiplier, raidBossBaseHpMultiplier, raidHpPerViewer }
 }
 
 function makeRaidBoss(boss) {
@@ -1055,7 +1056,8 @@ function previewAttack(params, now) {
   return stepOverlayPreview(demo, now, 12)
 }
 
-function launchBattlePreview(mode, species) {
+let sourcePreview
+function launchBattlePreview(mode, species, source = false) {
   if (!['raid', 'team'].includes(mode)) return 400
   if (battleStarting || communityBattleActive()) return 409
   const names = new Map(manifest.species.map(item => [Number(item.id), item.name]))
@@ -1075,6 +1077,10 @@ function launchBattlePreview(mode, species) {
     const right = [94, 130, 65, 242].map(id => info(id, 45, 'b'))
     battle = battleRules.createBattle([...left, ...right], { hpMultiplier: game.config.battleHpMultiplier,
       spreadFocus: game.config.battleFocusSpread, ultimateChargePercent: game.config.ultimateChargePercent })
+  }
+  if (source) {
+    sourcePreview = { kind: 'battle', battle, last: Date.now(), until: Date.now() + 25_000 }
+    return 204
   }
   const current = { battle, finishedAt: 0 }
   communityBattle = current
@@ -1135,12 +1141,12 @@ const sheets = new Set(manifest.species.flatMap(item => [item, ...Object.values(
   item.portrait, item.shinyPortrait,
   ...[item.normal, item.shiny].filter(Boolean).flatMap(variant => Object.values(variant.animations).map(animation => animation.url))
 ].filter(path => /^\/pmd\/[a-z0-9-]+\/[a-z0-9_-]+\.(?:png|webp)$/i.test(path))))
-async function startCommunityBattle(waitForBanner = false, raidBoss, manual = false, cycleEvent, challenge) {
+async function startCommunityBattle(waitForBanner = false, raidBoss, manual = false, cycleEvent, challenge, format) {
   if (battleStarting || game.fateWheel() || !challenge && game.challengePending() ||
       !manual && !raidBoss && !game.config.battleEnabled) return 409
   battleStarting = true
   startingEvent = raidBoss ? 'raid' : 'royale'
-  try { return await runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, challenge) }
+  try { return await runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, challenge, format) }
   finally { battleStarting = false; startingEvent = undefined }
 }
 
@@ -1153,11 +1159,12 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
   const activeIds = challenge ? [challenge.from, challenge.to] :
     Object.keys(viewers).filter(id => viewers[id].active && /^(twitch|kick):\d{1,24}$/.test(id))
   const teamMode = !raidBoss
-  const duels = teamMode && !challenge && game.config.teamBattleFormat === 'duels'
+  const duels = teamMode && !challenge && (format ?? game.config.teamBattleFormat) === 'duels'
   if (teamMode && !challenge) for (let index = activeIds.length - 1; index > 0; index--) {
     const next = Math.floor(Math.random() * (index + 1))
     ;[activeIds[index], activeIds[next]] = [activeIds[next], activeIds[index]]
   }
+  if (format === 'solo') activeIds.splice(2)
   let savedTeams = {}
   if (syncDevice && stopSync) {
     for (let offset = 0; offset < activeIds.length; offset += 12) {
@@ -1193,7 +1200,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
   let entries = activeIds.flatMap(viewerId => {
     const slots = savedTeams[viewerId] ?? []
     const summoned = viewers[viewerId]?.active?.key
-    if (challenge) {
+    if (challenge || format === 'solo') {
       if (!summoned) return []
       const slot = slots.find(item => item.pokemon === summoned)
       return [entriesForViewer(viewerId, summoned, slot?.heldItem, slot?.behaviour)].filter(Boolean)
@@ -1311,7 +1318,7 @@ function tickBattleSchedule() {
   const due = running ? game.nextCycleEvent() : null
   const inBattle = communityBattleActive()
   const active = game.activeCommunityCount()
-  const enough = due && active >= (due === 'raid' ? 1 : 2)
+  const enough = due && active >= (due === 'royale' ? 2 : 1)
   const cancelled = Boolean(battleDueAt && (!running || !game.config.battleEnabled ||
     queuedCycleEvent && queuedCycleEvent !== due || active < (queuedRaid ? 1 : 2)))
   if (cancelled) clearQueuedBattle()
@@ -1329,6 +1336,7 @@ function tickBattleSchedule() {
     return
   }
   if (!enough || now < battleRetryAt) return
+  if (due === 'wheel') { game.startFateWheel(); return }
   const english = bot.language === 'en'
   let message = game.config.teamBattleFormat === 'duels' ?
     (english ? '4v4 team duels start in 1 minute!' : '¡Los duelos 4v4 empiezan en 1 minuto!') :
@@ -1353,7 +1361,8 @@ function nextScheduledEvent(nextWildAt) {
   if (game.config.running === false) return null
   if (startingEvent) return { kind: startingEvent, status: 'starting' }
   if (communityBattleActive()) return { kind: communityBattle.battle.raid ? 'raid' : 'royale', status: 'active' }
-  if (game.fateWheel()) return null
+  if (game.fateWheel()) return { kind: 'wheel', status: 'active' }
+  if (game.nextCycleEvent() === 'wheel' && game.activeCommunityCount()) return { kind: 'wheel', at: Math.max(Date.now(), game.encounterDeadline()) }
   if (battleDueAt) return { kind: queuedRaid ? 'raid' : 'royale', at: Math.max(battleDueAt, game.encounterDeadline()) }
   return nextWildAt ? { kind: 'wild', at: Math.max(nextWildAt, game.encounterDeadline()) } : null
 }
@@ -1470,13 +1479,15 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === 'GET' && pathname === '/fate-wheel/state') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-      const preview = searchParams.has('preview') ? searchParams.get('preview') || 'invalid' : null
-      return res.end(JSON.stringify(game.fateWheel(preview, searchParams.get('start'))))
+      const test = sourcePreview?.kind === 'wheel' && sourcePreview.until > Date.now()
+      const preview = searchParams.has('preview') ? searchParams.get('preview') || 'invalid' : test ? 'money' : null
+      const event = game.fateWheel() ?? (preview ? game.fateWheel(preview, searchParams.get('start') ?? (test ? String(sourcePreview.at) : null)) : null)
+      return res.end(JSON.stringify(event && { ...event, language: bot.language }))
     }
     if (req.method === 'GET' && pathname === '/knockouts/state') {
       const current = communityBattle
       const battle = current?.battle
-      const preview = searchParams.get('preview')
+      const preview = searchParams.get('preview') ?? (sourcePreview?.kind === 'knockouts' && sourcePreview.until > Date.now() && !communityBattleActive() ? '1' : null)
       const now = Date.now()
       const clock = battle ? battle.time + (current.finishedAt ? (now - current.finishedAt) / 1000 : 0) : 0
       const portrait = fighter => {
@@ -1530,6 +1541,10 @@ const server = createServer(async (req, res) => {
         : { ...game.snapshot(), twitchStatus, kickStatus, syncStatus, setup, bot, setupComplete, version: app.getVersion(), updateStatus,
           twitchConnected: twitchAllowed() && Boolean(disconnectTwitch?.connected()), kickConnected: Boolean(kickConnected), battleLab: !app.isPackaged, canInstallUpdate: app.isPackaged && process.platform === 'win32', activityLog, localChat, botTestStatus, canReset: syncDevice?.url === publicPortal, resettingCommunity: Boolean(pendingReset), raidBosses: raidBosses.bosses.map(boss => ({ ...boss, name: boss.megaForm ? megaName(megaForms[boss.megaForm]) : manifest.species.find(item => Number(item.id) === boss.species)?.name ?? boss.name })), live: setup.platform !== 'demo' }
       if (!overlay) state.nextEvent = nextScheduledEvent(state.nextAt)
+      const test = sourcePreview?.until > Date.now() ? sourcePreview : null
+      if (overlay === 'encounter' && !state.encounter && test?.kind === 'wild') {
+        state.encounter = { id: 'source-preview:' + test.at, name: test.name, level: 1, endsAt: test.until }
+      }
       if (overlay === 'encounter') state.config = { ...state.config, encounterCryEnabled: false }
       if (overlay === 'encounter' && state.encounter) state.encounter = { ...state.encounter,
         speciesId: game.encounterSpecies(state.encounter.name),
@@ -1566,8 +1581,13 @@ const server = createServer(async (req, res) => {
         }
         state.viewers = Object.fromEntries(Object.values(state.viewers).map(viewer => [viewer.active.layer, { ...viewer, displayName: viewer.displayName || 'Viewer' }]))
         state.battleStart = battleBannerUntil > Date.now()
+        if (!communityBattleActive() && test?.kind === 'battle') state.battle = stepOverlayPreview(test, Date.now())
+        if (!communityBattleActive() && test?.kind === 'summon') {
+          const name = test.name
+          state.viewers = { ...state.viewers, 999999: { displayName: 'Stream Companions', active: { key: name, layer: 999999, expires: test.until }, collection: { [name]: 0 } } }
+        }
         const current = communityBattle
-        if (current && (!current.finishedAt || Date.now() - current.finishedAt < 4500)) {
+        if (game.config.running !== false && !state.battle && current && (!current.finishedAt || Date.now() - current.finishedAt < 4500)) {
           const battle = current.battle
           state.battle = publicBattle(battle, current.series)
         }
@@ -1621,6 +1641,27 @@ const server = createServer(async (req, res) => {
         if (body.length > 16384) throw new Error('Request too large')
       }
       const action = JSON.parse(body)
+      if (['wild', 'summon', 'battle', 'knockouts', 'wheel'].includes(action.sourcePreview)) {
+        if (battleStarting || communityBattleActive() || game.hasEncounter() || game.fateWheel()) return res.writeHead(409).end()
+        if (action.sourcePreview === 'battle') return res.writeHead(launchBattlePreview('team', undefined, true)).end()
+        const name = manifest.species.find(entry => Number(entry.id) === 25)?.name ?? manifest.species.find(entry => entry.normal)?.name
+        const at = Date.now()
+        sourcePreview = { kind: action.sourcePreview, at, name, until: at + (action.sourcePreview === 'wheel' ? 12_550 : 12_000) }
+        return res.writeHead(204).end()
+      }
+      if (action.openGameData === true) {
+        const folder = configDirectory()
+        mkdirSync(folder, { recursive: true })
+        for (const name of configFiles) {
+          const file = name + '.json'
+          const target = join(folder, file)
+          if (statSync(target, { throwIfNoEntry: false })) continue
+          const archived = join(app.getPath('userData'), file)
+          const bundled = fileURLToPath(new URL('../ui/' + file, import.meta.url))
+          writeFileSync(target, readFileSync(statSync(archived, { throwIfNoEntry: false }) ? archived : bundled), { flag: 'wx' })
+        }
+        return res.writeHead(await shell.openPath(folder) ? 500 : 204).end()
+      }
       if (action.fateCue === 'choose' || action.fateCue === 'reset') {
         if (action.fateCue === 'reset') {
           rmSync(fateCueFile(), { force: true })
@@ -1708,8 +1749,11 @@ const server = createServer(async (req, res) => {
         } finally { installingUpdate = false }
         return
       }
+      if (action.forceWild === true) return res.writeHead(battleStarting || communityBattleActive() || battleDueAt ? 409 : game.forceWildEncounter()).end()
       if (action.startRaid) {
-        const boss = raidBosses.bosses.find(item => raidBossKey(item) === String(action.startRaid) && manifest.species.some(entry => Number(entry.id) === item.species))
+        if (game.hasEncounter() || battleDueAt) return res.writeHead(409).end()
+        const bosses = raidBosses.bosses.filter(item => (action.startRaid === 'random' || raidBossKey(item) === String(action.startRaid)) && manifest.species.some(entry => Number(entry.id) === item.species))
+        const boss = bosses[Math.floor(Math.random() * bosses.length)]
         if (!boss) return res.writeHead(404).end()
         const result = await startCommunityBattle(false, boss)
         if (result === 204) clearQueuedBattle()
@@ -1726,8 +1770,9 @@ const server = createServer(async (req, res) => {
         } finally { simulating = false }
         return
       }
-      if (action.startEventBattle === true) {
-        const result = await startCommunityBattle(false, undefined, true)
+      if (action.startEventBattle === true || action.startEventDuel === true) {
+        if (game.hasEncounter() || battleDueAt) return res.writeHead(409).end()
+        const result = await startCommunityBattle(false, undefined, true, undefined, undefined, action.startEventDuel ? 'solo' : 'royale')
         if (result === 204) clearQueuedBattle()
         return res.writeHead(result).end()
       }
@@ -1826,6 +1871,13 @@ const server = createServer(async (req, res) => {
         })
         res.writeHead(204).end()
         return
+      }
+      if (typeof action.paused === 'boolean') {
+        if (battleStarting) return res.writeHead(409).end()
+        const elapsed = game.setPaused(action.paused)
+        if (elapsed && battleDueAt) battleDueAt += elapsed
+        persistGame()
+        return res.writeHead(204).end()
       }
       if (typeof action.running === 'boolean') {
         game.setRunning(action.running)

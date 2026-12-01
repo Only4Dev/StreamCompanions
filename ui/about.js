@@ -1,5 +1,6 @@
 export const projectLinks = {
   author: 'https://github.com/Only4Dev',
+  repository: 'https://github.com/Only4Dev/StreamCompanions',
   sprites: 'https://github.com/PMDCollab/SpriteCollab',
   spriteLicense: 'https://github.com/PMDCollab/SpriteCollab/blob/master/LICENSE.md',
   pokeapi: 'https://github.com/PokeAPI/sprites',

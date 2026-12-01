@@ -37,60 +37,64 @@ test('challenge escrows both stakes, keeps the encounter catchable and shifts th
   assert.equal(game.progress().viewers[to].pokeDollars, 26_000)
 })
 
-test('Fate Wheel presents weighted choices and hatches the same reward for every active summon exactly once', () => {
-  let time = 0
-  const rolls = [0, .55]
-  const game = createGame({ now: () => time, random: () => rolls.shift() ?? .5, catalog: [
-    { id: 19, name: 'Rattata', shiny: true }, { id: 147, name: 'Dratini', shiny: true },
-    { id: 150, name: 'Mewtwo', shiny: true }
-  ], progress: { config: { interval: 5, summonMoneyPerMinute: 0, summonXpPerSecond: 0 }, viewers: {
-    'kick:1': { collection: { Rattata: 0 } }, 'twitch:2': { collection: { Rattata: 0 } }, 'kick:3': { collection: {} }
-  } } })
-  for (const id of ['kick:1', 'twitch:2']) game.chat(id, '!summon Rattata')
-  time = 300_000
-  game.snapshot()
-  const wheel = game.fateWheel()
-  assert.equal(wheel.selected, 1)
-  assert.deepEqual(wheel.options.map(option => option.weight), [25, 50, 15, 10])
-  assert.equal(game.hasEncounter(), false)
-  rolls.push(.5, 0, 0)
-  time = wheel.revealAt
-  const data = game.progress()
-  assert.deepEqual(game.fateWheel().hatch, { id: 147, name: 'Dratini', rarity: 'epic', shiny: true })
-  assert.ok(Object.hasOwn(data.viewers['kick:1'].collection, 'Dratini ✦'))
-  assert.ok(Object.hasOwn(data.viewers['twitch:2'].collection, 'Dratini ✦'))
-  assert.deepEqual(data.viewers['kick:3'].collection, {})
-  assert.deepEqual(game.progress().viewers, data.viewers)
-  time = wheel.endAt
-  game.snapshot()
-  assert.equal(game.fateWheel(), null)
-})
-
-test('the manual wheel requires a summon, blocks active events and grants the 50,000 prize once', () => {
+test('the configured wheel follows a raid, affects only active viewers and resolves once', () => {
   let time = 100_000
-  let cues = 0
   const id = 'kick:1'
-  const game = createGame({ now: () => time, random: () => .8, onFateStart: () => cues++, catalog: [{ id: 19, name: 'Rattata', shiny: true }],
-    progress: { viewers: { [id]: { collection: { Rattata: 0 }, pokeDollars: 1000 } } } })
+  const uninvoked = 'twitch:2'
+  const config = { interval: 1, duration: 3, summonXpPerSecond: 0, summonMoneyPerMinute: 0 }
+  const game = createGame({ now: () => time, random: () => .8, catalog: [{ id: 19, name: 'Rattata' }],
+    progress: { config, viewers: {
+      [id]: { collection: { Rattata: 0 }, pokeDollars: 100 },
+      [uninvoked]: { collection: { Rattata: 0 }, pokeDollars: 200 }
+    } } })
+  assert.equal(game.startFateWheel(), 409)
+  assert.throws(() => game.configure({ ...game.config, wheelEnabled: true, wheelOutcomes: [{ action: 'give', item: 'money', amount: 50, weight: 95 }] }), /wheel/)
+  game.configure({ ...game.config, wheelEnabled: true, wheelOutcomes: [
+    { action: 'give', item: 'vitamins', amount: 20, weight: 45 },
+    { action: 'take', item: 'money', amount: 150, weight: 55 }
+  ] })
   assert.equal(game.startFateWheel(), 422)
   game.chat(id, '!summon Rattata')
-  game.setBattleActive(true)
-  assert.equal(game.startFateWheel(), 409)
-  game.setBattleActive(false)
+  game.completeCycleEvent('raid')
+  assert.equal(game.nextCycleEvent(), 'wheel')
   assert.equal(game.startFateWheel(), 204)
   assert.equal(game.startFateWheel(), 409)
   const wheel = game.fateWheel()
-  game.fateWheel('egg', String(time))
-  assert.equal(cues, 1)
-  assert.equal(wheel.options[wheel.selected].id, 'money')
+  assert.equal(wheel.options[wheel.selected].item, 'money')
   time = wheel.revealAt
-  assert.equal(game.progress().viewers[id].pokeDollars, 51_000)
-  assert.equal(cues, 1)
-  assert.equal(game.progress().viewers[id].pokeDollars, 51_000)
+  const progress = game.progress()
+  assert.equal(progress.viewers[id].pokeDollars, 0)
+  assert.equal(progress.viewers[uninvoked].pokeDollars, 200)
+  assert.deepEqual(game.progress().viewers, progress.viewers)
   time = wheel.endAt
   assert.equal(game.fateWheel(), null)
+  assert.equal(game.nextCycleEvent(), null)
+})
+
+test('a manual wild follows the weighted pool and cannot replace an active encounter', () => {
+  const game = createGame({ random: () => .5, catalog: [{ id: 19, name: 'Rattata' }] })
+  assert.equal(game.forceWildEncounter(), 204)
+  assert.equal(game.currentEncounter().name, 'Rattata')
+  assert.equal(game.forceWildEncounter(), 409)
+})
+
+test('pausing keeps the encounter, summon and next event without accruing idle XP', () => {
+  let time = 0
+  const game = createGame({ now: () => time, random: () => .5, catalog: [{ id: 19, name: 'Rattata' }],
+    progress: { viewers: { 'twitch:1': { collection: { Rattata: 0 } } } } })
+  game.chat('twitch:1', '!summon Rattata')
   game.spawn('Rattata')
-  assert.equal(game.startFateWheel(), 409)
+  const original = game.currentEncounter()
+  const next = game.schedule()
+  game.setPaused(true)
+  time = 120_000
+  assert.equal(game.overlay('encounter').encounter, null)
+  assert.deepEqual(game.overlay('companions').viewers, {})
+  assert.equal(game.setPaused(false), 120_000)
+  assert.equal(game.currentEncounter().id, original.id)
+  assert.equal(game.schedule(), next + 120_000)
+  assert.deepEqual(game.snapshot().viewers['twitch:1'].collection, { Rattata: 0 })
+  assert.ok(game.snapshot().viewers['twitch:1'].active)
 })
 
 test('Wheel previews choose each outcome without opening an event or granting a reward', () => {

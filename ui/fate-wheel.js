@@ -1,3 +1,5 @@
+import { shopItems } from '/ui/shop.js'
+import { rawMegaStoneInfo } from '/ui/megas.js'
 import { hatchDialog, revealHatches } from '/assets/hatch-player.js'
 
 const wheel = document.querySelector('#wheel')
@@ -16,6 +18,16 @@ const preview = new URLSearchParams()
 if (params.has('preview')) preview.set('preview', params.get('preview') || 'invalid')
 if (params.has('start')) preview.set('start', params.get('start'))
 
+function rewardText(option, language) {
+  if (!option.action) return option.text
+  const english = language === 'en'
+  const words = { money: 'Pokédólares', candy: english ? 'Rare Candy' : 'Caramelos raros',
+    vitamins: english ? 'Vitamins' : 'Vitaminas', tm: english ? 'TM Disks' : 'Discos TM' }
+  const name = words[option.item] ?? (option.item === 'raw-mega-stone' ? rawMegaStoneInfo : shopItems[option.item])?.names[Number(english)] ?? option.item
+  return (option.action === 'take' ? (english ? 'Removed ' : 'Quitó ') : (english ? 'Awarded ' : 'Entregó ')) +
+    option.amount.toLocaleString(language) + ' ' + name
+}
+
 function show(event) {
   const now = Date.now()
   wheel.classList.toggle('visible', Boolean(event && now < event.endAt - 550))
@@ -31,7 +43,9 @@ function show(event) {
     disk.replaceChildren()
     let start = 0
     let landing = 0
-    const sectors = event.options.map(({ id, text, weight, color }, index) => {
+    const sectors = event.options.map((option, index) => {
+      const { id, weight, color } = option
+      const text = rewardText(option, event.language ?? 'es')
       const end = start + weight
       if (index === event.selected) landing = (start + end) * 1.8
       const angle = (start + end) * Math.PI / 100
@@ -59,7 +73,7 @@ function show(event) {
   if (now >= event.revealAt && !revealed) {
     revealed = true
     options.children[event.selected].classList.add('selected')
-    outcome.textContent = event.options[event.selected].text
+    outcome.textContent = rewardText(event.options[event.selected], event.language ?? 'es')
   }
   if (event.hatch && !hatched && now < event.endAt - 1000) {
     hatched = true
