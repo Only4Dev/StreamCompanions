@@ -1,4 +1,6 @@
 export const portalControlStyles = `
+@keyframes portal-fallback-reveal{to{visibility:visible}}
+html:not([data-portal-ready]) :is(.move-options,[data-portal-page],select[data-picker]){visibility:hidden;animation:portal-fallback-reveal 0s 1s forwards}
 .dex-grid [data-family-highlight]{outline:2px solid #6664ac;outline-offset:1px}
 .portal-pagination>span:first-of-type{display:flex;align-items:center;gap:5px}.portal-pagination [aria-current="page"]{background:var(--mint)}.portal-hint svg{display:block;width:14px;height:14px}.portal-hint summary{border:0!important}
 [data-theme="dark"] .wallet-badge{color:#fff;background:#24483f}
@@ -72,6 +74,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
       const shown = Array.from(grid.children).filter(card => !card.hidden && !card.hasAttribute('data-type-hidden'))
       const pages = Math.max(1, Math.ceil(shown.length / size))
       current = Math.max(0, Math.min(pages - 1, current))
+      for (const card of grid.children) card.removeAttribute('data-page-hidden')
       for (const [index, card] of shown.entries()) card.toggleAttribute('data-page-hidden', Math.floor(index / size) !== current)
       counter.textContent = (current + 1) + ' / ' + pages
       pageNumbers.replaceChildren()
@@ -366,7 +369,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
       event.formData.delete('move')
       for (const input of chosen) if (input) event.formData.append('move', input.value)
     })
-    form.addEventListener('click', event => { if (event.target.closest('[data-move-filter]')) queueMicrotask(() => refresh(true)) })
+    form.addEventListener('portal:move-filtered', () => refresh(true))
     update()
   }
   function initialize() {
@@ -439,6 +442,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
     if (!grid.dataset.portalPage) new MutationObserver(update).observe(grid, { childList: true })
   }
   initialize()
+  document.documentElement.setAttribute('data-portal-ready', '')
   const team = document.querySelector('.team-grid')
   if (team) new MutationObserver(initialize).observe(team, { subtree: true, childList: true })
 })()`
