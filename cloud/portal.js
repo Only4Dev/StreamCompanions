@@ -1,4 +1,4 @@
-import { adminCommunities, adminPortal } from './admin.js'
+import { adminPortal } from './admin.js'
 import { expireShopOrders } from './shop-queue.js'
 import { encounterPokemon, enqueueWebGame, webActionLock, webGameStatus, webGameViewer } from './web-game.js'
 import learnsetData from '../ui/learnsets.json' with { type: 'json' }
@@ -20,7 +20,7 @@ import { webEnglish } from "./web-copy.js"
 import { authorizeUrl, eraseAccount, platformIdentity, providerConfig, sessionKey, signIn, unlinkIdentity } from './auth.js'
 import { nationalDex } from './national-dex.js'
 import { kanto } from './kanto.js'
-import { baseStatsData, battleBehaviours, battleTeamSize, dexBattleRoles, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves, moveStatusRule, validBattleBehaviour, withBattleData } from '../dev/battle.js'
+import { baseStatsData, battleSpecies, battleBehaviours, battleTeamSize, dexBattleRoles, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves, moveStatusRule, validBattleBehaviour, withBattleData } from '../dev/battle.js'
 import { gameDataNames, readCommunityGameData } from './game-data.js'
 import { renderMovesWiki } from './move-wiki.js'
 import { attackRangeClass, rangeLabels } from './move-range.js'
@@ -32,6 +32,7 @@ import { ancestralFragmentCost, tmLearn, tmOptions } from '../ui/tm.js'
 import { familyDnaCount, familyRoot, maxDnaBoosters, sharesRegionalBase } from '../ui/evolution.js'
 import { regionalSpecies } from '../ui/regional-species.js'
 import { battleTeamFamily, creatureMoves, dexEntries, parseLoadout, speciesName, teamSlotEquipment, validMoveset } from './movesets.js'
+import { portalControlStyles, portalControls } from './portal-controls.js'
 import { portalStyles, dexStyles, providerStyles, languageStyles, helpStyles, darkStyles, mobileStyles, liveReactionStyles } from './portal-style.js'
 import { level, maxLevel, ultimateLevel, xpAtLevel } from '../ui/levels.js'
 import { arenaShopItems, heldItems, itemEffect } from '../ui/held-items.js'
@@ -41,8 +42,8 @@ import { activeMegaBalance, canCraftMega, megaBracelet, megaForms, megaName, meg
 function communityTabs(community, language, current, region = 'kanto') {
   const en = language === 'en'
   const tabs = [['dex', 'Pokédex'], ['inventory', en ? 'Inventory' : 'Inventario'], ['shop', en ? 'Shop' : 'Tienda'],
-    ['overview', en ? 'Overview' : 'Resumen'], ['team', en ? 'Battle team' : 'Equipo'], ['craft', en ? 'Craft' : 'Fabricar'], ['live', en ? 'Play on the web' : 'Jugar en web'],
-    ['help', en ? 'Help' : 'Ayuda'], ['wiki', 'Wiki']]
+    ['team', en ? 'Battle team' : 'Equipo'], ['craft', en ? 'Craft' : 'Fabricar'], ['live', en ? 'Play on the web' : 'Jugar en web'],
+    ['overview', en ? 'Overview' : 'Resumen'], ['wiki', 'Wiki']]
   return '<nav class="tabs community-tabs" aria-label="' + (en ? 'Community' : 'Comunidad') + '">' + tabs.map(([tab, label]) =>
     '<a href="/?' + escape(new URLSearchParams({ community, tab, region })) + '"' + (current === tab ? ' aria-current="page"' : '') +
     '>' + label + '</a>').join('') + '</nav>'
@@ -55,6 +56,24 @@ function encounterSprite(id, shiny) {
       (shiny ? '0001/' : '') + 'Normal.png'
   }
   return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/' + (shiny ? 'shiny/' : '') + id + '.png'
+}
+
+const portraitPath = (id, shiny) => {
+  if (id === 10115 || id === 10233) return encounterSprite(id, shiny)
+  if (!id || id > 1025) return ''
+  return 'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/portrait/' +
+    String(id).padStart(4, '0') + (shiny ? '/0000/0001/' : '/') + 'Normal.png'
+}
+
+const itemGroup = item => Object.hasOwn(megaForms, item) ? 'mega' : item.endsWith('-berry') ? 'berry' :
+  heldItems[item]?.[2] ? 'boost' : 'battle'
+const itemGroups = en => Object.entries({ boost: en ? 'Boost items' : 'Potenciadores', battle: en ? 'Battle items' : 'Combate',
+  berry: en ? 'Berries' : 'Bayas', mega: en ? 'Mega Stones' : 'Megapiedras' }).map(([key, label]) => key + ':' + label).join('|')
+function pokemonOption(name, sprite, selected = false, rules) {
+  const id = dexByName.get(name.replace(/ ✦$/, ''))
+  return '<option value="' + escape(name) + '" data-species="' + (id ?? 0) + '" data-sprite="' + escape(sprite ?? (id ? encounterSprite(id, name.endsWith(' ✦')) : '')) +
+    '" data-portrait="' + portraitPath(id, name.endsWith(' ✦')) + '" data-group="' + (id ? dexBattleRoles(id, tmOptions(id, rules?.tmlearn)).join(' ') : '') + '"' +
+    (selected ? ' selected' : '') + '>' + escape(name) + '</option>'
 }
 
 const rarityLabels = {
@@ -367,7 +386,7 @@ async function renderLiveGame(request, db, url, language) {
     '<label class="live-ball"><input type="radio" name="ball" value="' + type + '" required' +
     (type === firstAvailable ? ' checked' : '') + (balls[type] > 0 ? '' : ' disabled') + '>' +
     itemIcon(icon) + '<span>' + name + '</span><strong data-ball-count>×' + escape(balls[type] ?? 0) + '</strong></label>').join('')
-  const creatures = Object.keys(collection).sort().map(name => '<option>' + escape(name) + '</option>').join('')
+  const creatures = Object.keys(collection).map(name => pokemonOption(name)).join('')
   const noEncounter = en ? 'No Pokémon available to catch.' : 'No hay un Pokémon disponible para capturar.'
   return '<section class="sheet" id="play-web" data-web-game data-waiting="' + (en ? 'Sending action…' : 'Enviando acción…') +
     '" data-failed="' + (en ? 'Could not send the action. Try again.' : 'No se pudo enviar la acción. Intenta de nuevo.') +
@@ -383,16 +402,16 @@ async function renderLiveGame(request, db, url, language) {
     '<fieldset class="live-balls"><legend>' + (en ? 'Choose a Poké Ball' : 'Elige una Poké Ball') + '</legend>' + options +
     '</fieldset><button' + (state.encounter && firstAvailable ? disabled : ' disabled') + '>' +
     (en ? 'Catch' : 'Capturar') + '</button></form></section>' +
-    '<section class="live-game-card"><h3>' + (en ? 'Companion' : 'Compañero') + '</h3><div class="live-companion">' +
-    (creatures ? open('summon') + '<label>Pokémon <select name="pokemon">' + creatures + '</select></label><button' +
+    '<section class="live-game-card"><div class="section-with-help"><h3>' + (en ? 'Companion' : 'Compañero') + '</h3>' + helpHint('Companion', en ? 'Your summoned Pokémon earns money every minute and can find items. Duplicate finds grant money.' : 'Tu Pokémon invocado gana dinero cada minuto y puede encontrar objetos. Los repetidos dan dinero.') + '</div><div class="live-companion">' +
+    (creatures ? open('summon') + '<label>Pokémon <select data-picker="pokemon" name="pokemon">' + creatures + '</select></label><button' +
       disabled + '>' + (en ? 'Summon' : 'Invocar') + '</button></form>' : '') +
     open('withdraw') + '<button class="live-secondary"' + disabled + '>' + (en ? 'Withdraw' : 'Retirar') + '</button></form></div>' +
-    open('candy', ' class="live-candy"') + '<p class="meta live-item-count">' + itemIcon('rare-candy') + ' <strong data-candy-count>×' + rareCandies + '</strong></p><label>' + (en ? 'Rare Candy quantity' : 'Cantidad de Caramelos Raros') +
-    ' <input type="number" name="quantity" min="1" max="50" value="1" required></label><button' +
+    open('candy', ' class="live-candy"') + '<p class="meta live-item-count">' + itemIcon('rare-candy') + ' <strong data-candy-count>×' + rareCandies + '</strong></p><div class="section-with-help"><label for="live-candy-quantity">' + (en ? 'Rare Candy quantity' : 'Cantidad de Caramelos Raros') + '</label>' + helpHint('Rare Candy', en ? 'Raises your summoned Pokémon’s level.' : 'Sube el nivel de tu Pokémon invocado.') +
+    '</div><input id="live-candy-quantity" type="number" name="quantity" min="1" max="50" value="1" required><button' +
     (rareCandies ? disabled : ' disabled') + ' data-candy-use>' + (en ? 'Use Rare Candy' : 'Usar Caramelo Raro') + '</button></form></section>' +
     '<section class="live-game-card"><h3>' + (en ? 'Key Items' : 'Objetos clave') + '</h3>' + open('tracker') +
-    '<p class="meta live-item-count">' + itemIcon('dowsing-machine') + ' Legendary Tracker <strong data-tracker-count>×' + legendaryTrackers + '</strong></p><button data-tracker-use' +
-    (legendaryTrackers ? disabled : ' disabled') + '>' + (en ? 'Use Legendary Tracker' : 'Usar Legendary Tracker') + '</button></form>' + open('shiny') + '<p class="meta live-item-count">' + itemIcon('stardust') + ' Shiny Dust <strong data-shiny-dust-count>×' + shinyDust + '</strong></p><button data-shiny-use' +
+    '<div class="meta live-item-count">' + itemIcon('dowsing-machine') + ' Legendary Tracker ' + helpHint('Legendary Tracker', en ? 'Makes the next wild encounter legendary.' : 'Hace legendario el próximo encuentro salvaje.') + ' <strong data-tracker-count>×' + legendaryTrackers + '</strong></div><button data-tracker-use' +
+    (legendaryTrackers ? disabled : ' disabled') + '>' + (en ? 'Use Legendary Tracker' : 'Usar Legendary Tracker') + '</button></form>' + open('shiny') + '<div class="meta live-item-count">' + itemIcon('stardust') + ' Shiny Dust ' + helpHint('Shiny Dust', en ? 'Makes your summoned Pokémon shiny.' : 'Vuelve shiny a tu Pokémon invocado.') + ' <strong data-shiny-dust-count>×' + shinyDust + '</strong></div><button data-shiny-use' +
     (shinyDust ? disabled : ' disabled') + '>' + (en ? 'Use Shiny Dust' : 'Usar Shiny Dust') + '</button></form></section>' +
     '</div><label><input type="checkbox" data-shiny-audio> ' + (en ? 'Play shiny sounds' : 'Reproducir sonidos shiny') + '</label> ' +
     '<details class="live-activity" open><summary>' + (en ? 'Your game activity' : 'Tu actividad de juego') +
@@ -456,7 +475,7 @@ function typeIcon(type, en) {
   return '<img class="type-icon" width="26" height="26" alt="' + name + '" title="' + name + '" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-viii/sword-shield/small/' + id + '.png">'
 }
 
-const helpHint = (label, copy) => '<details class="portal-hint"><summary aria-label="' + escape(label) + '">?</summary><p>' + escape(copy) + '</p></details>'
+const helpHint = (label, copy) => '<details class="portal-hint"><summary aria-label="' + escape(label) + '">ⓘ</summary><p>' + escape(copy) + '</p></details>'
 
 function moveCard(key, selected, en, unlockLevel = 0, readOnly = false) {
   const move = { ...moves[key], ...moveStatusRule(key, moves[key]) }
@@ -515,16 +534,14 @@ const randomId = () => crypto.randomUUID().replaceAll('-', '') + crypto.randomUU
 const escape = value => String(value).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
 
-function renderPage(body, status, language, theme, url) {
+function renderPage(body, status, language, theme, url, signedIn) {
   const wikiRoute = ['/wiki', '/wiki/movimientos'].includes(url.pathname)
   const viewQuery = url.pathname === '/' || wikiRoute ? new URLSearchParams(url.search) : new URLSearchParams()
   if (wikiRoute) viewQuery.set('tab', 'wiki')
   for (const key of [...viewQuery.keys()]) {
-    if (!['community', 'tab', 'region', 'pokemon', 'account', 'lang', 'theme', 'pocket'].includes(key) &&
-        !(viewQuery.get('tab') === 'wiki' && ['q', 'tipo', 'categoria', 'funcion', 'origen'].includes(key))) viewQuery.delete(key)
+    if (!['community', 'tab', 'region', 'pokemon', 'account', 'lang', 'theme', 'pocket', 'section', 'platform'].includes(key) &&
+        !(viewQuery.get('tab') === 'wiki' && ['q', 'tipo', 'categoria', 'funcion', 'alcance', 'topic'].includes(key))) viewQuery.delete(key)
   }
-  const wikiQuery = new URLSearchParams({ tab: 'wiki' })
-  for (const key of ['community', 'region']) if (viewQuery.has(key)) wikiQuery.set(key, viewQuery.get(key))
   const languageLinks = ['es', 'en'].map(item => {
     const query = new URLSearchParams(viewQuery)
     query.delete('theme')
@@ -534,17 +551,15 @@ function renderPage(body, status, language, theme, url) {
   const themeQuery = new URLSearchParams(viewQuery)
   themeQuery.set('theme', theme === 'dark' ? 'light' : 'dark')
   const themeLabel = theme === 'dark' ? (language === 'en' ? 'Light mode' : 'Modo claro') : (language === 'en' ? 'Dark mode' : 'Modo oscuro')
-  const themeLink = '<a href="/?' + escape(themeQuery) + '">' + themeLabel + '</a>'
+  const themeLink = '<a class="theme-toggle" role="switch" aria-checked="' + (theme === 'dark') + '" aria-label="' + themeLabel + '" href="/?' + escape(themeQuery) + '"><span aria-hidden="true">☀</span><span aria-hidden="true">☾</span></a>'
   const headers = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin',
     'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; media-src 'self'; frame-src https://player.twitch.tv https://player.kick.com; img-src https://raw.githubusercontent.com https://play.pokemonshowdown.com https://static-cdn.jtvnw.net https://*.kick.com; style-src 'unsafe-inline'; form-action 'self' https://id.kick.com https://id.twitch.tv; frame-ancestors 'none'" })
   headers.append('Set-Cookie', cookie('sc_lang', language, 31_536_000))
   headers.append('Set-Cookie', cookie('sc_theme', theme, 31_536_000))
   return new Response('<!doctype html><html lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
-    '<title>Stream Companions</title><style>' + portalStyles + dexStyles + providerStyles + languageStyles + helpStyles + darkStyles + mobileStyles + liveReactionStyles + '</style>' +
-    '<main><header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
-    (language === 'en' ? 'Home' : 'Inicio') + '</a>' + '<a class="help-header" href="?' + escape(new URLSearchParams({
-      tab: 'help', ...(url.searchParams.get('community') ? { community: url.searchParams.get('community') } : {})
-    })) + '">' + (language === 'en' ? 'Help' : 'Ayuda') + '</a><a href="/?' + escape(wikiQuery.toString()) + '">Wiki</a><a href="/?tab=about">' + aboutCopy[language].about + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a>' + themeLink + languageLinks + '</nav></header>' + body + '<script src="/assets/descriptions.js?v=2" defer></script></main></html>', { status, headers })
+    '<title>Stream Companions</title><style>' + portalStyles + dexStyles + providerStyles + languageStyles + helpStyles + darkStyles + mobileStyles + liveReactionStyles + portalControlStyles + '</style>' +
+    '<main>' + (signedIn ? '<header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
+    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' : '') + body + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js" defer></script></main></html>', { status, headers })
 }
 
 function redirect(location, cookies) {
@@ -586,6 +601,7 @@ export async function portal(request, url, env) {
     'Cache-Control': asset.immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
     'X-Content-Type-Options': 'nosniff'
   } })
+  if (request.method === 'GET' && url.pathname === '/assets/portal-controls.js') return new Response(portalControls, { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } })
   if (request.method === 'GET' && url.pathname === '/assets/dex-search.js') {
     return new Response(`
       const form = document.querySelector('[data-dex-search]');
@@ -1071,7 +1087,10 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     for (const item of equipment.options) {
       item.disabled = Boolean(item.dataset.requiresSpecies && item.dataset.requiresSpecies !== option?.dataset.species);
     }
-    if (equipment.selectedOptions[0]?.disabled) equipment.value = '';
+    if (equipment.selectedOptions[0]?.disabled) {
+      equipment.value = '';
+      equipment.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     showItem();
     if (src && !card.hidden) details.open = true;
     void updateRoles();
@@ -1108,16 +1127,20 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   const language = requested === 'en' ? 'en' : 'es'
   const t = text => language === 'en' ? webEnglish[text] ?? text : text
   const theme = (url.searchParams.get('theme') ?? getCookie(request, 'sc_theme')) === 'light' ? 'light' : 'dark'
-  const page = (body, status = 200) => renderPage(body, status, language, theme, url)
+  const { session, key, identity } = await viewerSession(request, env.DB)
+  const page = (body, status = 200) => renderPage(body, status, language, theme, url, Boolean(identity))
   if (request.method === 'GET' && (['/wiki', '/wiki/movimientos'].includes(url.pathname) ||
       url.pathname === '/' && url.searchParams.get('tab') === 'wiki')) {
     const community = url.searchParams.get('community')
     const region = url.searchParams.get('region') ?? 'kanto'
+    if (!community) return redirect('/?tab=help', [])
+    if (!identity) return redirect('/', [])
     const rules = await readCommunityGameData(env.DB, community)
-    return page((community ? communityTabs(community, language, 'wiki', region) : '') +
-      withBattleData(rules, () => renderMovesWiki(url, language, escape, rules)))
+    return page(communityTabs(community, language, 'wiki', region) +
+      withBattleData(rules, () => renderMovesWiki(url, language, escape)))
   }
   if (request.method === 'GET' && url.pathname === '/' && url.searchParams.get('tab') === 'live') {
+    if (!identity) return redirect('/', [])
     const { results } = await env.DB.prepare('SELECT community_id, seen_at, platforms FROM community_stream_status ORDER BY seen_at DESC LIMIT 100').all()
     const community = url.searchParams.get('community')
     const title = community ? (language === 'en' ? 'Play on the web' : 'Jugar en web')
@@ -1171,6 +1194,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       (game ? '<div class="live-layout">' + watch + game + '</div>' : watch) )
   }
   if (request.method === 'GET' && url.pathname === '/' && url.searchParams.get('tab') === 'about') {
+    if (!identity) return redirect('/', [])
     const about = aboutCopy[language]
     return page('<section class="sheet"><h1>' + about.about + '</h1><p><strong>Stream Companions</strong> · ' + about.version + ' ' + escape(appPackage.version) +
       '</p><p>' + about.by + ' <a href="' + projectLinks.author + '">Only4Dev</a></p><p>' + about.project + '</p><p>' + about.rights +
@@ -1178,13 +1202,11 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       projectLinks.spriteLicense + '">' + about.license + '</a></li><li><a href="' + projectLinks.pokeapi + '">PokéAPI Sprites</a></li></ul></section>')
   }
   if (request.method === 'GET' && url.pathname === '/' && url.searchParams.get('tab') === 'help') {
-    const community = url.searchParams.get('community')
-    const nav = community ? communityTabs(community, language, 'help', url.searchParams.get('region') ?? 'kanto') :
-      '<nav class="tabs"><a href="/">' + (language === 'en' ? 'Back to portal' : 'Volver al portal') + '</a></nav>'
+    const nav = '<nav class="tabs help-public-nav"><a href="/">' + (language === 'en' ? 'Back to portal' : 'Volver al portal') +
+      '</a><a href="/?tab=help&amp;lang=es" lang="es">ES</a><a href="/?tab=help&amp;lang=en" lang="en">EN</a></nav>'
     return page(helpPage(language, nav))
   }
   const route = url.pathname.match(/^\/auth\/(twitch|kick)(?:\/(callback|link))?$/)
-  const { session, key, identity } = await viewerSession(request, env.DB)
   if (url.pathname === '/admin') return adminPortal(request, url, env.DB, identity, language === 'en', escape, page)
 
   if (request.method === 'POST' && url.pathname === '/dex/seen') {
@@ -1418,7 +1440,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     '<section class="hero"><div><h1>' + t("Tu álbum de compañeros") + '</h1><p>' + t("Consulta tus capturas, sus variantes y las Poké Balls de cada comunidad.") + '</p>' +
     '<div class="providers">' + platformButton('twitch', providerConfig(env, 'twitch'), t, language) + platformButton('kick', providerConfig(env, 'kick'), t, language) +
     '</div><p class="provider-hint">' + (language === 'en' ? 'Use your existing login. You can link the other platform later to keep your progress together.' : 'Entra con la cuenta que ya usas. Puedes vincular la otra plataforma después para compartir tu progreso.') + '</p>' +
-    '</div><div class="art" aria-hidden="true"><div class="stars"><span>✦</span><span>✧</span></div><div class="mascot">••</div></div></section>'
+    '<a class="guest-help" href="/?tab=help">' + (en ? 'How to play' : 'Cómo jugar') + '</a></div><div class="art" aria-hidden="true"><div class="stars"><span>✦</span><span>✧</span></div><div class="mascot">••</div></div></section>'
   )
 
   const { results } = await env.DB.prepare(
@@ -1445,9 +1467,9 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     }).join('')
     const message = url.searchParams.has('unlinked') ? (language === 'en' ? 'Sign-in unlinked. The shared album stays with your remaining login.' : 'Acceso desvinculado. El álbum compartido se conserva con el acceso restante.') :
       url.searchParams.has('unlinkError') ? (language === 'en' ? 'Keep at least one sign-in method active.' : 'Mantén al menos una forma de iniciar sesión.') : ''
-    const admin = (await adminCommunities(env.DB, identity.account_id)).length ? '<p><a class="button" href="/admin">' + (language === 'en' ? 'Streamer administration' : 'Administración del streamer') + '</a></p>' : ''
-    return page('<section class="sheet"><h1>' + t("Cuentas vinculadas") + '</h1>' + (message ? '<p role="status">' + message + '</p>' : '') + '<ul class="community-list">' + rows +
-      '</ul>' + admin + '<p><a href="/">' + t("Volver a comunidades") + '</a></p><hr><p><a class="danger-action" href="/auth/delete">' + deleteLabel + '</a></p></section>')
+
+    return page('<section class="sheet"><h1>' + t("Cuentas vinculadas") + '</h1>' + (message ? '<p role="status">' + message + '</p>' : '') + '<p>' + (en ? 'Link your platforms here, then use !poke join in the streamer’s chat to join their community.' : 'Vincula tus plataformas aquí y usa !poke join en el chat del streamer para unirte a su comunidad.') + '</p><div class="meta account-rule">' + (en ? 'Playing on Twitch and Kick?' : '¿Juegas en Twitch y Kick?') + ' ' + helpHint('Multistream', en ? 'Link both accounts here before joining from either chat to keep one shared progress record.' : 'Vincula ambas cuentas aquí antes de registrarte desde cualquiera de los chats para compartir el progreso.') + '</div><ul class="community-list">' + rows +
+      '</ul><p><a class="button" href="/">' + t("Volver a comunidades") + '</a></p><hr><p><a class="danger-action" href="/auth/delete">' + deleteLabel + '</a></p></section>')
   }
   const selected = results.find(row => row.community_id === url.searchParams.get('community'))
   if (editing && !selected) return new Response(null, { status: 404 })
@@ -1456,7 +1478,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const communities = results.map(row => '<li><a class="button" href="?' +
       escape(new URLSearchParams({ community: row.community_id })) + '">' + escape(row.community_name ?? row.community_id) + '</a></li>').join('')
     return page('<div class="toolbar"><p class="meta">Viewer · ' + escape(identity.login || 'Viewer') + '</p>' + '<div class="album-actions"><a class="button" href="/?account=1">' + t("Cuentas vinculadas") + '</a>' + logout + '</div>' +
-      '</div><section class="sheet"><h1>' + t("Elige un streamer") + '</h1>' +
+      '</div><section class="sheet"><h1>' + t("Elige un streamer") + '</h1><p class="meta community-intro">' + (en ? 'This list shows the streamers whose communities you joined with !poke join.' : 'Aquí aparecen los streamers en los que te registraste con !poke join.') + '</p>' +
       (communities ? '<ul class="community-list">' + communities + '</ul>' :
         '<p class="empty">' + t("Aún no tienes comunidades sincronizadas. Usa !poke join en el chat de un streamer participante.") + '</p>') +
       '</section>')
@@ -1819,8 +1841,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       (detail.form === detail.id ? '' : '<p>' + (en ? 'Battle form · ' : 'Forma en combate · ') + escape(speciesName(detail.form)) + '</p>') +
       abilitySection + xpBar + '</div></div><dl class="battle-stats">' + stats.map(([es, english, key]) => '<div><dt>' + (en ? english : es) +
         '</dt><dd data-trained-stat="' + key + '">' + Math.round(detail.stats[key]) + '</dd></div>').join('') + '</dl>' + megaPreview + (supportsVitamins ? trainingSection : dnaSection) +
-      '<div class="section-with-help"><h2>' + (en ? 'Moveset' : 'Ataques activos') + '</h2>' + helpHint(en ? 'About cooldowns and PP' : 'Sobre recarga y PP', en ? 'CD is the cooldown in seconds after the move finishes. PP is how many times the move can be used per battle. Ultimates use a charge meter.' : 'CD es la recarga en segundos después del ataque. PP indica cuántas veces puedes usarlo por batalla. Los ataques definitivos requieren carga.') + '</div><form class="moveset-form" method="post" action="' + escape(action) +
-      '"><fieldset><legend>' + (en ? 'Choose up to four' : 'Elige hasta cuatro') + ' · <output>' + active.length + ' / 4</output></legend>' + tmBalance + moveTabs + '<div class="move-options classified-moves">' + moveCards +
+      '<div class="section-with-help"><h2>' + (en ? 'Moveset' : 'Ataques') + '</h2>' + helpHint(en ? 'About cooldowns and PP' : 'Sobre recarga y PP', en ? 'CD is the cooldown in seconds after the move finishes. PP is how many times the move can be used per battle. Ultimates use a charge meter.' : 'CD es la recarga en segundos después del ataque. PP indica cuántas veces puedes usarlo por batalla. Los ataques definitivos requieren carga.') + '</div><form class="moveset-form" method="post" action="' + escape(action) +
+      '"><fieldset><legend>' + (en ? 'Choose up to four' : 'Elige hasta cuatro') + ' · <output>' + active.length + ' / 4</output></legend>' + tmBalance + moveTabs + '<div class="move-options classified-moves" data-active-moves="' + escape(active.join(' ')) + '">' + moveCards +
       '</div></fieldset><fieldset class="ultimate-slot"><legend>' + (en ? 'Ultimate' : 'Ataque definitivo') + '</legend>' +
       (ultimate ? (detail.ultimates.length > 1 ? '<select name="ultimate" aria-label="' + (en ? 'Ultimate' : 'Ataque definitivo') + '">' +
         detail.ultimates.map(key => '<option value="' + escape(key) + '"' + (key === ultimate ? ' selected' : '') + '>' + escape(moves[key].name) + '</option>').join('') + '</select>' :
@@ -1860,7 +1882,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       : 'Solo Pokémon en primera etapa. Probabilidad legendaria base: ' + legendaryOdds + '. Aumenta tras 100 intentos sin legendario y se garantiza en el huevo 200.') + '</p>' : ''
     shopPage = '<section class="sheet"><header class="cry-section-heading"><h2>' + shopLabel + '</h2>' +
       (section === 'eggs' ? '<span data-egg-cry>' + cryToggleHtml(en) + '</span>' : '') +
-      '</header><p>Pokédólares · <strong data-shop-wallet="' + escape(pokeDollars) + '">$' + escape(pokeDollars) + '</strong></p>' + shopTabs + eggOdds +
+      '</header><p class="wallet-badge">Pokédólares <strong data-shop-wallet="' + escape(pokeDollars) + '">$' + escape(pokeDollars) + '</strong></p>' + shopTabs + eggOdds +
       (url.searchParams.has('repriced') ? '<p role="status">' + (en ? 'The price changed. Check it before buying again.' : 'El precio cambió. Revísalo antes de volver a comprar.') + '</p>' : '') +
       (purchaseWarning ? '<p role="status" class="empty">' + escape(purchaseWarning) + '</p>' : '') +
       '<p role="status" class="empty" data-shop-availability data-offline="' + escape(offlineText) + '" data-upgrade="' +
@@ -1869,7 +1891,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       submittingPurchase(en) + (pending ? '<p role="status" data-order-receipt' + pendingPurchase(en) + '>' + (en ? 'Order sent. Waiting for the streamer’s app to confirm…' : 'Pedido enviado. Esperando confirmación de la app del streamer…') + '</p>' :
         order && status[order.result] ? '<p role="status" data-order-receipt>' + status[order.result] + '</p>' :
         section === 'eggs' ? '<p role="status" data-order-receipt' + pendingPurchase(en).replace(' data-order-pending', '') + ' hidden></p>' : '') +
-      '<ul class="held-grid shop-grid">' + Object.entries(shopItems).filter(([id, product]) =>
+      '<ul class="held-grid shop-grid inventory-grid' + (section === 'eggs' ? ' egg-layout' : '') + '"' +
+      (section === 'held' ? ' data-portal-page="6" data-groups="' + itemGroups(en) + '"' : '') + '>' + Object.entries(shopItems).filter(([id, product]) =>
         (!arenaShopItems.includes(id) || Object.hasOwn(published ?? {}, id)) && (section === 'held' ? product.held : section === 'balls' ? product.ball : product.section === section)
       ).map(([id, product]) => {
         const owned = product.held && ownedItems.includes(id) || id === megaBracelet && ownsMegaBracelet
@@ -1887,7 +1910,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
               quantity + '"><button data-buy="' + label + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button></form>'
           }).join('')
           const graphic = '<img class="bag-icon egg-shop-icon" src="' + shopIconUrl(id) + '" alt="" width="30" height="30">'
-          return '<li>' + itemDescription(id, en, graphic + '<strong>' + escape(product.names[Number(en)]) + '</strong>') +
+          return '<li data-group="' + itemGroup(id) + '">' + (section === 'held' ? graphic + '<strong>' + escape(product.names[Number(en)]) + '</strong><small>' + escape(itemEffect(id, en)) + '</small>' : itemDescription(id, en, graphic + '<strong>' + escape(product.names[Number(en)]) + '</strong>')) +
             '<div class="egg-purchase-options">' + options + '</div><small data-feature-upgrade' + (needsUpdate ? '' : ' hidden') +
             '>' + reasons.feature + '</small></li>'
         }
@@ -1968,21 +1991,23 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   ].filter(([id]) => balls[id] > 0)
     .map(([id, name, icon]) => '<li class="bag-slot">' + itemDescription(icon, en, itemIcon(icon), name) + '<span>' + name + '</span><strong>×' + escape(balls[id]) + '</strong></li>').join('')
   const pockets = [ ['balls', language === 'en' ? 'Poké Balls' : 'Poké Balls'],
-    ['held', language === 'en' ? 'Held items' : 'Objetos equipables'], ['key', language === 'en' ? 'Consumables' : 'Consumibles'] ]
+    ['held', language === 'en' ? 'Held items' : 'Objetos equipables'], ['key', language === 'en' ? 'Consumables' : 'Consumibles'], ['key-items', en ? 'Key items' : 'Objetos clave'] ]
   const pocket = pockets.some(([id]) => id === url.searchParams.get('pocket')) ? url.searchParams.get('pocket') : 'balls'
-  const wallet = '<p class="meta">Pokédólares · <strong>$' + escape(pokeDollars) + '</strong></p>'
+  const wallet = '<p class="wallet-badge">Pokédólares <strong>$' + escape(new Intl.NumberFormat(language).format(pokeDollars)) + '</strong></p>'
   const consumables = [['rare-candy', language === 'en' ? 'Rare Candy' : 'Caramelo Raro', rareCandies],
     ['dowsing-machine', 'Legendary Tracker', legendaryTrackers], ['stardust', 'Shiny Dust', shinyDust], ['protein', en ? 'Vitamin Complex' : 'Complejo de Vitaminas', vitamins],
     ['tm-normal', en ? 'TM Disk' : 'Disco TM', tmDisks], ['ability-capsule', en ? 'Ability Capsule' : 'Cápsula Habilidad', abilityCapsules],
     ['challenge-ticket', 'Challenge Ticket', challengeTickets],
-    ['mega-bracelet', en ? 'Mega Bracelet' : 'Megabrazalete', Number(ownsMegaBracelet)],
     ['shard-yellow', en ? 'Ancestral TM Fragment' : 'Fragmento de TM ancestral', tmFragments]].map(([icon, label, amount]) =>
     '<li class="bag-slot">' + itemDescription(({ 'dowsing-machine': 'legendary-tracker', stardust: 'shiny-dust', protein: 'vitamin-complex' })[icon] ?? icon, en, itemIcon(icon), label) + '<span>' + label + '</span><strong>×' + escape(amount) + '</strong></li>').join('')
+  const heldCards = Object.keys(heldItems).sort((a, b) => itemName(a).localeCompare(itemName(b), language)).map(item =>
+    '<li class="bag-slot ' + (availableItems.includes(item) ? 'is-owned' : 'is-locked') + '" data-group="' + itemGroup(item) + '">' +
+    itemIcon(item) + '<strong>' + itemName(item) + '</strong><small>' + escape(itemEffect(item, en)) + '</small></li>').join('')
   const inventoryPage = '<section class="sheet"><h2>' + (language === 'en' ? 'Inventory' : 'Inventario') + '</h2>' + wallet + '<nav class="tabs pockets" aria-label="Inventory">' + pockets.map(([id, label]) =>
     '<a href="?' + escape(new URLSearchParams({ community: selected.community_id, tab: 'inventory', pocket: id })) + '"' +
     (id === pocket ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>' +
-    (pocket === 'key' ? '<ul class="bag">' + consumables + '</ul>' : pocket === 'held' && availableItems.length ?
-      '<ul class="held-grid">' + availableItems.map(item => '<li>' + itemDescription(item, en, itemIcon(item) + '<strong>' + itemName(item) + '</strong>', itemName(item)) + '</li>').join('') + '</ul>' :
+    (pocket === 'key-items' ? '<ul class="bag inventory-grid"><li class="bag-slot">' + itemIcon('mega-bracelet') + '<span>' + (en ? 'Mega Bracelet' : 'Megabrazalete') + '</span><strong>×' + Number(ownsMegaBracelet) + '</strong></li></ul>' : pocket === 'key' ? '<ul class="bag inventory-grid">' + consumables + '</ul>' : pocket === 'held' ?
+      '<ul class="bag inventory-grid" data-portal-page="6" data-groups="' + itemGroups(en) + '">' + heldCards + '</ul>' :
       pocket === 'balls' && inventory ? '<ul class="bag">' + inventory + '</ul>' : '<p class="empty">' + t('Tu bolsa está vacía.') + '</p>') + '</section>'
   const seen = new Map()
   const eggAcquired = new Map()
@@ -2020,12 +2045,12 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     if (caughtOnly && !owned) return ''
     dexMatches++
     const sprite = encounterSprite(dex, normal === undefined && shiny !== undefined)
-    const summaryLink = (species, label, className = '') =>
+    const summaryLink = (species, label, className = '', accessible = '') =>
       '<a class="' + className + '" href="?' + escape(new URLSearchParams({ community: selected.community_id, region: region[0], pokemon: species })) +
-      '">' + label + '</a>'
+      '"' + (accessible ? ' aria-label="' + escape(accessible) + '"' : '') + '>' + label + '</a>'
+    const memberLevel = normal ?? shiny
     const details = [
-      normal !== undefined ? summaryLink(key, 'Normal · Lv. ' + level(normal)) : '',
-      shiny !== undefined ? summaryLink(key + ' ✦', '✦ Shiny · Lv. ' + level(shiny), 'shiny-tag') : '',
+      memberLevel !== undefined ? '<b>' + (en ? 'Lv. ' : 'Nv. ') + level(memberLevel) + '</b>' : '',
       ...regionalForms.flatMap(({ name }) => [name, name + ' ✦'].filter(variant => Object.hasOwn(collection, variant))
         .map(variant => summaryLink(variant, escape(variant) + ' · Lv. ' + level(collection[variant]), variant.endsWith(' ✦') ? 'shiny-tag' : '')))
     ].join('')
@@ -2043,12 +2068,14 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
         '>' + (id === dex ? countLabel : escape(name)) + ' ' + (shinyCaptures[id] ?? 0) + '/' + shinyCaptureGoal + '</small>').join('')
     const memberId = member ? dexByName.get(member.replace(/ ✦$/, '')) ?? dex : dex
     const memberAbility = activeAbility(memberId, selectedAbilities[member], abilityRoster)
-    return '<li class="slot ' + (owned ? 'owned' : 'locked') + '" data-family="' + familyRoot(dex) + '"' +
+    return '<li class="slot ' + (owned ? 'owned' : 'locked') + '" data-family="' + familyRoot(dex) + '" data-group="' + (battleSpecies(dex)?.[2] ?? []).join(' ') + '"' +
       (isNew ? ' data-dex-new="' + dex + '" data-acquired="' + acquired + '"><span class="dex-new">' + (en ? 'NEW' : 'NUEVO') + '</span>' : '>') + '<span class="dex-number">#' +
       String(regionalBase.get(dex) ?? dex).padStart(3, '0') + '</span>' +
       (member ? summaryLink(member, profile, 'dex-entry') : profile) +
       (owned ? '<small class="dex-ability">' + escape(abilitiesData.definitions[memberAbility]?.names[Number(en)] ?? '') + '</small>' : '') +
-      shinyProgress +
+      '<div class="dex-ownership">' + (normal !== undefined ? summaryLink(key, itemIcon('poke-ball'), 'owned-marker', key + ' · ' + (en ? 'Lv. ' : 'Nv. ') + level(normal)) : '<span class="locked-marker">' + itemIcon('poke-ball') + '</span>') +
+      (shiny !== undefined ? summaryLink(key + ' ✦', '★', 'shiny-marker', key + ' shiny · ' + (en ? 'Lv. ' : 'Nv. ') + level(shiny)) : '<span class="locked-marker">★</span>') + '</div>' +
+      shinyProgress + (shinyProgress ? helpHint(countLabel, en ? 'Catch ' + shinyCaptureGoal + ' to unlock the shiny variant.' : 'Captura ' + shinyCaptureGoal + ' para desbloquear la variante shiny.') : '') +
       '<div class="variants">' + (details || '<span>' + t("Sin capturar") + '</span>') + '</div></li>'
   }).join('')) : ''
   const updated = new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'es-PE', {
@@ -2075,7 +2102,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       return id ? [[name, encounterSprite(id, name.endsWith(' ✦'))]] : []
     }))
     const slotNames = en ? ['Lead', 'Teammate', 'Third slot', 'Fourth slot'] : ['Líder', 'Compañero', 'Tercer puesto', 'Cuarto puesto']
-    teamPage = '<section class="sheet"><h2>' + (en ? 'Battle team' : 'Equipo de batalla') + '</h2><p>' +
+    teamPage = '<section class="sheet"><h2>' + (en ? 'Battle team' : 'Equipo de batalla') + ' ' + helpHint('Battle team', en ? 'These Pokémon participate in battle events.' : 'Estos Pokémon participan en los eventos de batalla.') + '</h2><p>' +
       (en ? 'Choose up to four Pokémon from different evolution lines. If your team is empty, your summoned Pokémon leads.' : 'Elige hasta cuatro Pokémon de líneas evolutivas distintas. Si dejas el equipo vacío, tu Pokémon invocado ocupa el primer puesto.') +
       '</p><p class="meta">' + (en ? 'Edit and save the active moves to unlock behaviours. Each option shows how many moves it requires.' :
         'Edita y guarda los ataques activos para habilitar comportamientos. Cada opción indica cuántos ataques necesita.') + '</p>' +
@@ -2091,12 +2118,10 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
           escape(sprite ? name : '') + '"' + (sprite ? ' src="' + sprite + '"' : ' hidden') + '><span>' + (en ? 'Edit moves' : 'Editar ataques') + '</span></summary><div data-team-moves data-loading="' +
           (en ? 'Loading…' : 'Cargando…') + '" data-saved="' + (en ? 'Moves saved.' : 'Ataques guardados.') +
           '" data-save-failed="' + (en ? 'Could not save the moveset.' : 'No se pudieron guardar los ataques.') + '" data-failed="' + (en ? 'Could not load the moveset.' : 'No se pudieron cargar los ataques.') + '"></div></details>' +
-          '<label>' + slot + '<select form="save-battle-team" name="pokemon' + index + '"><option value="">' + (en ? 'Choose Pokémon' : 'Elige un Pokémon') + '</option>' +
-          [...teamSprites].map(([option, url]) => '<option value="' + escape(option) + '" data-sprite="' + url + '" data-species="' +
-            dexByName.get(option.replace(/ ✦$/, '')) + '"' + (name === option ? ' selected' : '') +
-            '>' + escape(option) + '</option>').join('') + '</select></label>' +
-          '<label class="team-item"><span class="team-item-icon"><img data-team-item width="36" height="36" alt="" hidden></span>' + (en ? 'Held item' : 'Objeto equipable') + '<select data-team-equipment form="save-battle-team" name="item' + index + '"><option value="">' +
-          (en ? 'None' : 'Ninguno') + '</option>' + availableItems.map(item => '<option value="' + escape(item) + '" data-icon="' + escape(itemImage(item)) + '"' +
+          '<label>' + slot + '<select data-picker="pokemon" form="save-battle-team" name="pokemon' + index + '"><option value="">' + (en ? 'Choose Pokémon' : 'Elige un Pokémon') + '</option>' +
+          withBattleData(gameData, () => [...teamSprites].map(([option, url]) => pokemonOption(option, url, name === option, gameData))).join('') + '</select></label>' +
+          '<label class="team-item"><span class="team-item-icon"><img data-team-item width="36" height="36" alt="" hidden></span>' + (en ? 'Held item' : 'Objeto equipable') + '<select data-picker="equipment" data-team-equipment form="save-battle-team" name="item' + index + '"><option value="">' +
+          (en ? 'None' : 'Ninguno') + '</option>' + availableItems.map(item => '<option value="' + escape(item) + '" data-icon="' + escape(itemImage(item)) + '" data-group="' + itemGroup(item) + '"' +
             (Object.hasOwn(megaForms, item) ? ' data-requires-species="' + megaForms[item].id + '"' : '') +
             (slots[index]?.heldItem === item ? ' selected' : '') + '>' + itemName(item) + '</option>').join('') + '</select></label>' +
           '<label>' + (en ? 'Battle behaviour' : 'Comportamiento en batalla') +
@@ -2118,7 +2143,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   return page('<div class="toolbar"><div><p class="meta">Viewer · ' + escape(displayName) + '</p><h1>' + t("Tu álbum") + '</h1></div>' +
     actions + '</div><p class="meta community-label">' + t('Comunidad · ') + escape(selected.community_name ?? selected.community_id) + '</p>' + nav +
     (tab === 'dex' ? borders + '<section class="sheet"><div class="dex-heading"><h2>Pokédex</h2><a class="button"' + (caughtOnly ? ' aria-current="true"' : '') + ' href="' + escape(href('dex', region[0], !caughtOnly)) + '">' +
-      (en ? 'Unlocked' : 'Desbloqueados') + '</a></div>' + '<nav class="tabs generations" aria-label="'+(en ? 'Battle role' : 'Rol de combate')+'">'+ roleNav + '</nav>' + dexSearch + '<nav class="tabs generations" aria-label="' + t('Región') + '">' + regionNav + '</nav><ol class="dex-grid" data-dex-community="' + escape(selected.community_id) + '">' + slots + '</ol></section><script src="/assets/dex-new.js" defer></script><script type="module" src="/assets/dex-search.js"></script>'
+      (en ? 'Unlocked' : 'Desbloqueados') + '</a></div>' + '<nav class="tabs generations" aria-label="'+(en ? 'Battle role' : 'Rol de combate')+'">'+ roleNav + '</nav>' + dexSearch + '<nav class="tabs generations" aria-label="' + t('Región') + '">' + regionNav + '</nav><ol class="dex-grid" data-type-selector data-dex-community="' + escape(selected.community_id) + '">' + slots + '</ol></section><script src="/assets/dex-new.js" defer></script><script type="module" src="/assets/dex-search.js"></script>'
       : tab === 'team' ? teamPage : tab === 'overview' ? overview : tab === 'shop' ? shopPage : tab === 'craft' ? craftPage : inventoryPage) +
     '<div class="toolbar"><p class="meta">' + (updated ? t('Última sincronización · ') + escape(updated) + ' (Lima)' : t('Todavía no hay progreso sincronizado')) +
     '</p></div>')

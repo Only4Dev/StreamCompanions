@@ -286,7 +286,7 @@ let kickRegistration
 let kickRegistrationTimer
 let twitchPaired = false
 const twitchAllowed = () => !syncDevice?.community.startsWith('kick-') || twitchPaired
-let lastKickLink = 0
+const lastKickLink = new Map()
 const kickAbort = new AbortController()
 
 let shinyCue
@@ -968,10 +968,13 @@ async function pollKick() {
       const text = event.content
       rememberChat('kick', event.display_name, event.display_text ?? text)
       if (!isLive('kick') || game.config.running === false) continue
-      if (['!web', '!poke web'].includes(text.trim().toLowerCase().replace(/\s+/g, ' '))) {
-        if (Date.now() - lastKickLink >= 60_000) {
-          replies.push(formatBotReply(bot, 'web', { url: publicCommunityLink() }))
-          lastKickLink = Date.now()
+      const linkCommand = text.trim().toLowerCase().replace(/\s+/g, ' ')
+      if (['!web', '!poke web', '!poke help'].includes(linkCommand)) {
+        const help = linkCommand === '!poke help'
+        if (Date.now() - (lastKickLink.get(help) ?? -Infinity) >= 60_000) {
+          const url = publicCommunityLink()
+          replies.push(formatBotReply(bot, 'web', { url: help ? new URL('/?tab=help', url).href : url }))
+          lastKickLink.set(help, Date.now())
         }
       } else {
         const result = chatAction(viewer, event.display_name, text, 'kick')

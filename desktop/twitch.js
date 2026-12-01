@@ -8,7 +8,7 @@ const scopes = 'user:read:chat user:write:chat moderator:read:followers'
 
 export function twitchChatHandler({ owner, follows, command, reply, webUrl, getBot = () => defaultBot, isRunning = () => true, allowOwner = false, commandFeedback = false, onChat = () => {}, onBotMessage = () => {}, now = Date.now }) {
   const seen = new Map()
-  let lastLink = -Infinity
+  const lastLink = new Map()
   let lastEvolutionReply = -Infinity
   return async event => {
     if ((!allowOwner && event.chatter_user_id === owner) || event.broadcaster_user_id !== owner ||
@@ -31,11 +31,16 @@ export function twitchChatHandler({ owner, follows, command, reply, webUrl, getB
       if (code === 'catchSuccess') onBotMessage(formatted)
       if (chatBotEnabled(bot, category)) return reply(formatted)
     }
-    if (['!web', '!poke web'].includes(text.trim().toLowerCase().replace(/\s+/g, ' '))) {
-      if (webUrl && time - lastLink >= 60_000) {
-        lastLink = time
+    const linkCommand = text.trim().toLowerCase().replace(/\s+/g, ' ')
+    if (['!web', '!poke web', '!poke help'].includes(linkCommand)) {
+      const help = linkCommand === '!poke help'
+      if (webUrl && time - (lastLink.get(help) ?? -Infinity) >= 60_000) {
+        lastLink.set(help, time)
         const message = botResponse(bot, 'web')
-        if (message) await send(message.replaceAll('{url}', () => typeof webUrl === 'function' ? webUrl() : webUrl))
+        if (message) {
+          const url = typeof webUrl === 'function' ? webUrl() : webUrl
+          await send(message.replaceAll('{url}', () => help ? new URL('/?tab=help', url).href : url))
+        }
       }
       return
     }

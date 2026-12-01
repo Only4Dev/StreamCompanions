@@ -1,7 +1,6 @@
 import { activeLearnsets, battleMovePp, moveBaseReach, moveCooldown, moveDamageClass, moveElement, movePp, moveStatusRule, moves } from '../dev/battle.js'
 import combatBalance from '../ui/combat-balance.json' with { type: 'json' }
-import catalog from '../ui/moves.json' with { type: 'json' }
-import { acquisitionLabels, describeTactic, tacticalTags } from '../ui/tactical-move-details.js'
+import { describeTactic, tacticalTags } from '../ui/tactical-move-details.js'
 import { attackRangeClass, rangeLabels } from './move-range.js'
 
 const languagePair = {
@@ -33,7 +32,7 @@ const stageLabels = {
   specialDefense:['Defensa Especial','Special Defense'], speed:['Velocidad','Speed']
 }
 
-export function renderMovesWiki(url, language, escape, data) {
+export function renderMovesWiki(url, language, escape) {
   const en = language === 'en'
   const index = Number(en)
   const l = (es, english) => en ? english : es
@@ -44,7 +43,6 @@ export function renderMovesWiki(url, language, escape, data) {
   const type = url.searchParams.get('tipo') ?? ''
   const category = url.searchParams.get('categoria') ?? ''
   const role = url.searchParams.get('funcion') ?? ''
-  const acquisition = url.searchParams.get('origen') ?? ''
   const reachClass = url.searchParams.get('alcance') ?? ''
   const roles = { ...tacticalTags, support: categories.support, utility: ['Utilidad', 'Utility'] }
   const utility = ['reposition', 'ppRestore', 'dispel', 'cleanse', 'revive']
@@ -54,25 +52,9 @@ export function renderMovesWiki(url, language, escape, data) {
   const options = (items, active) => '<option value="">' + l('Todos', 'All') + '</option>' +
     Object.entries(items).map(([id, labels]) => '<option value="' + id + '"' + (id === active ? ' selected' : '') + '>' + labels[index] + '</option>').join('')
   const source = activeLearnsets().moves
-  const tmFamilies = data?.tmlearn && Object.values(data.tmlearn.families)
-  const standard = tmFamilies && new Set(tmFamilies.flatMap(family => family.standard))
-  const ancestral = tmFamilies && new Set(tmFamilies.flatMap(family => family.ancestral))
-  const species = data?.learnsets ? Object.values(activeLearnsets().species) : null
-  const natural = species && new Set(species.flatMap(entry => entry.moves.map(([key]) => key)))
-  const signatures = species && new Set(species.filter(entry => entry.signature).map(entry => entry.signature[0]))
-  const raidBosses = data?.['raid-bosses']?.bosses ?? data?.learnsets?.raidBosses?.bosses
-  const bossMoves = raidBosses && new Set(raidBosses.flatMap(boss => [...(boss.moves ?? []), boss.ultimate]))
-  function methodsFor(id) {
-    const methods = new Set(catalog.ataques[id]?.categorias.filter(key => Object.hasOwn(acquisitionLabels, key) && key !== 'sinAsignar'))
-    for (const [key, assigned] of [['normal', natural], ['firma', signatures], ['tm', standard], ['tmAncestral', ancestral], ['jefe', bossMoves]]) {
-      if (assigned) assigned.has(id) ? methods.add(key) : methods.delete(key)
-    }
-    return methods.size ? [...methods] : ['sinAsignar']
-  }
   const cards = Object.entries(moves).filter(([id, move]) =>
     (!Object.hasOwn(rangeLabels, reachClass) || attackRangeClass(move) === reachClass) &&
     (!Object.hasOwn(roles, role) || matchesRole(move, role)) &&
-    (!Object.hasOwn(acquisitionLabels, acquisition) || methodsFor(id).includes(acquisition)) &&
     (!Object.hasOwn(languagePair, type) || moveElement(move) === type) &&
     (!Object.hasOwn(categories, category) || (category === 'support' ? move.tags?.includes('support') :
       category === 'ultimate' ? move.ultimate : moveDamageClass(move) === category)) &&
@@ -101,8 +83,6 @@ export function renderMovesWiki(url, language, escape, data) {
       if (move.pulses > 1) stat('Pulsos', 'Pulses', move.pulses)
       const effects = move.tactical ? describeTactic(move, en) : []
       if (move.trueDamage) effects.push(pct(move.trueDamage) + ' · ' + l('Daño verdadero contra la defensa', 'True damage against defense'))
-      const methods = methodsFor(id)
-      if (methods.length) stat('Adquisición', 'Acquisition', methods.map(key => get(acquisitionLabels, key, index)).join(' · '))
       const conditions = id === 'ultimate-electric' ? ['ultimate-electric-first', 'ultimate-electric-pulse'] :
         id === 'spikes' ? ['spikes-trap'] : [id]
       for (const key of conditions) {
@@ -148,10 +128,10 @@ export function renderMovesWiki(url, language, escape, data) {
       if (!move.tactical && move.tags?.includes('support')) effects.push(l('Solo afecta al equipo del mismo viewer.', 'Only affects the same viewer’s team.'))
       const info = move.ultimate ? l('Ataque definitivo. Requiere carga y puede tener varias fases.', 'Ultimate move. Requires charge and may have multiple phases.') :
         get(techniques, move.kind, index)
-      return '<details class="wiki-move" data-move-id="' + escape(id) + '"><summary><strong>' + escape(move.name) + '</strong><span>' + labels.join(' · ') + '</span></summary>' +
+      return '<article class="wiki-move portal-card" data-group="' + element + '" data-category="' + (move.ultimate ? 'ultimate' : moveDamageClass(move)) + (move.tags?.includes('support') ? ' support' : '') + '" data-move-id="' + escape(id) + '"><h3><img class="type-icon" alt="" width="26" height="26" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-viii/sword-shield/small/' + (Object.keys(languagePair).indexOf(element) + 1) + '.png">' + escape(move.name) + '</h3><p class="meta">' + labels.join(' · ') + '</p>' +
         '<p>' + escape(info) + '</p><dl class="wiki-move-stats">' + stats.join('') + '</dl>' +
         (effects.length ? '<ul>' + effects.map(effect => '<li>' + escape(effect) + '</li>').join('') + '</ul>' : '') +
-        (source[id]?.notes ? '<p class="meta">' + escape(source[id].notes) + '</p>' : '') + '</details>'
+        (source[id]?.notes ? '<p class="meta">' + escape(source[id].notes) + '</p>' : '') + '</article>'
     })
   const filters = new URLSearchParams()
   for (const key of ['community', 'region', 'theme', 'lang']) {
@@ -159,19 +139,31 @@ export function renderMovesWiki(url, language, escape, data) {
   }
   filters.set('lang', language)
   const context = [...filters].map(([key, value]) => '<input type="hidden" name="' + key + '" value="' + escape(value) + '">').join('')
-  return '<section class="sheet wiki"><h1>Wiki</h1><nav class="tabs" aria-label="Wiki"><a href="/wiki/movimientos?' + escape(filters.toString()) + '" aria-current="page">' +
-    l('Movimientos', 'Moves') + '</a></nav><h2>' + l('Movimientos', 'Moves') + '</h2><p class="meta">' +
-    l('La potencia base no es daño fijo. El daño real depende de las estadísticas, el tipo y los efectos activos.',
-      'Base power is not fixed damage. Actual damage depends on stats, type and active effects.') +
-    ' ' + l('Los proyectiles de jefes pueden tener alcance adicional.', 'Boss projectiles may have additional range.') +
-    ' <a href="/data/moves.json" download="moves.json">' + l('Descargar catálogo JSON', 'Download JSON catalog') + '</a></p>' +
-    '<form class="wiki-filters" method="get" action="/wiki/movimientos">' + context +
+  const topics = {
+    moves: l('Movimientos', 'Moves'), battle: l('Batalla', 'Battle'), raids: l('Incursiones', 'Raids')
+  }
+  const topic = Object.hasOwn(topics, url.searchParams.get('topic')) ? url.searchParams.get('topic') : 'moves'
+  const nav = '<nav class="tabs" aria-label="Wiki">' + Object.entries(topics).map(([id, title]) =>
+    '<a href="/wiki?' + escape(new URLSearchParams([...filters, ['topic', id]])) + '"' +
+      (id === topic ? ' aria-current="page"' : '') + '>' + title + '</a>').join('') + '</nav>'
+  const prefix = '<section class="sheet wiki"><h1>Wiki</h1>' + nav + '<h2>' + topics[topic] + '</h2>'
+  const guide = {
+    battle: [
+      [l('Arma tu equipo', 'Build your team'), l('Elige hasta cuatro Pokémon de líneas distintas en Equipo. Si lo dejas vacío, tu compañero invocado ocupa el primer puesto.', 'Pick up to four Pokémon from different evolution lines in Team. If it is empty, your summoned companion takes the lead.')],
+      [l('Ataques y comportamiento', 'Moves and behaviour'), l('Equipa ataques de daño, apoyo o control y elige un comportamiento compatible. Decide si prefieres acercarte, atacar de lejos o apoyar al equipo.', 'Equip damage, support or control moves and choose a compatible behaviour. Decide whether to fight up close, keep your distance or support the team.')],
+      [l('Objetos y vitaminas', 'Items and vitamins'), l('Equipa un objeto para reforzar el papel de cada Pokémon. Usa vitaminas en su ficha y asigna los puntos a las estadísticas que más aprovecha.', 'Equip an item that complements each Pokémon’s role. Use vitamins on its profile and spend training points on the stats it uses most.')]],
+    raids: [
+      [l('Enfrenta al jefe', 'Fight the boss'), l('Las incursiones enfrentan a la comunidad contra un jefe. Prepara tu equipo antes de que comience el evento anunciado por el canal.', 'Raids pit the community against a boss. Prepare your team before the announced event starts.')],
+      [l('Coordina tu equipo', 'Coordinate your team'), l('Combina daño, curación y protección. Consulta los PP de incursión de cada movimiento para planear un combate largo.', 'Mix damage, healing and protection. Check each move’s raid PP to plan for a long fight.')]]
+  }
+  if (topic !== 'moves') return prefix + '<div class="wiki-grid">' + guide[topic].map(([title, body]) =>
+    '<article class="wiki-move portal-card"><h3>' + title + '</h3><p>' + body + '</p></article>').join('') + '</div></section>'
+  return prefix + '<p class="meta">' +
+    l('Los Pokémon aprenden movimientos al subir de nivel o al desbloquearlos con una TM desde su ficha. La potencia base se combina con las estadísticas, los tipos y los efectos del combate.',
+      'Pokémon learn moves by levelling up or unlocking them with a TM on their profile. Base power combines with stats, types and active battle effects.') +
+    '</p><form class="wiki-filters" method="get" action="/wiki/movimientos">' + context +
     '<label>' + l('Buscar movimiento', 'Search moves') + '<input type="search" name="q" maxlength="80" value="' + escape(query) + '"></label>' +
-    '<label>' + l('Tipo elemental', 'Elemental type') + '<select name="tipo">' + options(languagePair, type) + '</select></label>' +
-    '<label>' + l('Categoría', 'Category') + '<select name="categoria">' + options(categories, category) + '</select></label>' +
     '<label>' + l('Función', 'Role') + '<select name="funcion">' + options(roles, role) + '</select></label>' +
     '<label>' + l('Alcance', 'Range') + '<select name="alcance">' + options(rangeLabels, reachClass) + '</select></label>' +
-    '<label>' + l('Adquisición', 'Acquisition') + '<select name="origen">' + options(acquisitionLabels, acquisition) + '</select></label>' +
-    '<button>' + l('Filtrar', 'Filter') + '</button></form><p role="status">' +
-    (cards.length ? cards.length + l(' movimientos', ' moves') : l('Sin coincidencias', 'No matches')) + '</p>' + cards.join('') + '</section>'
+    '<button>' + l('Filtrar', 'Filter') + '</button></form><div class="wiki-grid" data-type-selector data-wiki-categories data-portal-page="8">' + cards.join('') + '</div></section>'
 }

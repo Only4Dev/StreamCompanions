@@ -376,7 +376,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.deepEqual((await fetchSlots())['twitch:1'][0], { pokemon: 'Rattata', heldItem: 'leftovers' })
   const team = await (await authTeamPage()).text()
   assert.equal((team.match(/data-team-slot /g) ?? []).length, 4)
-  assert.match(team, /name="item0"[^]*?<option value="leftovers" data-icon="[^"]+" selected>/)
+  assert.match(team, /name="item0"[^]*?<option value="leftovers" data-icon="[^"]+" data-group="battle" selected>/)
   assert.match((await saveSlots({ pokemon0: 'Mewtwo', item0: 'leftovers', pokemon2: 'Rattata', item2: '' })).headers.get('Location'), /team=saved/)
   assert.deepEqual((await fetchSlots())['twitch:1'], [
     { pokemon: 'Mewtwo', heldItem: 'leftovers' }, { pokemon: '' }, { pokemon: 'Rattata', heldItem: '' }
