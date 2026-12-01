@@ -52,7 +52,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
     element.addEventListener('click', action)
     return element
   }
-  function pager(grid, size) {
+  function pager(grid, size, placement = 'after') {
     const nav = document.createElement('nav')
     nav.className = 'portal-pagination'
     nav.setAttribute('aria-label', l('Páginas', 'Pages'))
@@ -65,7 +65,8 @@ export const portalControls = String.raw`(function mountPortalControls() {
     next.setAttribute('aria-label', l('Siguiente', 'Next'))
     const pageNumbers = document.createElement('span')
     nav.append(previous, pageNumbers, next, counter)
-    grid.after(nav)
+    if (placement === 'before') grid.before(nav)
+    else grid.after(nav)
     function refresh(reset = false) {
       if (reset) current = 0
       const shown = Array.from(grid.children).filter(card => !card.hidden && !card.hasAttribute('data-type-hidden'))
@@ -81,7 +82,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
         const jump = button(String(page + 1), () => {
           current = page
           refresh()
-          pageNumbers.querySelector('[aria-current="page"]')?.focus()
+          pageNumbers.querySelector('[aria-current="page"]')?.focus({ preventScroll: true })
         })
         jump.setAttribute('aria-label', l('Página ', 'Page ') + (page + 1))
         if (page === current) jump.setAttribute('aria-current', 'page')
@@ -282,7 +283,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
     const tiles = [...grid.children]
     if (tiles.every(tile => tile.hasAttribute('data-move-power'))) grid.append(...tiles.sort((a, b) =>
       Number(b.dataset.movePower) - Number(a.dataset.movePower) || Number(a.dataset.moveCooldown) - Number(b.dataset.moveCooldown)))
-    const refresh = pager(grid, 8)
+    const refresh = pager(grid, 8, 'before')
     const choices = Array.from(grid.querySelectorAll('input[name="move"]'))
     if (!choices.length) return
     const ordered = (grid.dataset.activeMoves || '').split(' ').map(key => choices.find(input => input.value === key && input.checked)).filter(Boolean)
@@ -402,7 +403,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
   const typeEntries = types.map((id, index) => [id, typeNames[index],
     'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-viii/sword-shield/small/' + (index + 1) + '.png'])
   for (const grid of document.querySelectorAll('[data-portal-page], [data-type-selector]')) {
-    const refresh = grid.dataset.portalPage ? pager(grid, Number(grid.dataset.portalPage)) : () => {}
+    const refresh = grid.dataset.portalPage ? pager(grid, Number(grid.dataset.portalPage), grid.hasAttribute('data-wiki-categories') ? 'before' : 'after') : () => {}
     const groups = grid.dataset.groups?.split('|').map(entry => entry.split(':'))
     const wiki = grid.hasAttribute('data-wiki-categories')
     const filters = wiki ? grid.closest('.wiki')?.querySelector('.wiki-filters') : null

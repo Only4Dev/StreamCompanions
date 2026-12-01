@@ -55,6 +55,7 @@
       "dualchop",
       "dualwingbeat",
       "earthpower",
+      "electricField",
       "ember",
       "energyball",
       "fairy",
@@ -72,6 +73,7 @@
       "followme",
       "frost",
       "giga",
+      "grassField",
       "gravityanchor",
       "guard",
       "gunkshot",
@@ -174,6 +176,7 @@
       "string",
       "strugglebug",
       "suckerpunch",
+      "sun",
       "surf",
       "swarm",
       "swift",
@@ -672,12 +675,10 @@
       "blindingsand",
       "crabhammer",
       "dragonaura",
-      "electricField",
       "elementalseal",
       "energyrecycle",
       "faketears",
       "fortress",
-      "grassField",
       "hail",
       "haze",
       "healbell",
@@ -702,7 +703,6 @@
       "screech",
       "stickyweb",
       "stonewall",
-      "sun",
       "synthesis",
       "toxicmist",
       "voltTackle",
@@ -2426,7 +2426,7 @@
       "nombre": "Campo Eléctrico",
       "descripcion": "Activa un efecto de campo, defensa o mejora. Cambia el campo a electric.",
       "categorias": [
-        "sinAsignar"
+        "normal"
       ],
       "tipo": "electric",
       "clase": "status",
@@ -3072,7 +3072,7 @@
       "nombre": "Campo de Hierba",
       "descripcion": "Activa un efecto de campo, defensa o mejora. Cambia el campo a grass.",
       "categorias": [
-        "sinAsignar"
+        "normal"
       ],
       "tipo": "grass",
       "clase": "status",
@@ -7214,7 +7214,7 @@
       "nombre": "Día Soleado",
       "descripcion": "Activa un efecto de campo, defensa o mejora. Cambia el campo a sun.",
       "categorias": [
-        "sinAsignar"
+        "normal"
       ],
       "tipo": "fire",
       "clase": "status",

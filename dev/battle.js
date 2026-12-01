@@ -476,8 +476,8 @@ const ultimateType = types => types.includes('steel') ? 'steel' :
 
 export function ultimateOptions(types, level, species) {
   if (level < ultimateLevel) return []
-  if (species === 327) return ['ultimate-spinda']
   const attacks = [...new Set([ultimateType(types), ...types])].map(type => 'ultimate-' + type).filter(key => moves[key])
+  if (species === 327) return ['ultimate-spinda', ...attacks]
   return supportSpecies.has(species) ? ['ultimate-sanctuary', ...attacks] : attacks
 }
 

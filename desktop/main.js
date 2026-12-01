@@ -6,7 +6,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
-import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { cueType, maxCueBytes } from '../ui/shiny-cue.js'
 import { normalizeCommand } from './commands.js'
 import { connectTwitch } from './twitch.js'
@@ -429,6 +429,33 @@ function restoreBundledGameData() {
     return { ...reloadGameData(), backupPath: statSync(backupPath, { throwIfNoEntry: false }) ? backupPath : undefined }
   } catch (error) {
     return { loaded: [], errors: [error.message], backupPath: statSync(backupPath, { throwIfNoEntry: false }) ? backupPath : undefined }
+  }
+}
+
+function refreshStockCombatJson(profile) {
+  const previous = {
+    learnsets: '21e7c9c7571f793bf01b392dd8f98ffa66797771b42bb889a3c7442a561857b5',
+    tmlearn: '9493047fb66b299560d6c95f0fabccd3bfcb14524bca4461c8b2aabbbf754b76'
+  }
+  for (const [name, digest] of Object.entries(previous)) {
+    const filename = name + '.json'
+    for (const directory of new Set([configDirectory(), profile])) {
+      const file = join(directory, filename)
+      const info = statSync(file, { throwIfNoEntry: false })
+      if (!info?.isFile()) continue
+      const stock = parseConfig(name, readFileSync(file))
+      if (createHash('sha256').update(JSON.stringify(stock)).digest('hex') !== digest) continue
+      const defaults = readFileSync(new URL('../ui/' + filename, import.meta.url))
+      if (createHash('sha256').update(JSON.stringify(parseConfig(name, defaults))).digest('hex') === digest) continue
+      const temporary = file + '.refresh-' + randomBytes(6).toString('hex')
+      try {
+        writeFileSync(temporary, defaults, { flag: 'wx' })
+        utimesSync(temporary, info.atime, info.mtime)
+        renameSync(temporary, file)
+      } finally {
+        rmSync(temporary, { force: true })
+      }
+    }
   }
 }
 
@@ -2145,7 +2172,11 @@ app.whenReady().then(() => {
     } })
   const balanceMigration = join(profile, 'balance-defaults-1.3.json')
   let bootConfig
-  if (statSync(balanceMigration, { throwIfNoEntry: false })?.isFile()) bootConfig = reloadGameData(true)
+  if (statSync(balanceMigration, { throwIfNoEntry: false })?.isFile()) {
+    try { refreshStockCombatJson(profile) }
+    catch (error) { console.warn('Stock combat JSON refresh:', error.message) }
+    bootConfig = reloadGameData(true)
+  }
   else {
     try {
       bootConfig = restoreBundledGameData()

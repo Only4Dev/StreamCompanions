@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+- Restore earlier learnset choices while keeping the new moves, combat changes, and anatomy restrictions.
+- Keep move pagination visible and stable when changing pages.
+- Refresh stock combat JSON from 1.3.0 while preserving custom edits.
+
 ## 1.3.0
 
 - Review the National Pokédex and regional forms with revised move progression, battle roles, and ability options.

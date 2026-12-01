@@ -1337,7 +1337,7 @@ test('random preview picks stages at 16 and 31 while retaining the family learns
   assert.equal(formAtLevel(133, 31), 133)
   assert.equal(formAtLevel(134, 16), 134)
   assert.deepEqual(movesFor(4, ['fire'], false, 20), movesFor(6, ['fire', 'flying'], true, 20))
-  assert.deepEqual(movesFor(123, ['bug', 'flying'], false, 31), ['quick', 'lunge', 'agility', 'wing', 'ultimate-bug'])
+  assert.deepEqual(movesFor(123, ['bug', 'flying'], false, 31), ['quick', 'air', 'agility', 'lunge', 'ultimate-bug'])
 })
 
 test('a timeout starts one sudden-death rematch between the survivors', () => {
