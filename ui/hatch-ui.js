@@ -103,6 +103,7 @@ export async function revealHatches(dialog, hatches, language, cry) {
       cleanup();
     }, 2500);
   }
+  if (!reducedMotion) dialog.classList.add('hatch-space-loading');
   dialog.showModal();
   try {
     for (const [position, hatch] of batch.entries()) {
@@ -135,6 +136,7 @@ export async function revealHatches(dialog, hatches, language, cry) {
       stage.replaceWith(nextStage);
       stage = nextStage;
       let played = false;
+      dialog.classList.toggle('hatch-space-loading', !reducedMotion);
       if (!reducedMotion) {
         try {
           const { playHatchSpace } = await import(new URL('/assets/hatch-space.js', location.href).href);
@@ -145,6 +147,7 @@ export async function revealHatches(dialog, hatches, language, cry) {
           }, shiny);
         } catch { /* the CSS animation remains available */ }
       }
+      dialog.classList.remove('hatch-space-loading');
       if (!played) await wait(reducedMotion ? 0 : tier.duration);
       if (!dialog.open) return;
       dialog.classList.add('hatched');

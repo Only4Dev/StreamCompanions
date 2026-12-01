@@ -431,8 +431,10 @@ Object.assign(labels.es, { shinyCue: 'Sonido shiny', chooseShinyCue: 'Elegir MP3
 Object.assign(labels.en, { shinyCue: 'Shiny sound', chooseShinyCue: 'Choose MP3 or WAV', resetShinyCue: 'Reset' })
 Object.assign(labels.es, { encounterCryEnabled: 'Gritos de Pokémon salvajes', encounterCryVolume: 'Volumen de los gritos', previewEncounterCry: 'Probar grito', encounterCryHelp: 'La app reproduce los gritos en el audio del PC.' })
 Object.assign(labels.en, { encounterCryEnabled: 'Wild Pokémon cries', encounterCryVolume: 'Cry volume', previewEncounterCry: 'Test cry', encounterCryHelp: 'The app plays cries through your PC audio.' })
-Object.assign(labels.es, { reloadGameData: 'Recargar JSON de la carpeta data' })
-Object.assign(labels.en, { reloadGameData: 'Reload JSON from the data folder' })
+Object.assign(labels.es, { reloadGameData: 'Recargar JSON de DATA', restoreGameDefaults: 'Cargar predeterminados',
+  dataUpdateNotice: 'Si editaste los JSON, respalda la carpeta DATA antes de actualizar. Después, coloca en DATA los archivos que quieras conservar y pulsa Recargar JSON de DATA. Para adoptar los datos de la versión instalada, pulsa Cargar predeterminados.' })
+Object.assign(labels.en, { reloadGameData: 'Reload JSON from DATA', restoreGameDefaults: 'Load defaults',
+  dataUpdateNotice: 'If you edited the JSON files, back up DATA before updating. After updating, put the files you want to keep in DATA and select Reload JSON from DATA. To use the installed version’s data, select Load defaults.' })
 
 Object.assign(labels.es, { adminTab: 'Administración', adminGrantType: 'Recompensa', adminCandy: 'Caramelo Raro', adminHeld: 'Objeto equipable', adminItem: 'Objeto o Pokémon', adminAmount: 'Cantidad', adminGrant: 'Entregar', adminGame: 'Controles del juego', adminGranted: 'Recompensa entregada.', adminRejected: 'No se pudo entregar. Revisa el jugador, la cantidad y su inventario.', adminSpawned: 'Encuentro iniciado.' })
 Object.assign(labels.en, { adminTab: 'Administration', adminGrantType: 'Reward', adminCandy: 'Rare Candy', adminHeld: 'Held item', adminItem: 'Item or Pokémon', adminAmount: 'Quantity', adminGrant: 'Grant reward', adminGame: 'Game controls', adminGranted: 'Reward granted.', adminRejected: 'Could not grant the reward. Check the viewer, quantity and inventory.', adminSpawned: 'Encounter started.' })
@@ -1188,10 +1190,11 @@ if (panel) {
         return
       }
       if (!response.ok) throw new Error('Import failed')
-      const { loaded, errors, synced } = await response.json()
+      const { loaded, errors, synced, backupPath } = await response.json()
       status.textContent = [
         loaded.length ? (en ? 'Loaded: ' : 'Cargados: ') + loaded.join(', ') : '',
         ...errors,
+        backupPath ? (en ? 'Backup: ' : 'Respaldo: ') + backupPath : '',
         synced ? (en ? 'Portal updated.' : 'Portal actualizado.') :
           (en ? 'Portal sync pending.' : 'Sincronización con el portal pendiente.')
       ].filter(Boolean).join(' · ')
@@ -1211,6 +1214,7 @@ if (panel) {
         response.ok ? copy.eventStarted : response.status === 422 && id !== 'force-wild' ? copy.battleNeedsPlayers : copy.eventUnavailable
     })
   }
+  $('restore-game-defaults').addEventListener('click', event => showDataImport({ restoreGameDefaults: true, defaultsLanguage: $('language').value }, event.currentTarget))
   $('reload-game-data').addEventListener('click', event => showDataImport({ reloadGameData: true }, event.currentTarget))
   for (const [id, event] of [
     ['start-event-battle', { startEventBattle: true }],

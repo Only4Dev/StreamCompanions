@@ -494,10 +494,17 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
         frozen ? 0 : Math.max(0, visualTime - (hurt ? actor.hurtUntil - .35 : actor.motionSince)) * 1000
       const frameTime = motion === 'Run' && !animations?.Run ? elapsed * 1.8 : elapsed
       if (actor.sanctuaryUntil > battle.time) ctx.filter = 'sepia(1) saturate(2.3) brightness(1.45)'
+      ctx.save()
+      if (actor.danceUntil > battle.time) {
+        ctx.translate(x, y - 28)
+        ctx.rotate((visualTime - (actor.danceUntil - 3)) * Math.PI * 4)
+        ctx.translate(-x, -(y - 28))
+      }
       if (maneuver?.kind === 'dig') drawDigMound(ctx, x, y, battle.time)
       else if (!sprite(ctx, clip, x, y, actor.direction, frameTime, frozen, scale, !actor.hp || hurt || !!actor.cast)) {
         text(actor.name.slice(0, 1), x, y + 5, 36, '#e7e0be')
       }
+      ctx.restore()
       ctx.filter = 'none'
       if (ultimate?.index === actor.index) {
         const pulse = .58 + Math.sin(visualTime * 16) * .18

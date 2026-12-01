@@ -59,7 +59,8 @@ export function renderMovesWiki(url, language, escape) {
     (!Object.hasOwn(categories, category) || (category === 'support' ? move.tags?.includes('support') :
       category === 'ultimate' ? move.ultimate : moveDamageClass(move) === category)) &&
     (!query || normalize(move.name + ' ' + id).includes(normalize(query))))
-    .sort(([, a], [, b]) => a.name.localeCompare(b.name, language))
+    .sort(([, a], [, b]) => b.power * (b.count ?? 1) - a.power * (a.count ?? 1) ||
+      moveCooldown(a) - moveCooldown(b) || a.name.localeCompare(b.name, language))
     .map(([id, move]) => {
       const element = moveElement(move)
       const labels = [get(languagePair, element, index), get(categories, moveDamageClass(move), index)]
@@ -128,7 +129,8 @@ export function renderMovesWiki(url, language, escape) {
       if (!move.tactical && move.tags?.includes('support')) effects.push(l('Solo afecta al equipo del mismo viewer.', 'Only affects the same viewer’s team.'))
       const info = move.ultimate ? l('Ataque definitivo. Requiere carga y puede tener varias fases.', 'Ultimate move. Requires charge and may have multiple phases.') :
         get(techniques, move.kind, index)
-      return '<article class="wiki-move portal-card" data-group="' + element + '" data-category="' + (move.ultimate ? 'ultimate' : moveDamageClass(move)) + (move.tags?.includes('support') ? ' support' : '') + '" data-move-id="' + escape(id) + '"><h3><img class="type-icon" alt="" width="26" height="26" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-viii/sword-shield/small/' + (Object.keys(languagePair).indexOf(element) + 1) + '.png">' + escape(move.name) + '</h3><p class="meta">' + labels.join(' · ') + '</p>' +
+      return '<article class="wiki-move portal-card" data-group="' + element + '" data-category="' + (move.ultimate ? 'ultimate' : moveDamageClass(move)) + (move.tags?.includes('support') ? ' support' : '') + '" data-search="' + escape(move.name + ' ' + id) + '" data-range="' + escape(attackRangeClass(move) ?? '') +
+        '" data-roles="' + Object.keys(roles).filter(key => matchesRole(move, key)).join(' ') + '" data-move-id="' + escape(id) + '"><h3><img class="type-icon" alt="" width="26" height="26" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-viii/sword-shield/small/' + (Object.keys(languagePair).indexOf(element) + 1) + '.png">' + escape(move.name) + '</h3><p class="meta">' + labels.join(' · ') + '</p>' +
         '<p>' + escape(info) + '</p><dl class="wiki-move-stats">' + stats.join('') + '</dl>' +
         (effects.length ? '<ul>' + effects.map(effect => '<li>' + escape(effect) + '</li>').join('') + '</ul>' : '') +
         (source[id]?.notes ? '<p class="meta">' + escape(source[id].notes) + '</p>' : '') + '</article>'
@@ -143,10 +145,10 @@ export function renderMovesWiki(url, language, escape) {
     moves: l('Movimientos', 'Moves'), battle: l('Batalla', 'Battle'), raids: l('Incursiones', 'Raids')
   }
   const topic = Object.hasOwn(topics, url.searchParams.get('topic')) ? url.searchParams.get('topic') : 'moves'
-  const nav = '<nav class="tabs" aria-label="Wiki">' + Object.entries(topics).map(([id, title]) =>
-    '<a href="/wiki?' + escape(new URLSearchParams([...filters, ['topic', id]])) + '"' +
+  const nav = '<nav data-local-nav="topic" data-default-panel="moves" class="tabs" aria-label="Wiki">' + Object.entries(topics).map(([id, title]) =>
+    '<a data-panel="' + id + '" href="/wiki?' + escape(new URLSearchParams([...filters, ['topic', id]])) + '"' +
       (id === topic ? ' aria-current="page"' : '') + '>' + title + '</a>').join('') + '</nav>'
-  const prefix = '<section class="sheet wiki"><h1>Wiki</h1>' + nav + '<h2>' + topics[topic] + '</h2>'
+  const prefix = '<section class="sheet wiki"><h1>Wiki</h1>' + nav
   const guide = {
     battle: [
       [l('Arma tu equipo', 'Build your team'), l('Elige hasta cuatro Pokémon de líneas distintas en Equipo. Si lo dejas vacío, tu compañero invocado ocupa el primer puesto.', 'Pick up to four Pokémon from different evolution lines in Team. If it is empty, your summoned companion takes the lead.')],
@@ -156,14 +158,15 @@ export function renderMovesWiki(url, language, escape) {
       [l('Enfrenta al jefe', 'Fight the boss'), l('Las incursiones enfrentan a la comunidad contra un jefe. Prepara tu equipo antes de que comience el evento anunciado por el canal.', 'Raids pit the community against a boss. Prepare your team before the announced event starts.')],
       [l('Coordina tu equipo', 'Coordinate your team'), l('Combina daño, curación y protección. Consulta los PP de incursión de cada movimiento para planear un combate largo.', 'Mix damage, healing and protection. Check each move’s raid PP to plan for a long fight.')]]
   }
-  if (topic !== 'moves') return prefix + '<div class="wiki-grid">' + guide[topic].map(([title, body]) =>
-    '<article class="wiki-move portal-card"><h3>' + title + '</h3><p>' + body + '</p></article>').join('') + '</div></section>'
-  return prefix + '<p class="meta">' +
+  const panel = (id, body) => '<div data-panel-slot="' + id + '"' + (id === topic ? '' : ' hidden') + '><h2>' + topics[id] + '</h2>' + body + '</div>'
+  const movesPanel = '<p class="meta">' +
     l('Los Pokémon aprenden movimientos al subir de nivel o al desbloquearlos con una TM desde su ficha. La potencia base se combina con las estadísticas, los tipos y los efectos del combate.',
       'Pokémon learn moves by levelling up or unlocking them with a TM on their profile. Base power combines with stats, types and active battle effects.') +
     '</p><form class="wiki-filters" method="get" action="/wiki/movimientos">' + context +
     '<label>' + l('Buscar movimiento', 'Search moves') + '<input type="search" name="q" maxlength="80" value="' + escape(query) + '"></label>' +
-    '<label>' + l('Función', 'Role') + '<select name="funcion">' + options(roles, role) + '</select></label>' +
     '<label>' + l('Alcance', 'Range') + '<select name="alcance">' + options(rangeLabels, reachClass) + '</select></label>' +
-    '<button>' + l('Filtrar', 'Filter') + '</button></form><div class="wiki-grid" data-type-selector data-wiki-categories data-portal-page="8">' + cards.join('') + '</div></section>'
+    '<button>' + l('Filtrar', 'Filter') + '</button></form><div class="wiki-grid" data-type-selector data-wiki-categories data-portal-page="8">' + cards.join('') + '</div>'
+  return prefix + panel('moves', movesPanel) + Object.entries(guide).map(([id, lessons]) =>
+    panel(id, '<div class="wiki-grid">' + lessons.map(([title, body]) =>
+      '<article class="wiki-move portal-card"><h3>' + title + '</h3><p>' + body + '</p></article>').join('') + '</div>')).join('') + '</section>'
 }

@@ -53,7 +53,7 @@ test('the wiki keeps community tabs and exposes the categorized move catalog', a
   assert.match(html, /name="community" value="tempo"/)
   assert.match(html, /name="region" value="alola"/)
   assert.match(html, /Paz Mental/)
-  assert.match(html, /5% por nivel/)
+  assert.match(html, /10% por nivel/)
   const url = new URL('https://example.test/data/moves.json')
   const data = await (await portal(new Request(url), url, {})).json()
   assert.equal(data.total, Object.keys(moves).length)
@@ -180,6 +180,9 @@ test('moveset selection toggles only Save and leaves an unavailable TM disabled'
   assert.match(await team.text(), /const save = form\.querySelector\('\[data-save-moves\]'\)/)
 })
 
+const visibleDexCards = html => [...html.matchAll(/<li class="slot [^]*?<\/li>/g)]
+  .map(([card]) => card).filter(card => !card.slice(0, card.indexOf('>')).includes(' data-dex-hidden')).join('')
+
 test('the portal uses the authenticated viewer and escapes synced display names', async () => {
   const url = new URL('https://example.test/?community=only4gx&viewer_id=twitch:999')
   const db = {
@@ -205,21 +208,43 @@ test('the portal uses the authenticated viewer and escapes synced display names'
   const html = await result.text()
   assert.match(html, /&lt;Viewer&gt;/)
   assert.match(html, /Weedle.*Nv\. 2/)
-  assert.equal((html.match(/class="slot /g) ?? []).length, 151)
+  assert.equal((visibleDexCards(html).match(/class="slot /g) ?? []).length, 151)
   assert.match(html, /Buscar en todas las regiones/)
   assert.match(html, /aria-label="Rol de combate"/)
+  assert.match(html, /data-dex-region="johto"[^>]+data-dex-search="[^"]*chikorita/)
+  assert.match(html, /data-dex-region="hisui"[^>]+data-dex-search="[^"]*wyrdeer/)
+  assert.match(html, /data-dex-region="paldea"[^>]+data-dex-search="[^"]*gholdengo/)
+  assert.match(html, /data-dex-roles="[^"]*bulky[^"]*" data-dex-search="[^"]*snorlax/)
+  const compactRequest = new Request(url, { headers: {
+    Cookie: 'sc_session=' + 'a'.repeat(64) + '; sc_dex_catalog=1'
+  } })
+  const compact = await portal(compactRequest, url, { DB: db })
+  const compactHtml = await compact.text()
+  assert.equal(compact.headers.get('Cache-Control'), 'no-store')
+  assert.match(compactHtml, /<template data-dex-patches/)
+  assert.match(compactHtml, /class="slot owned" data-dex-id="13"/)
+  assert.doesNotMatch(compactHtml, /data-dex-id="152"/)
+  assert.ok(compactHtml.length < html.length / 10)
+  const catalogue = new URL('/assets/dex-catalog-v1.html?lang=es', url)
+  const publicCards = await portal(new Request(catalogue), catalogue, {})
+  assert.match(publicCards.headers.get('Cache-Control'), /public.*immutable/)
+  const baseline = await publicCards.text()
+  assert.match(baseline, /class="slot locked" data-dex-id="13"/)
+  assert.match(baseline, /data-dex-id="152"/)
+  assert.doesNotMatch(baseline, /class="slot owned"|only4gx/)
+
   const roleUrl = new URL(url)
   roleUrl.searchParams.set('role', 'bulky')
   const bulky = await (await portal(new Request(roleUrl, { headers: { Cookie: 'sc_session=' + 'a'.repeat(64) } }), roleUrl, { DB: db })).text()
   assert.match(bulky, /aria-current="page">Bulky/)
   assert.match(bulky, /class="dex-number">#143</)
-  assert.doesNotMatch(bulky, /class="dex-number">#013</)
+  assert.doesNotMatch(visibleDexCards(bulky), /class="dex-number">#013</)
   for (const [query, match] of [['greav', 'Greavard'], ['alolan exegg', 'Exeggutor'], ['#1000', 'Gholdengo']]) {
     const searchUrl = new URL(url)
     searchUrl.searchParams.set('q', query)
     const filtered = await (await portal(new Request(searchUrl, { headers: { Cookie: 'sc_session=' + 'a'.repeat(64) } }), searchUrl, { DB: db })).text()
-    assert.match(filtered, new RegExp('<strong>' + match + '</strong>'))
-    assert.equal((filtered.match(/class="slot /g) ?? []).length, 1)
+    assert.match(visibleDexCards(filtered), new RegExp('<strong>' + match + '</strong>'))
+    assert.equal((visibleDexCards(filtered).match(/class="slot /g) ?? []).length, 1)
   }
   assert.ok(html.indexOf('class="dex-number">#001') < html.indexOf('class="dex-number">#151'))
   assert.match(html, /class="slot locked"/)
@@ -250,7 +275,7 @@ test('the portal uses the authenticated viewer and escapes synced display names'
     }), regionUrl, { DB: db })
     const html = await regionPage.text()
     const count = Number(last) - Number(first) + 1
-    const numbers = [...html.matchAll(/class="dex-number">#(\d+)/g)].map(match => match[1])
+    const numbers = [...visibleDexCards(html).matchAll(/class="dex-number">#(\d+)/g)].map(match => match[1])
     assert.equal(numbers[0], first)
     assert.equal(numbers[count - 1], last)
     assert.equal(numbers.length, count + regionalSpecies.filter(form => form.region === region && !sharesRegionalBase(form.id)).length +
@@ -258,7 +283,7 @@ test('the portal uses the authenticated viewer and escapes synced display names'
     if (region === 'alola') {
       assert.match(html, /Alolan Rattata/)
       assert.match(html, /Alolan Marowak/)
-      assert.doesNotMatch(html, /Alolan Exeggutor/)
+      assert.doesNotMatch(visibleDexCards(html), /Alolan Exeggutor/)
     }
     if (region === 'hisui') assert.match(html, /portrait\/0157\/0001\/Normal\.png[^>]*><strong>Hisuian Typhlosion/)
   }

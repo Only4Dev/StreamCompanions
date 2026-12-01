@@ -1,5 +1,13 @@
 export const portalControlStyles = `
-a{text-decoration:none!important}a:hover{filter:brightness(1.13)}[hidden],[data-page-hidden],[data-type-hidden]{display:none!important}
+.dex-grid [data-family-highlight]{outline:2px solid #6664ac;outline-offset:1px}
+.portal-pagination>span:first-of-type{display:flex;align-items:center;gap:5px}.portal-pagination [aria-current="page"]{background:var(--mint)}.portal-hint svg{display:block;width:14px;height:14px}.portal-hint summary{border:0!important}
+[data-theme="dark"] .wallet-badge{color:#fff;background:#24483f}
+.egg-layout .egg-purchase-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;width:100%}.egg-layout .egg-purchase-options form{display:flex;min-width:0;margin:0}.egg-layout .egg-purchase-options button{min-height:48px;height:100%;padding-inline:5px}
+.shop-grid>li{grid-template-rows:auto auto auto 1fr;align-content:stretch}.shop-grid>li>form,.shop-grid>li>.egg-purchase-options{align-self:end}.shop-grid>li:has(>form){display:flex;flex-direction:column;align-items:center}.shop-grid>li:has(>form)>form{margin-top:auto}.shop-grid>li:has(>form)>small{order:-1}
+.portal-picker{box-sizing:border-box;inline-size:min(620px,calc(100vw - 24px));max-inline-size:none;overflow-y:auto;scrollbar-gutter:stable}.portal-picker .picker-grid{grid-template-rows:repeat(3,6.25rem);grid-auto-rows:6.25rem}.portal-picker .portal-pagination{min-height:42px;margin-bottom:0}.portal-picker .portal-pagination>span:first-of-type{display:grid;grid-template-columns:repeat(7,2rem);justify-items:center}.portal-picker .portal-pagination>span:first-of-type button{min-width:2rem}.portal-picker .portal-pagination>span:last-child{min-width:5ch}.portal-picker .portal-pagination[hidden]{display:flex!important;visibility:hidden}
+[data-initial-item-tabs]:has(button[data-filter="boost"][aria-selected="true"])+[data-groups]>:not([data-group="boost"]),[data-initial-item-tabs]:has(button[data-filter="battle"][aria-selected="true"])+[data-groups]>:not([data-group="battle"]),[data-initial-item-tabs]:has(button[data-filter="berry"][aria-selected="true"])+[data-groups]>:not([data-group="berry"]),[data-initial-item-tabs]:has(button[data-filter="mega"][aria-selected="true"])+[data-groups]>:not([data-group="mega"]){display:none!important}
+.portal-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.portal-tabs button{background:var(--paper);color:var(--ink);box-shadow:none;padding:6px 12px}.portal-tabs button[aria-selected="true"]{background:var(--mint);color:#19332d}[data-theme="dark"] .portal-tabs button[aria-selected="true"],[data-theme="dark"] .portal-filters button[aria-pressed="true"]{color:#fff}.live-companion{display:grid;grid-template-columns:minmax(0,1fr) 80px;position:relative}.live-companion>form:nth-of-type(2){grid-column:1}.companion-portrait{grid-column:2;grid-row:1/3;width:80px;height:80px;object-fit:contain;image-rendering:pixelated;align-self:center}.portal-filters button[aria-pressed="false"]{background:var(--paper);color:var(--ink)}
+a{text-decoration:none!important}a:hover{filter:brightness(1.13)}[hidden],[data-page-hidden],[data-type-hidden],[data-dex-hidden]{display:none!important}
 .guest-help{display:inline-block;font-weight:750;margin-top:6px}.theme-toggle{position:relative;display:inline-grid!important;grid-template-columns:1fr 1fr;align-items:center;width:58px;height:29px;padding:0!important;text-align:center;border-radius:99px!important;isolation:isolate}
 .theme-toggle:before{content:"";position:absolute;top:2px;left:2px;width:23px;height:23px;background:var(--mint);border-radius:50%;z-index:-1;transition:transform .2s}.theme-toggle[aria-checked="true"]:before{transform:translateX(29px)}.theme-toggle[aria-checked="false"] span:first-child,.theme-toggle[aria-checked="true"] span:last-child{color:#172b25}
 .community-intro{margin-bottom:18px}.slot{position:relative}.dex-ownership{position:absolute;right:7px;top:8px;display:grid;justify-items:center;line-height:1;color:#ffce62}.dex-ownership img{width:17px;height:17px;object-fit:contain}.locked-marker{filter:grayscale(1);opacity:.35}.dex-ownership .shiny-marker{color:#ffd65c}.slot .portal-hint{vertical-align:middle}.slot .portal-hint p{z-index:12}
@@ -11,12 +19,31 @@ a{text-decoration:none!important}a:hover{filter:brightness(1.13)}[hidden],[data-
 .active-loadout{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin:12px 0}.active-moves button[aria-pressed="true"],.portal-filters button[aria-pressed="true"],.picker-grid button[aria-pressed="true"]{background:var(--mint);color:#172b25}.active-moves .move-title{display:flex;align-items:center;gap:6px}.enhanced-moves .move-options{max-height:none;overflow:visible}.enhanced-moves input[name="move"]{position:absolute;opacity:0;pointer-events:none}.enhanced-moves .move-card:has(input:disabled){opacity:1;cursor:pointer}.enhanced-moves .move-card[role="button"]{cursor:pointer}
 .portal-picker{width:min(620px,calc(100% - 24px));max-height:90vh;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:18px}.portal-picker::backdrop{background:#080612aa}.portal-picker header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.portal-picker input{width:100%}.picker-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.picker-grid button{display:grid;justify-items:center;text-align:center;overflow-wrap:anywhere}.picker-grid img{object-fit:contain;image-rendering:pixelated}.picker-launch{display:block;margin-top:6px}
 .summary-profile{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}.summary-profile h1{overflow-wrap:anywhere}
-@media(max-width:570px){.wiki-grid,.inventory-grid,.active-loadout{grid-template-columns:1fr}.summary-profile{grid-template-columns:auto minmax(0,1fr)}.summary-equipment{grid-column:1/-1;margin:0}.picker-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:570px){.wiki-grid,.inventory-grid,.active-loadout{grid-template-columns:1fr}.summary-profile{grid-template-columns:auto minmax(0,1fr)}.summary-equipment{grid-column:1/-1;margin:0}.picker-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.portal-picker .picker-grid button{padding:5px;font-size:.8rem}}
 `
 
-function mountPortalControls() {
+export const portalControls = String.raw`(function mountPortalControls() {
   const en = document.documentElement.lang === 'en'
   const l = (es, english) => en ? english : es
+  const themeToggle = document.querySelector('.theme-toggle')
+  themeToggle?.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    const root = document.documentElement
+    const theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
+    root.dataset.theme = theme
+    themeToggle.setAttribute('aria-checked', String(theme === 'dark'))
+    themeToggle.setAttribute('aria-label', theme === 'dark' ? l('Modo claro', 'Light mode') : l('Modo oscuro', 'Dark mode'))
+    const target = new URL(themeToggle.href)
+    target.searchParams.set('theme', theme === 'dark' ? 'light' : 'dark')
+    themeToggle.href = target.href
+    document.cookie = 'sc_theme_preference=' + theme + '; Path=/; Max-Age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '')
+    const current = new URL(location.href)
+    if (current.searchParams.has('theme')) {
+      current.searchParams.delete('theme')
+      history.replaceState(history.state, '', current)
+    }
+  })
   const normalized = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
   const button = (label, action) => {
     const element = document.createElement('button')
@@ -36,7 +63,8 @@ function mountPortalControls() {
     previous.setAttribute('aria-label', l('Anterior', 'Previous'))
     const next = button('›', () => { current++; refresh() })
     next.setAttribute('aria-label', l('Siguiente', 'Next'))
-    nav.append(previous, counter, next)
+    const pageNumbers = document.createElement('span')
+    nav.append(previous, pageNumbers, next, counter)
     grid.after(nav)
     function refresh(reset = false) {
       if (reset) current = 0
@@ -45,6 +73,21 @@ function mountPortalControls() {
       current = Math.max(0, Math.min(pages - 1, current))
       for (const [index, card] of shown.entries()) card.toggleAttribute('data-page-hidden', Math.floor(index / size) !== current)
       counter.textContent = (current + 1) + ' / ' + pages
+      pageNumbers.replaceChildren()
+      const available = new Set([0, current - 1, current, current + 1, pages - 1].filter(page => page >= 0 && page < pages))
+      let last = -1
+      for (const page of [...available].sort((a, b) => a - b)) {
+        if (last >= 0 && page > last + 1) pageNumbers.append('…')
+        const jump = button(String(page + 1), () => {
+          current = page
+          refresh()
+          pageNumbers.querySelector('[aria-current="page"]')?.focus()
+        })
+        jump.setAttribute('aria-label', l('Página ', 'Page ') + (page + 1))
+        if (page === current) jump.setAttribute('aria-current', 'page')
+        pageNumbers.append(jump)
+        last = page
+      }
       nav.hidden = pages === 1
       previous.disabled = current === 0
       next.disabled = current + 1 === pages
@@ -52,9 +95,71 @@ function mountPortalControls() {
     refresh()
     return refresh
   }
-  function filterBar(container, entries, update) {
-    const bar = document.createElement('div')
-    bar.className = 'portal-filters'
+  function filterBar(container, entries, update, mode = 'include') {
+    const existing = container.previousElementSibling
+    const bar = (mode === 'exclude' && existing?.hasAttribute('data-initial-types')) ||
+      (mode === 'tabs' && existing?.hasAttribute('data-initial-item-tabs')) ? existing : document.createElement('div')
+    bar.className = mode === 'tabs' ? 'portal-tabs' : 'portal-filters'
+    if (mode === 'tabs') {
+      bar.setAttribute('role', 'tablist')
+      if (!bar.childElementCount) for (const [id, label] of entries) {
+        const tab = document.createElement('button')
+        tab.type = 'button'
+        tab.textContent = label
+        tab.setAttribute('role', 'tab')
+        tab.dataset.filter = id
+        bar.append(tab)
+      }
+      bar.addEventListener('click', event => {
+        const tab = event.target.closest('[role="tab"]')
+        if (tab) select(tab.dataset.filter)
+      })
+      function select(id) {
+        for (const tab of bar.children) {
+          const selected = tab.dataset.filter === id
+          tab.setAttribute('aria-selected', String(selected))
+          tab.tabIndex = selected ? 0 : -1
+        }
+        update(id ? [id] : [])
+      }
+      bar.addEventListener('keydown', event => {
+        const tabs = [...bar.children]
+        const index = tabs.indexOf(event.target)
+        if (index < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+        event.preventDefault()
+        const target = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length]
+        target.click()
+        target.focus()
+      })
+      if (bar !== existing) container.before(bar)
+      select(entries[0]?.[0] ?? '')
+      return
+    }
+    if (mode === 'exclude') {
+      const sync = () => {
+        const toggles = [...bar.querySelectorAll('[data-filter]')]
+        const selected = toggles.filter(node => node.getAttribute('aria-pressed') === 'true').map(node => node.dataset.filter)
+        bar.querySelector('[data-reset-types]').setAttribute('aria-pressed', String(selected.length === toggles.length))
+        update(selected)
+      }
+      bar.addEventListener('click', event => {
+        const toggle = event.target.closest('button')
+        if (!toggle) return
+        const toggles = [...bar.querySelectorAll('[data-filter]')]
+        if (toggle.hasAttribute('data-reset-types')) {
+          for (const node of toggles) node.setAttribute('aria-pressed', 'true')
+        } else if (toggles.every(node => node.getAttribute('aria-pressed') === 'true')) {
+          for (const node of toggles) node.setAttribute('aria-pressed', String(node === toggle))
+        } else {
+          toggle.setAttribute('aria-pressed', String(toggle.getAttribute('aria-pressed') !== 'true'))
+          if (toggles.every(node => node.getAttribute('aria-pressed') === 'false')) {
+            for (const node of toggles) node.setAttribute('aria-pressed', 'true')
+          }
+        }
+        sync()
+      })
+      return
+    }
     const all = button(l('Todos', 'All'), () => {
       for (const toggle of bar.querySelectorAll('[data-filter]')) toggle.setAttribute('aria-pressed', 'false')
       all.setAttribute('aria-pressed', 'true')
@@ -115,7 +220,14 @@ function mountPortalControls() {
         const source = option.dataset.portrait || option.dataset.sprite || option.dataset.icon
         if (source) {
           const image = document.createElement('img')
-          image.addEventListener('error', () => { if (option.dataset.sprite && option.dataset.sprite !== source) image.src = option.dataset.sprite; else image.remove() }, { once: true })
+          image.addEventListener('error', () => {
+            if (option.dataset.portraitFallback && image.getAttribute('src') !== option.dataset.portraitFallback) {
+              image.src = option.dataset.portraitFallback
+            } else if (!isPokemon && option.dataset.sprite && image.getAttribute('src') !== option.dataset.sprite) {
+              image.src = option.dataset.sprite
+            } else image.hidden = true
+          })
+          image.loading = 'lazy'
           image.src = source
           image.alt = ''
           image.width = image.height = isPokemon ? 52 : 32
@@ -134,17 +246,32 @@ function mountPortalControls() {
       }
       const groups = isPokemon ? [['dps', 'DPS'], ['support', l('Apoyo', 'Support')], ['bulky', l('Tanque', 'Tank')], ['control', 'Control']] :
         [['boost', l('Potenciadores', 'Boost items')], ['battle', l('Combate', 'Battle items')], ['berry', l('Bayas', 'Berries')], ['mega', l('Megapiedras', 'Mega Stones')]]
-      filterBar(grid, groups.filter(([id]) => rows.some(option => option.dataset.group?.split(' ').includes(id))), selected => { active = selected; update() })
+      filterBar(grid, [['', l('Todos', 'All')], ...groups.filter(([id]) => rows.some(option => option.dataset.group?.split(' ').includes(id)))], selected => { active = selected; update() }, 'tabs')
       search.addEventListener('input', update)
       dialog.addEventListener('close', () => { dialog.remove(); launch.focus() }, { once: true })
       dialog.showModal()
       search.focus()
     })
     launch.className = 'picker-launch'
-    const update = () => { launch.textContent = select.value ? select.selectedOptions[0]?.textContent : (isPokemon ? l('Seleccionar Pokémon', 'Choose Pokémon') : l('Elegir objeto', 'Choose held item')) }
+    const update = () => {
+      const option = select.selectedOptions[0]
+      launch.textContent = select.value ? option?.textContent : (isPokemon ? l('Seleccionar Pokémon', 'Choose Pokémon') : l('Elegir objeto', 'Choose held item'))
+      const portrait = select.closest('.live-companion')?.querySelector('.companion-portrait')
+      if (portrait) {
+        portrait.hidden = !option?.dataset.portrait
+        portrait.alt = option?.textContent ?? ''
+        if (option?.dataset.portrait) portrait.src = option.dataset.portrait
+      }
+    }
     select.hidden = true
     select.after(launch)
     select.addEventListener('change', update)
+    const portrait = select.closest('.live-companion')?.querySelector('.companion-portrait')
+    portrait?.addEventListener('error', () => {
+      const fallback = select.selectedOptions[0]?.dataset.portraitFallback
+      if (fallback && portrait.getAttribute('src') !== fallback) portrait.src = fallback
+      else portrait.hidden = true
+    })
     update()
   }
   function moves(grid) {
@@ -152,6 +279,9 @@ function mountPortalControls() {
     if (!form || grid.dataset.enhanced || grid.closest('.ultimate-slot')) return
     grid.dataset.enhanced = '1'
     form.classList.add('enhanced-moves')
+    const tiles = [...grid.children]
+    if (tiles.every(tile => tile.hasAttribute('data-move-power'))) grid.append(...tiles.sort((a, b) =>
+      Number(b.dataset.movePower) - Number(a.dataset.movePower) || Number(a.dataset.moveCooldown) - Number(b.dataset.moveCooldown)))
     const refresh = pager(grid, 8)
     const choices = Array.from(grid.querySelectorAll('input[name="move"]'))
     if (!choices.length) return
@@ -242,6 +372,30 @@ function mountPortalControls() {
     for (const select of document.querySelectorAll('select[data-picker]')) picker(select)
     for (const grid of document.querySelectorAll('.move-options')) moves(grid)
   }
+  for (const nav of document.querySelectorAll('[data-local-nav]')) {
+    const key = nav.dataset.localNav
+    const links = [...nav.querySelectorAll('[data-panel]')]
+    const panels = [...nav.parentElement.querySelectorAll('[data-panel-slot]')]
+    function select(id) {
+      if (!links.some(link => link.dataset.panel === id)) id = nav.dataset.defaultPanel
+      for (const link of links) {
+        if (link.dataset.panel === id) link.setAttribute('aria-current', 'page')
+        else link.removeAttribute('aria-current')
+      }
+      for (const panel of panels) panel.hidden = panel.dataset.panelSlot !== id
+    }
+    nav.addEventListener('click', event => {
+      const link = event.target.closest('[data-panel]')
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      if (link.hasAttribute('aria-current')) return
+      const target = new URL(location.href)
+      target.searchParams.set(key, link.dataset.panel)
+      history.pushState(history.state, '', target)
+      select(link.dataset.panel)
+    })
+    window.addEventListener('popstate', () => select(new URL(location.href).searchParams.get(key)))
+  }
   const typeNames = l('Normal,Lucha,Volador,Veneno,Tierra,Roca,Bicho,Fantasma,Acero,Fuego,Agua,Planta,Eléctrico,Psíquico,Hielo,Dragón,Siniestro,Hada',
     'Normal,Fighting,Flying,Poison,Ground,Rock,Bug,Ghost,Steel,Fire,Water,Grass,Electric,Psychic,Ice,Dragon,Dark,Fairy').split(',')
   const types = 'normal fighting flying poison ground rock bug ghost steel fire water grass electric psychic ice dragon dark fairy'.split(' ')
@@ -250,24 +404,40 @@ function mountPortalControls() {
   for (const grid of document.querySelectorAll('[data-portal-page], [data-type-selector]')) {
     const refresh = grid.dataset.portalPage ? pager(grid, Number(grid.dataset.portalPage)) : () => {}
     const groups = grid.dataset.groups?.split('|').map(entry => entry.split(':'))
-    let active = [], categories = []
+    const wiki = grid.hasAttribute('data-wiki-categories')
+    const filters = wiki ? grid.closest('.wiki')?.querySelector('.wiki-filters') : null
+    const dex = grid.hasAttribute('data-dex-community')
+    let active = dex ? types : [], categories = []
     const update = () => {
+      const query = normalized(filters?.elements.q.value.trim() ?? '')
+      const role = filters?.elements.funcion?.value
+      const range = filters?.elements.alcance.value
       for (const card of grid.children) {
         const matches = (values, selected) => !selected.length || values?.split(' ').some(value => selected.includes(value))
-        card.toggleAttribute('data-type-hidden', !matches(card.dataset.group, active) || !matches(card.dataset.category, categories))
+        const typeMatches = dex ? (active.length === types.length || card.dataset.group.split(' ').some(type => active.includes(type))) : matches(card.dataset.group, active)
+        card.toggleAttribute('data-type-hidden', !typeMatches || !matches(card.dataset.category, categories) ||
+          Boolean(query && !normalized(card.dataset.search || '').includes(query)) ||
+          Boolean(role && !matches(card.dataset.roles, [role])) || Boolean(range && card.dataset.range !== range))
       }
       refresh(true)
     }
-    filterBar(grid, groups || typeEntries, selected => { active = selected; update() })
-    if (grid.hasAttribute('data-wiki-categories')) filterBar(grid, [
+    filterBar(grid, groups?.filter(([id]) => [...grid.children].some(card => card.dataset.group === id)) || typeEntries,
+      selected => { active = selected; update() }, groups ? 'tabs' : dex ? 'exclude' : 'include')
+    if (filters) {
+      filters.querySelector('button').hidden = true
+      filters.addEventListener('submit', event => { event.preventDefault(); update() })
+      filters.addEventListener('input', update)
+      filters.addEventListener('change', update)
+      update()
+    }
+    if (wiki) filterBar(grid, [['', l('Todos', 'All')],
       ['physical', l('⚔ Físico', '⚔ Physical')], ['special', l('✦ Especial', '✦ Special')],
       ['status', l('◇ Estado', '◇ Status')], ['support', l('✚ Apoyo', '✚ Support')],
       ['adaptive', l('↔ Adaptativo', '↔ Adaptive')], ['ultimate', l('★ Definitivo', '★ Ultimate')]
-    ], selected => { categories = selected; update() })
+    ], selected => { categories = selected; update() }, 'tabs')
     if (!grid.dataset.portalPage) new MutationObserver(update).observe(grid, { childList: true })
   }
   initialize()
   const team = document.querySelector('.team-grid')
   if (team) new MutationObserver(initialize).observe(team, { subtree: true, childList: true })
-}
-export const portalControls = '(' + mountPortalControls.toString() + ')()'
+})()`

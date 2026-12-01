@@ -16,7 +16,7 @@ import { eggRarity, shinyCaptureGoal, specialEncounterTag } from '../ui/capture-
 import { validTraining } from '../ui/training.js'
 import { validTmMoves } from '../ui/tm.js'
 import { abilitiesData, validAbilityRoster } from '../ui/abilities.js'
-import { featuredShopItems, normalizeShopPrices, shopItems, validShopQuantity } from '../ui/shop.js'
+import { featuredShopItems, stackableKeyItems, normalizeShopPrices, shopItems, validShopQuantity } from '../ui/shop.js'
 import { materialIds } from '../ui/megas.js'
 
 const json = (data, status = 200) => Response.json(data, {
@@ -243,15 +243,15 @@ async function deviceShop(request, db, events) {
     const packed = prices ? JSON.stringify(prices) : null
     const familyDna = request.headers.get('X-Shop-Family-Dna')
     const quantityVersion = request.headers.get('X-Shop-Quantity')
-    const supportsQuantity = quantityVersion === '2' ? 2 : Number(quantityVersion === '1')
+    const supportsQuantity = quantityVersion === '3' ? 3 : quantityVersion === '2' ? 2 : Number(quantityVersion === '1')
     const dnaLevel = dna ? (familyDna === '4' ? 5 : familyDna === '3' ? 4 : familyDna === '2' ? 3 : familyDna === '1' ? 2 : 1) : 0
     const now = Date.now()
     const eligible = 'FROM shop_orders WHERE community_id = ? AND result IS NULL ' +
-      "AND (? IS NOT NULL OR price IS NULL) AND (? >= 3 OR species_key IS NULL) AND (quantity = 1 OR ? >= CASE WHEN item = 'poke-egg' THEN 2 ELSE 1 END) " +
+      "AND (? IS NOT NULL OR price IS NULL) AND (? >= 3 OR species_key IS NULL) AND (quantity = 1 OR ? >= CASE WHEN item IN (SELECT value FROM json_each(?)) THEN 3 WHEN item = 'poke-egg' THEN 2 ELSE 1 END) " +
       "AND (item NOT IN (SELECT value FROM json_each(?)) OR item IN (SELECT key FROM json_each(?))) " +
       "AND (item NOT LIKE 'mega-stone-%' OR json_type(?, '$.\"mega-bracelet\"') IS NOT NULL) " +
       'ORDER BY created_at, id LIMIT 10'
-    const queue = [community, packed, dnaLevel, supportsQuantity, JSON.stringify(['master-ball', ...arenaShopItems, ...featuredShopItems]), packed, packed]
+    const queue = [community, packed, dnaLevel, supportsQuantity, JSON.stringify(stackableKeyItems), JSON.stringify(['master-ball', ...arenaShopItems, ...featuredShopItems]), packed, packed]
     const [, , , pending] = await db.batch([
       expireShopOrders(db, community, now),
       db.prepare('UPDATE shop_orders SET dispatched_at = COALESCE(dispatched_at, ?) WHERE id IN (SELECT id ' + eligible + ') AND dispatched_at IS NULL').bind(now, ...queue),

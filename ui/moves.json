@@ -1,6 +1,6 @@
 {
   "notas": "Los índices usan IDs de ataques. Una entrada puede pertenecer a varias categorías. Los datos salen del motor y de los JSON incluidos en el repositorio. Regenera con npm run moves:generate.",
-  "total": 347,
+  "total": 357,
   "categorias": {
     "normal": [
       "acid",
@@ -9,6 +9,7 @@
       "amnesia",
       "aquaring",
       "aquatail",
+      "aromatherapy",
       "astonish",
       "astralstrike",
       "aura",
@@ -26,12 +27,17 @@
       "bullet",
       "bulletpunch",
       "buzz",
+      "charm",
       "claw",
+      "confuseray",
       "confusion",
       "crosschop",
       "crosspoison",
+      "crunch",
+      "darkpulse",
       "dig",
       "discharge",
+      "dizzypunch",
       "double",
       "doubleedge",
       "dracojavelin",
@@ -39,6 +45,7 @@
       "dragon",
       "dragonclaw",
       "dragondance",
+      "dragondarts",
       "dragonpulse",
       "dragontail",
       "drainpunch",
@@ -58,6 +65,7 @@
       "firstimpression",
       "flamecharge",
       "flamewheel",
+      "flashcannon",
       "flipturn",
       "fly",
       "focus",
@@ -77,7 +85,9 @@
       "helpinghand",
       "highhorsepower",
       "horn",
+      "hurricane",
       "hydro",
+      "hypervoice",
       "hypnosis",
       "ice",
       "icefang",
@@ -87,6 +97,7 @@
       "icywind",
       "infestation",
       "jab",
+      "judgment",
       "kick",
       "kiss",
       "knockoff",
@@ -97,15 +108,21 @@
       "lightning",
       "lightscreen",
       "lunge",
+      "magnetism",
+      "makeitrain",
+      "metalclaw",
       "meteor",
       "meteorbeam",
       "mindblade",
       "moonblast",
       "mud",
+      "multiattack",
       "nightshade",
+      "nightslash",
       "nuzzle",
       "ominouswind",
       "outrage",
+      "payday",
       "peck",
       "phantomforce",
       "pin",
@@ -123,19 +140,23 @@
       "purifyingwave",
       "quake",
       "quick",
+      "quickdash",
       "rain",
       "razorwind",
       "reflect",
+      "relicsong",
       "rockblast",
       "rocks",
       "roll",
       "scorchingsands",
       "seed",
       "shadow",
+      "shadowclaw",
       "shadowflare",
       "shadowsneak",
       "sharedguard",
       "silkstorm",
+      "sing",
       "slash",
       "sludgebomb",
       "sludgewave",
@@ -143,6 +164,7 @@
       "spark",
       "spear",
       "spikes",
+      "spindastagger",
       "spiritbreak",
       "spores",
       "steelbeam",
@@ -157,19 +179,25 @@
       "swift",
       "tackle",
       "tailwind",
+      "taunt",
+      "technoblast",
       "telekineticrush",
       "teleport",
       "thief",
       "thunder",
       "thunderfang",
       "thunderpunch",
+      "thunderwave",
+      "toxic",
       "venoshock",
       "water",
       "waterfall",
       "watershuriken",
       "wideguard",
       "wildcharge",
+      "windpush",
       "wing",
+      "wish",
       "wisp",
       "wrap",
       "xscissor",
@@ -532,7 +560,6 @@
       "surf",
       "swarm",
       "swift",
-      "tackle",
       "telekineticrush",
       "teleport",
       "thief",
@@ -541,6 +568,7 @@
       "thunderpunch",
       "tickle",
       "toxic",
+      "toxicspikes",
       "twister",
       "uproar",
       "vacuumwave",
@@ -580,6 +608,7 @@
       "ultimate-psychic",
       "ultimate-rock",
       "ultimate-sanctuary",
+      "ultimate-spinda",
       "ultimate-steel",
       "ultimate-water"
     ],
@@ -639,10 +668,8 @@
     ],
     "sinAsignar": [
       "allyswitch",
-      "aromatherapy",
       "barrierbreak",
       "blindingsand",
-      "charm",
       "crabhammer",
       "dragonaura",
       "electricField",
@@ -677,11 +704,9 @@
       "stonewall",
       "sun",
       "synthesis",
-      "taunt",
       "toxicmist",
       "voltTackle",
-      "warcry",
-      "wish"
+      "warcry"
     ]
   },
   "ataques": {
@@ -796,7 +821,7 @@
       ],
       "tipo": "flying",
       "clase": "special",
-      "potenciaBase": 39,
+      "potenciaBase": 35,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 335,
@@ -862,7 +887,7 @@
     },
     "alpharoar": {
       "nombre": "Rugido Alfa",
-      "descripcion": "Debilitamiento acumulable. · Rivales dentro del alcance · Ataque -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Debilitamiento acumulable. · Rivales dentro del alcance · Ataque -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "tm"
       ],
@@ -899,7 +924,7 @@
       ],
       "tipo": "ghost",
       "clase": "special",
-      "potenciaBase": 56,
+      "potenciaBase": 57,
       "pp": 6,
       "ppJugadorIncursion": 18,
       "alcance": 490,
@@ -1045,8 +1070,8 @@
       "nombre": "Aromaterapia",
       "descripcion": "Elimina estados y confusión. · Un compañero del mismo viewer · Otorga inmunidad temporal a estados",
       "categorias": [
-        "apoyo",
-        "sinAsignar"
+        "normal",
+        "apoyo"
       ],
       "tipo": "grass",
       "clase": "status",
@@ -1163,7 +1188,7 @@
       ],
       "tipo": "water",
       "clase": "special",
-      "potenciaBase": 120,
+      "potenciaBase": 105,
       "pp": 2,
       "ppJugadorIncursion": 6,
       "alcance": 640,
@@ -1279,7 +1304,7 @@
       ],
       "tipo": "dark",
       "clase": "special",
-      "potenciaBase": 68,
+      "potenciaBase": 67,
       "pp": 12,
       "ppJugadorIncursion": 36,
       "alcance": 310,
@@ -1328,7 +1353,7 @@
       ],
       "tipo": "ice",
       "clase": "special",
-      "potenciaBase": 62,
+      "potenciaBase": 58,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 355,
@@ -1544,7 +1569,7 @@
     },
     "calmmind": {
       "nombre": "Paz Mental",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque Especial +1 y Defensa Especial +1 (5% por nivel).",
+      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque Especial +1 y Defensa Especial +1 (10% por nivel).",
       "categorias": [
         "tm",
         "mejora"
@@ -1570,9 +1595,9 @@
     },
     "charm": {
       "nombre": "Encanto",
-      "descripcion": "Debilitamiento acumulable. · Un rival · Ataque -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Debilitamiento acumulable. · Un rival · Ataque -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
-        "sinAsignar"
+        "normal"
       ],
       "tipo": "fairy",
       "clase": "status",
@@ -1624,6 +1649,7 @@
       "nombre": "Rayo Confuso",
       "descripcion": "Apunta a un rival dentro del alcance. Confunde al objetivo durante hasta 6 s.",
       "categorias": [
+        "normal",
         "tm"
       ],
       "tipo": "ghost",
@@ -1681,7 +1707,7 @@
     },
     "cosmicpower": {
       "nombre": "Masa Cósmica",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Defensa +1 y Defensa Especial +1 (5% por nivel).",
+      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Defensa +1 y Defensa Especial +1 (10% por nivel).",
       "categorias": [
         "tm",
         "mejora"
@@ -1773,6 +1799,7 @@
       "nombre": "Triturar",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
+        "normal",
         "tm"
       ],
       "tipo": "dark",
@@ -1815,6 +1842,7 @@
       "nombre": "Pulso Umbrío",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
+        "normal",
         "jefe",
         "tm"
       ],
@@ -1924,6 +1952,28 @@
         "amount": 1
       }
     },
+    "dizzypunch": {
+      "nombre": "Puño Mareo",
+      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Confunde al objetivo durante hasta 6 s.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "normal",
+      "clase": "physical",
+      "potenciaBase": 42,
+      "pp": 12,
+      "ppJugadorIncursion": 36,
+      "alcance": 132,
+      "claseAlcance": "Cuerpo a cuerpo",
+      "recargaSegundos": 3.2,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "punch",
+        "crowdControl"
+      ],
+      "animacion": "punch"
+    },
     "double": {
       "nombre": "Doble Equipo",
       "descripcion": "Activa un efecto de campo, defensa o mejora. Mejora temporalmente la evasión.",
@@ -1975,7 +2025,7 @@
       ],
       "tipo": "dragon",
       "clase": "physical",
-      "potenciaBase": 44,
+      "potenciaBase": 49,
       "pp": 8,
       "ppJugadorIncursion": 24,
       "alcance": 480,
@@ -2017,7 +2067,7 @@
       ],
       "tipo": "dragon",
       "clase": "special",
-      "potenciaBase": 39,
+      "potenciaBase": 35,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 355,
@@ -2103,7 +2153,7 @@
     },
     "dragondance": {
       "nombre": "Danza Dragón",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque +1 y Velocidad +1 (5% por nivel).",
+      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque +1 y Velocidad +1 (10% por nivel).",
       "categorias": [
         "normal",
         "tm",
@@ -2132,11 +2182,12 @@
       "nombre": "Dracoflechas",
       "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 2 golpes.",
       "categorias": [
+        "normal",
         "firma"
       ],
       "tipo": "dragon",
       "clase": "physical",
-      "potenciaBase": 22,
+      "potenciaBase": 20,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 395,
@@ -2593,7 +2644,7 @@
     },
     "faketears": {
       "nombre": "Llanto Falso",
-      "descripcion": "Debilitamiento acumulable. · Un rival · Defensa Especial -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Debilitamiento acumulable. · Un rival · Defensa Especial -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "sinAsignar"
       ],
@@ -2772,6 +2823,7 @@
       "nombre": "Foco Resplandor",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
+        "normal",
         "jefe",
         "tm"
       ],
@@ -3084,7 +3136,7 @@
     },
     "growth": {
       "nombre": "Desarrollo",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque +1 y Ataque Especial +1 (5% por nivel).",
+      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque +1 y Ataque Especial +1 (10% por nivel).",
       "categorias": [
         "tm",
         "mejora"
@@ -3132,7 +3184,7 @@
     },
     "guarderosion": {
       "nombre": "Erosión de Guardia",
-      "descripcion": "Debilitamiento acumulable. · Un rival · Defensa -1 / Defensa Especial -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Debilitamiento acumulable. · Un rival · Defensa -1 / Defensa Especial -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "tm"
       ],
@@ -3378,7 +3430,7 @@
       ],
       "tipo": "fire",
       "clase": "special",
-      "potenciaBase": 61,
+      "potenciaBase": 58,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 315,
@@ -3526,6 +3578,7 @@
       "nombre": "Vendaval",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
+        "normal",
         "jefe",
         "tm"
       ],
@@ -3562,6 +3615,25 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "bolt"
+    },
+    "hypervoice": {
+      "nombre": "Vozarrón",
+      "descripcion": "Ataca dentro del área de impacto.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "normal",
+      "clase": "special",
+      "potenciaBase": 48,
+      "pp": 12,
+      "ppJugadorIncursion": 36,
+      "alcance": 245,
+      "claseAlcance": "A distancia corta",
+      "recargaSegundos": 4,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "ripple"
     },
     "hypnosis": {
       "nombre": "Hipnosis",
@@ -3866,11 +3938,12 @@
       "nombre": "Sentencia",
       "descripcion": "Apunta a un rival dentro del alcance.",
       "categorias": [
+        "normal",
         "firma"
       ],
       "tipo": "normal",
       "clase": "special",
-      "potenciaBase": 45,
+      "potenciaBase": 40,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 430,
@@ -4334,10 +4407,35 @@
         "amount": 140
       }
     },
+    "magnetism": {
+      "nombre": "Magnetismo",
+      "descripcion": "Dispara un proyectil hacia el rival.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "electric",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 480,
+      "claseAlcance": null,
+      "recargaSegundos": 16,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "reposition",
+        "crowdControl"
+      ],
+      "animacion": "bolt",
+      "duracionSegundos": 3
+    },
     "makeitrain": {
       "nombre": "Fiebre Dorada",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
+        "normal",
         "firma",
         "jefe"
       ],
@@ -4375,7 +4473,7 @@
     },
     "mentaldistortion": {
       "nombre": "Distorsión Mental",
-      "descripcion": "Debilitamiento acumulable. · Un rival · Ataque Especial -1 / Velocidad -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Debilitamiento acumulable. · Un rival · Ataque Especial -1 / Velocidad -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "sinAsignar"
       ],
@@ -4443,7 +4541,7 @@
       ],
       "tipo": "steel",
       "clase": "special",
-      "potenciaBase": 68,
+      "potenciaBase": 67,
       "pp": 12,
       "ppJugadorIncursion": 36,
       "alcance": 310,
@@ -4458,6 +4556,7 @@
       "nombre": "Garra Metal",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
+        "normal",
         "tm"
       ],
       "tipo": "steel",
@@ -4673,6 +4772,7 @@
       "nombre": "Multiataque",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
+        "normal",
         "firma"
       ],
       "tipo": "normal",
@@ -4709,7 +4809,7 @@
     },
     "nastyplot": {
       "nombre": "Maquinación",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque Especial +2 (5% por nivel).",
+      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque Especial +2 (10% por nivel).",
       "categorias": [
         "tm",
         "mejora"
@@ -4777,6 +4877,7 @@
       "nombre": "Tajo Umbrío",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
+        "normal",
         "tm"
       ],
       "tipo": "dark",
@@ -4895,7 +4996,7 @@
       ],
       "tipo": "electric",
       "clase": "special",
-      "potenciaBase": 49,
+      "potenciaBase": 54,
       "pp": 7,
       "ppJugadorIncursion": 21,
       "alcance": 480,
@@ -4910,6 +5011,7 @@
       "nombre": "Día de Pago",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
+        "normal",
         "firma"
       ],
       "tipo": "normal",
@@ -4994,7 +5096,7 @@
       ],
       "tipo": "bug",
       "clase": "physical",
-      "potenciaBase": 15,
+      "potenciaBase": 13,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 265,
@@ -5482,6 +5584,25 @@
       "etiquetas": [],
       "animacion": "speed-strike"
     },
+    "quickdash": {
+      "nombre": "Embestida Veloz",
+      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Desplaza al objetivo.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "normal",
+      "clase": "physical",
+      "potenciaBase": 24,
+      "pp": 12,
+      "ppJugadorIncursion": 36,
+      "alcance": 208,
+      "claseAlcance": "Cuerpo a cuerpo",
+      "recargaSegundos": 4,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "speed-strike"
+    },
     "raidcannons": {
       "nombre": "Hidrobomba de Cañones",
       "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 2 golpes. Desplaza al objetivo.",
@@ -5834,6 +5955,7 @@
       "nombre": "Canto Arcaico",
       "descripcion": "Ataca dentro del área de impacto.",
       "categorias": [
+        "normal",
         "firma",
         "jefe"
       ],
@@ -6161,7 +6283,7 @@
     },
     "screech": {
       "nombre": "Chirrido",
-      "descripcion": "Debilitamiento acumulable. · Un rival · Defensa -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Debilitamiento acumulable. · Un rival · Defensa -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "sinAsignar"
       ],
@@ -6253,6 +6375,7 @@
       "nombre": "Garra Umbría",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
+        "normal",
         "tm"
       ],
       "tipo": "ghost",
@@ -6379,7 +6502,7 @@
       ],
       "tipo": "bug",
       "clase": "physical",
-      "potenciaBase": 52,
+      "potenciaBase": 57,
       "pp": 7,
       "ppJugadorIncursion": 21,
       "alcance": 420,
@@ -6428,6 +6551,26 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "bolt"
+    },
+    "sing": {
+      "nombre": "Canto",
+      "descripcion": "Apunta a un rival dentro del alcance. Puede causar sueño con probabilidad de 65%.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "normal",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 8,
+      "ppJugadorIncursion": 8,
+      "alcance": 340,
+      "claseAlcance": null,
+      "recargaSegundos": 8,
+      "estado": "sleep",
+      "probabilidadEstado": 0.65,
+      "duracionEstado": 7,
+      "etiquetas": [],
+      "animacion": "mark"
     },
     "skittersmack": {
       "nombre": "Golpe Rastrero",
@@ -6624,7 +6767,7 @@
       ],
       "tipo": "ghost",
       "clase": "special",
-      "potenciaBase": 68,
+      "potenciaBase": 67,
       "pp": 12,
       "ppJugadorIncursion": 36,
       "alcance": 310,
@@ -6673,6 +6816,38 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "spin"
+    },
+    "spindastagger": {
+      "nombre": "Paso Tambaleante",
+      "descripcion": "Debilitamiento acumulable. · Un rival · Velocidad -1 / Ataque Especial -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "normal",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 6,
+      "ppJugadorIncursion": 6,
+      "alcance": 335,
+      "claseAlcance": null,
+      "recargaSegundos": 8,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff",
+        "crowdControl"
+      ],
+      "animacion": "tactic-statDrop",
+      "duracionSegundos": 3,
+      "tactica": {
+        "target": "enemy",
+        "effect": "statDrop",
+        "stages": {
+          "speed": -1,
+          "specialAttack": -1
+        }
+      }
     },
     "spiritbreak": {
       "nombre": "Choque Anímico",
@@ -6773,7 +6948,7 @@
       ],
       "tipo": "fairy",
       "clase": "special",
-      "potenciaBase": 68,
+      "potenciaBase": 67,
       "pp": 12,
       "ppJugadorIncursion": 36,
       "alcance": 310,
@@ -7142,8 +7317,7 @@
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
       "categorias": [
         "normal",
-        "jefe",
-        "tm"
+        "jefe"
       ],
       "tipo": "normal",
       "clase": "physical",
@@ -7192,7 +7366,7 @@
       "nombre": "Mofa",
       "descripcion": "Atrae a los rivales cercanos que amenazan a un compañero vulnerable. Puede redirigir un ataque individual en preparación si el usuario está a su alcance. Afecta a jefes. · Un rival · Interrumpe la preparación de movimientos de apoyo en rivales normales.",
       "categorias": [
-        "sinAsignar"
+        "normal"
       ],
       "tipo": "dark",
       "clase": "status",
@@ -7222,11 +7396,12 @@
       "nombre": "Tecno Shock",
       "descripcion": "Dispara un proyectil hacia el rival.",
       "categorias": [
+        "normal",
         "firma"
       ],
       "tipo": "normal",
       "clase": "special",
-      "potenciaBase": 45,
+      "potenciaBase": 40,
       "pp": 20,
       "ppJugadorIncursion": 60,
       "alcance": 375,
@@ -7366,9 +7541,29 @@
       ],
       "animacion": "punch"
     },
+    "thunderwave": {
+      "nombre": "Onda Trueno",
+      "descripcion": "Apunta a un rival dentro del alcance. Puede causar parálisis con probabilidad de 80%.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "electric",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 10,
+      "ppJugadorIncursion": 10,
+      "alcance": 355,
+      "claseAlcance": null,
+      "recargaSegundos": 7,
+      "estado": "paralysis",
+      "probabilidadEstado": 0.8,
+      "duracionEstado": 6,
+      "etiquetas": [],
+      "animacion": "ripple"
+    },
     "tickle": {
       "nombre": "Cosquillas",
-      "descripcion": "Debilitamiento acumulable. · Un rival · Ataque -1 / Defensa -1 · Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Debilitamiento acumulable. · Un rival · Ataque -1 / Defensa -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "tm"
       ],
@@ -7401,6 +7596,7 @@
       "nombre": "Tóxico",
       "descripcion": "Apunta a un rival dentro del alcance. Puede causar veneno con probabilidad de 50%. Los usuarios de tipo Veneno aplican el estado con un 80% de probabilidad base.",
       "categorias": [
+        "normal",
         "tm"
       ],
       "tipo": "poison",
@@ -7446,6 +7642,30 @@
         "amount": 0.3,
         "radius": 160
       }
+    },
+    "toxicspikes": {
+      "nombre": "Púas Tóxicas",
+      "descripcion": "Apunta a un rival dentro del alcance. Coloca una trampa venenosa.",
+      "categorias": [
+        "tm"
+      ],
+      "tipo": "poison",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 4,
+      "ppJugadorIncursion": 4,
+      "alcance": 360,
+      "claseAlcance": null,
+      "recargaSegundos": 13,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "status",
+        "debuff",
+        "crowdControl"
+      ],
+      "animacion": "mark",
+      "duracionSegundos": 12
     },
     "twister": {
       "nombre": "Ciclón",
@@ -7809,6 +8029,26 @@
       "animacion": "ultimate",
       "duracionSegundos": 3
     },
+    "ultimate-spinda": {
+      "nombre": "Danza Caótica",
+      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga.",
+      "categorias": [
+        "definitivo"
+      ],
+      "tipo": "normal",
+      "clase": "adaptive",
+      "potenciaBase": 0,
+      "pp": 1,
+      "ppJugadorIncursion": 1,
+      "alcance": 1920,
+      "claseAlcance": null,
+      "recargaSegundos": null,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "spin",
+      "duracionSegundos": 3
+    },
     "ultimate-steel": {
       "nombre": "Viga Colosal",
       "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 3 pulsos.",
@@ -8120,6 +8360,28 @@
       "etiquetas": [],
       "animacion": "speed-strike"
     },
+    "windpush": {
+      "nombre": "Ráfaga Repulsora",
+      "descripcion": "Ataca dentro del área de impacto. Desplaza al objetivo.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "flying",
+      "clase": "special",
+      "potenciaBase": 28,
+      "pp": 8,
+      "ppJugadorIncursion": 24,
+      "alcance": 265,
+      "claseAlcance": "A distancia media",
+      "recargaSegundos": 8,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "reposition",
+        "crowdControl"
+      ],
+      "animacion": "ripple"
+    },
     "wing": {
       "nombre": "Ataque Ala",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
@@ -8145,8 +8407,8 @@
       "nombre": "Deseo",
       "descripcion": "Recupera una fracción de los PS máximos · 30 % · Un compañero del mismo viewer",
       "categorias": [
-        "apoyo",
-        "sinAsignar"
+        "normal",
+        "apoyo"
       ],
       "tipo": "normal",
       "clase": "status",

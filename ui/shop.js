@@ -12,13 +12,15 @@ export const featuredShopItems = ['poke-egg', 'legendary-tracker', 'shiny-dust',
 export const eggShopQuantities = [1, 5, 10]
 export { legendaryEggChance } from './egg-rules.js'
 
+export const stackableKeyItems = ['tm-disk', 'ability-capsule', 'challenge-ticket']
+
 export const shopItems = {
-  'challenge-ticket': { price: 10_000, names: ['Challenge Ticket', 'Challenge Ticket'], section: 'keys' },
+  'challenge-ticket': { bulk: true, price: 10_000, names: ['Challenge Ticket', 'Challenge Ticket'], section: 'keys' },
   [megaBracelet]: { price: 100_000, names: ['Megabrazalete', 'Mega Bracelet'], section: 'keys', icon: 'mega-bracelet', unique: true },
   ...Object.fromEntries(Object.entries(elementalGems).map(([type, label]) => [gemId(type),
     { price: 50_000, names: ['Gema de tipo ' + label, type[0].toUpperCase() + type.slice(1) + ' Gem'], section: 'materials', icon: type + '-gem', material: true, bulk: true }])),
-  'tm-disk': { price: 20_000, names: ['Disco TM', 'TM Disk'], section: 'keys', icon: 'tm-normal' },
-  'ability-capsule': { price: 10_000, names: ['Cápsula Habilidad', 'Ability Capsule'], section: 'keys' },
+  'tm-disk': { bulk: true, price: 20_000, names: ['Disco TM', 'TM Disk'], section: 'keys', icon: 'tm-normal' },
+  'ability-capsule': { bulk: true, price: 10_000, names: ['Cápsula Habilidad', 'Ability Capsule'], section: 'keys' },
   'vitamin-complex': {price:2500,names:['Complejo de Vitaminas','Vitamin Complex'],section:'keys',icon:'protein',bulk:true},
   'shiny-dust': { price: 1_000_000, names: ['Shiny Dust', 'Shiny Dust'], section: 'keys', icon: 'stardust' },
   'poke-egg': { price: 5_000, names: ['Poké Egg', 'Poké Egg'], section: 'eggs', quantities: eggShopQuantities },

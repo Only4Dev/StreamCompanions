@@ -635,9 +635,9 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
             viewer.dnaBoosters[keys[0]] = dna + quantity
           }
           else if (item === 'vitamin-complex') viewer.vitamins = (viewer.vitamins ?? 0) + quantity
-          else if (item === 'challenge-ticket') viewer.challengeTickets = (viewer.challengeTickets ?? 0) + 1
-          else if (item === 'tm-disk') viewer.tmDisks = (viewer.tmDisks ?? 0) + 1
-          else if (item === 'ability-capsule') viewer.abilityCapsules = (viewer.abilityCapsules ?? 0) + 1
+          else if (item === 'challenge-ticket') viewer.challengeTickets = (viewer.challengeTickets ?? 0) + quantity
+          else if (item === 'tm-disk') viewer.tmDisks = (viewer.tmDisks ?? 0) + quantity
+          else if (item === 'ability-capsule') viewer.abilityCapsules = (viewer.abilityCapsules ?? 0) + quantity
           else if (item === 'shiny-dust') viewer.shinyDust = (viewer.shinyDust ?? 0) + 1
           else if (item === 'legendary-tracker') viewer.legendaryTrackers = (viewer.legendaryTrackers ?? 0) + 1
           else if (item === 'poke-egg') {

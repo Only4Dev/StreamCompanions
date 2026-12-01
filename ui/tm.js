@@ -41,11 +41,19 @@ export function validateTmLearn(input, availableMoves) {
   return mergeFamilies(input)
 }
 export function applyTmLearn(input, moves) { current = upgradeTmCatalog(validateTmLearn(input, moves)) }
-export const tmOptions = (id, catalog = current) => upgradeTmCatalog(catalog).families[familyRoot(id)] ?? { standard: [], ancestral: [] }
+const punchMoves = new Set(['thunderpunch', 'punch', 'meteor', 'focus', 'drainpunch', 'firepunch', 'icepunch', 'machpunch', 'bulletpunch', 'dizzypunch'])
+const familiesWithoutFists = new Set([21, 23, 37, 50, 58, 81, 84, 95, 100, 118, 120, 128, 129, 132, 133, 161, 179, 193, 203, 206, 209, 213,
+  225, 227, 228, 231, 243, 244, 245, 263, 300, 309, 320, 336, 339, 359, 403, 410, 418, 431, 449, 455, 522, 585, 599, 602, 676, 684, 686, 712, 744, 749, 778, 835, 852, 871, 906, 926, 942, 944, 953, 960, 965])
+export const moveMatchesAnatomy = (id, move) => !punchMoves.has(move) || id === 908 || !familiesWithoutFists.has(familyRoot(id))
+export function tmOptions(id, catalog = current) {
+  const family = upgradeTmCatalog(catalog).families[familyRoot(id)] ?? { standard: [], ancestral: [] }
+  const eligible = key => key !== 'tackle' && moveMatchesAnatomy(id, key)
+  return { standard: family.standard.filter(eligible), ancestral: family.ancestral.filter(eligible) }
+}
 export const tmCost = (id, move, catalog) => tmOptions(id, catalog).standard.includes(move) ? 'standard' :
   tmOptions(id, catalog).ancestral.includes(move) ? 'ancestral' : null
 export const learnedTmMoves = (id, learned, availableMoves) => (learned?.[familyRoot(id)] ?? [])
-  .filter(move => availableMoves ? Object.hasOwn(availableMoves, move) && !availableMoves[move].ultimate && !availableMoves[move].struggle : tmCost(id, move))
+  .filter(move => moveMatchesAnatomy(id, move) && (availableMoves ? Object.hasOwn(availableMoves, move) && !availableMoves[move].ultimate && !availableMoves[move].struggle : tmCost(id, move)))
 export const parseTmCommand = command => typeof command === 'string' && /^!learntm ([a-zA-Z0-9-]{1,40}) (.{1,64})$/.exec(command)
 export function validTmMoves(learned, availableMoves) {
   return learned !== null && typeof learned === 'object' && !Array.isArray(learned) &&

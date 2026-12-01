@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+
+- Review the National Pokédex and regional forms with revised move progression, battle roles, and ability options.
+- Rebalance move power, defense, status damage, and cooldown reduction. Add Spinda’s Chaotic Dance, Magnetism, and new movement options.
+- Refresh the desktop dashboard, event settings, and viewer portal. Add bulk purchases for TM Disks, Ability Capsules, and Challenge Tickets.
+- Back up existing game-data JSON files once, then install the new defaults. Use **Settings → Data** to restore a backup or load the bundled defaults again.
+
 ## 1.2.14
 
 - Add Support to the web vitamin training editor and apply its allocated points in battle.

@@ -1,3 +1,4 @@
+import { moveMatchesAnatomy } from '../ui/tm.js'
 import { trainingRules } from '../ui/training.js'
 import baseStatsData from '../ui/base-stats.json' with { type: 'json' }
 import bundledLearnsets from '../ui/learnsets.json' with { type: 'json' }
@@ -45,6 +46,21 @@ let statusMoves = bundledStatusMoves
 const moves = {
   raidlopunnykick: { name: 'Patada Meteórica de Lopunny', type: 'fighting', kind: 'rush',
     damageClass: 'physical', power: 88, reach: 215, cooldown: 5, pp: 8 },
+  'ultimate-spinda': { name: 'Danza Caótica', type: 'normal', kind: 'ultimate', ultimate: 'normal',
+    visual: 'chaotic-dance', power: 0, duration: 3, reach: arena.width, pp: 1 },
+  quickdash: { name: 'Embestida Veloz', type: 'normal', kind: 'rush', damageClass: 'physical', power: 24,
+    reach: 208, windup: .19, cooldown: 4, pp: 12, push: 155 },
+  magnetism: { name: 'Magnetismo', type: 'electric', kind: 'projectile', damageClass: 'status', power: 0, reach: 540,
+    visual: 'electric', duration: 3, cooldown: 16, pp: 3, tags: ['status', 'reposition', 'crowdControl'] },
+  windpush: { name: 'Ráfaga Repulsora', type: 'flying', kind: 'area', damageClass: 'special', power: 28,
+    reach: 265, push: 560, cooldown: 8, pp: 8, tags: ['reposition', 'crowdControl'] },
+  dizzypunch: { name: 'Puño Mareo', type: 'normal', kind: 'rush', visual: 'punch', damageClass: 'physical',
+    power: 42, reach: 132, cooldown: 3.2, pp: 12, confuse: true, confuseChance: .25, tags: ['punch', 'crowdControl'] },
+  sing: { name: 'Canto', type: 'normal', kind: 'target', power: 0, reach: 340, effect: 'sleep', chance: .65, cooldown: 8, pp: 8 },
+  hypervoice: { name: 'Vozarrón', type: 'normal', kind: 'area', damageClass: 'special', power: 48, reach: 245, cooldown: 4, pp: 12 },
+  thunderwave: { name: 'Onda Trueno', type: 'electric', kind: 'target', power: 0, reach: 355, effect: 'paralysis', chance: .8, cooldown: 7, pp: 10 },
+  spindastagger: { name: 'Paso Tambaleante', type: 'normal', kind: 'target', power: 0, reach: 335, pp: 6, cooldown: 8, duration: 3,
+    tags: ['status', 'debuff', 'crowdControl'], tactical: { target: 'enemy', effect: 'statDrop', stages: { speed: -1, specialAttack: -1 } } },
   'ultimate-sanctuary': { name: 'Santuario Dorado', type: 'fairy', kind: 'ultimate', ultimate: 'fairy',
     visual: 'sanctuary', power: 0, duration: 3, reach: arena.width, pp: 1 },
   raidcannons: { name: 'Hidrobomba de Cañones', type: 'water', kind: 'projectile', visual: 'hydro', power: 78, reach: 720, pp: 16, count: 2, cooldown: 5.5, push: 510 },
@@ -115,6 +131,8 @@ const moves = {
   grassField: { name: 'Campo de Hierba', kind: 'guard', field: 'grass', cooldown: 15 },
   confusion: { name: 'Confusión', type: 'psychic', kind: 'projectile', power: 30, reach: 450 },
   poison: { name: 'Residuos', type: 'poison', kind: 'projectile', power: 25, reach: 420, effect: 'poison', chance: .3 },
+  toxicspikes: { name: 'Púas Tóxicas', type: 'poison', kind: 'target', power: 0, reach: 360, hazard: 'toxic',
+    duration: 12, cooldown: 13, pp: 4, tags: ['status', 'debuff', 'crowdControl'] },
   spikes: { name: 'Espinas', type: 'poison', kind: 'target', power: 0, reach: 330, hazard: true, cooldown: 8 },
   spores: { name: 'Somnífero', type: 'grass', kind: 'projectile', power: 0, reach: 330, effect: 'sleep', chance: .55 },
   agility: { name: 'Agilidad', kind: 'guard', boost: 'speed' },
@@ -407,7 +425,11 @@ function validateLearnsets(data) {
     Number.isInteger(record[1]) && record[1] >= 0 && record[1] <= 100
   for (const [id] of battleRoster) {
     const entry = data.species[id]
-    if (!Array.isArray(entry?.moves) || !entry.moves.every(valid) || (entry.signature && !valid(entry.signature))) {
+    if (!Array.isArray(entry?.moves) || !entry.moves.every(valid) || (entry.signature && !valid(entry.signature)) ||
+        (entry.progression !== undefined && (!Array.isArray(entry.progression) || entry.progression.length !== 4 ||
+          new Set(entry.progression).size !== 4 || entry.progression.some(key => !Object.hasOwn(moves, key) || moves[key].ultimate || moves[key].struggle))) ||
+        (entry.roles !== undefined && (!Array.isArray(entry.roles) || entry.roles.length < 1 || entry.roles.length > 2 ||
+          new Set(entry.roles).size !== entry.roles.length || entry.roles.some(role => !['support', 'dps', 'bulky', 'control'].includes(role))))) {
       throw new Error('Invalid learnset for species ' + id)
     }
   }
@@ -454,6 +476,7 @@ const ultimateType = types => types.includes('steel') ? 'steel' :
 
 export function ultimateOptions(types, level, species) {
   if (level < ultimateLevel) return []
+  if (species === 327) return ['ultimate-spinda']
   const attacks = [...new Set([ultimateType(types), ...types])].map(type => 'ultimate-' + type).filter(key => moves[key])
   return supportSpecies.has(species) ? ['ultimate-sanctuary', ...attacks] : attacks
 }
@@ -474,6 +497,7 @@ function learnedFor(id) {
       }
     }
   }
+  for (const key of entries.keys()) if (!moveMatchesAnatomy(id, key)) entries.delete(key)
   return entries
 }
 
@@ -509,20 +533,30 @@ function authoredProgression(id, types, family) {
 export function movesFor(id, types, final, level = 100) {
   const [signature] = ultimateOptions(types, level, id)
   const root = lineage(id)[0]
-  const progression = [...authoredProgression(id, types, legacyFamily.get(root))]
+  const authored = learnsets.species[id]?.progression
+  const progression = [...(authored ?? authoredProgression(id, types, legacyFamily.get(root)))]
   const personal = learnsets.species[id]?.signature
   if (personal && level >= personal[1]) {
     const slot = personal[1] <= 1 ? 0 : personal[1] < 5 ? 0 : personal[1] < 10 ? 1 : personal[1] < 20 ? 2 : 3
+    const existing = progression.indexOf(personal[0])
+    if (existing >= 0) progression[existing] = progression[slot]
     progression[slot] = personal[0]
   }
-  return [...progression.slice(0, level >= 20 ? 4 : level >= 10 ? 3 : level >= 5 ? 2 : 1),
+  const legal = progression.filter(key => moveMatchesAnatomy(id, key))
+  if (legal.length < progression.length) {
+    for (const key of ['tackle', 'quick', 'swift', 'headbutt', 'guard']) {
+      if (!legal.includes(key)) legal.push(key)
+      if (legal.length >= progression.length) break
+    }
+  }
+  return [...legal.slice(0, level >= 20 ? 4 : level >= 10 ? 3 : level >= 5 ? 2 : 1),
     ...(signature ? [signature] : [])]
 }
 
 export function equippedMoves(id, types, final, level, selected, selectedAt, learned = []) {
   const defaults = movesFor(id, types, final, level).filter(key => !moves[key].ultimate)
   if (!Array.isArray(selected)) return defaults
-  const unlocked = [...moveOptions(id, types, final, level), ...learned]
+  const unlocked = [...moveOptions(id, types, final, level), ...learned.filter(key => moveMatchesAnatomy(id, key))]
   const legal = [...new Set(selected)].filter(key => unlocked.includes(key) && !moves[key].ultimate)
   if (!legal.length) return defaults
   const known = Number.isInteger(selectedAt) ? [...moveOptions(id, types, final, selectedAt), ...learned] : unlocked
@@ -554,11 +588,12 @@ export function moveOptions(id, types, final, level) {
   }
   if (hornFamilies.has(family)) options.push([5, 'horn'])
   if (spikeFamilies.has(family)) options.push([10, 'spikes'])
+  if (learnsets.species[id]?.roles?.includes('bulky') || bulkyBody(id)) options.push([10, 'taunt'], [16, 'sharedguard'])
   for (const [key, at] of learnedFor(id)) {
     if (!['shadowgrip', 'magneticpull', 'vinegrip'].includes(key)) options.push([Math.max(key === 'spikes' ? 10 : 5, at), key])
   }
   return [...new Set([...movesFor(id, types, final, level), ...options.filter(([at]) => level >= at).map(([, key]) => key),
-    ...ultimateOptions(types, level, id)])]
+    ...ultimateOptions(types, level, id)])].filter(key => moveMatchesAnatomy(id, key))
 }
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
@@ -616,18 +651,26 @@ export function validBattleBehaviour(behaviour, ids) {
   }
 }
 
+function bulkyBody(id) {
+  const row = battleSpecies(id)
+  if (!row) return false
+  const [hp, , defense, , specialDefense] = row[1]
+  return id === 213 || hp + (defense + specialDefense) / 2 >= 180
+}
 export function dexBattleRoles(id, tm) {
   const row = battleSpecies(id)
   if (!row) return []
-  const [, [hp, attack, defense, specialAttack, specialDefense], types, final] = row
+  const [, [, attack, , specialAttack], types, final] = row
+  const authoredRoles = learnsets.species[id]?.roles
+  if (Array.isArray(authoredRoles)) return authoredRoles
   const natural = moveOptions(id, types, final, 100).map(key => moves[key]).filter(move => move && !move.ultimate)
   const kit = [...new Set([...natural, ...[...tm.standard, ...tm.ancestral].map(key => moves[key]).filter(Boolean)])]
   const roles = []
   if ((supportSpecies.has(id) || natural.some(move => move.healAlly || move.healTeam || move.tactical?.target?.startsWith('ally') &&
       ['heal', 'hot', 'healZone'].includes(move.tactical.effect))) && kit.filter(roleSupport).length >= 2) roles.push('support')
   if (Math.max(attack, specialAttack) >= 85 && kit.filter(move => !move.ultimate && move.power >= 35).length >= 2) roles.push('dps')
-  if (hp + (defense + specialDefense) / 2 >= 180) roles.push('bulky')
-  if (natural.some(move => ['grip', 'taunt', 'mute', 'seal', 'root'].includes(move.tactical?.effect)) ||
+  if (bulkyBody(id)) roles.push('bulky')
+  if (id === 327 || natural.some(move => ['grip', 'taunt', 'mute', 'seal', 'root'].includes(move.tactical?.effect)) ||
       natural.filter(move => move.tags?.includes('crowdControl') || move.tags?.includes('debuff')).length >= 2) roles.push('control')
   return roles
 }
@@ -702,7 +745,7 @@ export const moveElement = move => move.type ??
 export function battleStatsAtLevel(id, stats, level, dna = 0, training) {
   const [hp, attack, defense, specialAttack, specialDefense, speed] = arenaBaseStats(id, stats).map((stat, index) => stat + (training ? (training[trainingRules.stats[index]] ?? 0) * trainingRules.statPerPoint : dna * 10))
   const factor = battleLevelFactor(level)
-  const baseSupport = supportSpecies.has(id) ? clamp(Math.round(105 + specialDefense * factor / Math.max(1, level) * 5.6), 110, 135) : 100
+  const baseSupport = pureSupportSpecies.has(id) ? 120 : 100
   return { maxHp: Math.round((55 + hp) * factor), attack: attack * factor, defense: defense * factor,
     specialAttack: specialAttack * factor, specialDefense: specialDefense * factor, speed: speed * factor,
     supportPower: baseSupport + (training?.supportPower ?? 0) * trainingRules.supportPerPoint }
@@ -735,7 +778,15 @@ function heldForm(id, item) {
 
 export const battleTeamSize = 4
 export const raidRoundSeconds = 30
-const supportSpecies = new Set([35, 36, 113, 176, 242, 531, 669, 670, 671, 683, 700, 764, 869, 876])
+const pureSupportSpecies = new Set([39, 40, 174, 177, 178, 242, 531])
+const supportSpecies = new Set([35, 36, 39, 40, 113, 174, 176, 177, 178, 242, 531, 669, 670, 671, 683, 700, 764, 869, 876])
+const recastBonus = (stat, range) => .15 * clamp((stat - 100) / range, 0, 1)
+function recastMultiplier(actor, move, speed) {
+  if (move.ultimate || move.struggle) return 1
+  const utility = !move.power || move.kind === 'support' || move.tactical || move.tags?.includes('crowdControl')
+  return 1 - (utility ? recastBonus(actor.supportPower ?? 100, trainingRules.maxPerStat * trainingRules.supportPerPoint) :
+    recastBonus(speed / battleLevelFactor(actor.level), 100))
+}
 const supportFactor = source => 1 + ((source.supportPower ?? 100) - 100) / 100
 const royalePreviewRoles = [
   [[76, 'defender', ['stonewall', 'followme', 'taunt', 'rockslide']],
@@ -1331,6 +1382,17 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       default: return false
     }
   }
+  function buffTargetPriority(target, effect) {
+    const defense = ['shield', 'endure', 'defenses', 'defense', 'specialDefense', 'reduce'].includes(effect)
+    if (defense) {
+      const isTank = target.behaviour === 'defender' || bulkyBody(target.id)
+      return Number(danger(target)) * 1000 + Number(isTank) * 400 + (1 - health(target)) * 100
+    }
+    const offense = effect === 'attack' ? target.attack : effect === 'specialAttack' ? target.specialAttack :
+      Math.max(target.attack, target.specialAttack)
+    return Number(['melee', 'ranged', 'mixed'].includes(target.behaviour)) * 400 -
+      Number(target.behaviour === 'defender' || target.behaviour === 'support') * 400 + offense
+  }
   function tacticalTargets(actor, move, preferred, planning = auto) {
     const { target, effect, cost } = move.tactical
     if (cost && actor.hp <= Math.ceil(actor.maxHp * cost)) return []
@@ -1351,7 +1413,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     eligible.sort((a, b) => effect === 'grip' ? targetBias(actor, a) - targetBias(actor, b) || distanceTo(actor, b) - distanceTo(actor, a) : effect === 'seal' ?
       (Number(Boolean(b.cast?.move.healingCast)) - Number(Boolean(a.cast?.move.healingCast))) * 400 +
         distanceTo(actor, a) - distanceTo(actor, b) :
-      effect === 'outgoing' ? Math.max(b.attack, b.specialAttack) - Math.max(a.attack, a.specialAttack) :
+      target !== 'enemy' && ['outgoing', 'attack', 'specialAttack', 'critical', 'tempo', 'shield', 'endure', 'defenses', 'defense', 'specialDefense', 'reduce'].includes(effect) ?
+        buffTargetPriority(b, effect) - buffTargetPriority(a, effect) :
       target === 'enemy' ? distanceTo(actor, a) - distanceTo(actor, b) :
       health(a) - health(b) + (effect === 'heal' ? (Number(danger(b)) - Number(danger(a))) * .12 : 0))
     return eligible.slice(0, 1)
@@ -1378,7 +1441,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         changeStages(target, move.tactical.stages, move.name)
         return
       case 'physicalDebuff':
-        ;(target.tactics ??= {})['attack-'] = { amount, source: actor, until: time + duration, harmful: true }
+        ;(target.tactics ??= {})['attack-'] = { amount: amount * supportFactor(actor), source: actor, until: time + duration, harmful: true }
         return
       case 'cleanse': target.status = target.confusion = null; target.damageStatuses = {}; if (!duration) return; break
       case 'restorePp': {
@@ -1472,8 +1535,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       case 'brace': target.knockback = 0; break
     }
     (target.tactics ??= {})[effect + (amount < 0 ? '-' : '+')] = {
-      amount: ['attack', 'specialAttack', 'defense', 'specialDefense', 'outgoing', 'aura', 'reduce', 'areaReduce'].includes(effect) &&
-        !move.tactical.target.startsWith('enem') ? amount * supportFactor(actor) : amount,
+      amount: ['attack', 'specialAttack', 'defense', 'specialDefense', 'outgoing', 'aura', 'reduce', 'areaReduce',
+        'movement', 'antiHeal', 'mark', 'critical', 'defenses'].includes(effect) ? amount * supportFactor(actor) : amount,
       source: actor, until: time + duration, harmful: move.tactical.target.startsWith('enem'),
       moveId: sealedMove
     }
@@ -1768,7 +1831,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       confirmDodge(actor, defender, move, 'ghost')
       return false
     }
-    const reduced = matchup === 0 ? 0 : clamp(matchup, 0.5, 1.6)
+    const reduced = matchup
     const category = moveDamageClass(move)
     const usesPhysical = category === 'adaptive' ? stagedStat(actor, 'attack') > stagedStat(actor, 'specialAttack') : category === 'physical'
     const offense = usesPhysical ? 'attack' : 'specialAttack'
@@ -1777,17 +1840,20 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       !usesPhysical && field?.kind === 'hail' && defender.types.includes('ice')
     const defense = defender[resistance] * (defender.abilities.has('sturdy') ? abilityRules.sturdyDefense : 1) *
       (!usesPhysical && defender.boosts.mind > time ? 1.65 : 1) * (weatherDefense ? 1.5 : 1)
-    const baseRatio = clamp(actor[offense] / Math.max(1, defender[resistance]), .55, 1.8)
-    const boostedRatio = clamp(actor[offense] / Math.max(1, defense), .55, 1.8) /
-      Math.max(.1, 1 + value(defender, resistance) + value(defender, 'defenses')) / stageMultiplier(defender, resistance)
+    const levelFactor = battleLevelFactor(actor.level)
+    const k = 150 * levelFactor
+    const armor = Math.max(0, defense * Math.max(.1, 1 + value(defender, resistance) + value(defender, 'defenses')) *
+      stageMultiplier(defender, resistance))
+    const defenseMultiplier = k / (armor + k)
+    const offenseMultiplier = 1.65 * clamp(actor[offense] / (115 * levelFactor), .55, 1.7)
     const mitigation = Math.max(value(defender, 'reduce'), value(defender, 'aura'), zoneValue(defender, 'safeZone'),
       move.kind === 'area' || move.ultimate ? value(defender, 'areaReduce') : 0)
     const solarCharge = ultimate?.actor === defender && ultimate.move.type === 'grass' && ultimate.pulse === 0
-    const trueShare = !move.ultimate && !move.struggle ?
-      1 - (1 - (move.trueDamage ?? 0)) * (1 - (actor.abilities.has('piercing-edge') ? abilityRules.piercingTrueDamage : 0)) : 0
-    const defendedRatio = Math.max(baseRatio * .5, boostedRatio * (1 - mitigation) *
+    const trueShare = !move.ultimate && !move.struggle ? Math.min(.1,
+      1 - (1 - (move.trueDamage ?? 0)) * (1 - (actor.abilities.has('piercing-edge') ? abilityRules.piercingTrueDamage : 0))) : 0
+    const defendedRatio = Math.max(.25, defenseMultiplier * (1 - mitigation) *
       defensiveMultiplier(defender, move, type, usesPhysical, matchup) * (solarCharge && !move.ultimate ? .7 : 1))
-    const statRatio = (defendedRatio * (1 - trueShare) + baseRatio * trueShare) *
+    const statRatio = offenseMultiplier * (defendedRatio * (1 - trueShare) + trueShare) *
       (1 + value(actor, offense)) * stageMultiplier(actor, offense) *
       (usesPhysical && hasStatus(actor, 'burn') && !actor.abilities.has('guts') ? .5 : 1)
     let sleepMultiplier = 1
@@ -1821,7 +1887,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       abilityRules.executionerDamage : 1
     const criticalDamage = critical ? 1.45 * (actor.abilities.has('sniper') ? abilityRules.sniperDamage : 1) : 1
     const ultimateDamage = Math.min(move.power, 78) * (.65 + actor.level / 100) * statRatio *
-      Math.min(matchup, 2) * stab * fieldMultiplier * itemMultiplier * abilityMultiplier * variance * execution
+      matchup * stab * fieldMultiplier * itemMultiplier * abilityMultiplier * variance * execution
     const rawDamage = move.ultimate ? Math.min(Math.round(ultimateDamage), Math.floor(defender.maxHp * .6)) :
       move.struggle ? Math.ceil(damageHealth(defender) * .2 * (actor.raidStats ? bossDamage : raidDamage) * fallenAllyMultiplier(actor) * execution *
         (actor.abilities.has('berserker') && actor.hp <= actor.maxHp * abilityRules.berserkerThreshold ? abilityRules.berserkerDamage : 1)) :
@@ -1919,7 +1985,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       if ((!defender.boss || stagedRaid) && move.ongoing === 'wrap' && !activeScreen(defender, 'status')) defender.slowUntil = defender.ongoing.ends
     }
     if ((!defender.boss || stagedRaid) && move.slow && matchup && defender.hp && !activeScreen(defender, 'status')) defender.slowUntil = time + 4
-    if (defender.hp && matchup && move.confuse && !defender.confusion && !activeScreen(defender, 'status')) {
+    if (defender.hp && matchup && move.confuse && !defender.confusion && !activeScreen(defender, 'status') &&
+        (move.confuseChance === undefined || random() < secondaryChance(actor, move.confuseChance))) {
       defender.confusion = { attempts: 0, ends: time + combatBalance.status.confusionSeconds }
     }
     if (defender.hp && statusLands) {
@@ -2019,10 +2086,11 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     actor.motion = move.animation ?? (isRanged(move) ? 'Shoot' : move.kind === 'guard' ? 'Idle' :
       ['area', 'target'].includes(move.kind) ? 'Special0' : 'Attack')
     const quickClaw = actor.heldItem === 'quick-claw' && random() < .18
-    actor.next = time + duration + clamp(1.4 - stagedStat(actor, 'speed') / 140, .45, 1.2) * (quickClaw ? .5 : 1) / weatherSpeed(actor)
+    const speed = stagedStat(actor, 'speed')
+    actor.next = time + duration + clamp(1.25 - speed / 175, .45, 1.1) * (quickClaw ? .5 : 1) / weatherSpeed(actor)
     if (move.power && actor.abilities.has('truant')) actor.truantUntil = time + duration + abilityRules.truantRecovery
     const tempo = move.power ? value(actor, 'tempo') : 0
-    actor.cooldowns[moveId] = time + duration + moveCooldown(move) * (1 + tempo)
+    actor.cooldowns[moveId] = time + duration + moveCooldown(move) * recastMultiplier(actor, move, speed) * (1 + tempo)
     if (move.kind === 'area') {
       const warning = { kind: 'warning', type: move.type, visual: move.visual,
         x: actor.boss && target && move.visual !== 'raid-geysers' ? target.x : actor.x, reach: move.reach, at: time, expires: time + duration }
@@ -2205,7 +2273,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       if (target?.hp > 0 && (actor.boss || cast.moveId === 'lightning' && field?.kind === 'rain' || Math.abs(target.x - actor.x) <= move.reach + 40 + extraReach(target))) {
         if (move.hazard) {
           const x = bound(target.x - actor.direction * Math.min(135, Math.abs(target.x - actor.x) * .44))
-          placeSpikes(actor, x, move.duration ?? 8, move.hazard === 'web' ? 'web' : 'poison')
+          placeSpikes(actor, x, move.duration ?? 8, move.hazard === 'web' ? 'web' : move.hazard === 'toxic' ? 'toxic' : 'poison')
           if (move.hazard === 'web') {
             const another = bound(x - actor.direction * 165)
             if (Math.abs(another - x) >= 85) placeSpikes(actor, another, move.duration, 'web')
@@ -2279,9 +2347,17 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     if (linked) restoreHealth(target, linked, Math.round(amount * value(linked, 'link')), 'Vínculo Vital', false)
   }
 
-  function advanceZones() {
+  function advanceZones(dt) {
     for (let index = zones.length - 1; index >= 0; index--) {
       const zone = zones[index]
+      if (zone.effect === 'magnetism' && zone.until > time) {
+        for (const target of actors) {
+          if (!target.hp || target.boss || !rivals(zone.source, target) || activeScreen(target, 'status')) continue
+          const gap = zone.x - target.x
+          if (Math.abs(gap) > zone.radius || Math.abs(gap) < 25) continue
+          target.x = bound(target.x + Math.sign(gap) * Math.min(Math.abs(gap) - 25, 125 * dt), target)
+        }
+      }
       if (zone.effect === 'healZone' && zone.next <= time && zone.next <= zone.until) {
         zone.next++
         for (const ally of actors) if (ally.hp && sameSquad(ally, zone.source) && distanceTo(ally, zone) <= zone.radius) {
@@ -2296,11 +2372,13 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   }
 
   function launch(actor, move, direction, target) {
-    projectiles.push({ actor, move, focus: stagedRaid && actor.boss ? target?.index : undefined, x: actor.x, origin: actor.x, direction, at: time, end: time + move.reach / 720, evaded: new Set() })
+    const destination = move.moveId === 'magnetism' ? bound(target?.x ?? actor.x + direction * move.reach) : undefined
+    projectiles.push({ actor, move, destination, focus: stagedRaid && actor.boss ? target?.index : undefined, x: actor.x, origin: actor.x, direction, at: time, end: time + move.reach / 720, evaded: new Set() })
     effects.push({ kind: 'muzzle', type: move.type, x: actor.x, direction, at: time, expires: time + .16 })
   }
 
   function placeSpikes(actor, x, seconds, kind = 'poison', allowedTargets) {
+    if (hazards.some(trap => trap.owner === actor.index && trap.kind === kind && trap.expires > time && Math.abs(trap.x - x) < 85)) return
     hazards.push({ kind, x, owner: actor.index, expires: time + seconds, affected: new Set(), allowedTargets })
     effects.push({ kind: 'hazard', visual: kind, x, at: time, expires: time + seconds })
   }
@@ -2321,14 +2399,15 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
         continue
       }
-      const damage = preventLethal(actor, redirectDamage(owner, actor, Math.min(actor.hp, Math.round(4 * raidDamageScale(owner))), 'poison'))
+      const damage = hazard.kind === 'toxic' ? 0 :
+        preventLethal(actor, redirectDamage(owner, actor, Math.min(actor.hp, Math.round(4 * raidDamageScale(owner))), 'poison'))
       actor.hp -= damage
-      creditDamage(owner, actor, damage, 'Espinas')
+      if (damage) creditDamage(owner, actor, damage, 'Espinas')
       if (!actor.hp) faint(actor)
-      effects.push({ kind: 'hit', type: 'poison', x: actor.x, target: actor.index, damage, at: time, expires: time + .6 })
+      if (damage) effects.push({ kind: 'hit', type: 'poison', x: actor.x, target: actor.index, damage, at: time, expires: time + .6 })
       const trap = moveStatusRule('spikes-trap')
       if (actor.hp && canReceiveStatus(actor, trap.effect) && (!actor.status || actor.status.kind === trap.effect && !actor.status.severe) &&
-          !immune[trap.effect].some(type => actor.types.includes(type)) && (trap.chance >= 1 || random() < trap.chance)) {
+          !immune[trap.effect].some(type => actor.types.includes(type)) && (hazard.kind === 'toxic' || trap.chance >= 1 || random() < trap.chance)) {
         actor.status = { source: hazard.owner, kind: trap.effect, severe: true, ends: statusEnd(time, trap.effect, trap.statusDuration), tick: time + 1, severity: 5 }
       }
       if (!actor.hp) break
@@ -2377,6 +2456,20 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
     if (time < scene.next) return
     const { actor, move, origin, direction } = scene
+    if (move.visual === 'chaotic-dance') {
+      if (!scene.pulse++) {
+        for (const target of actors) {
+          if (!target.hp || target === actor || target.danceReady > time) continue
+          target.danceReady = time + 10
+          target.danceUntil = time + move.duration
+          target.confusion = { attempts: 0, ends: target.danceUntil + 10 }
+          effects.push({ kind: 'target', type: 'psychic', visual: 'telekinesis', x: target.x, at: time, expires: time + move.duration })
+          onCombatEvent?.({ kind: 'tactic', time, source: actor.index, target: target.index, effect: 'confusion', moveId: 'ultimate-spinda' })
+        }
+        scene.next = time + move.duration
+      } else ultimate = null
+      return
+    }
     if (move.visual === 'sanctuary') {
       for (const ally of squadNear(actor, Infinity)) ally.sanctuaryUntil = time + move.duration
       effects.push({ kind: 'sanctuary', x: actor.x, at: time, expires: time + move.duration })
@@ -2506,7 +2599,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   }
 
   function immobilized(actor) {
-    return !actor.boss && (actor.rootedUntil > time || actor.status?.kind === 'freeze' || actor.status?.kind === 'sleep')
+    return !actor.boss && (actor.danceUntil > time || actor.rootedUntil > time || actor.status?.kind === 'freeze' || actor.status?.kind === 'sleep')
   }
 
   function advanceKnockback(actor, dt) {
@@ -2671,7 +2764,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       }
       const source = actors[status.source]
       const corrosion = status.kind === 'poison' && source?.abilities.has('corrosion') ? abilityRules.corrosionPoisonDamage : 1
-      const fraction = status.kind === 'burn' ? .025 : Math.min(.065, .01 + .005 * status.severity) * corrosion
+      const fraction = status.kind === 'burn' ? .025 : Math.min(.05, (.0125 + .0075 * status.severity) * corrosion)
       dealChip(actor, fraction, status.kind === 'burn' ? 'fire' : 'poison', status.kind, source)
     }
   }
@@ -2993,10 +3086,13 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       const fatigue = actor.lastMove === id ? Math.max(.66, 1 - ((actor.repeat ?? 1) - 1) * .12) : 1
       const setupWet = move.type === 'water' && move.power && !wet(target) &&
         squad.some(ally => offensive(ally).some(key => moves[key].type === 'electric'))
-      const score = move.ultimate ? 125 : move.struggle ? 65 : move.hazard ?
-        (enemy.status || immune.poison.some(type => enemy.types.includes(type)) ? 10 : 48) :
+      const score = move.ultimate ? 125 : move.struggle ? 65 : id === 'magnetism' ?
+        (zones.some(zone => zone.effect === 'magnetism' && zone.source === actor) ? -100 : 95) : move.hazard ?
+        ((move.hazard !== 'web' && (enemy.status || immune.poison.some(type => enemy.types.includes(type)))) ? 10 :
+          hazards.some(trap => trap.owner === actor.index && !trap.affected.has(enemy.index) && Math.abs(trap.x - enemy.x) < 160) ? 12 :
+          actor.id === 213 ? 78 : 48) :
         (move.power * (move.count ?? 1) * elementalCombo(move.type, target) +
-        (move.confuse && !target.confusion ? 88 : 0) + (setupWet ? 12 : 0) + (move.leech && !enemy.leech && !enemy.types.includes('grass') ? 44 : 0) +
+        (move.confuse && !target.confusion ? 88 * (move.confuseChance ?? 1) : 0) + (setupWet ? 12 : 0) + (move.leech && !enemy.leech && !enemy.types.includes('grass') ? 44 : 0) +
         (move.slow && !(enemy.slowUntil > time) ? 24 : 0) +
         (statusUseful ? (move.power ? 48 : 128) * statusChance(actor, move) : 0)) * matchup * fatigue * clamp(statBias, .85, 1.15)
       if (isRanged(move) && score > rangedScore) {
@@ -3174,7 +3270,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         advanceKnockback(actor, dt)
         if (ultimate?.actor === actor) continue
         if (actor.cast) {
-          resolve(actor, dt)
+          if (!(actor.danceUntil > time)) resolve(actor, dt)
           continue
         }
         const exhausted = actor.exhaustedUntil > time
@@ -3212,7 +3308,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
         geysers.splice(index, 1)
       }
-      advanceZones()
+      advanceZones(dt)
       if (hazards.length) for (const actor of actors) if (actor.hp > 0) stepOnSpikes(actor)
       for (let i = hazards.length - 1; i >= 0; i--) if (hazards[i].expires <= time) hazards.splice(i, 1)
       for (let i = queuedShots.length - 1; i >= 0; i--) {
@@ -3247,6 +3343,16 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
         const prior = shot.x
         shot.x += shot.direction * 720 * dt
+        if (shot.destination !== undefined) {
+          if ((shot.destination - shot.x) * shot.direction <= 0 || time >= shot.end) {
+            const x = shot.destination
+            zones.push({ source: shot.actor, x, radius: 290, effect: 'magnetism', until: time + shot.move.duration })
+            effects.push({ kind: 'target', type: 'electric', visual: 'psychic', x, at: time, expires: time + shot.move.duration })
+            onCombatEvent?.({ kind: 'tactic', time, source: shot.actor.index, moveId: 'magnetism', effect: 'pullZone' })
+            projectiles.splice(i, 1)
+          }
+          continue
+        }
         const left = Math.min(prior, shot.x) - 25
         const right = Math.max(prior, shot.x) + 25
         const contacts = actors.filter(actor => actor.hp && rivals(shot.actor, actor) && !shot.evaded.has(actor.index) &&

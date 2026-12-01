@@ -395,6 +395,43 @@ function reloadGameData(startup = false) {
   return { loaded, errors }
 }
 
+function restoreBundledGameData() {
+  const folder = configDirectory()
+  const profile = app.getPath('userData')
+  const files = configFiles.map(name => {
+    const filename = name + '.json'
+    const defaults = readFileSync(new URL('../ui/' + filename, import.meta.url))
+    parseConfig(name, defaults)
+    return { filename, defaults }
+  })
+  const backupPath = join(folder, 'backup-' + new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomBytes(3).toString('hex'))
+  mkdirSync(folder, { recursive: true })
+  for (const [source, label] of [[folder, 'data'], [profile, 'profile']]) {
+    for (const { filename } of files) {
+      const from = join(source, filename)
+      if (!statSync(from, { throwIfNoEntry: false })?.isFile()) continue
+      const destination = join(backupPath, label)
+      mkdirSync(destination, { recursive: true })
+      writeFileSync(join(destination, filename), readFileSync(from), { flag: 'wx' })
+    }
+  }
+  try {
+    for (const { filename, defaults } of files) {
+      const file = join(folder, filename)
+      const pending = file + '.restore-' + randomBytes(6).toString('hex')
+      try {
+        writeFileSync(pending, defaults, { flag: 'wx' })
+        renameSync(pending, file)
+      } finally {
+        rmSync(pending, { force: true })
+      }
+    }
+    return { ...reloadGameData(), backupPath: statSync(backupPath, { throwIfNoEntry: false }) ? backupPath : undefined }
+  } catch (error) {
+    return { loaded: [], errors: [error.message], backupPath: statSync(backupPath, { throwIfNoEntry: false }) ? backupPath : undefined }
+  }
+}
+
 async function syncShinyCue() {
   if (!syncDevice || syncingShinyCue) return
   const device = syncDevice
@@ -580,7 +617,7 @@ async function pollShop() {
     const request = body => fetch(endpoint, {
       method: body ? 'POST' : 'GET', redirect: 'error',
       headers: { Authorization: 'Bearer ' + syncDevice.token, 'Content-Type': 'application/json',
-        ...(!body ? { 'X-Shop-Prices': JSON.stringify(game.config.shopPrices), 'X-Shop-Family-Dna': '4', 'X-Shop-Quantity': '2', 'X-Web-Game': 'v2:' + Buffer.from(JSON.stringify(webGame)).toString('base64url'), 'X-Identity-Orders': '1', ...(publishedEncounter !== encounterSignal ? { 'X-Encounter-Changed': '1' } : {}), ...(fetchAdmin ? { 'X-Admin-Actions': '1' } : {}), ...(fetchLinks ? { 'X-Identity-Links': '1' } : {}) } : {}) },
+        ...(!body ? { 'X-Shop-Prices': JSON.stringify(game.config.shopPrices), 'X-Shop-Family-Dna': '4', 'X-Shop-Quantity': '3', 'X-Web-Game': 'v2:' + Buffer.from(JSON.stringify(webGame)).toString('base64url'), 'X-Identity-Orders': '1', ...(publishedEncounter !== encounterSignal ? { 'X-Encounter-Changed': '1' } : {}), ...(fetchAdmin ? { 'X-Admin-Actions': '1' } : {}), ...(fetchLinks ? { 'X-Identity-Links': '1' } : {}) } : {}) },
       body: body && JSON.stringify({ viewers: body }),
       signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(8000)])
     })
@@ -1961,10 +1998,23 @@ const server = createServer(async (req, res) => {
         }
         void syncGameData().catch(() => {})
       }
-      else if (action.reloadGameData === true || configFiles.includes(action.balanceData) || action.learnsets === 'choose' || action.raidBosses === 'choose') {
+      else if (action.restoreGameDefaults === true || action.reloadGameData === true || configFiles.includes(action.balanceData) || action.learnsets === 'choose' || action.raidBosses === 'choose') {
         if (simulating || battleStarting || communityBattleActive()) { res.writeHead(409).end(); return }
         let report
-        if (action.reloadGameData === true) report = reloadGameData()
+        if (action.restoreGameDefaults === true) {
+          const english = action.defaultsLanguage === 'en'
+          const choice = await dialog.showMessageBox(mainWindow, {
+            type: 'warning', defaultId: 0, cancelId: 0,
+            buttons: english ? ['Cancel', 'Load defaults'] : ['Cancelar', 'Cargar predeterminados'],
+            message: english ? 'Restore the JSON files bundled with this version?' : '¿Restaurar los JSON incluidos en esta versión?',
+            detail: english ? 'Your current JSON files will be backed up in DATA. The restored files will be loaded and synced to your community.'
+              : 'Los JSON actuales se respaldarán en DATA. Los archivos restaurados se cargarán y sincronizarán con tu comunidad.'
+          })
+          if (choice.response !== 1) { res.writeHead(204).end(); return }
+          if (simulating || battleStarting || communityBattleActive()) { res.writeHead(409).end(); return }
+          try { report = restoreBundledGameData() }
+          catch (error) { report = { loaded: [], errors: [error.message] } }
+        } else if (action.reloadGameData === true) report = reloadGameData()
         else {
           const name = action.learnsets === 'choose' ? 'learnsets' : action.raidBosses === 'choose' ? 'raid-bosses' : action.balanceData
           const selection = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] })
@@ -2093,7 +2143,19 @@ app.whenReady().then(() => {
         announceInLiveChats(botSignature(bot, (viewer ? '@' + viewer + ' · ' : '') + message))
       }
     } })
-  const bootConfig = reloadGameData(true)
+  const balanceMigration = join(profile, 'balance-defaults-1.3.json')
+  let bootConfig
+  if (statSync(balanceMigration, { throwIfNoEntry: false })?.isFile()) bootConfig = reloadGameData(true)
+  else {
+    try {
+      bootConfig = restoreBundledGameData()
+      if (!bootConfig.errors.length) writeFileSync(balanceMigration, JSON.stringify({
+        version: app.getVersion(), backupPath: bootConfig.backupPath
+      }), { flag: 'wx' })
+    } catch (error) {
+      bootConfig = { errors: ['Balance defaults: ' + error.message] }
+    }
+  }
   for (const error of bootConfig.errors) console.warn(error)
   if (savedProgress) persistGame()
   else game.setRunning(false)

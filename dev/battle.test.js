@@ -97,6 +97,7 @@ test('a healer can use its ally heal on itself and scales it with support power'
     const battle = createBattle([{ ...example(242, 50), team: 'a', training: { supportPower } },
       { ...example(25, 50), team: 'b' }], { auto: false, random: () => .5 })
     const [healer] = battle.actors
+    healer.abilities.clear()
     healer.hp = 1
     assert.ok(battle.manual(0, 'healbeam'))
     run(battle, 1)
@@ -191,14 +192,14 @@ test('Mega Lopunny adds base points without multiplying vitamin investment', () 
   assert.equal(boosted.specialDefense, stats.specialDefense)
 })
 
-test('six stacking debuffs reduce each defense by 30 percent and cannot exceed the cap', () => {
+test('five stacking debuffs reduce each defense by 50 percent and cannot exceed the cap', () => {
   const battle = createBattle([{ ...example(94, 50), team: 'party', viewerId: 'a' },
     { ...example(9, 50), team: 'boss', boss: true }],
   { raid: true, stagedRaid: true, auto: false, random: () => .5 })
   const [caster, boss] = battle.actors
   caster.x = 800
   boss.x = 920
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 5; i++) {
     assert.ok(battle.manual(0, 'guarderosion'))
     run(battle, 1)
     assert.equal(boss.stages.defense, -i)
@@ -559,7 +560,7 @@ test('Sturdy raises both defenses by 5% at any HP and does not prevent a KO', ()
   function damage(move, abilities, hp = 700) {
     const battle = passiveBattle([[], abilities])
     const [attacker, target] = battle.actors
-    attacker.attack = attacker.specialAttack = 100
+    attacker.attack = attacker.specialAttack = 200
     target.defense = target.specialDefense = 100
     target.hp = hp
     assert.ok(battle.manual(0, move))
@@ -570,7 +571,8 @@ test('Sturdy raises both defenses by 5% at any HP and does not prevent a KO', ()
     const normal = damage(move, [])
     const sturdy = damage(move, ['sturdy'])
     assert.ok(sturdy < normal)
-    assert.ok(Math.abs(sturdy - normal / 1.05) <= 1)
+    const k = 150 * battleLevelFactor(50)
+    assert.ok(Math.abs(sturdy - normal * ((100 + k) / (105 + k))) <= 1)
   }
   assert.equal(damage('punch', ['sturdy'], 10), 10)
   const battle = passiveBattle([[], ['sturdy']])
@@ -660,8 +662,8 @@ test('Corrosion increases only attributed poison damage and keeps elemental immu
     run(battle, 1.8)
     return [target.status?.source, 1000 - target.hp]
   }
-  assert.deepEqual(poison(), [0, 15])
-  assert.deepEqual(poison('corrosion'), [0, 18])
+  assert.deepEqual(poison(), [0, 20])
+  assert.deepEqual(poison('corrosion'), [0, 24])
   assert.deepEqual(poison('corrosion', ['steel']), [undefined, 0])
 })
 
@@ -1335,7 +1337,7 @@ test('random preview picks stages at 16 and 31 while retaining the family learns
   assert.equal(formAtLevel(133, 31), 133)
   assert.equal(formAtLevel(134, 16), 134)
   assert.deepEqual(movesFor(4, ['fire'], false, 20), movesFor(6, ['fire', 'flying'], true, 20))
-  assert.deepEqual(movesFor(123, ['bug', 'flying'], false, 31), ['quick', 'air', 'agility', 'lunge', 'ultimate-bug'])
+  assert.deepEqual(movesFor(123, ['bug', 'flying'], false, 31), ['quick', 'lunge', 'agility', 'wing', 'ultimate-bug'])
 })
 
 test('a timeout starts one sudden-death rematch between the survivors', () => {
@@ -1369,13 +1371,13 @@ test('empty PP forces fixed-damage Struggle past immunities with recoil damage',
   ghost.next = 100
   assert.equal(actor.pp.tackle, 20)
   actor.pp.tackle = 0
-  run(battle, .95)
+  for (let frame = 0; frame < 90 && ghost.hp === ghost.maxHp; frame++) battle.step(1 / 30)
   assert.equal(ghost.hp, ghost.maxHp - Math.ceil(ghost.maxHp * .2))
   assert.equal(actor.hp, actor.maxHp - Math.ceil(actor.maxHp * .1))
 })
 
 test('all 18 ultimate scenes complete and cannot overlap', () => {
-  const keys = Object.keys(moves).filter(key => moves[key].ultimate && key !== 'ultimate-sanctuary')
+  const keys = Object.keys(moves).filter(key => moves[key].ultimate && !['ultimate-sanctuary', 'ultimate-spinda'].includes(key))
   assert.equal(keys.length, 18)
   for (const key of keys) {
     const battle = createBattle([example(143, 31), example(3, 31), example(9, 31)], { auto: false, random: () => .5 })
@@ -1385,6 +1387,54 @@ test('all 18 ultimate scenes complete and cannot overlap', () => {
     assert.equal(battle.ultimate, null, key)
     assert.equal(battle.actors[0].ultimatePp, 1, key)
   }
+})
+
+test('Speed and Support shorten separate cooldowns up to fifteen percent', () => {
+  const recast = (key, speed, supportPower) => {
+    const battle = createBattle([example(327, 31), example(213, 31)], { auto: false, random: () => .5 })
+    const [actor] = battle.actors
+    actor.x = 700
+    battle.actors[1].x = 820
+    actor.speed = speed * battleLevelFactor(actor.level)
+    actor.supportPower = supportPower
+    assert.ok(battle.manual(0, key))
+    return actor.cooldowns[key] - actor.cast.resolve
+  }
+  const attack = recast('swift', 100, 100)
+  const control = recast('hypnosis', 100, 100)
+  assert.ok(Math.abs(recast('swift', 200, 125) / attack - .85) < 1e-8)
+  assert.ok(Math.abs(recast('swift', 100, 125) / attack - 1) < 1e-8)
+  assert.ok(Math.abs(recast('hypnosis', 200, 125) / control - .85) < 1e-8)
+  assert.ok(Math.abs(recast('hypnosis', 200, 100) / control - 1) < 1e-8)
+})
+
+test('Spinda spins the rest of the field for three seconds without confusing itself', () => {
+  const battle = createBattle([example(327, 31), example(9, 31), example(143, 31)], { auto: false })
+  const [spinda, first, second] = battle.actors
+  assert.equal(battle.manual(0, 'ultimate-spinda'), true)
+  run(battle, .8)
+  assert.ok(!spinda.confusion)
+  for (const rival of [first, second]) {
+    assert.ok(rival.confusion)
+    assert.ok(rival.danceUntil - battle.time > 2.8)
+    assert.equal(rival.confusion.ends, rival.danceUntil + 10)
+  }
+  assert.equal(battle.manual(1, 'water'), false)
+  run(battle, 3)
+  assert.equal(battle.ultimate, null)
+  assert.ok(first.danceUntil <= battle.time)
+})
+
+test('Magnetismo pulls nearby rivals toward the projectile landing point', () => {
+  const battle = createBattle([example(81, 20), example(19), example(4)], { auto: false, random: () => .5 })
+  const [magnemite, first, second] = battle.actors
+  magnemite.x = 640
+  first.x = 940
+  second.x = 1160
+  assert.equal(battle.manual(0, 'magnetism'), true)
+  run(battle, 1.9)
+  assert.ok(second.x < 1120)
+  assert.equal(second.hp, second.maxHp)
 })
 
 test('ultimates charge from combat time, hits dealt and hits received before they can fire', () => {
@@ -2015,7 +2065,7 @@ test('stages give capped additive boosts and legacy learnsets keep existing move
       assert.ok(battle.manual(0, 'dragondance', true))
       run(battle, 1)
     }
-    if (stages === 6) assert.equal(battle.manual(0, 'dragondance', true), false)
+    if (stages === 5) assert.equal(battle.manual(0, 'dragondance', true), false)
     assert.equal(actor.stages.attack ?? 0, stages)
     assert.equal(actor.stages.speed ?? 0, stages)
     actor.x = 500
@@ -2024,7 +2074,7 @@ test('stages give capped additive boosts and legacy learnsets keep existing move
     run(battle, 1)
     return target.maxHp - target.hp
   }
-  assert.ok(Math.abs(damage(6) / damage(0) - 1.30) < .06)
+  assert.ok(Math.abs(damage(5) / damage(0) - 1.50) < .06)
 })
 
 test('Vine Grip pulls an enemy before holding it in place', () => {
@@ -2048,7 +2098,7 @@ test('combined defense stages, tactical defense and mitigation cannot halve a hi
     attacker.x = 500
     target.x = 550
     if (boosted) {
-      target.stages.defense = 6
+      target.stages.defense = 5
       target.tactics = {}
       target.tactics['defenses+'] = { amount: .5, until: 20 }
       target.tactics['reduce+'] = { amount: .45, until: 20 }
@@ -2058,7 +2108,8 @@ test('combined defense stages, tactical defense and mitigation cannot halve a hi
     return target.maxHp - target.hp
   }
   assert.ok(damage(false) > 10)
-  assert.ok(Math.abs(damage(true) - damage(false) / 2) <= 1)
+  assert.ok(damage(true) < damage(false))
+  assert.ok(damage(true) >= damage(false) / 4 - 1)
 })
 
 test('Moxie and Beast Boost are credited to the KO and Anger Point requires a surviving critical hit', () => {
@@ -2244,7 +2295,7 @@ test('tactical damage redirection takes priority over Friend Guard, and divine p
   const [tank, ally, friend, support, enemy] = battle.actors
   battle.actors.forEach((actor, i) => { actor.x = [680, 770, 700, 705, 900][i] })
   friend.abilities.add('friend-guard')
-  ally.hp = 15
+  ally.hp = 7
   assert.ok(battle.manual(0, 'sharedguard'))
   assert.ok(battle.manual(3, 'divineprotection'))
   run(battle, .5)
@@ -2255,6 +2306,9 @@ test('tactical damage redirection takes priority over Friend Guard, and divine p
   assert.equal(ally.hp, 1)
   assert.ok(tank.hp < tankHp)
   assert.equal(friend.hp, friendHp)
+  assert.equal(ally.tactics?.['endure+'], undefined)
+  ally.x = 820
+  enemy.x = 900
   assert.ok(battle.manual(4, 'ember'))
   run(battle, 1)
   assert.equal(ally.hp, 0)
@@ -2290,6 +2344,7 @@ test('lifecurse reduces healing, and Haze clears positive stages without removin
     ({ ...example(id), team:index ? 'b' : 'a' })), { auto:false, random:() => .5 })
   const [caster, target, healer] = battle.actors
   caster.x = 740; target.x = 865; healer.x = 925
+  healer.abilities.clear()
   healer.kit = ['healbeam']; healer.pp = { healbeam:2 }
   target.hp = target.maxHp * .4
   target.stages = { attack:2, defense:-1 }

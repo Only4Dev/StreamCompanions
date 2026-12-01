@@ -74,8 +74,8 @@ export function describeTactic(move, en = false) {
       specialAttack: l('Ataque Especial', 'Special Attack'), specialDefense: l('Defensa Especial', 'Special Defense')
     }
     details.push(Object.entries(move.tactical.stages).map(([stat, value]) => statNames[stat] + ' ' + value).join(' / '))
-    details.push(l('Cada nivel reduce la estadística un 5%, hasta 6 niveles. Dura hasta el final del combate o hasta ser limpiado.',
-      'Each stage reduces the stat by 5%, up to 6 stages. Lasts until the end of battle or until cleared.'))
+    details.push(l('Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.',
+      'Each stage reduces the stat by 10%, up to 5 stages. Lasts until the end of battle or until cleared.'))
   }
   if (move.name === 'Mofa') details.push(l('Interrumpe la preparación de movimientos de apoyo en rivales normales.',
     'Interrupts support windups on regular opponents.'))

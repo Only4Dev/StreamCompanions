@@ -412,7 +412,10 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.deepEqual((await readStatus()).hatch, batch.map(({ rules, ...entry }) => entry))
   assert.match(await readDex(), /Capturado 7\/20/)
   const mewtwoDex = await worker.fetch(new Request(dexUrl + '&q=mewtwo', { headers: cookie }), { DB: D1 })
-  assert.doesNotMatch(await mewtwoDex.text(), /class="dex-capture-progress"/)
+  const visibleMewtwo = [...(await mewtwoDex.text()).matchAll(/<li class="slot [^]*?<\/li>/g)]
+    .map(([card]) => card).find(card => !card.slice(0, card.indexOf('>')).includes(' data-dex-hidden'))
+  assert.ok(visibleMewtwo)
+  assert.doesNotMatch(visibleMewtwo, /class="dex-capture-progress"/)
   db.prepare('UPDATE community_stream_status SET platforms = ? WHERE community_id = ?').run(channels, 'stream')
   const requestTracker = () => worker.fetch(new Request(base + '/live/action?community=stream&platform=twitch', {
     method: 'POST', headers: { ...cookie, Origin: base },

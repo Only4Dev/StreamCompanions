@@ -31,6 +31,7 @@ export const hatchStyles = `
 .egg-waves i{grid-area:1/1;width:43%;aspect-ratio:1;border:2px solid var(--glow);border-radius:50%;opacity:0;transform:scale(.13);box-shadow:0 0 18px var(--glow),inset 0 0 10px var(--glow);animation:egg-wave var(--hatch-time) ease-out both}
 .egg-waves i+i{width:54%;animation-delay:130ms;font-size:0}
 .egg-dialog[data-rarity=common] .egg-waves i+i{display:none}
+.hatch-space-loading .egg-stage:not(.hatch-space-active)>:not(canvas){visibility:hidden;animation-play-state:paused}.hatch-space-loading .egg-stage:not(.hatch-space-active) :is(.egg-shell i,.egg-shell b){animation-play-state:paused}
 .egg-shell{position:relative;width:clamp(100px,33vw,145px);aspect-ratio:1;filter:drop-shadow(0 0 14px var(--glow));animation:egg-charge var(--hatch-time) both}
 .egg-shell i{position:absolute;inset:0;background:url('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/egg.png') center 51%/300% no-repeat;image-rendering:pixelated}
 .egg-shell i:first-child{clip-path:polygon(0 0,100% 0,100% 51%,68% 49%,57% 57%,43% 46%,30% 54%,0 48%);animation:egg-top var(--hatch-time) both}
