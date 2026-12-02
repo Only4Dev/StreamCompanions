@@ -17,6 +17,7 @@ import { helpPage } from './help.js'
 import { aboutCopy, projectLinks } from '../ui/about.js'
 import appPackage from '../package.json' with { type: 'json' }
 import { webEnglish } from "./web-copy.js"
+import { policies, policyLinks } from './policies.js'
 import { platformPng } from './portal-platform-icons.js'
 import { tiktokAccountLink, tikTokLiveUrl, trustedTikTokCommunity, viewerPattern } from './tiktok.js'
 import { authorizeUrl, eraseAccount, platformIdentity, providerConfig, sessionKey, signIn, unlinkIdentity } from './auth.js'
@@ -572,7 +573,7 @@ function renderPage(body, status, language, theme, url, signedIn) {
   return new Response('<!doctype html><html lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
     '<title>Stream Companions</title><link rel="stylesheet" href="/assets/portal-v4.css"><link rel="preload" href="/assets/portal-controls.js?v=9" as="script">' +
     '<main>' + (signedIn ? '<header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
-    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' : '') + body + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=9" defer></script></main></html>', { status, headers })
+    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' : '') + body + policyLinks(language === 'en') + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=9" defer></script></main></html>', { status, headers })
 }
 
 function redirect(location, cookies) {
@@ -1388,6 +1389,9 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const game = community && platform !== 'tiktok' ? await renderLiveGame(request, env.DB, url, language) : ''
     return page((community ? communityTabs(community, language, 'live', url.searchParams.get('region') ?? 'kanto') : '') +
       (game ? '<div class="live-layout">' + watch + game + '</div>' : watch) )
+  }
+  if (request.method === 'GET' && ['/privacy', '/terms'].includes(url.pathname)) {
+    return page(policies(url.pathname, language === 'en'))
   }
   if (request.method === 'GET' && url.pathname === '/' && url.searchParams.get('tab') === 'about') {
     if (!identity) return redirect('/', [])
