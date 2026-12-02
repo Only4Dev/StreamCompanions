@@ -652,6 +652,12 @@ const staticDexHtml = new Map()
 const dexSearchText = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
 
 export async function portal(request, url, env) {
+  if (['GET', 'HEAD'].includes(request.method) && url.pathname === '/tiktokTw1LnP0qX3GoqbHSN1um37eIS23CrMUy.txt') {
+    const bytes = Uint8Array.from(atob('dGlrdG9rLWRldmVsb3BlcnMtc2l0ZS12ZXJpZmljYXRpb249VHcxTG5QMHFYM0dvcWJIU04xdW0zN2VJUzIzQ3JNVXk='), char => char.charCodeAt(0))
+    return new Response(request.method === 'HEAD' ? null : bytes, { headers: {
+      'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'
+    } })
+  }
   const platformIcon = request.method === 'GET' && /^\/assets\/platform-(twitch|kick|tiktok)-v1\.png$/.exec(url.pathname)
   if (platformIcon) return new Response(Uint8Array.from(atob(platformPng[platformIcon[1]]), byte => byte.charCodeAt(0)), {
     headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' }
