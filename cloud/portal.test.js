@@ -89,11 +89,11 @@ test('a signed-in viewer can save unlocked moves for an owned variant only', asy
       if (sql.startsWith('SELECT s.viewer_id')) return { first: async () => ({ viewer_id: 'twitch:123', account_id: 'owner' }) }
       if (sql.includes('community_game_data')) return { all: async () => ({ results: [] }) }
       if (sql.includes('shop_online') || sql.includes('community_ability_rosters')) return { first: async () => null }
-      if (sql.includes('row_number')) return { all: async () => ({ results: [{
+      if (sql.startsWith('SELECT p.community_id, p.viewer_id, p.payload')) return { first: async () => ({
         community_id: 'channel', viewer_id: 'twitch:123',
         payload: JSON.stringify({ collection: { Rattata: 0, Charmander: 30 ** 2 * 120, Charizard: 30 ** 2 * 120,
           Dreepy: 15 ** 2 * 120, Drakloak: 15 ** 2 * 120 }, tmFragments: 1, tmMoves: { 4: ['flareblitz'] } })
-      }] }) }
+      }) }
       if (sql.startsWith('SELECT moves')) return { first: async () => saved ? { moves: saved[3] } : null }
       return { run: async () => { saved = args } }
     } }
@@ -188,7 +188,7 @@ test('the portal uses the authenticated viewer and escapes synced display names'
   const db = {
     prepare(sql) {
       return {
-        bind(id) {
+        bind(id, community) {
           if (sql.includes('community_ability_rosters')) return { first: async () => null }
           if (sql.includes('community_game_data')) return { all: async () => ({ results: [] }) }
           if (sql.includes('web_sessions')) {
@@ -196,10 +196,14 @@ test('the portal uses the authenticated viewer and escapes synced display names'
             return { first: async () => ({ viewer_id: 'twitch:123', account_id: 'sc-account' }) }
           }
           assert.equal(id, 'sc-account')
-          return { all: async () => ({ results: [{ community_id: 'only4gx', updated_at: 0,
+          if (sql.startsWith('SELECT DISTINCT p.community_id')) {
+            assert.doesNotMatch(sql, /payload/)
+            return { all: async () => ({ results: [{ community_id: 'only4gx' }] }) }
+          }
+          return { first: async () => community === 'only4gx' ? ({ community_id: 'only4gx', updated_at: 0,
             payload: JSON.stringify({ displayName: '<Viewer>', balls: { normal: 4, great: 0, ultra: 0, master: 0 },
               collection: { Weedle: 120, "Weedle ✦": 0, Exeggutor: 108000, "Alolan Exeggutor": 108000 }, metrics: { wins: 4, losses: 2, summonMinutes: 93 } })
-          }] }) }
+          }) : null }
         }
       }
     }

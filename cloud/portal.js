@@ -1663,14 +1663,6 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     '<a class="guest-help" href="/?tab=help">' + (en ? 'How to play' : 'Cómo jugar') + '</a></div><div class="art" aria-hidden="true"><div class="stars"><span>✦</span><span>✧</span></div><div class="mascot">••</div></div></section>'
   )
 
-  const { results } = await env.DB.prepare(
-    'SELECT entries.*, COALESCE(k.login, entries.community_id) AS community_name FROM (' +
-    'SELECT community_id, viewer_id, payload, updated_at FROM (' +
-    "SELECT p.community_id, p.viewer_id, p.payload, p.updated_at, row_number() OVER (PARTITION BY p.community_id ORDER BY CASE WHEN p.viewer_id LIKE 'twitch:%' THEN 0 ELSE 1 END, p.updated_at DESC, p.viewer_id) AS entry " +
-    'FROM viewer_progress p JOIN account_identities i ON p.viewer_id = i.viewer_id WHERE i.account_id = ?' +
-    ') WHERE entry = 1) entries LEFT JOIN kick_channels k ON k.community_id = entries.community_id ' +
-    "AND entries.community_id LIKE 'kick-%' ORDER BY entries.community_id"
-  ).bind(identity.account_id).all()
   if (url.searchParams.has('account')) {
     const { results: linked } = await env.DB.prepare(
       'SELECT viewer_id, login FROM account_identities WHERE account_id = ? AND detached_at IS NULL ORDER BY viewer_id'
@@ -1709,10 +1701,23 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     return page('<section class="sheet"><h1>' + t("Cuentas vinculadas") + '</h1>' + (message ? '<p role="status">' + message + '</p>' : '') + '<p>' + (en ? 'Use !poke join in the streamer’s chat, then sign in here with that same account to see the community.' : 'Usa !poke join en el chat del streamer. Después, entra aquí con esa misma cuenta para ver su comunidad.') + '</p><div class="meta account-rule">' + (en ? 'Playing on Twitch and Kick?' : '¿Juegas en Twitch y Kick?') + ' ' + helpHint('Multistream', en ? 'You can link your other platform here after signing in. Use either linked account to play in the same community and keep your progress together.' : 'Después de iniciar sesión, puedes vincular tu otra plataforma aquí. Juega con cualquiera de tus cuentas vinculadas en la misma comunidad para conservar tu progreso.') + '</div><ul class="community-list">' + rows +
       '</ul>' + tikTokLink + '<p class="account-back"><a class="button" href="/">' + t("Volver a comunidades") + '</a></p><hr><p><a class="danger-action" href="/auth/delete">' + deleteLabel + '</a></p></section>')
   }
-  const selected = results.find(row => row.community_id === url.searchParams.get('community'))
+  const communityId = url.searchParams.get('community')
+  const selected = communityId ? await env.DB.prepare(
+    'SELECT p.community_id, p.viewer_id, p.payload, p.updated_at, COALESCE(k.login, p.community_id) AS community_name ' +
+    'FROM viewer_progress p JOIN account_identities i ON p.viewer_id = i.viewer_id ' +
+    "LEFT JOIN kick_channels k ON k.community_id = p.community_id AND p.community_id LIKE 'kick-%' " +
+    'WHERE i.account_id = ? AND p.community_id = ? ' +
+    "ORDER BY CASE WHEN p.viewer_id LIKE 'twitch:%' THEN 0 ELSE 1 END, p.updated_at DESC, p.viewer_id LIMIT 1"
+  ).bind(identity.account_id, communityId).first() : null
   if (editing && !selected) return new Response(null, { status: 404 })
   const logout = '<form class="logout" method="post" action="/auth/logout"><button>' + t("Cerrar sesión") + '</button></form>'
   if (!selected) {
+    const { results } = await env.DB.prepare(
+      'SELECT DISTINCT p.community_id, COALESCE(k.login, p.community_id) AS community_name ' +
+      'FROM account_identities i JOIN viewer_progress p ON p.viewer_id = i.viewer_id ' +
+      "LEFT JOIN kick_channels k ON k.community_id = p.community_id AND p.community_id LIKE 'kick-%' " +
+      'WHERE i.account_id = ? ORDER BY p.community_id'
+    ).bind(identity.account_id).all()
     const communities = results.map(row => '<li><a class="button" href="?' +
       escape(new URLSearchParams({ community: row.community_id })) + '">' + escape(row.community_name ?? row.community_id) + '</a></li>').join('')
     return page('<div class="toolbar"><p class="meta">Viewer · ' + escape(identity.login || 'Viewer') + '</p>' + '<div class="album-actions"><a class="button" href="/?account=1">' + t("Cuentas vinculadas") + '</a>' + logout + '</div>' +
