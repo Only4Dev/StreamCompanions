@@ -14,29 +14,33 @@ export function providerConfig(env, provider) {
   return id && secret ? { id, secret } : null
 }
 
-async function oauthJson(url, options, provider, stage) {
+async function oauthJson(url, options, provider, stage, report = () => {}) {
   try {
     const response = await fetch(url, { ...options, redirect: 'manual', signal: AbortSignal.timeout(8000) })
     if (response.ok) return await response.json()
+    report(stage + '_http_' + response.status)
     console.warn(JSON.stringify({ event: 'viewer_oauth_failure', provider, stage, status: response.status }))
     return null
   } catch {
+    report(stage + '_network_or_json')
     console.warn(JSON.stringify({ event: 'viewer_oauth_failure', provider, stage, status: 'network_or_json' }))
     return null
   }
 }
 
-export async function platformIdentity(provider, config, code, redirect, verifier, includeToken = false) {
+export async function platformIdentity(provider, config, code, redirect, verifier, includeToken = false, report = () => {}) {
   if (provider === 'tiktok') {
     const token = await oauthJson('https://open.tiktokapis.com/v2/oauth/token/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Cache-Control': 'no-cache' },
       body: new URLSearchParams({ client_key: config.id, client_secret: config.secret, code,
         grant_type: 'authorization_code', redirect_uri: redirect }).toString()
-    }, provider, 'token')
+    }, provider, 'token', report)
+    if (!token) return null
     if (typeof token?.access_token !== 'string' || !token.access_token || !tiktokOpenId.test(token.open_id ?? '')) {
       const diagnostic = ['invalid_client', 'invalid_grant', 'invalid_request', 'unauthorized_client'].includes(token?.error)
         ? token.error : 'unexpected_token_response'
+      report(diagnostic)
       console.warn(JSON.stringify({ event: 'viewer_oauth_failure', provider, stage: 'token_payload', diagnostic }))
       return null
     }
@@ -44,11 +48,14 @@ export async function platformIdentity(provider, config, code, redirect, verifie
     const fields = profile ? 'open_id,display_name,username' : 'open_id,display_name'
     const data = await oauthJson('https://open.tiktokapis.com/v2/user/info/?fields=' + fields, {
       headers: { Authorization: 'Bearer ' + token.access_token }
-    }, provider, 'identity')
+    }, provider, 'identity', report)
+    if (!data) return null
     const user = data?.data?.user
     if (user?.open_id !== token.open_id) {
-      console.warn(JSON.stringify({ event: 'viewer_oauth_failure', provider, stage: 'identity_payload',
-        diagnostic: user?.open_id ? 'identity_mismatch' : 'missing_identity' }))
+      const diagnostic = ['scope_not_authorized', 'access_token_invalid', 'invalid_params', 'rate_limit_exceeded'].includes(data.error?.code)
+        ? data.error.code : user?.open_id ? 'identity_mismatch' : 'missing_identity'
+      report(diagnostic)
+      console.warn(JSON.stringify({ event: 'viewer_oauth_failure', provider, stage: 'identity_payload', diagnostic }))
       return null
     }
     return { viewerId: 'tiktok:' + user.open_id, login: profile ? String(user.username ?? '') : '', verifiedUsername: Boolean(profile && user.username) }

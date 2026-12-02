@@ -1566,8 +1566,11 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
         console.warn(JSON.stringify({ event: 'viewer_oauth_failure', provider, stage: !code ? 'cancelled_or_missing_code' : 'flow_cookie' }))
         return page('<p>' + t("La autorización venció o fue cancelada.") + ' <a href="/auth/' + provider + '">' + (language === 'en' ? 'Try sign-in again' : 'Volver a iniciar sesión') + '</a></p>', 400)
       }
-      const verified = await platformIdentity(provider, config, code, callback, verifier)
-      if (!verified) return page('<p>' + t("No se pudo verificar la cuenta.") + ' <a href="/">' + t("Volver") + '</a></p>', 502)
+      let diagnostic
+      const verified = await platformIdentity(provider, config, code, callback, verifier, false, value => { diagnostic = value })
+      if (!verified) return page('<p>' + t("No se pudo verificar la cuenta.") +
+        (provider === 'tiktok' && diagnostic ? ' <code>TikTok: ' + escape(diagnostic) + '</code>' : '') +
+        ' <a href="/">' + t("Volver") + '</a></p>', 502)
       const newSession = await signIn(env.DB, verified, linkSession ? identity.account_id : null)
       if (!newSession && !linkSession) return page('<p>' + (language === 'en'
         ? 'This sign-in was unlinked. Sign in with your other platform to reconnect it.'
