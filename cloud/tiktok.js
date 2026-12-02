@@ -1,8 +1,9 @@
-import { authorizeUrl, platformIdentity, providerConfig, sessionKey } from './auth.js'
+import { authorizeUrl, platformIdentity, providerConfig, sessionKey, tiktokOpenId } from './auth.js'
 
 export const validTikTokLogin = value => typeof value === 'string' && /^[a-z0-9_.]{1,24}$/i.test(value)
 export const tikTokLiveUrl = login => 'https://www.tiktok.com/@' + encodeURIComponent(login) + '/live'
-export const viewerPattern = /^(?:(?:twitch|kick|tiktok-chat):\d{1,24}|tiktok:[a-zA-Z0-9_-]{1,160})$/
+export const viewerPattern = { test: value => /^(?:twitch|kick|tiktok-chat):\d{1,24}$/.test(value) ||
+  (value.startsWith('tiktok:') && tiktokOpenId.test(value.slice(7))) }
 export const trustedTikTokCommunity = (env, community) => (env.TIKTOK_LINK_TRUSTED_COMMUNITIES ?? '').split(',').map(value => value.trim()).includes(community)
 const hex = /^[a-f0-9]{64}$/
 const statePattern = /^sc-tiktok-[a-f0-9]{64}$/

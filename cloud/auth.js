@@ -1,5 +1,6 @@
 const randomId = () => crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', '')
 const duration = 86_400_000
+export const tiktokOpenId = /^[a-zA-Z0-9_.+\/=-]{1,256}$/
 
 export async function sessionKey(token) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
@@ -29,17 +30,27 @@ export async function platformIdentity(provider, config, code, redirect, verifie
   if (provider === 'tiktok') {
     const token = await oauthJson('https://open.tiktokapis.com/v2/oauth/token/', {
       method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Cache-Control': 'no-cache' },
       body: new URLSearchParams({ client_key: config.id, client_secret: config.secret, code,
-        grant_type: 'authorization_code', redirect_uri: redirect })
+        grant_type: 'authorization_code', redirect_uri: redirect }).toString()
     }, provider, 'token')
-    if (typeof token?.access_token !== 'string' || !/^[a-zA-Z0-9_-]{1,160}$/.test(token.open_id ?? '')) return null
-    const profile = token.scope?.split(',').includes('user.info.profile')
+    if (typeof token?.access_token !== 'string' || !token.access_token || !tiktokOpenId.test(token.open_id ?? '')) {
+      const diagnostic = ['invalid_client', 'invalid_grant', 'invalid_request', 'unauthorized_client'].includes(token?.error)
+        ? token.error : 'unexpected_token_response'
+      console.warn(JSON.stringify({ event: 'viewer_oauth_failure', provider, stage: 'token_payload', diagnostic }))
+      return null
+    }
+    const profile = typeof token.scope === 'string' && token.scope.split(',').some(scope => scope.trim() === 'user.info.profile')
     const fields = profile ? 'open_id,display_name,username' : 'open_id,display_name'
     const data = await oauthJson('https://open.tiktokapis.com/v2/user/info/?fields=' + fields, {
       headers: { Authorization: 'Bearer ' + token.access_token }
     }, provider, 'identity')
     const user = data?.data?.user
-    if (user?.open_id !== token.open_id) return null
+    if (user?.open_id !== token.open_id) {
+      console.warn(JSON.stringify({ event: 'viewer_oauth_failure', provider, stage: 'identity_payload',
+        diagnostic: user?.open_id ? 'identity_mismatch' : 'missing_identity' }))
+      return null
+    }
     return { viewerId: 'tiktok:' + user.open_id, login: profile ? String(user.username ?? '') : '', verifiedUsername: Boolean(profile && user.username) }
   }
   const isKick = provider === 'kick'
