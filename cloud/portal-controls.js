@@ -2,11 +2,11 @@ export const portalControlStyles = `
 @keyframes portal-fallback-reveal{to{visibility:visible}}
 html:not([data-portal-ready]) :is(.move-options,[data-portal-page],select[data-picker]){visibility:hidden;animation:portal-fallback-reveal 0s 1s forwards}
 .dex-grid [data-family-highlight]{outline:2px solid #6664ac;outline-offset:1px}
-.portal-pagination>span:first-of-type{display:flex;align-items:center;gap:5px}.portal-pagination [aria-current="page"]{background:var(--mint)}.portal-hint svg{display:block;width:14px;height:14px}.portal-hint summary{border:0!important}
+.portal-hint svg{display:block;width:14px;height:14px}.portal-hint summary{border:0!important}
 [data-theme="dark"] .wallet-badge{color:#fff;background:#24483f}
 .egg-layout .egg-purchase-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;width:100%}.egg-layout .egg-purchase-options form{display:flex;min-width:0;margin:0}.egg-layout .egg-purchase-options button{min-height:48px;height:100%;padding-inline:5px}
 .shop-grid>li{grid-template-rows:auto auto auto 1fr;align-content:stretch}.shop-grid>li>form,.shop-grid>li>.egg-purchase-options{align-self:end}.shop-grid>li:has(>form){display:flex;flex-direction:column;align-items:center}.shop-grid>li:has(>form)>form{margin-top:auto}.shop-grid>li:has(>form)>small{order:-1}
-.portal-picker{box-sizing:border-box;inline-size:min(620px,calc(100vw - 24px));max-inline-size:none;overflow-y:auto;scrollbar-gutter:stable}.portal-picker .picker-grid{grid-template-rows:repeat(3,6.25rem);grid-auto-rows:6.25rem}.portal-picker .portal-pagination{display:grid;grid-template-columns:2.5rem 6ch 2.5rem;justify-content:center;align-items:center;min-height:42px;margin-bottom:0;text-align:center;font-variant-numeric:tabular-nums}.portal-picker .portal-pagination[hidden]{display:grid!important;visibility:hidden}
+.portal-picker{box-sizing:border-box;inline-size:min(620px,calc(100vw - 24px));max-inline-size:none;overflow-y:auto;scrollbar-gutter:stable}.portal-picker .picker-grid{grid-template-rows:repeat(3,6.25rem);grid-auto-rows:6.25rem}.portal-picker .portal-pagination{margin-bottom:0}.portal-picker .portal-pagination[hidden]{display:grid!important;visibility:hidden}
 [data-initial-item-tabs]:has(button[data-filter="boost"][aria-selected="true"])+[data-groups]>:not([data-group="boost"]),[data-initial-item-tabs]:has(button[data-filter="battle"][aria-selected="true"])+[data-groups]>:not([data-group="battle"]),[data-initial-item-tabs]:has(button[data-filter="berry"][aria-selected="true"])+[data-groups]>:not([data-group="berry"]),[data-initial-item-tabs]:has(button[data-filter="mega"][aria-selected="true"])+[data-groups]>:not([data-group="mega"]){display:none!important}
 .portal-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.portal-tabs button{background:var(--paper);color:var(--ink);box-shadow:none;padding:6px 12px}.portal-tabs button[aria-selected="true"]{background:var(--mint);color:#19332d}[data-theme="dark"] .portal-tabs button[aria-selected="true"],[data-theme="dark"] .portal-filters button[aria-pressed="true"]{color:#fff}.live-companion{display:grid;grid-template-columns:minmax(0,1fr) 80px;position:relative}.live-companion>form:nth-of-type(2){grid-column:1}.companion-portrait{grid-column:2;grid-row:1/3;width:80px;height:80px;object-fit:contain;image-rendering:pixelated;align-self:center}.portal-filters button[aria-pressed="false"]{background:var(--paper);color:var(--ink)}
 a{text-decoration:none!important}a:hover{filter:brightness(1.13)}[hidden],[data-page-hidden],[data-type-hidden],[data-dex-hidden]{display:none!important}
@@ -17,7 +17,7 @@ a{text-decoration:none!important}a:hover{filter:brightness(1.13)}[hidden],[data-
 .inventory-grid,.wiki-grid,.picker-grid,.active-moves{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.inventory-grid{max-width:none!important;width:100%}.inventory-grid .bag-slot{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}.inventory-grid .is-owned{background:color-mix(in srgb,var(--mint) 35%,var(--paper))}
 .inventory-grid .is-locked{filter:grayscale(1);opacity:.65}.inventory-grid.egg-layout{grid-template-columns:1fr}.egg-purchase-options{display:flex;gap:8px;flex-wrap:wrap}.egg-purchase-options form{flex:1 1 105px}.egg-purchase-options button{width:100%}
 .inventory-grid li small{grid-column:2/-1}
-.wiki-move.portal-card,.picker-grid button,.active-moves button{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:12px;color:var(--ink);box-shadow:none;text-align:left}.wiki-move.portal-card h3{display:flex;align-items:center;gap:8px}.wiki-move.portal-card dl{margin-bottom:8px}.wiki-move.portal-card ul{padding-left:18px}.portal-pagination,.portal-filters{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:14px 0}.portal-pagination button,.portal-filters button{padding:5px 9px;box-shadow:none}.portal-filters button[aria-pressed="false"] img{filter:grayscale(1);opacity:.55}.portal-filters img{display:block}.danger-action{display:inline-block;border:1px solid currentColor;padding:7px 11px;border-radius:8px}.wallet-badge+.tabs{margin-top:3px}
+.wiki-move.portal-card,.picker-grid button,.active-moves button{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:12px;color:var(--ink);box-shadow:none;text-align:left}.wiki-move.portal-card h3{display:flex;align-items:center;gap:8px}.wiki-move.portal-card dl{margin-bottom:8px}.wiki-move.portal-card ul{padding-left:18px}.portal-pagination{display:grid;grid-template-columns:2.5rem 8ch 2.5rem;justify-content:center;align-items:center;gap:7px;min-height:42px;margin:14px 0;text-align:center;font-variant-numeric:tabular-nums}.portal-filters{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:14px 0}.portal-pagination button,.portal-filters button{padding:5px 9px;box-shadow:none}.portal-filters button[aria-pressed="false"] img{filter:grayscale(1);opacity:.55}.portal-filters img{display:block}.danger-action{display:inline-block;border:1px solid currentColor;padding:7px 11px;border-radius:8px}.wallet-badge+.tabs{margin-top:3px}
 .active-loadout{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin:12px 0}.active-moves button[aria-pressed="true"],.portal-filters button[aria-pressed="true"],.picker-grid button[aria-pressed="true"]{background:var(--mint);color:#172b25}.active-moves .move-title{display:flex;align-items:center;gap:6px}.enhanced-moves .move-options{max-height:none;overflow:visible}.enhanced-moves input[name="move"]{position:absolute;opacity:0;pointer-events:none}.enhanced-moves .move-card:has(input:disabled){opacity:1;cursor:pointer}.enhanced-moves .move-card[role="button"]{cursor:pointer}
 .portal-picker{width:min(620px,calc(100% - 24px));max-height:90vh;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:18px}.portal-picker::backdrop{background:#080612aa}.portal-picker header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.portal-picker input{width:100%}.picker-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.picker-grid button{display:grid;justify-items:center;text-align:center;overflow-wrap:anywhere}.picker-grid img{object-fit:contain;image-rendering:pixelated}.picker-launch{display:block;margin-top:6px}
 .summary-profile{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}.summary-profile h1{overflow-wrap:anywhere}
@@ -54,7 +54,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
     element.addEventListener('click', action)
     return element
   }
-  function pager(grid, size, placement = 'after', arrowsOnly = false) {
+  function pager(grid, size, placement = 'before') {
     const nav = document.createElement('nav')
     nav.className = 'portal-pagination'
     nav.setAttribute('aria-label', l('Páginas', 'Pages'))
@@ -65,9 +65,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
     previous.setAttribute('aria-label', l('Anterior', 'Previous'))
     const next = button('›', () => { current++; refresh() })
     next.setAttribute('aria-label', l('Siguiente', 'Next'))
-    const pageNumbers = document.createElement('span')
-    if (arrowsOnly) nav.append(previous, counter, next)
-    else nav.append(previous, pageNumbers, next, counter)
+    nav.append(previous, counter, next)
     if (placement === 'before') grid.before(nav)
     else grid.after(nav)
     function refresh(reset = false) {
@@ -78,21 +76,6 @@ export const portalControls = String.raw`(function mountPortalControls() {
       for (const card of grid.children) card.removeAttribute('data-page-hidden')
       for (const [index, card] of shown.entries()) card.toggleAttribute('data-page-hidden', Math.floor(index / size) !== current)
       counter.textContent = (current + 1) + ' / ' + pages
-      pageNumbers.replaceChildren()
-      const available = arrowsOnly ? [] : [...new Set([0, current - 1, current, current + 1, pages - 1].filter(page => page >= 0 && page < pages))]
-      let last = -1
-      for (const page of available.sort((a, b) => a - b)) {
-        if (last >= 0 && page > last + 1) pageNumbers.append('…')
-        const jump = button(String(page + 1), () => {
-          current = page
-          refresh()
-          pageNumbers.querySelector('[aria-current="page"]')?.focus({ preventScroll: true })
-        })
-        jump.setAttribute('aria-label', l('Página ', 'Page ') + (page + 1))
-        if (page === current) jump.setAttribute('aria-current', 'page')
-        pageNumbers.append(jump)
-        last = page
-      }
       nav.hidden = pages === 1
       previous.disabled = current === 0
       next.disabled = current + 1 === pages
@@ -101,7 +84,8 @@ export const portalControls = String.raw`(function mountPortalControls() {
     return refresh
   }
   function filterBar(container, entries, update, mode = 'include') {
-    const existing = container.previousElementSibling
+    const previous = container.previousElementSibling
+    const existing = previous?.classList.contains('portal-pagination') ? previous.previousElementSibling : previous
     const bar = (mode === 'exclude' && existing?.hasAttribute('data-initial-types')) ||
       (mode === 'tabs' && existing?.hasAttribute('data-initial-item-tabs')) ? existing : document.createElement('div')
     bar.className = mode === 'tabs' ? 'portal-tabs' : 'portal-filters'
@@ -242,7 +226,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
       }
       dialog.append(header, search, grid)
       document.body.append(dialog)
-      const refresh = pager(grid, 9, 'after', true)
+      const refresh = pager(grid, 9, 'after')
       let active = []
       const update = () => {
         for (const card of grid.children) card.hidden = !normalized(card.textContent).includes(normalized(search.value.trim())) ||
@@ -407,7 +391,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
   const typeEntries = types.map((id, index) => [id, typeNames[index],
     'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-viii/sword-shield/small/' + (index + 1) + '.png'])
   for (const grid of document.querySelectorAll('[data-portal-page], [data-type-selector]')) {
-    const refresh = grid.dataset.portalPage ? pager(grid, Number(grid.dataset.portalPage), grid.hasAttribute('data-wiki-categories') ? 'before' : 'after') : () => {}
+    const refresh = grid.dataset.portalPage ? pager(grid, Number(grid.dataset.portalPage)) : () => {}
     const groups = grid.dataset.groups?.split('|').map(entry => entry.split(':'))
     const wiki = grid.hasAttribute('data-wiki-categories')
     const filters = wiki ? grid.closest('.wiki')?.querySelector('.wiki-filters') : null
