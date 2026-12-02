@@ -6,7 +6,7 @@ html:not([data-portal-ready]) :is(.move-options,[data-portal-page],select[data-p
 [data-theme="dark"] .wallet-badge{color:#fff;background:#24483f}
 .egg-layout .egg-purchase-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;width:100%}.egg-layout .egg-purchase-options form{display:flex;min-width:0;margin:0}.egg-layout .egg-purchase-options button{min-height:48px;height:100%;padding-inline:5px}
 .shop-grid>li{grid-template-rows:auto auto auto 1fr;align-content:stretch}.shop-grid>li>form,.shop-grid>li>.egg-purchase-options{align-self:end}.shop-grid>li:has(>form){display:flex;flex-direction:column;align-items:center}.shop-grid>li:has(>form)>form{margin-top:auto}.shop-grid>li:has(>form)>small{order:-1}
-.portal-picker{box-sizing:border-box;inline-size:min(620px,calc(100vw - 24px));max-inline-size:none;overflow-y:auto;scrollbar-gutter:stable}.portal-picker .picker-grid{grid-template-rows:repeat(3,6.25rem);grid-auto-rows:6.25rem}.portal-picker .portal-pagination{min-height:42px;margin-bottom:0}.portal-picker .portal-pagination>span:first-of-type{display:grid;grid-template-columns:repeat(7,2rem);justify-items:center}.portal-picker .portal-pagination>span:first-of-type button{min-width:2rem}.portal-picker .portal-pagination>span:last-child{min-width:5ch}.portal-picker .portal-pagination[hidden]{display:flex!important;visibility:hidden}
+.portal-picker{box-sizing:border-box;inline-size:min(620px,calc(100vw - 24px));max-inline-size:none;overflow-y:auto;scrollbar-gutter:stable}.portal-picker .picker-grid{grid-template-rows:repeat(3,6.25rem);grid-auto-rows:6.25rem}.portal-picker .portal-pagination{display:grid;grid-template-columns:2.5rem 6ch 2.5rem;justify-content:center;align-items:center;min-height:42px;margin-bottom:0;text-align:center;font-variant-numeric:tabular-nums}.portal-picker .portal-pagination[hidden]{display:grid!important;visibility:hidden}
 [data-initial-item-tabs]:has(button[data-filter="boost"][aria-selected="true"])+[data-groups]>:not([data-group="boost"]),[data-initial-item-tabs]:has(button[data-filter="battle"][aria-selected="true"])+[data-groups]>:not([data-group="battle"]),[data-initial-item-tabs]:has(button[data-filter="berry"][aria-selected="true"])+[data-groups]>:not([data-group="berry"]),[data-initial-item-tabs]:has(button[data-filter="mega"][aria-selected="true"])+[data-groups]>:not([data-group="mega"]){display:none!important}
 .portal-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.portal-tabs button{background:var(--paper);color:var(--ink);box-shadow:none;padding:6px 12px}.portal-tabs button[aria-selected="true"]{background:var(--mint);color:#19332d}[data-theme="dark"] .portal-tabs button[aria-selected="true"],[data-theme="dark"] .portal-filters button[aria-pressed="true"]{color:#fff}.live-companion{display:grid;grid-template-columns:minmax(0,1fr) 80px;position:relative}.live-companion>form:nth-of-type(2){grid-column:1}.companion-portrait{grid-column:2;grid-row:1/3;width:80px;height:80px;object-fit:contain;image-rendering:pixelated;align-self:center}.portal-filters button[aria-pressed="false"]{background:var(--paper);color:var(--ink)}
 a{text-decoration:none!important}a:hover{filter:brightness(1.13)}[hidden],[data-page-hidden],[data-type-hidden],[data-dex-hidden]{display:none!important}
@@ -54,7 +54,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
     element.addEventListener('click', action)
     return element
   }
-  function pager(grid, size, placement = 'after') {
+  function pager(grid, size, placement = 'after', arrowsOnly = false) {
     const nav = document.createElement('nav')
     nav.className = 'portal-pagination'
     nav.setAttribute('aria-label', l('Páginas', 'Pages'))
@@ -66,7 +66,8 @@ export const portalControls = String.raw`(function mountPortalControls() {
     const next = button('›', () => { current++; refresh() })
     next.setAttribute('aria-label', l('Siguiente', 'Next'))
     const pageNumbers = document.createElement('span')
-    nav.append(previous, pageNumbers, next, counter)
+    if (arrowsOnly) nav.append(previous, counter, next)
+    else nav.append(previous, pageNumbers, next, counter)
     if (placement === 'before') grid.before(nav)
     else grid.after(nav)
     function refresh(reset = false) {
@@ -78,9 +79,9 @@ export const portalControls = String.raw`(function mountPortalControls() {
       for (const [index, card] of shown.entries()) card.toggleAttribute('data-page-hidden', Math.floor(index / size) !== current)
       counter.textContent = (current + 1) + ' / ' + pages
       pageNumbers.replaceChildren()
-      const available = new Set([0, current - 1, current, current + 1, pages - 1].filter(page => page >= 0 && page < pages))
+      const available = arrowsOnly ? [] : [...new Set([0, current - 1, current, current + 1, pages - 1].filter(page => page >= 0 && page < pages))]
       let last = -1
-      for (const page of [...available].sort((a, b) => a - b)) {
+      for (const page of available.sort((a, b) => a - b)) {
         if (last >= 0 && page > last + 1) pageNumbers.append('…')
         const jump = button(String(page + 1), () => {
           current = page
@@ -241,7 +242,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
       }
       dialog.append(header, search, grid)
       document.body.append(dialog)
-      const refresh = pager(grid, 9)
+      const refresh = pager(grid, 9, 'after', true)
       let active = []
       const update = () => {
         for (const card of grid.children) card.hidden = !normalized(card.textContent).includes(normalized(search.value.trim())) ||
