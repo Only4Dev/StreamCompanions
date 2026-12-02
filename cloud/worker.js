@@ -235,7 +235,7 @@ async function deviceShop(request, db, events) {
         const raw = header.length <= 8192 ? JSON.parse(header) : null
         prices = normalizeShopPrices(raw)
         dna = Boolean(prices && Object.hasOwn(raw, 'dna-booster'))
-        for (const item of ['master-ball', ...arenaShopItems, ...featuredShopItems]) {
+        for (const item of ['master-ball', 'move-unlock', ...arenaShopItems, ...featuredShopItems]) {
           if (prices && !Object.hasOwn(raw, item)) delete prices[item]
         }
       } catch { /* invalid header */ }

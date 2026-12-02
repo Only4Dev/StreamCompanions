@@ -142,7 +142,8 @@ export async function enqueueWebGame(db, account, community, platform, form) {
     const data = await readCommunityGameData(db, community)
     if (!tmCost(pokemonId(pokemon), move, data?.tmlearn)) return null
     const client = await db.prepare('SELECT prices FROM shop_online WHERE community_id = ?').bind(community).first()
-    if (!Object.hasOwn(JSON.parse(client?.prices ?? '{}'), 'tm-disk')) return 'offline'
+    const prices = JSON.parse(client?.prices ?? '{}')
+    if (!Object.hasOwn(prices, 'move-unlock') && !Object.hasOwn(prices, 'tm-disk')) return 'offline'
     command = '!learntm ' + move + ' ' + pokemon
   } else if (ability) {
     const pokemon = form.get('pokemon') ?? ''

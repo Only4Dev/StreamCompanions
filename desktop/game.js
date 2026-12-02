@@ -592,7 +592,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         shopReceipts.set(id, 'battleLocked')
         return 'battleLocked'
       }
-      const product = Object.hasOwn(shopItems, item) ? shopItems[item] : null
+      const product = item !== 'move-unlock' && Object.hasOwn(shopItems, item) ? shopItems[item] : null
       const viewer = viewers.get(viewerId)
       if (Object.hasOwn(megaRecipes, item)) {
         let result = 'unavailable'
@@ -733,8 +733,13 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       if (learned.includes(move)) return 'tmKnown'
       const counter = cost === 'ancestral' ? 'tmFragments' : 'tmDisks'
       const amount = cost === 'ancestral' ? ancestralFragmentCost : 1
-      if ((viewer[counter] ?? 0) < amount) return 'tmUnavailable'
-      viewer[counter] -= amount
+      if ((viewer[counter] ?? 0) >= amount) viewer[counter] -= amount
+      else if (cost === 'ancestral') return 'tmUnavailable'
+      else {
+        const price = config.shopPrices['move-unlock']
+        if ((viewer.pokeDollars ?? 0) < price) return 'funds'
+        viewer.pokeDollars -= price
+      }
       ;(viewer.tmMoves ??= {})[family] = [...learned, move]
       return 'tmLearned'
     },

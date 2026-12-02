@@ -1,3 +1,4 @@
+import { familyRoot } from './evolution.js'
 import abilitiesData from './pokemon-abilities.json' with { type: 'json' }
 
 const indexedTypes = types => Object.fromEntries(types.split(' ').map((type, index) => [type, index + 1]))
@@ -74,7 +75,31 @@ export function applyAbilities(data, { legacy = false } = {}) {
 }
 export const activeAbilityData = () => ({ ...abilitiesData, species: customAbilities })
 export const abilityRoster = () => customAbilities
-export const abilitiesFor = (id, roster = customAbilities) => roster[id]?.abilities ?? ['steadfast']
+const familyAbilities = new WeakMap()
+
+export function abilitiesFor(id, roster = customAbilities) {
+  let families = familyAbilities.get(roster)
+  if (!families) {
+    families = new Map()
+    const overrides = new Map()
+    for (const [member, entry] of Object.entries(roster)) {
+      const root = familyRoot(Number(member))
+      const choices = families.get(root) ?? new Set()
+      for (const ability of entry.abilities) choices.add(ability)
+      families.set(root, choices)
+      const bundled = abilitiesData.species[member]?.abilities
+      if (bundled && (bundled.length !== entry.abilities.length || bundled.some((key, index) => key !== entry.abilities[index]))) {
+        const custom = overrides.get(root) ?? new Set()
+        for (const ability of entry.abilities) custom.add(ability)
+        overrides.set(root, custom)
+      }
+    }
+    for (const [root, choices] of overrides) families.set(root, choices)
+    familyAbilities.set(roster, families)
+  }
+  const shared = families.get(familyRoot(id))
+  return shared ? [...new Set([...(roster[id]?.abilities ?? []).filter(key => shared.has(key)), ...shared])] : ['steadfast']
+}
 export function activeAbility(id, preferred, roster) {
   const choices = abilitiesFor(id, roster)
   return choices.includes(preferred) ? preferred : choices[0]

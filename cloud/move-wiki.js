@@ -31,6 +31,12 @@ const stageLabels = {
   attack:['Ataque','Attack'], defense:['Defensa','Defense'], specialAttack:['Ataque Especial','Special Attack'],
   specialDefense:['Defensa Especial','Special Defense'], speed:['Velocidad','Speed']
 }
+const auraDescriptions = {
+  fire: ['Aumenta un 10% el daño del equipo.', 'Increases team damage by 10%.'],
+  water: ['Recupera un 3% de los PS máximos del equipo cada 3 segundos.', 'Restores 3% of the team’s max HP every 3 seconds.'],
+  ground: ['Reduce un 5% el daño que recibe el equipo.', 'Reduces damage taken by the team by 5%.'],
+  flying: ['Aumenta un 10% la velocidad de movimiento y reduce un 30% la recarga de los movimientos del equipo.', 'Increases the team’s movement speed by 10% and reduces move cooldowns by 30%.']
+}
 
 export function renderMovesWiki(url, language, escape) {
   const en = language === 'en'
@@ -83,6 +89,10 @@ export function renderMovesWiki(url, language, escape) {
       if (move.duration) stat('Duración', 'Duration', seconds(move.duration))
       if (move.pulses > 1) stat('Pulsos', 'Pulses', move.pulses)
       const effects = move.tactical ? describeTactic(move, en) : []
+      if (move.dragonAura) {
+        effects.push(get(auraDescriptions, move.dragonAura, index), l('El equipo puede volver a activar esta aura 3 segundos después de que termine.', 'The team can activate this aura again 3 seconds after it ends.'))
+      }
+      if (id === 'thief') effects.push(l('Desactiva el objeto equipado del rival y duplica el daño de ese golpe.', 'Disables the target’s held item and doubles the damage of that hit.'))
       if (move.trueDamage) effects.push(pct(move.trueDamage) + ' · ' + l('Daño verdadero contra la defensa', 'True damage against defense'))
       const conditions = id === 'ultimate-electric' ? ['ultimate-electric-first', 'ultimate-electric-pulse'] :
         id === 'spikes' ? ['spikes-trap'] : [id]
@@ -128,6 +138,7 @@ export function renderMovesWiki(url, language, escape) {
       if (move.struggle) effects.push(l('Hace un 20% de los PS de referencia del rival y provoca retroceso al usuario.', 'Deals 20% of the opponent’s reference HP and causes recoil to the user.'))
       if (!move.tactical && move.tags?.includes('support')) effects.push(l('Solo afecta al equipo del mismo viewer.', 'Only affects the same viewer’s team.'))
       const info = move.ultimate ? l('Ataque definitivo. Requiere carga y puede tener varias fases.', 'Ultimate move. Requires charge and may have multiple phases.') :
+        id === 'dragondance' ? l('Potencia el ataque y la velocidad del usuario.', 'Raises the user’s attack and speed.') :
         get(techniques, move.kind, index)
       return '<article class="wiki-move portal-card" data-group="' + element + '" data-category="' + (move.ultimate ? 'ultimate' : moveDamageClass(move)) + (move.tags?.includes('support') ? ' support' : '') + '" data-search="' + escape(move.name + ' ' + id) + '" data-range="' + escape(attackRangeClass(move) ?? '') +
         '" data-roles="' + Object.keys(roles).filter(key => matchesRole(move, key)).join(' ') + '" data-move-id="' + escape(id) + '"><h3><img class="type-icon" alt="" width="26" height="26" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-viii/sword-shield/small/' + (Object.keys(languagePair).indexOf(element) + 1) + '.png">' + escape(move.name) + '</h3><p class="meta">' + labels.join(' · ') + '</p>' +

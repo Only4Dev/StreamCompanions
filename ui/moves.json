@@ -1,6 +1,6 @@
 {
   "notas": "Los índices usan IDs de ataques. Una entrada puede pertenecer a varias categorías. Los datos salen del motor y de los JSON incluidos en el repositorio. Regenera con npm run moves:generate.",
-  "total": 357,
+  "total": 366,
   "categorias": {
     "normal": [
       "acid",
@@ -28,7 +28,9 @@
       "bulletpunch",
       "buzz",
       "charm",
+      "chasepunch",
       "claw",
+      "cometpunch",
       "confuseray",
       "confusion",
       "crosschop",
@@ -43,6 +45,7 @@
       "dracojavelin",
       "dracometeor",
       "dragon",
+      "dragonaura",
       "dragonclaw",
       "dragondance",
       "dragondarts",
@@ -72,10 +75,12 @@
       "focus",
       "followme",
       "frost",
+      "ghoststepstrike",
       "giga",
       "grassField",
       "gravityanchor",
       "guard",
+      "guardianswap",
       "gunkshot",
       "gust",
       "headbutt",
@@ -103,6 +108,7 @@
       "kick",
       "kiss",
       "knockoff",
+      "knockoutpunch",
       "leaf",
       "leafblade",
       "leafstorm",
@@ -173,6 +179,7 @@
       "sting",
       "stompingtantrum",
       "stoneedge",
+      "stonewall",
       "string",
       "strugglebug",
       "suckerpunch",
@@ -192,6 +199,7 @@
       "thunderpunch",
       "thunderwave",
       "toxic",
+      "toxicspikes",
       "venoshock",
       "water",
       "waterfall",
@@ -625,6 +633,7 @@
       "energyrecycle",
       "followme",
       "fortress",
+      "guardianswap",
       "healbeam",
       "healbell",
       "healcircle",
@@ -674,7 +683,10 @@
       "barrierbreak",
       "blindingsand",
       "crabhammer",
-      "dragonaura",
+      "dragonearthaura",
+      "dragonfireaura",
+      "dragonwateraura",
+      "dragonwindaura",
       "elementalseal",
       "energyrecycle",
       "faketears",
@@ -702,7 +714,6 @@
       "sandstorm",
       "screech",
       "stickyweb",
-      "stonewall",
       "synthesis",
       "toxicmist",
       "voltTackle",
@@ -813,7 +824,7 @@
     },
     "air": {
       "nombre": "Tajo Aéreo",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 10%.",
+      "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 10%. Desplaza al objetivo.",
       "categorias": [
         "normal",
         "jefe",
@@ -870,7 +881,7 @@
       "ppJugadorIncursion": 2,
       "alcance": 480,
       "claseAlcance": null,
-      "recargaSegundos": 14,
+      "recargaSegundos": 20,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
@@ -1623,6 +1634,25 @@
         }
       }
     },
+    "chasepunch": {
+      "nombre": "Puño de Persecución",
+      "descripcion": "Apunta a un rival dentro del alcance.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "fighting",
+      "clase": "physical",
+      "potenciaBase": 35,
+      "pp": 8,
+      "ppJugadorIncursion": 24,
+      "alcance": 390,
+      "claseAlcance": "A distancia media",
+      "recargaSegundos": 5,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "punch"
+    },
     "claw": {
       "nombre": "Garra Dragón",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
@@ -1644,6 +1674,25 @@
         "cut"
       ],
       "animacion": "claw"
+    },
+    "cometpunch": {
+      "nombre": "Puño Cometa",
+      "descripcion": "Apunta a un rival dentro del alcance. Ejecuta 4 golpes.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "fighting",
+      "clase": "physical",
+      "potenciaBase": 13,
+      "pp": 6,
+      "ppJugadorIncursion": 18,
+      "alcance": 135,
+      "claseAlcance": "A distancia corta",
+      "recargaSegundos": 7,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "punch"
     },
     "confuseray": {
       "nombre": "Rayo Confuso",
@@ -1667,7 +1716,7 @@
     },
     "confusion": {
       "nombre": "Confusión",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil hacia el rival. Desplaza al objetivo.",
       "categorias": [
         "normal",
         "jefe",
@@ -2081,10 +2130,10 @@
     },
     "dragonaura": {
       "nombre": "Aura Dracónica",
-      "descripcion": "Aumenta el daño infligido y reduce el recibido · 10 % · Equipo del mismo viewer dentro del alcance",
+      "descripcion": "Aumenta un nivel de Ataque de los compañeros, hasta +5. · Equipo del mismo viewer dentro del alcance",
       "categorias": [
-        "apoyo",
-        "sinAsignar"
+        "normal",
+        "apoyo"
       ],
       "tipo": "dragon",
       "clase": "status",
@@ -2101,12 +2150,12 @@
         "support",
         "buff"
       ],
-      "animacion": "tactic-aura",
+      "animacion": "tactic-dragonRally",
       "duracionSegundos": 6,
       "tactica": {
         "target": "team",
-        "effect": "aura",
-        "amount": 0.1
+        "effect": "dragonRally",
+        "amount": 1
       }
     },
     "dragonburst": {
@@ -2198,6 +2247,50 @@
       "etiquetas": [],
       "animacion": "darts"
     },
+    "dragonearthaura": {
+      "nombre": "Aura Dragón de Tierra",
+      "descripcion": "Activa un efecto de campo, defensa o mejora.",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "dragon",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 5,
+      "ppJugadorIncursion": 5,
+      "alcance": 0,
+      "claseAlcance": null,
+      "recargaSegundos": 8,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "buff"
+      ],
+      "animacion": "ward",
+      "duracionSegundos": 5
+    },
+    "dragonfireaura": {
+      "nombre": "Aura Dragón de Fuego",
+      "descripcion": "Activa un efecto de campo, defensa o mejora.",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "dragon",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 5,
+      "ppJugadorIncursion": 5,
+      "alcance": 0,
+      "claseAlcance": null,
+      "recargaSegundos": 8,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "buff"
+      ],
+      "animacion": "ward",
+      "duracionSegundos": 5
+    },
     "dragonpulse": {
       "nombre": "Pulso Dragón",
       "descripcion": "Dispara un proyectil hacia el rival.",
@@ -2257,6 +2350,50 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "tail"
+    },
+    "dragonwateraura": {
+      "nombre": "Aura Dragón de Agua",
+      "descripcion": "Activa un efecto de campo, defensa o mejora.",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "dragon",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 5,
+      "ppJugadorIncursion": 5,
+      "alcance": 0,
+      "claseAlcance": null,
+      "recargaSegundos": 8,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "buff"
+      ],
+      "animacion": "ward",
+      "duracionSegundos": 5
+    },
+    "dragonwindaura": {
+      "nombre": "Aura Dragón de Viento",
+      "descripcion": "Activa un efecto de campo, defensa o mejora.",
+      "categorias": [
+        "sinAsignar"
+      ],
+      "tipo": "dragon",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 5,
+      "ppJugadorIncursion": 5,
+      "alcance": 0,
+      "claseAlcance": null,
+      "recargaSegundos": 8,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "buff"
+      ],
+      "animacion": "ward",
+      "duracionSegundos": 5
     },
     "drainpunch": {
       "nombre": "Puño Drenaje",
@@ -3047,6 +3184,25 @@
       "animacion": "tackle",
       "fraccionDanoVerdadero": 0.05
     },
+    "ghoststepstrike": {
+      "nombre": "Paso Fantasma",
+      "descripcion": "Apunta a un rival dentro del alcance.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "ghost",
+      "clase": "physical",
+      "potenciaBase": 48,
+      "pp": 6,
+      "ppJugadorIncursion": 18,
+      "alcance": 420,
+      "claseAlcance": "A distancia larga",
+      "recargaSegundos": 9,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "mark"
+    },
     "giga": {
       "nombre": "Gigadrenado",
       "descripcion": "Apunta a un rival dentro del alcance. Recupera PS equivalentes al 50% del daño causado.",
@@ -3213,6 +3369,33 @@
         }
       }
     },
+    "guardianswap": {
+      "nombre": "Relevo Guardián",
+      "descripcion": "Intercambia posiciones con el tanque cuando el usuario está en peligro. · Un compañero del mismo viewer",
+      "categorias": [
+        "normal",
+        "apoyo"
+      ],
+      "tipo": "psychic",
+      "clase": "status",
+      "potenciaBase": 0,
+      "pp": 3,
+      "ppJugadorIncursion": 3,
+      "alcance": 480,
+      "claseAlcance": null,
+      "recargaSegundos": 20,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [
+        "support"
+      ],
+      "animacion": "tactic-guardianswap",
+      "tactica": {
+        "target": "ally",
+        "effect": "guardianswap",
+        "amount": 1
+      }
+    },
     "gunkshot": {
       "nombre": "Lanzamugre",
       "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar veneno con probabilidad de 18%.",
@@ -3236,7 +3419,7 @@
     },
     "gust": {
       "nombre": "Tornado",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil hacia el rival. Desplaza al objetivo.",
       "categorias": [
         "normal",
         "tm"
@@ -4015,6 +4198,25 @@
       "probabilidadEstado": 0,
       "etiquetas": [],
       "animacion": "tackle"
+    },
+    "knockoutpunch": {
+      "nombre": "Puño de Expulsión",
+      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Desplaza al objetivo.",
+      "categorias": [
+        "normal"
+      ],
+      "tipo": "fighting",
+      "clase": "physical",
+      "potenciaBase": 45,
+      "pp": 8,
+      "ppJugadorIncursion": 24,
+      "alcance": 130,
+      "claseAlcance": "Cuerpo a cuerpo",
+      "recargaSegundos": 5,
+      "estado": null,
+      "probabilidadEstado": 0,
+      "etiquetas": [],
+      "animacion": "punch"
     },
     "lavaplume": {
       "nombre": "Humareda",
@@ -7064,8 +7266,8 @@
       "nombre": "Muro de Piedra",
       "descripcion": "Crea un muro contra proyectiles. Resistencia en PS máximos del usuario · 30 % · Usuario o zona a su alrededor",
       "categorias": [
-        "apoyo",
-        "sinAsignar"
+        "normal",
+        "apoyo"
       ],
       "tipo": "rock",
       "clase": "status",
@@ -7074,7 +7276,7 @@
       "ppJugadorIncursion": 2,
       "alcance": 300,
       "claseAlcance": null,
-      "recargaSegundos": 18,
+      "recargaSegundos": 10,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [
@@ -7084,7 +7286,7 @@
         "shield"
       ],
       "animacion": "tactic-wall",
-      "duracionSegundos": 6,
+      "duracionSegundos": 5,
       "tactica": {
         "target": "self",
         "effect": "wall",
@@ -7647,6 +7849,7 @@
       "nombre": "Púas Tóxicas",
       "descripcion": "Apunta a un rival dentro del alcance. Coloca una trampa venenosa.",
       "categorias": [
+        "normal",
         "tm"
       ],
       "tipo": "poison",

@@ -1086,6 +1086,17 @@ test('a battle pause keeps a live encounter catchable and resets the next spawn'
   assert.equal(game.schedule(), now + 30 * 60_000)
 })
 
+test('standard moves can be unlocked with the configured price only once per family', () => {
+  const game = createGame({ catalog: [{ id: 7, name: 'Squirtle' }, { id: 9, name: 'Blastoise' }],
+    progress: { viewers: { A: { collection: { Squirtle: 0, Blastoise: 0 }, pokeDollars: 3200 } } } })
+  game.setShopPrices({ ...game.config.shopPrices, 'move-unlock': 2500 })
+  assert.equal(game.learnTm('A', 'Blastoise', 'liquidation'), 'tmLearned')
+  assert.equal(game.learnTm('A', 'Squirtle', 'liquidation'), 'tmKnown')
+  const viewer = game.progress().viewers.A
+  assert.equal(viewer.pokeDollars, 700)
+  assert.deepEqual(viewer.tmMoves, { 7: ['liquidation'] })
+})
+
 test('TM disks and ancestral fragments unlock only the owned Pokémon family', () => {
   const catalog = [{id:7,name:'Squirtle'}, {id:8,name:'Wartortle'}, {id:9,name:'Blastoise'}, {id:4,name:'Charmander'}]
   const make = progress => createGame({ catalog, now: () => 0, random: () => .5, progress })

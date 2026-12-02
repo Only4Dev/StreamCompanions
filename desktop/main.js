@@ -1317,8 +1317,8 @@ function publicBattle(battle, series) {
     challengeTitle: battle.challengeTitle,
     ...(series && { duelRound: series.round, duelTotal: series.total, stagePhase: series.phase }),
     time: battle.time, raid: battle.raid, remaining: battle.remaining, megaIntro: battle.megaIntro, field: battle.field, effects: battle.effects,
-    projectiles: battle.projectiles.map(({ x, origin, at, end, move, direction, actor }) => ({
-      x, origin, at, end, move: { type: move.type, effect: move.effect, visual: move.visual, animationProfile: move.animationProfile },
+    projectiles: battle.projectiles.map(({ x, origin, at, end, move, direction, actor, groundPulse }) => ({
+      x, origin, at, end, groundPulse, move: { type: move.type, effect: move.effect, visual: move.visual, animationProfile: move.animationProfile },
       direction, actor: { types: actor.types }
     })),
     actors: battle.actors.map(actor => {
@@ -1327,6 +1327,8 @@ function publicBattle(battle, series) {
       const specialScreen = actor.screens?.special?.until > battle.time ? actor.screens.special.hp : 0
       const genericShield = actor.teamShield?.until > battle.time ? actor.teamShield.hp : 0
       return { name, ownerName, shiny, ulting: ultimate?.index === actor.index, teamIndex: actor.boss ? 0 : teams.indexOf(actor.team) + 1, bossHop: actor.boss && actor.dashUntil > battle.time ? Math.sin(Math.PI * Math.min(1, (actor.dashUntil - battle.time) / .46)) * 62 : 0, bossLift: battleRules.bossAttackLift(actor, battle.time, ultimate), boss: Boolean(actor.boss), bossScale: actor.bossScale, form: actor.bossForm ?? actor.form, appearance: actor.appearance, hp, maxHp, x, direction, motion, level, flying: types.includes('flying') || actor.abilities.has('levitate'), status: status?.kind,
+        dragonAuras: battle.activeDragonAuras(actor),
+        synergyIcons: battle.synergyIcons(actor),
         dragonChannel: ultimate?.index === actor.index && ultimate.type === 'dragon',
         bossOpacity: actor.bossOpacity,
         ultimateCharge: actor.hasUltimate && actor.ultimatePp > 0 ? actor.ultimateCharge : undefined,

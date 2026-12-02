@@ -1,4 +1,13 @@
 {
+  "dragonfireaura": {"name":"Aura Dragón de Fuego","type":"dragon","kind":"guard","power":0,"reach":0,"pp":5,"cooldown":8,"duration":5,"dragonAura":"fire"},
+  "dragonwateraura": {"name":"Aura Dragón de Agua","type":"dragon","kind":"guard","power":0,"reach":0,"pp":5,"cooldown":8,"duration":5,"dragonAura":"water"},
+  "dragonearthaura": {"name":"Aura Dragón de Tierra","type":"dragon","kind":"guard","power":0,"reach":0,"pp":5,"cooldown":8,"duration":5,"dragonAura":"ground"},
+  "dragonwindaura": {"name":"Aura Dragón de Viento","type":"dragon","kind":"guard","power":0,"reach":0,"pp":5,"cooldown":8,"duration":5,"dragonAura":"flying"},
+  "ghoststepstrike": {"name":"Paso Fantasma","type":"ghost","kind":"target","damageClass":"physical","power":48,"reach":420,"pp":6,"cooldown":9,"visual":"psychic","ghostStep":true},
+  "knockoutpunch": {"name":"Puño de Expulsión","type":"fighting","kind":"rush","damageClass":"physical","power":45,"reach":130,"pp":8,"cooldown":5,"push":850,"boxing":"push"},
+  "chasepunch": {"name":"Puño de Persecución","type":"fighting","kind":"target","damageClass":"physical","power":35,"reach":390,"pp":8,"cooldown":5,"boxing":"chase"},
+  "cometpunch": {"name":"Puño Cometa","type":"fighting","kind":"target","damageClass":"physical","power":13,"reach":135,"pp":6,"cooldown":7,"count":4,"boxing":"comet"},
+  "guardianswap": {"name":"Relevo Guardián","type":"psychic","kind":"support","power":0,"reach":480,"pp":3,"cooldown":20,"duration":0,"tactical":{"target":"ally","effect":"guardianswap","amount":1}},
   "stunspore": {"name":"Paralizador","type":"grass","kind":"area","visual":"pollen","damageClass":"status","power":0,"reach":246,"pp":4,"cooldown":10,"effect":"paralysis","chance":0.55},
   "poisonpowder": {"name":"Polvo Veneno","type":"poison","kind":"area","visual":"pollen","damageClass":"status","power":0,"reach":246,"pp":4,"cooldown":10,"effect":"poison","chance":0.65},
   "dragondance": {"name":"Danza Dragón","type":"dragon","kind":"guard","damageClass":"status","power":0,"reach":0,"pp":3,"cooldown":8,"stages":{"attack":1,"speed":1}},

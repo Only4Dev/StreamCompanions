@@ -539,7 +539,25 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         }
         if (battle.over) continue
         const color = battleFxColor(effect.type)
-        if (effect.kind === 'move-cue') {
+        if (effect.kind === 'synergy') {
+          const fighter = battle.actors[effect.target]
+          if (fighter) {
+            const phase = 1 - (effect.expires - feedbackTime) / (effect.expires - effect.at)
+            context.save()
+            context.globalAlpha = Math.min(1, (1 - phase) * 4)
+            context.font = 'bold 20px system-ui'
+            context.textAlign = 'center'
+            context.lineWidth = 4
+            context.strokeStyle = '#251932'
+            context.fillStyle = '#ffdb7d'
+            const x = Math.max(Math.min(145, width / 2), Math.min(fighter.x, width - Math.min(145, width / 2)))
+            const y = floor - 135 - phase * 35
+            const label = state.bot?.language === 'en' ? 'SECRET SYNERGY ACTIVATED!' : '¡SINERGIA SECRETA ACTIVADA!'
+            context.strokeText(label, x, y)
+            context.fillText(label, x, y)
+            context.restore()
+          }
+        } else if (effect.kind === 'move-cue') {
           const fighter = battle.actors[effect.source]
           const aroundCaster = effect.stage === 'windup'
           const falling = effect.animationProfile === 'rockfall' || effect.animationProfile === 'icefall'
@@ -662,7 +680,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       if (!battle.over) for (const shot of battle.projectiles) {
         const x = shot.x + shot.direction * 720 * ahead
         if (renderTime >= shot.end || x < 0 || x > width) continue
-        const y = floor - 40 - (shot.move.visual === 'dreepy' ? 7 * Math.sin((renderTime - (shot.at ?? renderTime)) * 24) : 0)
+        const y = (shot.groundPulse ? floor - 7 : floor - 40) - (shot.move.visual === 'dreepy' ? 7 * Math.sin((renderTime - (shot.at ?? renderTime)) * 24) : 0)
         const styled = drawSpellProjectile(context, particles, { ...shot, x }, y, renderTime)
         drawSignatureProjectile(particles, shot, x, y, renderTime)
         if (shot.move.visual === 'dreepy' && sprite(context, battleClip(dreepy, 'Walk'), x, y, shot.direction, time, false, 2.1)) continue
@@ -726,6 +744,19 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
             drawBarrier(context, particles, x, y, top, renderTime, fighter.physicalBarrier, fighter.specialBarrier)
           }
           drawStageAura(context, particles, fighter, x, y, renderTime)
+          if (fighter.synergyIcons?.length) {
+            context.save()
+            context.font = 'bold 16px system-ui'
+            context.textAlign = 'center'
+            context.fillStyle = '#ffdf91'
+            const icon = fighter.synergyIcons[Math.floor(renderTime / 1.5) % fighter.synergyIcons.length]
+            context.fillText(icon, x + Math.sin(renderTime * 2.5) * 8, top - 25)
+            context.restore()
+          }
+          for (const [index, type] of (fighter.dragonAuras ?? []).entries()) {
+            const phase = renderTime * 3 + index * Math.PI / 2
+            particles.add(x + Math.cos(phase) * 34, y - 20 + Math.sin(phase) * 12, 20, type, .72, 0, phase)
+          }
         }
         if (fighter.hp && fighter.maneuver?.kind === 'dig') drawDigMound(context, x, y, renderTime)
         else if (fighter.hp) {

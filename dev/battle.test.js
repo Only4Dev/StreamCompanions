@@ -39,19 +39,14 @@ test('six viewers play five consecutive duels with fresh teams of four', () => {
   assert.equal(series.performances.length, 24)
 })
 
-test('raid helpers return without getting a second reward', () => {
+test('a raid includes all viewers in one round and rewards each once', () => {
   const players = Array.from({ length: 4 }, (_, i) =>
     [25, 19, 122, 6].map(id => ({ ...example(id), team: 'party', viewerId: i + 1 }))).flat()
   const boss = { ...example(9), boss: true, team: 'boss' }
   const series = createBatchedBattle(players, { auto: false, raid: true, random: () => .5 }, { boss, intermission: 0 })
-  assert.equal(series.total, 2)
-  assert.equal(series.battle.actors.length, 13)
-  series.battle.actors.at(-1).hp = 0
-  series.step(1 / 30)
-  assert.deepEqual(series.rewardedViewers, [1, 2, 3])
-  series.step(1 / 30)
-  assert.equal(series.battle.actors.length, 13)
-  assert.ok(series.battle.actors.some(actor => actor.viewerId === 4))
+  assert.equal(series.total, 1)
+  assert.equal(series.battle.actors.length, 17)
+  assert.deepEqual([...new Set(series.battle.actors.filter(actor => !actor.boss).map(actor => actor.viewerId))], [1, 2, 3, 4])
   series.battle.actors.at(-1).hp = 0
   series.step(1 / 30)
   assert.deepEqual(series.rewardedViewers, [1, 2, 3, 4])
@@ -509,10 +504,10 @@ test('thawing a frozen target adds fire damage and clears freeze on impact', () 
     if (frozen) target.status = { kind:'freeze', ends:5 }
     assert.ok(battle.manual(caster.index, 'ember'))
     run(battle, 1)
-    assert.equal(target.status, null)
+    assert.equal(target.status?.kind, frozen ? 'burn' : undefined)
     return target.maxHp - target.hp
   }
-  assert.ok(Math.abs(damage(true) - damage(false) * 1.3) <= 1)
+  assert.ok(Math.abs(damage(true) - damage(false) * 1.5) <= 1)
 })
 
 test('Energy Recycle waits for an exhausted attack and an ally in range', () => {
@@ -2214,6 +2209,13 @@ test('every move can emit a typed animation cue through the shared combat engine
       if (move.tactical.effect === 'grip') target.x = 1000
       if (move.tactical.effect === 'areaReduce') target.x = 805
     }
+    if (move.dragonAura || id === 'dragonaura') caster.types = ['dragon']
+    if (id === 'stonewall') caster.types = ['rock']
+    if (id === 'guardianswap') {
+      ally.behaviour = 'defender'
+      ally.x = 640
+      target.cast.target = caster
+    }
     assert.ok(battle.manual(0, id), id)
     const cue = battle.effects.find(effect => effect.kind === 'move-cue')
     assert.equal(cue?.style, move.kind, id)
@@ -2276,7 +2278,7 @@ test('Gota Vital and PP restoration respect raid ownership and the tactical PP b
 
 test('tactical wall intercepts an enemy projectile on its path', () => {
   const log = []
-  const battle = createBattle([{ ...example(25), team:'a' }, { ...example(143), team:'b' }],
+  const battle = createBattle([{ ...example(76), team:'a' }, { ...example(143), team:'b' }],
     { auto:false, random:() => .5, onCombatEvent:event => log.push(event) })
   const [caster, enemy] = battle.actors
   caster.x = 720; enemy.x = 945
@@ -2509,4 +2511,38 @@ test('Dragon Darts launches two Dreepy and damaging hits carry effectiveness and
   const critical = fire.effects.find(effect => effect.kind === 'hit' && effect.damage > 0)
   assert.ok(critical?.critical)
   assert.ok(critical?.superEffective)
+})
+
+test('dragon auras share their lock while different elements can overlap', () => {
+  const dragon = { ...example(149), team: 'a', viewerId: 'a' }
+  const battle = createBattle([dragon, dragon, { ...example(143), team: 'b' }], { auto: false, random: () => .5 })
+  assert.ok(battle.manual(0, 'dragonfireaura'))
+  assert.equal(battle.manual(1, 'dragonfireaura'), false)
+  assert.ok(battle.manual(1, 'dragonwateraura'))
+  run(battle, 6)
+  assert.equal(battle.manual(1, 'dragonfireaura'), false)
+  run(battle, 3)
+  assert.ok(battle.manual(1, 'dragonfireaura'))
+})
+
+test('secret team combinations are owner-scoped and their effects can coexist', () => {
+  const dragons = [149, 230, 330, 334].map(id => ({ ...example(id), viewerId: 'a', team: 'party' }))
+  const support = { ...example(113), viewerId: 'b', team: 'party' }
+  const enemy = { ...example(9), team: 'boss', boss: true }
+  const battle = createBattle([...dragons, support, enemy], { auto: false, raid: true })
+  assert.deepEqual(battle.activeDragonAuras(battle.actors[0]), ['fire', 'water', 'ground', 'flying'])
+  assert.deepEqual(battle.activeDragonAuras(battle.actors[4]), [])
+  assert.ok(battle.effects.some(effect => effect.kind === 'synergy'))
+  const fairySquad = [35, 39, 175, 985].map(id => ({ ...example(id), team: 'fairy' }))
+  const fairyBattle = createBattle([...fairySquad, enemy], { auto: false })
+  assert.ok(fairyBattle.synergyIcons(fairyBattle.actors[1]).length >= 2)
+})
+
+test('the Ghost trio takes Gengar base stats without changing its fourth teammate', () => {
+  const ghost = createBattle([92, 93, 94, 25, 9].map((id, i) => ({
+    ...example(id), team: i === 4 ? 'b' : 'a'
+  })), { auto: false })
+  assert.equal(ghost.actors[0].maxHp, ghost.actors[2].maxHp)
+  assert.equal(ghost.actors[1].specialAttack, ghost.actors[2].specialAttack)
+  assert.deepEqual(ghost.synergyIcons(ghost.actors[3]), [])
 })

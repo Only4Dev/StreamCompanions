@@ -41,7 +41,7 @@ export function validateTmLearn(input, availableMoves) {
   return mergeFamilies(input)
 }
 export function applyTmLearn(input, moves) { current = upgradeTmCatalog(validateTmLearn(input, moves)) }
-const punchMoves = new Set(['thunderpunch', 'punch', 'meteor', 'focus', 'drainpunch', 'firepunch', 'icepunch', 'machpunch', 'bulletpunch', 'dizzypunch'])
+const punchMoves = new Set(['thunderpunch', 'punch', 'meteor', 'focus', 'drainpunch', 'firepunch', 'icepunch', 'machpunch', 'bulletpunch', 'dizzypunch', 'knockoutpunch', 'chasepunch', 'cometpunch'])
 const familiesWithoutFists = new Set([21, 23, 37, 50, 58, 81, 84, 95, 100, 118, 120, 128, 129, 132, 133, 161, 179, 193, 203, 206, 209, 213,
   225, 227, 228, 231, 243, 244, 245, 263, 300, 309, 320, 336, 339, 359, 403, 410, 418, 431, 449, 455, 522, 585, 599, 602, 676, 684, 686, 712, 744, 749, 778, 835, 852, 871, 906, 926, 942, 944, 953, 960, 965])
 export const moveMatchesAnatomy = (id, move) => !punchMoves.has(move) || id === 908 || !familiesWithoutFists.has(familyRoot(id))

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.2
+
+- Discover secret team synergies in battles through on-screen messages and visual clues.
+- Added elemental Dragon Auras, new positioning combos, piercing projectiles, and elemental reactions.
+- Boss raids now include all participating viewers in one battle. Battle Royale keeps its existing pools.
+- Evolution lines share move availability and recommended battle roles. The team editor shows learned moves, and standard moves can be unlocked directly with Pokédollars.
+- Improved move pagination, the web companion card, and hazard coverage across Pokémon families.
+
 ## 1.3.1
 
 - Include TikTok LIVE (Beta) in the standard Windows build with channel pairing, chat commands, and a scrolling notices source.

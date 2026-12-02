@@ -579,6 +579,7 @@ if (panel) {
   })
   $('preview-shiny-cue').addEventListener('click', () => playShinyCue().catch(reportCueError))
   for (const [id, product] of Object.entries(shopItems)) {
+    if (id === 'tm-disk') continue
     const label = document.createElement('label')
     const name = document.createElement('span')
     name.dataset.shopItem = id
@@ -688,7 +689,10 @@ async function refresh() {
   if (!settingsLoaded) {
     for (const reward of state.config.raidRewards ?? []) addRaidReward(reward)
     loadCapturePercentages(state.config.capturePercentages)
-    for (const [id, price] of Object.entries(state.config.shopPrices ?? {})) $('shop-prices').elements.namedItem(id).value = price
+    for (const [id, price] of Object.entries(state.config.shopPrices ?? {})) {
+      const input = $('shop-prices').elements.namedItem(id)
+      if (input) input.value = price
+    }
     for (const [name, value] of Object.entries(state.config)) {
       const field = $('settings').elements.namedItem(name) ?? $('event-settings').elements.namedItem(name)
       if (field?.type === 'checkbox') field.checked = value

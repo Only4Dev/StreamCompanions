@@ -129,7 +129,7 @@ const moves = {
   sandstorm: { name: 'Tormenta de Arena', type: 'rock', kind: 'guard', field: 'sandstorm', cooldown: 15 },
   electricField: { name: 'Campo Eléctrico', kind: 'guard', field: 'electric', cooldown: 15 },
   grassField: { name: 'Campo de Hierba', kind: 'guard', field: 'grass', cooldown: 15 },
-  confusion: { name: 'Confusión', type: 'psychic', kind: 'projectile', power: 30, reach: 450 },
+  confusion: { name: 'Confusión', type: 'psychic', kind: 'projectile', power: 30, reach: 450, push: 455 },
   poison: { name: 'Residuos', type: 'poison', kind: 'projectile', power: 25, reach: 420, effect: 'poison', chance: .3 },
   toxicspikes: { name: 'Púas Tóxicas', type: 'poison', kind: 'target', power: 0, reach: 360, hazard: 'toxic',
     duration: 12, cooldown: 13, pp: 4, tags: ['status', 'debuff', 'crowdControl'] },
@@ -181,8 +181,8 @@ const moves = {
   psychic: { name: 'Psíquico', type: 'psychic', kind: 'target', visual: 'psychic', power: 59, reach: 510, cooldown: 3.8 },
   shadow: { name: 'Bola Sombra', type: 'ghost', kind: 'projectile', power: 53, reach: 460, recoil: 630, push: 660, cooldown: 2.8 },
   buzz: { name: 'Zumbido', type: 'bug', kind: 'area', visual: 'storm', power: 51, reach: 230 },
-  gust: { name: 'Tornado', type: 'flying', kind: 'projectile', power: 40, reach: 430 },
-  air: { name: 'Tajo Aéreo', type: 'flying', kind: 'projectile', power: 43, reach: 465, animation: 'Strike', flinch: .1 },
+  gust: { name: 'Tornado', type: 'flying', kind: 'projectile', power: 40, reach: 430, projectilePiercing: true, push: 600, recoil: 280 },
+  air: { name: 'Tajo Aéreo', type: 'flying', kind: 'projectile', power: 43, reach: 465, push: 480, animation: 'Strike', flinch: .1 },
   dragon: { name: 'Dragoaliento', type: 'dragon', kind: 'projectile', power: 44, reach: 490, effect: 'paralysis', chance: .15 },
   fairy: { name: 'Voz Cautivadora', type: 'fairy', kind: 'area', power: 46, reach: 240 },
 }
@@ -192,7 +192,7 @@ for (const [id, move] of Object.entries(moves)) {
   if (move.kind === 'support' || move.teamBarrier || move.teamBoost) tags.push('support')
   if (move.heal || move.healAlly || move.healTeam) tags.push('heal')
   if (move.protect || move.teamBarrier && move.teamBarrier !== 'status') tags.push('shield')
-  if (move.stages || move.boost || move.teamBoost) tags.push('buff')
+  if (move.stages || move.boost || move.teamBoost || move.dragonAura) tags.push('buff')
   if (move.reviveAlly) tags.push('revive')
   if (move.teamCleanse) tags.push('cleanse')
   if (tags.length) move.tags = [...new Set(tags)]
@@ -572,8 +572,21 @@ const extrasByType = {
   flying: [[18, 'fly']], ground: [[16, 'dig'], [20, 'sandstorm']], rock: [[16, 'sandstorm']]
 }
 const hornFamilies = new Set([29, 32, 111, 118, 127])
+const soundFamilies = new Set([39, 60, 163, 174, 293, 333, 358, 401, 441, 479, 527, 556, 648, 714, 728, 831, 848, 909, 985, 531, 810, 796])
+const dogFamilies = new Set([58, 209, 228, 235, 261, 309, 506, 676, 744, 835, 926, 942, 10158])
+const starterFamilies = new Set([1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393, 495, 498, 501, 650, 653, 656, 722, 725, 728, 810, 813, 816, 906, 909, 912])
+const synergyIcons = {
+  garden: '✿', couples: '♥', music: '♫', dragon: '🐉', dogs: '🐾', fairy: '✦', ghosts: '👻', rotom: '⚙',
+  legendary: '♛', starters: '◉', bugs: '🦋', rats: '♛', flying: '➶', poison: '☠', ice: '❄', electric: 'ϟ',
+  water: '💧', fighting: '✊', nurses: '✚', tauros: '★', dark: '☾', fire: '☀'
+}
+const synergyTypes = { fairy:'fairy', bugs:'bug', flying:'flying', poison:'poison', ice:'ice', electric:'electric',
+  water:'water', fighting:'fighting', dark:'dark', fire:'fire', tauros:'normal' }
+
+const dragonAuras = ['dragonfireaura', 'dragonwateraura', 'dragonearthaura', 'dragonwindaura']
+const wallSpecies = (id, types) => id === 213 || types.includes('rock') || types.includes('ground')
 const spikeFamilies = new Set([27, 29, 32, 90, 95])
-export function moveOptions(id, types, final, level) {
+function formMoveOptions(id, types, final, level) {
   const root = lineage(id)[0]
   const family = legacyFamily.get(root) ?? root
   const familyTypes = byId.get(root)?.[2] ?? types
@@ -594,6 +607,30 @@ export function moveOptions(id, types, final, level) {
   }
   return [...new Set([...movesFor(id, types, final, level), ...options.filter(([at]) => level >= at).map(([, key]) => key),
     ...ultimateOptions(types, level, id)])].filter(key => moveMatchesAnatomy(id, key))
+}
+
+const familyMoveOptions = new WeakMap()
+
+export function moveOptions(id, types, final, level) {
+  let catalog = familyMoveOptions.get(learnsets)
+  if (!catalog) familyMoveOptions.set(learnsets, catalog = new Map())
+  const root = lineage(id)[0]
+  const cacheKey = root + ':' + level
+  let shared = catalog.get(cacheKey)
+  if (!shared) {
+    const members = familyMembers.get(root)
+    if (!members) return formMoveOptions(id, types, final, level)
+    shared = [...new Set(members.flatMap(member => {
+      const [, , memberTypes, memberFinal] = byId.get(member)
+      return formMoveOptions(member, memberTypes, memberFinal, level).filter(key => !moves[key].ultimate)
+    }))]
+    catalog.set(cacheKey, shared)
+  }
+  const available = shared.filter(key => moveMatchesAnatomy(id, key) && (key !== 'stonewall' || wallSpecies(id, types)) &&
+    (key !== 'dragonaura' || types.includes('dragon')))
+  if (types.includes('dragon') && level >= 16) available.push('dragonaura', ...dragonAuras)
+  if (wallSpecies(id, types) && level >= 15) available.push('stonewall')
+  return [...new Set([...available, ...ultimateOptions(types, level, id)])]
 }
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
@@ -617,7 +654,7 @@ export function moveBaseReach(move) {
   return base
 }
 const moveReach = (actor, move) => {
-  const base = moveBaseReach(move)
+  const base = moveBaseReach(move) * (actor.synergies?.has('music') ? 2 : 1)
   if (!actor.boss || move.ultimate || move.struggle) return base
   if (isRanged(move)) return Math.round(base * rangeRules.bossRangedBonus)
   return move.kind === 'rush' ? Math.round(base * 1.25) : base
@@ -657,7 +694,7 @@ function bulkyBody(id) {
   const [hp, , defense, , specialDefense] = row[1]
   return id === 213 || hp + (defense + specialDefense) / 2 >= 180
 }
-export function dexBattleRoles(id, tm) {
+function formDexBattleRoles(id, tm) {
   const row = battleSpecies(id)
   if (!row) return []
   const [, [, attack, , specialAttack], types, final] = row
@@ -674,6 +711,22 @@ export function dexBattleRoles(id, tm) {
       natural.filter(move => move.tags?.includes('crowdControl') || move.tags?.includes('debuff')).length >= 2) roles.push('control')
   return roles
 }
+export function dexBattleRoles(id, tm = { standard: [], ancestral: [] }) {
+  const members = familyMembers.get(lineage(id)[0]) ?? [id]
+  const finals = members.filter(member => !children.get(member)?.length)
+  return [...new Set([...finals, ...members].flatMap(member => formDexBattleRoles(member, tm)))]
+}
+
+export function recommendedBattleRole(id, tm) {
+  const role = dexBattleRoles(id, tm)[0]
+  if (role !== 'dps') return role
+  const row = battleSpecies(id)
+  if (!row) return
+  const kit = moveOptions(id, row[2], row[3], 50).map(key => moves[key])
+    .filter(move => move.power && !move.ultimate)
+  return kit.filter(roleRanged).length >= kit.filter(isMelee).length ? 'ranged' : 'melee'
+}
+
 const effectiveness = (actor, defender, move) => {
   const attackType = move.type ?? actor.types[0]
   if (attackType === 'ground' && defender.abilities.has('levitate')) return 0
@@ -813,12 +866,11 @@ export function createBatchedBattle(entries, options, { boss, intermission = 2.4
   }
   const viewers = [...byViewer.keys()]
   if (!viewers.length || !boss && viewers.length < 2) return
-  const random = options.random ?? Math.random
   const batches = []
-  const size = boss ? 3 : 10
+  const size = 10
   const count = Math.ceil(viewers.length / size)
   if (boss) {
-    for (let index = 0; index < viewers.length; index += size) batches.push(viewers.slice(index, index + size))
+    batches.push(viewers)
   } else {
     // Balance pool sizes so the final group never receives an automatic bye.
     const small = Math.floor(viewers.length / count)
@@ -832,7 +884,6 @@ export function createBatchedBattle(entries, options, { boss, intermission = 2.4
   const total = boss ? poolCount : poolCount * 2 - 1
   const rewards = new Set()
   const advanced = []
-  const played = []
   const performances = new Map()
   let round = 0
   let pause = 0
@@ -844,8 +895,8 @@ export function createBatchedBattle(entries, options, { boss, intermission = 2.4
     eligible = group
     round++
     const stagedBoss = boss?.raidStats ? { ...boss, raidStats: { ...boss.raidStats,
-      damageReceivedScale: boss.raidStats.damageReceivedScale * .36,
-      maxHp: Math.max(1, Math.round(boss.raidStats.maxHp * .15 * (boss.stageHpFactor ?? 1) * Math.max(.25, active.length / (3 * battleTeamSize)))) } } : boss
+      damageReceivedScale: boss.raidStats.damageReceivedScale * .70,
+      maxHp: Math.max(1, Math.round(boss.raidStats.maxHp * .15 * (boss.stageHpFactor ?? 1) * Math.max(.25, active.length / (Math.max(3, group.length) * battleTeamSize)))) } } : boss
     const roundOptions = boss ? { raidDamageMultiplier: 3, raidHpPerViewer: 1.25, ...options,
       duration: options.raidStageSeconds ?? raidRoundSeconds, raid: true, stagedRaid: true } : options
     battle = createBattle(stagedBoss ? [...active, stagedBoss] : active, roundOptions)
@@ -854,13 +905,7 @@ export function createBatchedBattle(entries, options, { boss, intermission = 2.4
   function next() {
     if (batches.length) {
       const group = batches.shift()
-      const active = [...group]
-      if (boss) {
-        const helpers = [...played]
-        while (active.length < size && helpers.length) active.push(helpers.splice(Math.floor(random() * helpers.length), 1)[0])
-        played.push(...group)
-      }
-      begin(group, active.flatMap(id => byViewer.get(id)))
+      begin(group, group.flatMap(id => byViewer.get(id)))
     } else {
       const challenger = advanced.shift()
       const champion = winner?.viewerId ?? winner?.team
@@ -1043,9 +1088,26 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   let ultimate = null
   const projectiles = []
   const queuedShots = []
+  const queuedMelee = []
   const geysers = []
   const effects = []
   const hazards = []
+  const dragonFields = new Map()
+  const dragonRallyReady = new Map()
+  const aura = (actor, type) => dragonFields.get(viewerTeamOf(actor))?.get(type)
+  const auraCasting = (actor, type) => actors.some(ally => ally !== actor && sameSquad(actor, ally) && ally.cast?.move.dragonAura === type)
+  const auraActive = (actor, type) => actor.synergies?.has('dragon') || (aura(actor, type)?.until ?? 0) > time
+  function activateDragonAura(actor, move) {
+    const key = viewerTeamOf(actor)
+    const fields = dragonFields.get(key) ?? new Map()
+    const entry = { until: time + move.duration, ready: time + move.duration + 3, next: time + 3 }
+    fields.set(move.dragonAura, entry)
+    dragonFields.set(key, fields)
+    for (const ally of actors) if (ally.hp && sameSquad(actor, ally)) {
+      effects.push({ kind: 'move-cue', visual: 'aura', type: move.dragonAura, source: actor.index,
+        target: ally.index, x: ally.x, at: time, expires: time + .75, stage: 'release' })
+    }
+  }
   const knockouts = []
   const raidPressure = raid ? Math.max(1, entries.filter(entry => !entry.boss).length / 3) : 1
   const additionalViewers = raid ? Math.max(0, new Set(entries.filter(entry => !entry.boss && entry.viewerId != null)
@@ -1060,7 +1122,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const stats = profile ? { ...profile } : battleStatsAtLevel(entry.id, entry.stats, entry.level, entry.dna, entry.training)
     const raidBaseHp = entry.boss ? profile?.chipHp ?? stats.maxHp : undefined
     if (!profile) stats.maxHp = Math.round(stats.maxHp * (entry.boss ? entry.hpBoost ?? 1 : hpMultiplier * (entry.hpBoost ?? 1)))
-    if (raid && entry.boss) stats.maxHp = clamp(Math.round(stats.maxHp * raidBossBaseHpMultiplier * raidHpPerViewer ** additionalViewers), 1, Number.MAX_SAFE_INTEGER)
+    if (raid && entry.boss) stats.maxHp = clamp(Math.round(stats.maxHp * raidBossBaseHpMultiplier * (stagedRaid ? 1 + (raidHpPerViewer - 1) * additionalViewers : raidHpPerViewer ** additionalViewers)), 1, Number.MAX_SAFE_INTEGER)
     if (!profile && entry.boss && entry.statBoost !== undefined) {
       for (const key of ['attack', 'defense', 'specialAttack', 'specialDefense', 'speed']) stats[key] *= entry.statBoost
     }
@@ -1189,6 +1251,59 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   function rivals(a, b) { return a !== b && teamOf(a) !== teamOf(b) }
   const viewerTeamOf = actor => actor.viewerId ?? teamOf(actor)
   const sameSquad = (a, b) => !rivals(a, b) && viewerTeamOf(a) === viewerTeamOf(b)
+  const squads = new Map()
+  for (const actor of actors) if (!actor.boss && actor.team != null) {
+    const key = viewerTeamOf(actor)
+    if (!squads.has(key)) squads.set(key, [])
+    squads.get(key).push(actor)
+  }
+  const combatStats = ['maxHp', 'attack', 'defense', 'specialAttack', 'specialDefense', 'speed']
+  const activeSynergy = (actor, key) => actor?.synergies?.has(key)
+  const solarSquad = () => actors.find(actor => actor.hp && activeSynergy(actor, 'fire'))
+  for (const squad of squads.values()) {
+    const ids = new Set(squad.map(actor => actor.id))
+    const roots = squad.map(actor => lineage(actor.id)[0])
+    const has = (...required) => required.every(id => ids.has(id))
+    const four = predicate => squad.length === 4 && squad.every(predicate)
+    const allType = type => four(actor => actor.types.includes(type))
+    const grant = (key, members = squad) => {
+      for (const actor of members) (actor.synergies ??= new Set()).add(key)
+    }
+    if (squad.length === 4 && squad.filter(actor => actor.types.includes('grass')).length >= 2 &&
+        squad.filter(actor => actor.types.includes('fairy')).length >= 2 &&
+        squad.every(actor => actor.types.includes('grass') || actor.types.includes('fairy'))) grant('garden')
+    if (has(311, 312, 313, 314)) grant('couples')
+    if (roots.filter(root => soundFamilies.has(root)).length >= 2) grant('music')
+    if (allType('dragon')) grant('dragon')
+    if (squad.length === 4 && roots.every(root => dogFamilies.has(root))) grant('dogs')
+    if (allType('fairy')) { grant('fairy'); for (const actor of squad) actor.supportPower += 40 }
+    if (has(92, 93, 94)) grant('ghosts', squad.filter(actor => [92, 93, 94].includes(actor.id)))
+    if (four(actor => actor.id === 479 || /Rotom/i.test(byId.get(actor.id)?.[0] ?? ''))) grant('rotom')
+    if (four(actor => byId.get(actor.id)?.[5])) grant('legendary')
+    if (squad.length === 4 && roots.every(root => starterFamilies.has(root))) grant('starters')
+    for (const [key, type] of Object.entries(synergyTypes)) if (key !== 'tauros' && allType(type)) grant(key)
+    if (has(19, 20, 10091, 10092)) grant('rats')
+    if (has(113, 242)) grant('nurses')
+    if (four(actor => [128, 10250, 10251, 10252].includes(actor.id))) grant('tauros')
+    for (const actor of squad) {
+      const template = activeSynergy(actor, 'rats') ? 20 : activeSynergy(actor, 'ghosts') ? 94 : null
+      const stats = template ? battleStatsAtLevel(template, byId.get(template)[1], actor.level, actor.dna, actor.training) : actor
+      const scale = (activeSynergy(actor, 'rats') ? 2 : activeSynergy(actor, 'rotom') ? 1.5 : 1) *
+        (activeSynergy(actor, 'legendary') ? 1.2 : 1)
+      for (const key of combatStats) actor[key] = key === 'maxHp' ?
+        Math.round((template ? stats[key] * hpMultiplier * (actor.hpBoost ?? 1) : stats[key]) * scale) : stats[key] * scale
+      actor.hp = actor.maxHp
+    }
+    const representative = squad.find(actor => actor.synergies?.size)
+    if (representative) effects.push({ kind: 'synergy', target: representative.index, at: 0, expires: 4 })
+  }
+  const synergyDamage = (actor, type, move) => {
+    const typeBonus = actor.types.includes(type) && (activeSynergy(actor, 'starters') ||
+      Object.entries(synergyTypes).some(([key, element]) => element === type && activeSynergy(actor, key)) ||
+      activeSynergy(actor, 'couples'))
+    return (1 + (typeBonus ? .3 : 0) + (activeSynergy(actor, 'music') ? .1 : 0)) *
+      (move.tags?.includes('bite') ? activeSynergy(actor, 'dogs') ? 1.5 : activeSynergy(actor, 'rats') ? 1.3 : 1 : 1)
+  }
   const zones = []
   const walls = []
   const controlledEffects = new Set(['root', 'pull', 'mute', 'seal'])
@@ -1218,14 +1333,15 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     return duration * scale
   }
   const timedControl = kind => kind === 'sleep' || kind === 'freeze'
-  const statusChance = (actor, move) => secondaryChance(actor,
+  const statusChance = (actor, move) => move.moveId === 'hypnosis' && activeSynergy(actor, 'ghosts') ? .9 : secondaryChance(actor,
     move.moveId === 'toxic' && actor.types.includes('poison') ? combatBalance.status.toxicPoisonChance : move.chance)
   const damageStatus = kind => kind === 'poison' || kind === 'burn'
   const hasStatus = (actor, kind) => actor.status?.kind === kind || Boolean(actor.damageStatuses?.[kind])
   const canApplyStatus = (target, kind) => damageStatus(kind) || !target.status || damageStatus(target.status.kind)
   const wet = actor => field?.kind === 'rain' || actor.wetUntil > time
   const elementalCombo = (type, target) => type === 'fire' && hasStatus(target, 'freeze') ? combatBalance.status.thawDamage :
-    type === 'electric' && wet(target) ? combatBalance.status.wetDamage : 1
+    type === 'electric' && wet(target) ? combatBalance.status.wetDamage :
+    type === 'fire' && hasStatus(target, 'poison') || type === 'poison' && hasStatus(target, 'burn') ? 1.1 : 1
   const offensive = (actor, category, exhausted = false) => actor.kit.filter(id => {
     const move = moves[id]
     return move.power > 0 && !move.ultimate && !move.struggle && (!category || moveDamageClass(move) === category) &&
@@ -1318,6 +1434,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       case 'restorePp': return offensive(target, null, true).length > 0
       case 'shield': case 'endure': return !hasShield(target) && danger(target) && health(target) < .8
       case 'defenses': return danger(target) && health(target) < .8
+      case 'dragonRally': return (target.stages.attack ?? 0) < stageRules.max
       case 'outgoing': case 'critical': case 'aura': case 'tempo': return planning ? attackSoon(target, move.duration) : offensive(target).length > 0
       case 'movement': return !planning || !immobilized(target) && !value(target, 'root') &&
         (target.supportIntent !== undefined || enemiesNear(target, 620).some(enemy =>
@@ -1351,6 +1468,12 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       case 'seal': return Boolean(sealTarget(target))
       case 'antiHeal': case 'antiHealZone': return target.kit.some(id => moves[id].tags?.includes('heal') || moves[id].heal || moves[id].drain) ||
         squadNear(target, 400).some(ally => ally !== target && ally.kit.some(id => moves[id].tags?.includes('heal')))
+      case 'guardianswap': {
+        const rival = closest(actor)
+        return rival && danger(actor) && !value(actor, 'root') && !value(target, 'root') &&
+          (target.behaviour === 'defender' || bulkyBody(target.id)) &&
+          distanceTo(target, rival) > distanceTo(actor, rival) + 65
+      }
       case 'swap': case 'rescue': {
         const rival = closest(target, () => true)
         return rival && health(target) < .65 && health(actor) > health(target) && !value(target, 'root') &&
@@ -1395,6 +1518,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   }
   function tacticalTargets(actor, move, preferred, planning = auto) {
     const { target, effect, cost } = move.tactical
+    if (effect === 'dragonRally' && (dragonRallyReady.get(viewerTeamOf(actor)) ?? 0) > time) return []
     if (cost && actor.hp <= Math.ceil(actor.maxHp * cost)) return []
     if (['healZone', 'safeZone', 'antiHealZone'].includes(effect) && zones.some(zone =>
       zone.effect === effect && zone.until > time && sameSquad(actor, zone.source))) return []
@@ -1403,14 +1527,16 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         squadNear(actor, move.reach + 120).some(ally => ally !== actor && ally.cast?.move.tactical?.effect === effect)) return []
     const forced = target === 'enemy' && provoker(actor)
     const eligible = (target.startsWith('enem') ? enemiesNear(actor, move.reach) :
-      target === 'self' ? [actor] : squadNear(actor, move.reach).filter(ally => target === 'team' || ally !== actor || effect === 'heal' && !cost))
+      target === 'self' ? [actor] : squadNear(actor, move.reach).filter(ally => ally !== actor || effect === 'heal' && !cost || target === 'team' &&
+        !['dragonRally', 'outgoing', 'attack', 'specialAttack', 'critical', 'tempo', 'defenses', 'defense', 'specialDefense', 'reduce', 'movement'].includes(effect)))
       .filter(member => (!forced || forced === member) && candidate(actor, member, move, planning))
       .filter(member => !planning || !cost || health(actor) - cost >= .30 || !danger(actor) && health(member) < .35)
     if (target === 'team' && effect === 'heal' &&
         eligible.filter(ally => health(ally) < supportRules.tacticalAreaTrigger).length < supportRules.areaMinTargets) return []
     if (target === 'team' || target === 'enemies') return areaTargets(actor, eligible, actor.x)
     if (preferred) return eligible.includes(preferred) ? [preferred] : []
-    eligible.sort((a, b) => effect === 'grip' ? targetBias(actor, a) - targetBias(actor, b) || distanceTo(actor, b) - distanceTo(actor, a) : effect === 'seal' ?
+    eligible.sort((a, b) => effect === 'guardianswap' ?
+      (b.hp + b.defense + b.specialDefense) - (a.hp + a.defense + a.specialDefense) : effect === 'grip' ? targetBias(actor, a) - targetBias(actor, b) || distanceTo(actor, b) - distanceTo(actor, a) : effect === 'seal' ?
       (Number(Boolean(b.cast?.move.healingCast)) - Number(Boolean(a.cast?.move.healingCast))) * 400 +
         distanceTo(actor, a) - distanceTo(actor, b) :
       target !== 'enemy' && ['outgoing', 'attack', 'specialAttack', 'critical', 'tempo', 'shield', 'endure', 'defenses', 'defense', 'specialDefense', 'reduce'].includes(effect) ?
@@ -1457,7 +1583,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         target.boosts = {}
         teamBoosts.delete(viewerTeamOf(target))
         return
-      case 'swap': [actor.x, target.x] = [bound(target.x, actor), bound(actor.x, target)]; return
+      case 'dragonRally': changeStages(target, { attack: 1 }, move.name); return
+      case 'guardianswap': case 'swap': [actor.x, target.x] = [bound(target.x, actor), bound(actor.x, target)]; return
       case 'rescue': target.x = bound(actor.x, target); return
       case 'grip': {
         if (target.sanctuaryUntil > time || !controlScale(target, 'pull')) return
@@ -1492,7 +1619,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         const x = bound(front + direction * clamp(gap * .5, 12, 55), actor)
         onCombatEvent?.({ kind: 'wall-placed', time, source: actor.index, x, front, direction })
         const cue = { kind: 'tactical-wall', type: move.type, x, at: time, expires: time + duration }
-        walls.push({ source: actor, x, hp: actor.maxHp * amount, until: time + duration, cue, covered: new Set() })
+        walls.push({ source: actor, x, hp: Math.ceil(actor.maxHp * amount), until: time + duration, cue, covered: new Set() })
+        actor.cooldowns.stonewall = time + duration + 10
         effects.push(cue)
         return
       }
@@ -1563,7 +1691,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       Math.abs(a.x - center) - Math.abs(b.x - center)).slice(0, bossAreaLimit)
   }
   function canReceiveStatus(actor, kind) {
-    return Boolean(kind && (!actor.boss || stagedRaid || kind !== 'paralysis') && !value(actor, 'cleanse') && !(actor.sanctuaryUntil > time) && !activeScreen(actor, 'status') &&
+    return Boolean(kind && !activeSynergy(actor, 'nurses') && (!actor.boss || stagedRaid || kind !== 'paralysis') && !value(actor, 'cleanse') && !(actor.sanctuaryUntil > time) && !activeScreen(actor, 'status') &&
       (kind !== 'sleep' || !actor.abilities.has('vital-spirit')) &&
       (!timedControl(kind) || controlScale(actor, kind)) &&
       !actors.some(ally => ally.hp > 0 && sameSquad(ally, actor) && ally.abilities.has('team-safeguard')))
@@ -1574,7 +1702,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const previous = target.status?.kind === kind ? target.status : target.damageStatuses?.[kind]
     const status = { source, kind, ends: statusEnd(time, kind, seconds),
       tick: previous?.tick ?? time + 1, severity: kind === 'poison' ? Math.min(
-        combatBalance.status.maxPoisonStacks, (previous?.severity ?? 0) + 1) : 0 }
+        combatBalance.status.maxPoisonStacks, (previous?.severity ?? 0) + (activeSynergy(actors[source], 'poison') ? combatBalance.status.maxPoisonStacks : 1)) : 0 }
     if (damageStatus(kind) && target.status && target.status.kind !== kind) {
       ;(target.damageStatuses ??= {})[kind] = status
     } else {
@@ -1818,7 +1946,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
     const fieldEvasion = field?.kind === 'sandstorm' && defender.abilities.has('sand-veil') ||
       field?.kind === 'hail' && defender.abilities.has('snow-cloak')
-    const accurate = move.maxCount && actor.abilities.has('ojo-de-loca') ||
+    const accurate = activeSynergy(actor, 'couples') || move.maxCount && actor.abilities.has('ojo-de-loca') ||
       field?.kind === 'rain' && move.moveId === 'lightning' || field?.kind === 'hail' && move.moveId === 'blizzard'
     if (!actor.boss && !accurate && !move.ultimate && !move.struggle && matchup &&
         random() < (defender.boosts.evasion > time ? .15 : fieldEvasion ? .10 : .03) + value(actor, 'accuracy')) {
@@ -1846,12 +1974,13 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       stageMultiplier(defender, resistance))
     const defenseMultiplier = k / (armor + k)
     const offenseMultiplier = 1.65 * clamp(actor[offense] / (115 * levelFactor), .55, 1.7)
-    const mitigation = Math.max(value(defender, 'reduce'), value(defender, 'aura'), zoneValue(defender, 'safeZone'),
+    const mitigation = Math.max(value(defender, 'reduce'), zoneValue(defender, 'safeZone'),
       move.kind === 'area' || move.ultimate ? value(defender, 'areaReduce') : 0)
     const solarCharge = ultimate?.actor === defender && ultimate.move.type === 'grass' && ultimate.pulse === 0
+    const synergyTrue = activeSynergy(actor, 'dark') && type === 'dark' ? .05 : 0
     const trueShare = !move.ultimate && !move.struggle ? Math.min(.1,
-      1 - (1 - (move.trueDamage ?? 0)) * (1 - (actor.abilities.has('piercing-edge') ? abilityRules.piercingTrueDamage : 0))) : 0
-    const defendedRatio = Math.max(.25, defenseMultiplier * (1 - mitigation) *
+      1 - (1 - Math.max(synergyTrue, move.trueDamage ?? 0)) * (1 - (actor.abilities.has('piercing-edge') ? abilityRules.piercingTrueDamage : 0))) : 0
+    const defendedRatio = Math.max(.25, defenseMultiplier * (1 - mitigation) * (activeSynergy(defender, 'couples') ? .7 : 1) * (activeSynergy(defender, 'fighting') ? .8 : 1) * (auraActive(defender, 'ground') ? .95 : 1) *
       defensiveMultiplier(defender, move, type, usesPhysical, matchup) * (solarCharge && !move.ultimate ? .7 : 1))
     const statRatio = offenseMultiplier * (defendedRatio * (1 - trueShare) + trueShare) *
       (1 + value(actor, offense)) * stageMultiplier(actor, offense) *
@@ -1864,13 +1993,14 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const statusLands = matchup && canReceiveStatus(defender, move.effect) && canApplyStatus(defender, move.effect) && !(move.effect === 'sleep' && sleepBlocked()) &&
       !defender.types.some(type => immune[move.effect].includes(type)) && random() < statusChance(actor, move)
     const critical = !!(!move.ultimate && !move.struggle && matchup && move.power &&
-      random() < (actor.abilities.has('super-luck') ? .14 : .07) + value(actor, 'critical'))
+      (activeSynergy(actor, 'tauros') || random() < (actor.abilities.has('super-luck') ? .14 : .07) + value(actor, 'critical')))
     if (matchup && type === 'water' && move.power) defender.wetUntil = time + combatBalance.status.wetSeconds
     const thaw = matchup && move.power && type === 'fire' && defender.status?.kind === 'freeze'
     if (thaw) defender.status = null
     const fieldMultiplier = (fieldDamage[field?.kind]?.[type] ?? 1) *
       (thaw ? combatBalance.status.thawDamage : elementalCombo(type, defender))
     const stab = actor.types.includes(type) ? 1.25 : 1
+    const stripped = move.moveId === 'thief' && Boolean(defender.heldItem)
     const itemMultiplier = type && heldItems[actor.heldItem]?.[2] === type || actor.heldItem === 'wise-glasses' && !usesPhysical ? 1.1 : 1
     const boost = teamBoosts.get(viewerTeamOf(actor))
     const raidDamage = raidDamageScale(actor)
@@ -1881,7 +2011,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const mark = modifier(defender, 'mark')
     const abilityMultiplier = abilityDamage(actor, defender, move, type, usesPhysical, matchup) * bossDamage *
       (1 + Math.max(value(actor, 'outgoing'), value(actor, 'aura')) + (mark && sameSquad(actor, mark.source) ? mark.amount : 0)) *
-      (boost?.until > time ? 1 + boost.amount : 1)
+      (boost?.until > time && boost.source !== actor.index ? 1 + boost.amount : 1) * (auraActive(actor, 'fire') ? 1.1 : 1) * (stripped ? 2 : 1) * synergyDamage(actor, type, move)
     const variance = move.power && matchup ? .9 + random() * .2 : 1
     const execution = actor.abilities.has('executioner') && health(defender) < abilityRules.executionerThreshold ?
       abilityRules.executionerDamage : 1
@@ -1925,6 +2055,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
     let dealt = 0
     if (damage) {
+      if (stripped) defender.heldItem = undefined
       damage = redirectDamage(actor, defender, damage, type)
       damage = preventLethal(defender, damage)
       defender.tookDamage = true
@@ -1940,7 +2071,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         changeStages(defender, { attack: abilityRules.angerPointStages }, 'Anger Point')
       }
       if (actor.hp > 0 && (move.drain || actor.heldItem === 'shell-bell')) {
-        restoreHealth(actor, actor, inflicted * ((move.drain ?? 0) + (actor.heldItem === 'shell-bell' ? .12 : 0)), move.name)
+        restoreHealth(actor, actor, inflicted * ((move.moveId === 'dream' && activeSynergy(actor, 'ghosts') ? 1 : move.drain ?? 0) + (actor.heldItem === 'shell-bell' ? .12 : 0)), move.name)
       }
       const channeling = defender.cast?.move.channel && defender.cast.start + defender.cast.move.channel > time
       const interruptible = !defender.boss && !value(defender, 'brace') && !(defender.impactReady > time)
@@ -1989,7 +2120,30 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         (move.confuseChance === undefined || random() < secondaryChance(actor, move.confuseChance))) {
       defender.confusion = { attempts: 0, ends: time + combatBalance.status.confusionSeconds }
     }
-    if (defender.hp && statusLands) {
+    if (dealt && type === 'electric' && activeSynergy(actor, 'electric')) {
+      const struck = new Set([defender])
+      let origin = defender
+      for (let bounce = 0; bounce < 5; bounce++) {
+        const target = actors.filter(candidate => candidate.hp && !struck.has(candidate) && rivals(actor, candidate) &&
+          !candidate.types.includes('ground') && effectiveness(actor, candidate, move) && distanceTo(origin, candidate) <= 300)
+          .sort((a, b) => distanceTo(origin, a) - distanceTo(origin, b))[0]
+        if (!target) break
+        struck.add(target)
+        dealChip(target, dealt * (.5 * .9 ** bounce) / target.maxHp, 'electric', 'lightning', actor, true)
+        origin = target
+      }
+    }
+    if (dealt && type === 'electric' && field?.kind === 'rain' && !move.ultimate) {
+      const struck = new Set([defender.index])
+      for (const direction of [-1, 1]) {
+        projectiles.push({ actor, move: { type: 'electric', visual: 'lightning' }, groundPulse: true,
+          x: defender.x, origin: defender.x, direction, at: time, end: time + arena.width / 720, evaded: struck })
+      }
+    }
+    if (defender.hp && thaw && canReceiveStatus(defender, 'burn') && !immune.burn.some(type => defender.types.includes(type))) {
+      applyTimedStatus(defender, 'burn', move.statusDuration ?? 10, actor.index)
+    }
+    if (defender.hp && statusLands && !thaw) {
       applyTimedStatus(defender, move.effect, move.statusDuration, actor.index)
     }
     effects.push({ kind: 'hit', type, visual: move.visual, moveId: move.moveId, animationProfile: move.animationProfile, style: move.kind,
@@ -2003,7 +2157,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const species = actor.copiedSpecies ?? actor.id
     const baseMove = moveId === 'solar' && field?.kind === 'sun' ? { ...moves.solar, channel: 0 } :
       species === typedSignatures[moveId] && actor.equipmentForm ? { ...moves[moveId], type: actor.equipmentForm } : moves[moveId]
-    if (!baseMove) return false
+    if (baseMove?.field && solarSquad()) return false
+    if (!baseMove || baseMove.dragonAura && (!actor.types.includes('dragon') || (aura(actor, baseMove.dragonAura)?.ready ?? 0) > time || auraCasting(actor, baseMove.dragonAura)) ||
+        moveId === 'dragonaura' && !actor.types.includes('dragon') ||
+        moveId === 'stonewall' && (!wallSpecies(actor.id, actor.types) || actor.cooldowns.stonewall > time)) return false
     const reach = moveReach(actor, baseMove)
     const status = !baseMove.ultimate ? moveStatusRule(moveId, baseMove) : {}
     const move = { ...baseMove, ...status, reach, moveId, animationProfile: moveAnimation(moveId, baseMove) }
@@ -2090,7 +2247,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     actor.next = time + duration + clamp(1.25 - speed / 175, .45, 1.1) * (quickClaw ? .5 : 1) / weatherSpeed(actor)
     if (move.power && actor.abilities.has('truant')) actor.truantUntil = time + duration + abilityRules.truantRecovery
     const tempo = move.power ? value(actor, 'tempo') : 0
-    actor.cooldowns[moveId] = time + duration + moveCooldown(move) * recastMultiplier(actor, move, speed) * (1 + tempo)
+    actor.cooldowns[moveId] = time + duration + moveCooldown(move) * (move.dragonAura ? 1 : recastMultiplier(actor, move, speed) *
+      (auraActive(actor, 'flying') ? .7 : 1)) * (1 + tempo)
     if (move.kind === 'area') {
       const warning = { kind: 'warning', type: move.type, visual: move.visual,
         x: actor.boss && target && move.visual !== 'raid-geysers' ? target.x : actor.x, reach: move.reach, at: time, expires: time + duration }
@@ -2114,7 +2272,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       actor.cast = null
       const wishTarget = move.tactical.effect === 'heal' && move.channel && cast.target.hp &&
         sameSquad(actor, cast.target) && distanceTo(actor, cast.target) <= move.reach ? [cast.target] : undefined
-      for (const target of wishTarget ?? tacticalTargets(actor, move, cast.target, false)) {
+      const targets = wishTarget ?? tacticalTargets(actor, move, cast.target, false)
+      if (targets.length && move.tactical.effect === 'dragonRally') dragonRallyReady.set(viewerTeamOf(actor), time + moveCooldown(move))
+      for (const target of targets) {
         applyTactic(actor, target, move)
         effects.push({ ...cast.cue, x: target.x, target: target.index, origin: actor.x, stage: 'release', at: time, expires: time + .65 })
       }
@@ -2191,7 +2351,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
           actor.cast = null
           return
         }
-        hit(actor, contact, move, actor.direction)
+        const landed = hit(actor, contact, move, actor.direction)
+        if (landed && move.boxing === 'push' && contact.hp) actor.boxingCombo = { target: contact.index, until: time + 3 }
         if (contact.hp && actor.abilities.has('parental-bond') && !move.struggle) {
           hit(actor, contact, { ...move, power: Math.round(move.power * .3), effect: undefined }, actor.direction)
         }
@@ -2213,7 +2374,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       updateForm(actor)
     }
     if (move.kind === 'guard') {
-      if (move.teamBarrier) {
+      if (move.dragonAura) activateDragonAura(actor, move)
+      else if (move.teamBarrier) {
         const until = time + move.duration
         const kind = move.teamBarrier
         for (const ally of squadNear(actor, Infinity)) {
@@ -2223,7 +2385,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
         onCombatEvent?.({ kind: 'screen', time, source: actor.index, move: move.name })
       } else if (move.teamBoost) {
-        teamBoosts.set(viewerTeamOf(actor), { until: time + move.duration, amount: move.teamBoost * supportFactor(actor) })
+        teamBoosts.set(viewerTeamOf(actor), { until: time + move.duration, amount: move.teamBoost * supportFactor(actor), source: actor.index })
         onCombatEvent?.({ kind: 'boost', time, source: actor.index, move: move.name })
       } else if (move.blink && cast.target && !value(actor, 'root')) {
         const away = -Math.sign(cast.target.x - actor.x) || -actor.direction
@@ -2279,9 +2441,28 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
             if (Math.abs(another - x) >= 85) placeSpikes(actor, another, move.duration, 'web')
           }
         } else {
+          const canReposition = !(actor.rootedUntil > time) && !value(actor, 'root')
+          if ((move.ghostStep || move.boxing === 'chase') && !canReposition) return
+          const direction = Math.sign(target.x - actor.x) || actor.direction
+          if (move.ghostStep || move.boxing === 'chase') actor.x = bound(target.x - direction * 65, actor)
           if (move.teleportBehind && !(actor.rootedUntil > time) && !value(actor, 'root')) actor.x = bound(target.x + actor.direction * 72, actor)
           effects.push({ kind: 'target', visual: move.visual, type: move.type, origin: actor.x, x: target.x, at: time, expires: time + .52 })
           const landed = hit(actor, target, move, Math.sign(target.x - actor.x) || actor.direction)
+          if (move.ghostStep) {
+            actor.ghostReturn = { x: origin, ends: time + .6 }
+            actor.next = Math.max(actor.next, time + .45)
+          }
+          if (landed && move.boxing === 'chase' && target.hp) actor.boxingCombo = { target: target.index, until: time + 3, chased: true }
+          if (landed && move.boxing === 'comet' && target.hp) {
+            const stun = controlDuration(target, 'flinch', 2)
+            if (stun) {
+              target.flinchUntil = Math.max(target.flinchUntil ?? 0, time + stun)
+              target.cast = null
+            }
+            for (let index = 1; index < move.count; index++) queuedMelee.push({
+              actor, target, move, at: time + index * .14, direction
+            })
+          }
           if (landed && move.displace && target.hp) {
             const seconds = controlDuration(target, 'pull', .4)
             if (seconds) target.x = bound(target.x + actor.direction * move.displace * seconds / .4, target)
@@ -2367,7 +2548,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       if (zone.until <= time) zones.splice(index, 1)
     }
     for (let index = walls.length - 1; index >= 0; index--) {
-      if (walls[index].until <= time || walls[index].hp <= 0) walls.splice(index, 1)
+      if (walls[index].until <= time || walls[index].hp <= 0) {
+        const [wall] = walls.splice(index, 1)
+        wall.source.cooldowns.stonewall = time + 10
+      }
     }
   }
 
@@ -2689,7 +2873,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     if (actor.sanctuaryUntil > time) return
     if (source && !rivals(source, actor)) return
     const hp = useMaxHp ? actor.maxHp : damageHealth(actor)
-    const multiplier = source ? fallenAllyMultiplier(source) * raidDamageScale(source) : 1
+    const multiplier = source ? fallenAllyMultiplier(source) * raidDamageScale(source) *
+      (activeSynergy(source, 'bugs') && ['bug', 'poison'].includes(type) ? 1.05 : 1) : 1
     const raw = Math.min(actor.hp, Math.max(1, Math.round(hp * fraction * multiplier / (!useMaxHp && actor.boss && !actor.raidStats ? raidPressure : 1))))
     const damage = preventLethal(actor, redirectDamage(source, actor, raw, type))
     actor.hp -= damage
@@ -2784,7 +2969,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   function walk(actor, direction, dt) {
     if (value(actor, 'root') || actor.rootedUntil > time) return 'Idle'
     if (actor.walkDirection && actor.walkDirection !== direction && actor.walkChanged + .28 > time) return 'Idle'
-    const speed = (120 + stagedStat(actor, 'speed') * .65) * weatherSpeed(actor) * (actor.boosts.speed > time ? 1.5 : 1) *
+    const speed = (120 + stagedStat(actor, 'speed') * .65) * weatherSpeed(actor) * (activeSynergy(actor, 'dogs') || activeSynergy(actor, 'flying') ? 2 : 1) * (actor.frostAuraUntil > time ? .5 : 1) * (auraActive(actor, 'flying') ? 1.1 : 1) * (actor.boosts.speed > time ? 1.5 : 1) *
       (actor.status?.kind === 'paralysis' ? .55 : 1) * (actor.slowUntil > time ? .65 : 1) * (1 + value(actor, 'movement'))
     let next = bound(actor.x + direction * speed * dt, actor)
     if (bodyCollision) for (const other of actors) {
@@ -2997,6 +3182,14 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
         continue
       }
+      if (move.dragonAura) {
+        if (ready && canSetup && (aura(actor, move.dragonAura)?.ready ?? 0) <= time && !auraCasting(actor, move.dragonAura) && bestScore < 135) {
+          best = id
+          bestTarget = undefined
+          bestScore = 135
+        }
+        continue
+      }
       if (move.stages) {
         const canRaise = Object.keys(move.stages).some(key => (actor.stages[key] ?? 0) < stageRules.max)
         const improvesOffense = move.stages.attack && attackSoon(actor, 2, 'physical') || move.stages.specialAttack && attackSoon(actor, 2, 'special')
@@ -3090,7 +3283,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         (zones.some(zone => zone.effect === 'magnetism' && zone.source === actor) ? -100 : 95) : move.hazard ?
         ((move.hazard !== 'web' && (enemy.status || immune.poison.some(type => enemy.types.includes(type)))) ? 10 :
           hazards.some(trap => trap.owner === actor.index && !trap.affected.has(enemy.index) && Math.abs(trap.x - enemy.x) < 160) ? 12 :
-          actor.id === 213 ? 78 : 48) :
+          actor.id === 213 || actor.types.includes('poison') ? 88 : 70) :
         (move.power * (move.count ?? 1) * elementalCombo(move.type, target) +
         (move.confuse && !target.confusion ? 88 * (move.confuseChance ?? 1) : 0) + (setupWet ? 12 : 0) + (move.leech && !enemy.leech && !enemy.types.includes('grass') ? 44 : 0) +
         (move.slow && !(enemy.slowUntil > time) ? 24 : 0) +
@@ -3108,7 +3301,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         Math.max(0, Math.min(2, enemiesNear(actor, moveReach(actor, move)).filter(hasMatchup).length - 1)) * 13 : 0
       const gripFollow = actor.gripTarget === target.index && actor.gripFollowUntil > time
       const singleTargetBonus = stagedRaid && actor.boss && move.power && !move.ultimate && !['area', 'pierce'].includes(move.kind) ? 25 : 0
-      const roleBonus = singleTargetBonus + (gripFollow && isMelee(move) ? 95 : 0) + (mixedAdvance && isMelee(move) ? 32 : 0) + (move.breakScreens && hasShield(target) ? 45 : 0)
+      const boxing = actor.boxingCombo?.target === target.index && actor.boxingCombo.until > time
+      const comboScore = boxing && (move.boxing === 'chase' && !actor.boxingCombo.chased ||
+        move.boxing === 'comet' && actor.boxingCombo.chased) ? 100 : 0
+      const roleBonus = singleTargetBonus + comboScore + (gripFollow && isMelee(move) ? 95 : 0) + (mixedAdvance && isMelee(move) ? 32 : 0) + (move.breakScreens && hasShield(target) ? 45 : 0)
       if (actor.behaviour === 'support' && ready && move.power && !move.ultimate && !move.struggle && matchup > 0 &&
           target === enemy && targetDistance > moveReach(actor, move) && targetDistance - moveReach(actor, move) <= supportRules.attackSortie &&
           (!offensiveApproach || score > offensiveApproach.score)) offensiveApproach = { score }
@@ -3207,6 +3403,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
 
   return {
     actors, projectiles, effects, knockouts,
+    synergyIcons: actor => [...(actor.synergies ?? [])].map(key => synergyIcons[key]),
+    activeDragonAuras: actor => ['fire', 'water', 'ground', 'flying'].filter(type => auraActive(actor, type)),
     get megaIntro() {
       const current = megaQueue[introIndex]
       return current && { index: current.index, elapsed: introElapsed, reveal: introReveal, duration: introDuration }
@@ -3238,7 +3436,33 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       const medics = actors.filter(actor => actor.hp && !actor.firstAidUsed && actor.abilities.has('first-aid'))
       const previousHp = medics.length ? actors.map(actor => actor.hp) : null
       time += dt
+      const solar = solarSquad()
+      if (!solar && field?.synergySun) field = null
+      if (solar && !field?.synergySun) {
+        field = { kind: 'sun', owner: solar.index, start: time, ends: Infinity, next: time + 1, synergySun: true }
+        for (const target of actors) if (target.hp && rivals(solar, target) && canReceiveStatus(target, 'burn') && !target.types.includes('fire')) {
+          applyTimedStatus(target, 'burn', -1, solar.index)
+        }
+      }
+      for (const actor of actors) if (actor.hp) {
+        const periodic = (key, period) => activeSynergy(actor, key) && Math.floor(time / period) > Math.floor((time - dt) / period)
+        const recovery = .03 * (Number(periodic('garden', 5)) + Number(periodic('water', 3)) +
+          Number(periodic('nurses', 3)) + Number(periodic('dragon', 3)))
+        if (recovery) restoreSupport(actor, actor, recovery, '', false, true)
+        if (actors.some(ice => ice.hp && activeSynergy(ice, 'ice') && rivals(ice, actor) && distanceTo(ice, actor) <= 125)) {
+          actor.frostAuraUntil = time + 3
+        }
+      }
       tickField()
+      for (const [team, fields] of dragonFields) {
+        const water = fields.get('water')
+        if (water?.until > time && water.next <= time) {
+          water.next += 3
+          for (const ally of actors) if (ally.hp && viewerTeamOf(ally) === team) {
+            restoreSupport(ally, ally, .03, 'Aura Dragón de Agua', false, true)
+          }
+        }
+      }
       tickAroma()
       for (let i = effects.length - 1; i >= 0; i--) if (effects[i].expires <= time) effects.splice(i, 1)
       if (ultimate) {
@@ -3268,6 +3492,16 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         updateForm(actor)
         const locked = immobilized(actor)
         advanceKnockback(actor, dt)
+        if (actor.ghostReturn) {
+          const gap = actor.ghostReturn.x - actor.x
+          if (!locked && !value(actor, 'root') && actor.ghostReturn.ends > time && Math.abs(gap) > 8) {
+            actor.direction = Math.sign(gap)
+            actor.x = bound(actor.x + actor.direction * Math.min(Math.abs(gap), dt * 940), actor)
+            actor.motion = 'Run'
+            continue
+          }
+          actor.ghostReturn = undefined
+        }
         if (ultimate?.actor === actor) continue
         if (actor.cast) {
           if (!(actor.danceUntil > time)) resolve(actor, dt)
@@ -3320,11 +3554,18 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
         queuedShots.splice(i, 1)
       }
+      for (let index = queuedMelee.length - 1; index >= 0; index--) {
+        const strike = queuedMelee[index]
+        if (strike.at > time) continue
+        queuedMelee.splice(index, 1)
+        if (!strike.actor.hp || !strike.target.hp || immobilized(strike.actor) || distanceTo(strike.actor, strike.target) > 165) continue
+        hit(strike.actor, strike.target, strike.move, strike.direction)
+      }
       const destroyed = new Set()
       for (let i = 0; i < projectiles.length; i++) {
         for (let j = i + 1; j < projectiles.length; j++) {
           const a = projectiles[i], b = projectiles[j]
-          if (destroyed.has(a) || destroyed.has(b) || a.direction === b.direction || !rivals(a.actor, b.actor)) continue
+          if (a.groundPulse || b.groundPulse || destroyed.has(a) || destroyed.has(b) || a.direction === b.direction || !rivals(a.actor, b.actor)) continue
           const gap = (b.x - a.x) * a.direction
           if (gap < 0 || gap > 1440 * dt || !a.move.type || !b.move.type) continue
           const left = typeChart[a.move.type + ':' + b.move.type] ?? 1
@@ -3343,29 +3584,51 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
         const prior = shot.x
         shot.x += shot.direction * 720 * dt
+        if (shot.groundPulse) {
+          const low = Math.min(prior, shot.x) - 10
+          const high = Math.max(prior, shot.x) + 10
+          for (const target of actors) if (target.hp && rivals(shot.actor, target) && !shot.evaded.has(target.index) &&
+              !target.types.some(type => type === 'ground' || type === 'flying') && target.x >= low && target.x <= high) {
+            shot.evaded.add(target.index)
+            dealChip(target, .005, 'electric', 'lightning', shot.actor, true)
+          }
+          if (shot.x < 0 || shot.x > arena.width || time >= shot.end) projectiles.splice(i, 1)
+          continue
+        }
+        const arrived = shot.destination !== undefined && (shot.destination - shot.x) * shot.direction <= 0
+        const projectileEnd = arrived ? shot.destination : shot.x
+        const barrier = walls.filter(wall => wall.hp > 0 && rivals(shot.actor, wall.source) &&
+          (wall.x - prior) * shot.direction >= 0 && (wall.x - projectileEnd) * shot.direction <= 0)
+          .sort((a, b) => Math.abs(a.x - prior) - Math.abs(b.x - prior))[0]
         if (shot.destination !== undefined) {
-          if ((shot.destination - shot.x) * shot.direction <= 0 || time >= shot.end) {
+          if (!barrier && (arrived || time >= shot.end)) {
             const x = shot.destination
             zones.push({ source: shot.actor, x, radius: 290, effect: 'magnetism', until: time + shot.move.duration })
             effects.push({ kind: 'target', type: 'electric', visual: 'psychic', x, at: time, expires: time + shot.move.duration })
             onCombatEvent?.({ kind: 'tactic', time, source: shot.actor.index, moveId: 'magnetism', effect: 'pullZone' })
             projectiles.splice(i, 1)
           }
-          continue
+          if (!barrier) continue
         }
         const left = Math.min(prior, shot.x) - 25
         const right = Math.max(prior, shot.x) + 25
-        const contacts = actors.filter(actor => actor.hp && rivals(shot.actor, actor) && !shot.evaded.has(actor.index) &&
+        const contacts = shot.destination !== undefined ? [] : actors.filter(actor => actor.hp && rivals(shot.actor, actor) && !shot.evaded.has(actor.index) &&
           (shot.focus === undefined || !actors[shot.focus]?.hp || actor.index === shot.focus) &&
           actor.x >= left - extraReach(actor) && actor.x <= right + extraReach(actor))
           .sort((a, b) => Math.abs(a.x - prior) - Math.abs(b.x - prior))
-        const barrier = walls.filter(wall => wall.hp > 0 && rivals(shot.actor, wall.source) &&
-          (wall.x - prior) * shot.direction >= 0 && (wall.x - shot.x) * shot.direction <= 0)
-          .sort((a, b) => Math.abs(a.x - prior) - Math.abs(b.x - prior))[0]
         let enemy
         for (const target of contacts) {
           if (barrier && (target.x - barrier.x) * shot.direction >= 0) break
-          if (!(target.dodgeUntil > time) || !effectiveness(shot.actor, target, shot.move)) { enemy = target; break }
+          if (!(target.dodgeUntil > time) || !effectiveness(shot.actor, target, shot.move)) {
+            if (shot.move.projectilePiercing) {
+              shot.evaded.add(target.index)
+              hit(shot.actor, target, shot.move, shot.direction)
+              shot.hit = true
+              continue
+            }
+            enemy = target
+            break
+          }
           shot.evaded.add(target.index)
           target.dodgeUntil = 0
           target.dodgeReady = time + 8
@@ -3381,7 +3644,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
         if (enemy) hit(shot.actor, enemy, shot.move, shot.direction)
         if (enemy || time >= shot.end || shot.x < 0 || shot.x > arena.width) {
-          if (!enemy) onCombatEvent?.({ kind: 'miss', reason: shot.evaded.size ? 'dodge' : 'range', time, source: shot.actor.index, move: shot.move.name })
+          if (!enemy && !shot.hit) onCombatEvent?.({ kind: 'miss', reason: shot.evaded.size ? 'dodge' : 'range', time, source: shot.actor.index, move: shot.move.name })
           projectiles.splice(i, 1)
         }
       }
@@ -3415,8 +3678,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
         ultimate = null
         geysers.length = 0
-        projectiles.length = 0
+        projectiles.length = queuedMelee.length = 0
         zones.length = walls.length = 0
+        dragonFields.clear()
+        dragonRallyReady.clear()
         queuedShots.length = 0
         effects.length = 0
         hazards.length = 0

@@ -54,7 +54,7 @@
     "confusionSelfHit": 0.4,
     "wetSeconds": 6,
     "wetDamage": 1.1,
-    "thawDamage": 1.3
+    "thawDamage": 1.5
   },
   "ultimate": {
     "perSecond": 4.6,

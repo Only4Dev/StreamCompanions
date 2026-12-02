@@ -306,6 +306,17 @@ export function drawSpellProjectile(context, particles, shot, y, time) {
     const py = y + Math.sin(phase - i * 1.17) * (4 + i * 2)
     particles.add(px, py, 22 - i * 1.8, move.type, .75 - i * .09, i % 3 !== 1 ? elementTile[move.type] ?? 0 : 2, phase + i)
   }
+  if (shot.groundPulse) {
+    context.save()
+    context.strokeStyle = '#fff176'
+    context.lineWidth = 3
+    context.beginPath()
+    context.moveTo(x - dx * 38, y)
+    for (let index = 1; index <= 4; index++) context.lineTo(x - dx * (38 - index * 9.5), y - (index % 2 ? 9 : 0))
+    context.stroke()
+    context.restore()
+    return true
+  }
   if (move.visual === 'dreepy') return false
   if (move.visual && !['bubbles', 'hydro'].includes(move.visual)) return false
   context.save()
