@@ -17,6 +17,7 @@ import { helpPage } from './help.js'
 import { aboutCopy, projectLinks } from '../ui/about.js'
 import appPackage from '../package.json' with { type: 'json' }
 import { webEnglish } from "./web-copy.js"
+import { platformPng } from './portal-platform-icons.js'
 import { tiktokAccountLink, tikTokLiveUrl, trustedTikTokCommunity, viewerPattern } from './tiktok.js'
 import { authorizeUrl, eraseAccount, platformIdentity, providerConfig, sessionKey, signIn, unlinkIdentity } from './auth.js'
 import { nationalDex } from './national-dex.js'
@@ -565,11 +566,11 @@ function renderPage(body, status, language, theme, url, signedIn) {
   const themeLabel = theme === 'dark' ? (language === 'en' ? 'Light mode' : 'Modo claro') : (language === 'en' ? 'Dark mode' : 'Modo oscuro')
   const themeLink = '<a class="theme-toggle" role="switch" aria-checked="' + (theme === 'dark') + '" aria-label="' + themeLabel + '" href="/?' + escape(themeQuery) + '"><span aria-hidden="true">☀</span><span aria-hidden="true">☾</span></a>'
   const headers = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin',
-    'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; media-src 'self'; frame-src https://player.twitch.tv https://player.kick.com; img-src https://raw.githubusercontent.com https://play.pokemonshowdown.com https://static-cdn.jtvnw.net https://*.kick.com; style-src 'self' 'unsafe-inline'; form-action 'self' https://id.kick.com https://id.twitch.tv; frame-ancestors 'none'" })
+    'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; media-src 'self'; frame-src https://player.twitch.tv https://player.kick.com; img-src 'self' https://raw.githubusercontent.com https://play.pokemonshowdown.com https://static-cdn.jtvnw.net https://*.kick.com; style-src 'self' 'unsafe-inline'; form-action 'self' https://id.kick.com https://id.twitch.tv; frame-ancestors 'none'" })
   headers.append('Set-Cookie', cookie('sc_lang', language, 31_536_000))
   headers.append('Set-Cookie', cookie('sc_theme', theme, 31_536_000))
   return new Response('<!doctype html><html lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
-    '<title>Stream Companions</title><link rel="stylesheet" href="/assets/portal-v3.css"><link rel="preload" href="/assets/portal-controls.js?v=9" as="script">' +
+    '<title>Stream Companions</title><link rel="stylesheet" href="/assets/portal-v4.css"><link rel="preload" href="/assets/portal-controls.js?v=9" as="script">' +
     '<main>' + (signedIn ? '<header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
     (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' : '') + body + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=9" defer></script></main></html>', { status, headers })
 }
@@ -582,9 +583,11 @@ function redirect(location, cookies) {
 
 const providers = { twitch: 'Twitch', kick: 'Kick', tiktok: 'TikTok' }
 
+const platformLogo = provider => '<img class="platform-logo" src="/assets/platform-' + provider + '-v1.png" width="30" height="30" alt="">'
+
 function platformButton(provider, enabled, t, language) {
   const name = providers[provider] + (provider === 'tiktok' ? ' <small class="platform-beta">Beta</small>' : '')
-  const icon = '<span class="provider-icon" aria-hidden="true">' + (provider === 'twitch' ? '◫' : provider === 'kick' ? 'K' : '♪') + '</span>'
+  const icon = platformLogo(provider)
   return enabled
     ? '<a class="button provider ' + provider + '" href="/auth/' + provider + '">' + icon + (language === 'en' ? 'Continue with ' : 'Continuar con ') + name + '</a>'
     : '<span class="button provider unavailable" aria-disabled="true">' + icon + name + ' <small>' + t('Próximamente') + '</small></span>'
@@ -648,13 +651,17 @@ const staticDexHtml = new Map()
 const dexSearchText = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
 
 export async function portal(request, url, env) {
+  const platformIcon = request.method === 'GET' && /^\/assets\/platform-(twitch|kick|tiktok)-v1\.png$/.exec(url.pathname)
+  if (platformIcon) return new Response(Uint8Array.from(atob(platformPng[platformIcon[1]]), byte => byte.charCodeAt(0)), {
+    headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' }
+  })
   const asset = request.method === 'GET' && hatchAsset(url.pathname)
   if (asset) return new Response(asset.source, { headers: {
     'Content-Type': asset.type ?? 'text/javascript; charset=utf-8',
     'Cache-Control': asset.immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
     'X-Content-Type-Options': 'nosniff'
   } })
-  if (request.method === 'GET' && ['/assets/portal-v1.css', '/assets/portal-v2.css', '/assets/portal-v3.css'].includes(url.pathname)) {
+  if (request.method === 'GET' && ['/assets/portal-v1.css', '/assets/portal-v2.css', '/assets/portal-v3.css', '/assets/portal-v4.css'].includes(url.pathname)) {
     return new Response(portalStyles + dexStyles + providerStyles + languageStyles + helpStyles + darkStyles + mobileStyles + liveReactionStyles + portalControlStyles + '.platform-beta{background:#2c5d46;color:#d0ffe1;border-radius:99px;padding:2px 6px}', { headers: {
       'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff'
     } })
@@ -1679,14 +1686,15 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
           (language === 'en' ? 'Unlink sign-in' : 'Desvincular acceso') + '</button></form>' : '')).join('') :
         providerConfig(env, provider)
           ? '<form method="post" action="/auth/' + provider + '/link"><button>' + t('Vincular ') + name + '</button></form>'
-          : t('Próximamente')
-      return '<li class="account-card"><strong>' + name + '</strong>' + info + '</li>'
+          : provider === 'tiktok' ? (en ? 'Awaiting authorization' : 'Pendiente de autorización') : t('Próximamente')
+      return '<li class="account-card"><strong class="account-provider">' + platformLogo(provider) + name +
+        (provider === 'tiktok' ? ' <small class="platform-beta">Beta</small>' : '') + '</strong><div class="account-provider-actions">' + info + '</div></li>'
     }).join('')
     const message = url.searchParams.has('unlinked') ? (language === 'en' ? 'Sign-in unlinked. The shared album stays with your remaining login.' : 'Acceso desvinculado. El álbum compartido se conserva con el acceso restante.') :
       url.searchParams.has('unlinkError') ? (language === 'en' ? 'Keep at least one sign-in method active.' : 'Mantén al menos una forma de iniciar sesión.') : ''
 
     return page('<section class="sheet"><h1>' + t("Cuentas vinculadas") + '</h1>' + (message ? '<p role="status">' + message + '</p>' : '') + '<p>' + (en ? 'Use !poke join in the streamer’s chat, then sign in here with that same account to see the community.' : 'Usa !poke join en el chat del streamer. Después, entra aquí con esa misma cuenta para ver su comunidad.') + '</p><div class="meta account-rule">' + (en ? 'Playing on Twitch and Kick?' : '¿Juegas en Twitch y Kick?') + ' ' + helpHint('Multistream', en ? 'You can link your other platform here after signing in. Use either linked account to play in the same community and keep your progress together.' : 'Después de iniciar sesión, puedes vincular tu otra plataforma aquí. Juega con cualquiera de tus cuentas vinculadas en la misma comunidad para conservar tu progreso.') + '</div><ul class="community-list">' + rows +
-      '</ul>' + tikTokLink + '<p><a class="button" href="/">' + t("Volver a comunidades") + '</a></p><hr><p><a class="danger-action" href="/auth/delete">' + deleteLabel + '</a></p></section>')
+      '</ul>' + tikTokLink + '<p class="account-back"><a class="button" href="/">' + t("Volver a comunidades") + '</a></p><hr><p><a class="danger-action" href="/auth/delete">' + deleteLabel + '</a></p></section>')
   }
   const selected = results.find(row => row.community_id === url.searchParams.get('community'))
   if (editing && !selected) return new Response(null, { status: 404 })

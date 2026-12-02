@@ -157,6 +157,11 @@ button.cry-toggle:focus-visible{outline:2px solid #aa7dff;outline-offset:0;borde
 export const darkStyles = `
 .danger-action{color:#b12242;text-decoration:underline}[data-theme=dark] .danger-action{color:#ff9bb0}
 .account-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border:2px solid var(--line);border-radius:12px}
+.platform-logo{display:block;flex:none;width:30px;height:30px;border-radius:7px}
+.account-card .account-provider,.account-provider-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.account-card .account-provider{flex-wrap:nowrap}
+.account-provider-actions form{margin:0}
+.account-back{margin-top:24px}
 .account-handle{padding:5px 10px;border-radius:8px;background:var(--mint);font-weight:750;overflow-wrap:anywhere}
 .summary-meta,.move-title{display:flex;align-items:center;gap:7px}.type-icon{flex:none;object-fit:contain}
 .xp-track{width:min(100%,350px);margin-top:14px}.xp-track label{display:flex;justify-content:space-between;gap:12px;font-size:.88rem}

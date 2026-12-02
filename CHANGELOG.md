@@ -2,8 +2,8 @@
 
 ## 1.3.1
 
-- Add an optional Windows build for the TikTok LIVE beta with channel pairing, chat commands, and a scrolling notices source.
-- Add TikTok sign-in, optional chat-progress linking, and LIVE links to the portal.
+- Include TikTok LIVE (Beta) in the standard Windows build with channel pairing, chat commands, and a scrolling notices source.
+- Add TikTok sign-in, optional chat-progress linking, platform logos, and LIVE links to the portal.
 
 - Restore earlier learnset choices while keeping the new moves, combat changes, and anatomy restrictions.
 - Keep move pagination visible and stable when changing pages.
