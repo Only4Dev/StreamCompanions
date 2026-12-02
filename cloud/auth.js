@@ -7,7 +7,7 @@ export async function sessionKey(token) {
 }
 
 export function providerConfig(env, provider) {
-  const prefix = provider === 'twitch' ? 'TWITCH_WEB' : 'KICK_WEB'
+  const prefix = { twitch: 'TWITCH_WEB', kick: 'KICK_WEB', tiktok: 'TIKTOK_WEB' }[provider]
   const id = env[prefix + '_CLIENT_ID']
   const secret = env[prefix + '_CLIENT_SECRET']
   return id && secret ? { id, secret } : null
@@ -26,6 +26,22 @@ async function oauthJson(url, options, provider, stage) {
 }
 
 export async function platformIdentity(provider, config, code, redirect, verifier, includeToken = false) {
+  if (provider === 'tiktok') {
+    const token = await oauthJson('https://open.tiktokapis.com/v2/oauth/token/', {
+      method: 'POST',
+      body: new URLSearchParams({ client_key: config.id, client_secret: config.secret, code,
+        grant_type: 'authorization_code', redirect_uri: redirect })
+    }, provider, 'token')
+    if (typeof token?.access_token !== 'string' || !/^[a-zA-Z0-9_-]{1,160}$/.test(token.open_id ?? '')) return null
+    const profile = token.scope?.split(',').includes('user.info.profile')
+    const fields = profile ? 'open_id,display_name,username' : 'open_id,display_name'
+    const data = await oauthJson('https://open.tiktokapis.com/v2/user/info/?fields=' + fields, {
+      headers: { Authorization: 'Bearer ' + token.access_token }
+    }, provider, 'identity')
+    const user = data?.data?.user
+    if (user?.open_id !== token.open_id) return null
+    return { viewerId: 'tiktok:' + user.open_id, login: profile ? String(user.username ?? '') : '', verifiedUsername: Boolean(profile && user.username) }
+  }
   const isKick = provider === 'kick'
   const token = await oauthJson(isKick ? 'https://id.kick.com/oauth/token' : 'https://id.twitch.tv/oauth2/token', {
     method: 'POST',
@@ -120,6 +136,12 @@ export async function eraseAccount(db, accountId) {
 
 export async function authorizeUrl(provider, config, redirect, state, verifier, scope = 'user:read') {
   const isKick = provider === 'kick'
+  if (provider === 'tiktok') {
+    const url = new URL('https://www.tiktok.com/v2/auth/authorize/')
+    url.search = new URLSearchParams({ client_key: config.id, scope: 'user.info.basic,user.info.profile',
+      response_type: 'code', redirect_uri: redirect, state })
+    return url.href
+  }
   const url = new URL(isKick ? 'https://id.kick.com/oauth/authorize' : 'https://id.twitch.tv/oauth2/authorize')
   const params = new URLSearchParams({
     client_id: config.id, redirect_uri: redirect, response_type: 'code', scope: isKick ? scope : '', state

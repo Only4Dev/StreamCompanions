@@ -6,6 +6,7 @@ import { expireShopOrders } from './shop-queue.js'
 import { finishAdminActions, pendingAdminActions } from './admin.js'
 import { portal } from './portal.js'
 import { readBattleTeams, readMovesets } from './movesets.js'
+import { tiktokDesktopOAuth, tiktokDevice, validTikTokLogin } from './tiktok.js'
 import { completeKickLink, kickDevice, kickWebhook, seal, startKickLink } from './kick.js'
 import { arenaShopItems, heldItems } from '../ui/held-items.js'
 import { isFirstStage } from '../ui/evolution.js'
@@ -103,7 +104,7 @@ function viewerWrites(db, device, viewers) {
   const ids = new Set()
   const writes = []
   for (const viewer of viewers) {
-    if (typeof viewer?.id !== 'string' || !/^(twitch|kick):\d{1,24}$/.test(viewer.id) || ids.has(viewer.id) ||
+    if (typeof viewer?.id !== 'string' || !/^(twitch|kick|tiktok-chat):\d{1,24}$/.test(viewer.id) || ids.has(viewer.id) ||
         !Number.isSafeInteger(viewer.revision) || viewer.revision < 1 ||
         typeof viewer.displayName !== 'string' || viewer.displayName.length > 100 ||
         !types.every(type => Number.isSafeInteger(viewer.balls?.[type]) && viewer.balls[type] >= 0) ||
@@ -166,7 +167,7 @@ function viewerWrites(db, device, viewers) {
        ['caught', 'duplicateReward', 'escaped'].includes(result) && /^!catch(?: |$)/.test(action) &&
        types.includes(capture.ball) && Number.isSafeInteger(capture.remaining) && capture.remaining >= 0 &&
        (capture.pokemon === undefined || (typeof capture.pokemon === 'string' && capture.pokemon.length <= 80)))
-    if (!Array.isArray(log) || log.length > 30 || log.some(entry => !entry || !['kick', 'twitch'].includes(entry.platform) ||
+    if (!Array.isArray(log) || log.length > 30 || log.some(entry => !entry || !['kick', 'twitch', 'tiktok'].includes(entry.platform) ||
         typeof entry.action !== 'string' || !entry.action.startsWith('!') || entry.action.length > 120 ||
         typeof entry.result !== 'string' || entry.result.length > 50 || !Number.isSafeInteger(entry.at) || entry.at < 0 || entry.at > 8.64e15 || !validCapture(entry))) {
       return json({ error: 'invalid activity log' }, 400)
@@ -214,9 +215,9 @@ async function movesets(request, db) {
     candidates = JSON.parse(body)
   } catch { return json({ error: 'invalid roster' }, 400) }
   if (Array.isArray(candidates?.teams) && candidates.teams.length >= 1 && candidates.teams.length <= 12 &&
-      candidates.teams.every(id => /^(twitch|kick):\d{1,24}$/.test(id))) return json(await readBattleTeams(db, device.community_id, candidates.teams))
+      candidates.teams.every(id => /^(twitch|kick|tiktok-chat):\d{1,24}$/.test(id))) return json(await readBattleTeams(db, device.community_id, candidates.teams))
   if (!Array.isArray(candidates) || !candidates.length || candidates.length > 36 || candidates.some(entry =>
-    !/^(twitch|kick):\d{1,24}$/.test(entry?.viewerId ?? '') || typeof entry.speciesKey !== 'string' ||
+    !/^(twitch|kick|tiktok-chat):\d{1,24}$/.test(entry?.viewerId ?? '') || typeof entry.speciesKey !== 'string' ||
     !entry.speciesKey.length || entry.speciesKey.length > 64)) return json({ error: 'invalid roster' }, 400)
   return json(await readMovesets(db, device.community_id, candidates))
 }
@@ -388,6 +389,8 @@ export default {
       const device = await authorizedDevice(request, env.DB)
       return device ? json({ community: device.community_id }) : json({ error: 'not paired' }, 404)
     }
+    if (path === '/auth/tiktok/desktop' || (path === '/auth/tiktok/callback' && url.searchParams.get('state')?.startsWith('sc-tiktok-'))) return tiktokDesktopOAuth(request, url, env)
+    if (path.startsWith('/api/tiktok/')) return tiktokDevice(request, url, env, await authorizedDevice(request, env.DB))
     if (path.startsWith('/api/kick/')) return kickDevice(request, url, env, await authorizedDevice(request, env.DB))
     if (request.method === 'GET' && path === '/api/health') {
       const migration = await env.DB.prepare('SELECT version FROM schema_version WHERE version = 1').first()
@@ -398,8 +401,8 @@ export default {
       if (!device) return json({ error: 'unauthorized' }, 401)
       let platforms
       try { platforms = await readBatch(request) } catch { return json({ error: 'invalid status' }, 400) }
-      if (!Array.isArray(platforms) || platforms.length > 2 || new Set(platforms.map(item => item?.provider)).size !== platforms.length ||
-          platforms.some(item => !['twitch', 'kick'].includes(item?.provider) || !/^[a-z0-9_-]{1,30}$/i.test(item.login ?? '') ||
+      if (!Array.isArray(platforms) || platforms.length > 3 || new Set(platforms.map(item => item?.provider)).size !== platforms.length ||
+          platforms.some(item => !['twitch', 'kick', 'tiktok'].includes(item?.provider) || !(item.provider === 'tiktok' ? validTikTokLogin(item.login) : /^[a-z0-9_-]{1,30}$/i.test(item.login ?? '')) ||
             typeof item.live !== 'boolean' || typeof item.thumbnail !== 'string' || item.thumbnail.length > 500)) return json({ error: 'invalid status' }, 400)
       await env.DB.prepare('INSERT INTO community_stream_status VALUES (?, ?, ?) ON CONFLICT(community_id) DO UPDATE SET ' +
         'seen_at = excluded.seen_at, platforms = excluded.platforms')

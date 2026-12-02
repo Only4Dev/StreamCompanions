@@ -17,6 +17,7 @@ import { helpPage } from './help.js'
 import { aboutCopy, projectLinks } from '../ui/about.js'
 import appPackage from '../package.json' with { type: 'json' }
 import { webEnglish } from "./web-copy.js"
+import { tiktokAccountLink, tikTokLiveUrl, trustedTikTokCommunity, viewerPattern } from './tiktok.js'
 import { authorizeUrl, eraseAccount, platformIdentity, providerConfig, sessionKey, signIn, unlinkIdentity } from './auth.js'
 import { nationalDex } from './national-dex.js'
 import { kanto } from './kanto.js'
@@ -568,7 +569,7 @@ function renderPage(body, status, language, theme, url, signedIn) {
   headers.append('Set-Cookie', cookie('sc_lang', language, 31_536_000))
   headers.append('Set-Cookie', cookie('sc_theme', theme, 31_536_000))
   return new Response('<!doctype html><html lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
-    '<title>Stream Companions</title><link rel="stylesheet" href="/assets/portal-v2.css"><link rel="preload" href="/assets/portal-controls.js?v=9" as="script">' +
+    '<title>Stream Companions</title><link rel="stylesheet" href="/assets/portal-v3.css"><link rel="preload" href="/assets/portal-controls.js?v=9" as="script">' +
     '<main>' + (signedIn ? '<header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
     (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' : '') + body + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=9" defer></script></main></html>', { status, headers })
 }
@@ -579,11 +580,11 @@ function redirect(location, cookies) {
   return new Response(null, { status: 303, headers })
 }
 
-const providers = { twitch: 'Twitch', kick: 'Kick' }
+const providers = { twitch: 'Twitch', kick: 'Kick', tiktok: 'TikTok' }
 
 function platformButton(provider, enabled, t, language) {
-  const name = providers[provider]
-  const icon = '<span class="provider-icon" aria-hidden="true">' + (provider === 'twitch' ? '◫' : 'K') + '</span>'
+  const name = providers[provider] + (provider === 'tiktok' ? ' <small class="platform-beta">Beta</small>' : '')
+  const icon = '<span class="provider-icon" aria-hidden="true">' + (provider === 'twitch' ? '◫' : provider === 'kick' ? 'K' : '♪') + '</span>'
   return enabled
     ? '<a class="button provider ' + provider + '" href="/auth/' + provider + '">' + icon + (language === 'en' ? 'Continue with ' : 'Continuar con ') + name + '</a>'
     : '<span class="button provider unavailable" aria-disabled="true">' + icon + name + ' <small>' + t('Próximamente') + '</small></span>'
@@ -653,8 +654,8 @@ export async function portal(request, url, env) {
     'Cache-Control': asset.immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
     'X-Content-Type-Options': 'nosniff'
   } })
-  if (request.method === 'GET' && ['/assets/portal-v1.css', '/assets/portal-v2.css'].includes(url.pathname)) {
-    return new Response(portalStyles + dexStyles + providerStyles + languageStyles + helpStyles + darkStyles + mobileStyles + liveReactionStyles + portalControlStyles, { headers: {
+  if (request.method === 'GET' && ['/assets/portal-v1.css', '/assets/portal-v2.css', '/assets/portal-v3.css'].includes(url.pathname)) {
+    return new Response(portalStyles + dexStyles + providerStyles + languageStyles + helpStyles + darkStyles + mobileStyles + liveReactionStyles + portalControlStyles + '.platform-beta{background:#2c5d46;color:#d0ffe1;border-radius:99px;padding:2px 6px}', { headers: {
       'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff'
     } })
   }
@@ -1342,19 +1343,19 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       }
     }
     const stream = selectedStream?.seen_at > Date.now() - 90_000 && JSON.parse(selectedStream.platforms).find(channel =>
-      channel.provider === platform && ['twitch', 'kick'].includes(platform) && channel.live && /^[a-z0-9_-]{1,30}$/i.test(channel.login))
-    const player = stream && url.protocol === 'https:' && (platform === 'twitch'
+      channel.provider === platform && Object.hasOwn(providers, platform) && channel.live && /^[a-z0-9_.-]{1,30}$/i.test(channel.login))
+    const player = stream && platform !== 'tiktok' && url.protocol === 'https:' && (platform === 'twitch'
       ? 'https://player.twitch.tv/?' + new URLSearchParams({ channel: stream.login, parent: url.hostname, autoplay: 'false' })
       : 'https://player.kick.com/' + encodeURIComponent(stream.login) + '?autoplay=false')
     const en = language === 'en'
     const liveUrl = (community, provider) => '/?' + new URLSearchParams({ tab: 'live', community, platform: provider })
-    const validChannel = channel => ['twitch', 'kick'].includes(channel.provider) && /^[a-z0-9_-]{1,30}$/i.test(channel.login)
+    const validChannel = channel => Object.hasOwn(providers, channel.provider) && /^[a-z0-9_.-]{1,30}$/i.test(channel.login)
     const liveChannels = row => row.seen_at > Date.now() - 90_000
       ? JSON.parse(row.platforms).filter(channel => channel.live && validChannel(channel)) : []
     const communities = results.map(row => ({ row, channels: liveChannels(row) })).filter(({ channels }) => channels.length)
     const channelTabs = selectedStream ? '<nav class="tabs live-platforms" aria-label="' + (en ? 'Streaming platform' : 'Plataforma de streaming') + '">' +
-      ['twitch', 'kick'].map(provider => {
-        const name = provider === 'twitch' ? 'Twitch' : 'Kick'
+      Object.keys(providers).map(provider => {
+        const name = providers[provider]
         const channel = channels.find(item => item.provider === provider && validChannel(item))
         return channel ? '<a href="' + escape(liveUrl(selectedStream.community_id, provider)) + '"' +
           (provider === platform ? ' aria-current="page"' : '') + '>' + name + '</a>' :
@@ -1362,11 +1363,13 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       }).join('') + '</nav>' : ''
     const cards = communities.map(({ row, channels }) =>
       '<li><a class="button" href="' + escape(liveUrl(row.community_id, channels[0].provider)) + '">' +
-      escape(channels[0].login) + '</a></li>').join('')
+      escape(channels[0].login) + '</a>' + channels.filter(channel => channel.provider === 'tiktok').map(channel => '<a class="button" href="' + escape(tikTokLiveUrl(channel.login)) + '" target="_blank" rel="noopener">' + (en ? 'Watch on TikTok' : 'Ver en TikTok') + '</a>').join('') + '</li>').join('')
     const channelUrl = stream && (platform === 'twitch' ? 'https://www.twitch.tv/' : 'https://kick.com/') + encodeURIComponent(stream.login)
     const watch = '<section class="sheet live-watch" id="watch-live"><h1>' + title + '</h1>' + channelTabs +
       (stream ? '<div class="live-reaction" data-live-reaction aria-hidden="true"></div>' : '') +
-      (player ? '<div class="live-player"' + (platform === 'twitch' ? ' data-fit-player' : '') + '><iframe title="' + escape(stream.login) + '" src="' + escape(player) +
+      (stream && platform === 'tiktok' ? '<p><a class="button" href="' + escape(tikTokLiveUrl(stream.login)) +
+        '" target="_blank" rel="noopener">' + (en ? 'Watch LIVE on TikTok' : 'Ver LIVE en TikTok') + '</a></p>' :
+        player ? '<div class="live-player"' + (platform === 'twitch' ? ' data-fit-player' : '') + '><iframe title="' + escape(stream.login) + '" src="' + escape(player) +
         '" width="960" height="540" allow="fullscreen; picture-in-picture" allowfullscreen></iframe></div><script src="/assets/live-player.js" defer></script>' +
         '<a class="live-mobile-channel" href="' + escape(channelUrl) + '">' +
         (en ? 'Open on ' : 'Abrir en ') + (platform === 'twitch' ? 'Twitch' : 'Kick') + '</a>' :
@@ -1375,7 +1378,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
           : (en ? 'No channels are live right now.' : 'No hay canales en directo en este momento.')) + '</p>') +
       (community ? '' : '<ul class="community-list live-communities">' + cards + '</ul>') + '</section>'
     if (community && !platform) url.searchParams.set('platform', 'twitch')
-    const game = community ? await renderLiveGame(request, env.DB, url, language) : ''
+    const game = community && platform !== 'tiktok' ? await renderLiveGame(request, env.DB, url, language) : ''
     return page((community ? communityTabs(community, language, 'live', url.searchParams.get('region') ?? 'kanto') : '') +
       (game ? '<div class="live-layout">' + watch + game + '</div>' : watch) )
   }
@@ -1392,7 +1395,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       '</a><a href="/?tab=help&amp;lang=es" lang="es">ES</a><a href="/?tab=help&amp;lang=en" lang="en">EN</a></nav>'
     return page(helpPage(language, nav))
   }
-  const route = url.pathname.match(/^\/auth\/(twitch|kick)(?:\/(callback|link))?$/)
+  const route = url.pathname.match(/^\/auth\/(twitch|kick|tiktok)(?:\/(callback|link))?$/)
   if (url.pathname === '/admin') return adminPortal(request, url, env.DB, identity, language === 'en', escape, page)
 
   if (request.method === 'POST' && url.pathname === '/dex/seen') {
@@ -1576,7 +1579,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   if (request.method === 'POST' && url.pathname === '/auth/unlink') {
     if (!identity || request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 })
     const viewerId = url.searchParams.get('identity')
-    if (!/^(twitch|kick):\d{1,24}$/.test(viewerId ?? '')) return new Response(null, { status: 400 })
+    if (!viewerPattern.test(viewerId ?? '') || viewerId.startsWith('tiktok-chat:')) return new Response(null, { status: 400 })
     const changed = await unlinkIdentity(env.DB, identity.account_id, viewerId)
     if (changed && viewerId === identity.viewer_id) return redirect('/?unlinked=1', [cookie('sc_session', '', 0)])
     return redirect(changed ? '/?account=1&unlinked=1' : '/?account=1&unlinkError=1', [])
@@ -1615,6 +1618,17 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     if (identity) await env.DB.prepare('DELETE FROM web_sessions WHERE id IN (?, ?)').bind(session, key).run()
     return redirect('/', [cookie('sc_session', '', 0)])
   }
+  if (url.pathname === '/auth/tiktok/chat-link') {
+    if (!identity) return new Response(null, { status: 403 })
+    const result = await tiktokAccountLink(request, url, env, identity.account_id)
+    if (result instanceof Response) return result
+    return page('<section class="sheet"><h1>TikTok Beta</h1><p>' +
+      (en ? 'Send this command in the LIVE chat, then return to Linked accounts to confirm.' :
+        'Envía este comando en el chat del LIVE y vuelve a Cuentas vinculadas para confirmar.') +
+      '</p><p><code>!poke link ' + result.code + '</code></p><p><a class="button" href="' + escape(tikTokLiveUrl(result.login)) +
+      '" target="_blank" rel="noopener">' + (en ? 'Open LIVE' : 'Abrir LIVE') + '</a> <a class="button" href="/?account=1">' +
+      (en ? 'Linked accounts' : 'Cuentas vinculadas') + '</a></p></section>')
+  }
   const buying = request.method === 'POST' && url.pathname === '/shop/buy'
   const editingTeam = request.method === 'POST' && url.pathname === '/battle-team'
   const editing = editingTeam || buying || request.method === 'POST' && url.pathname === '/moveset'
@@ -1624,7 +1638,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     (url.searchParams.has('deleted') ? '<p role="status">' + (en ? 'Your profile was deleted.' : 'Tu perfil se eliminó.') + '</p>' : '') +
     (url.searchParams.has('unlinked') ? '<p role="status">' + (language === 'en' ? 'Sign in with your other platform. Your progress is still saved.' : 'Entra con tu otra plataforma. Tu progreso sigue guardado.') + '</p>' : '') +
     '<section class="hero"><div><h1>' + t("Tu álbum de compañeros") + '</h1><p>' + t("Consulta tus capturas, sus variantes y las Poké Balls de cada comunidad.") + '</p>' +
-    '<div class="providers">' + platformButton('twitch', providerConfig(env, 'twitch'), t, language) + platformButton('kick', providerConfig(env, 'kick'), t, language) +
+    '<div class="providers">' + platformButton('twitch', providerConfig(env, 'twitch'), t, language) + platformButton('kick', providerConfig(env, 'kick'), t, language) + platformButton('tiktok', providerConfig(env, 'tiktok'), t, language) +
     '</div><p class="provider-hint">' + (language === 'en' ? 'Use your existing login. You can link the other platform later to keep your progress together.' : 'Entra con la cuenta que ya usas. Puedes vincular la otra plataforma después para compartir tu progreso.') + '</p>' +
     '<a class="guest-help" href="/?tab=help">' + (en ? 'How to play' : 'Cómo jugar') + '</a></div><div class="art" aria-hidden="true"><div class="stars"><span>✦</span><span>✧</span></div><div class="mascot">••</div></div></section>'
   )
@@ -1641,10 +1655,27 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const { results: linked } = await env.DB.prepare(
       'SELECT viewer_id, login FROM account_identities WHERE account_id = ? AND detached_at IS NULL ORDER BY viewer_id'
     ).bind(identity.account_id).all()
+    let tikTokLink = ''
+    if (linked.some(item => item.viewer_id.startsWith('tiktok:') && item.login) &&
+        !linked.some(item => item.viewer_id.startsWith('tiktok-chat:'))) {
+      const candidate = await env.DB.prepare('SELECT chat_login FROM tiktok_chat_links WHERE account_id = ? AND expires_at > ? AND chat_id IS NOT NULL')
+        .bind(identity.account_id, Date.now()).first()
+      const { results: connected } = await env.DB.prepare('SELECT community_id, login FROM tiktok_channels ORDER BY login LIMIT 100').all()
+      const channels = connected.filter(channel => trustedTikTokCommunity(env, channel.community_id))
+      tikTokLink = '<section><h2>' + (en ? 'Link TikTok LIVE progress' : 'Vincular progreso de TikTok LIVE') + '</h2>' +
+        (url.searchParams.has('tiktokLinkError') ? '<p role="alert">' + (en ? 'The link expired or belongs to another account.' : 'La vinculación venció o pertenece a otra cuenta.') + '</p>' : '') +
+        (candidate ? '<form method="post" action="/auth/tiktok/chat-link"><button name="confirm" value="1">' +
+          (en ? 'Confirm ' : 'Confirmar ') + '@' + escape(candidate.chat_login) + '</button></form>' :
+          channels.length ? '<form method="post" action="/auth/tiktok/chat-link"><label>' + (en ? 'Channel ' : 'Canal ') +
+          '<select name="community">' + channels.map(channel => '<option value="' + escape(channel.community_id) + '">@' +
+          escape(channel.login) + '</option>').join('') + '</select></label> <button>' +
+          (en ? 'Generate command' : 'Generar comando') + '</button></form>' :
+          '<p>' + (en ? 'No TikTok channels are connected yet.' : 'Todavía no hay canales de TikTok conectados.') + '</p>') + '</section>'
+    }
     const rows = Object.entries(providers).map(([provider, name]) => {
       const accounts = linked.filter(item => item.viewer_id.startsWith(provider + ':'))
       const info = accounts.length ? accounts.map(item => '<span class="account-handle">@' + escape(item.login || name) + '</span>' +
-        (linked.length > 1 ? '<form method="post" action="/auth/unlink?' + escape(new URLSearchParams({ identity: item.viewer_id })) + '"><button>' +
+        (linked.filter(entry => !entry.viewer_id.startsWith('tiktok-chat:')).length > 1 ? '<form method="post" action="/auth/unlink?' + escape(new URLSearchParams({ identity: item.viewer_id })) + '"><button>' +
           (language === 'en' ? 'Unlink sign-in' : 'Desvincular acceso') + '</button></form>' : '')).join('') :
         providerConfig(env, provider)
           ? '<form method="post" action="/auth/' + provider + '/link"><button>' + t('Vincular ') + name + '</button></form>'
@@ -1655,7 +1686,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       url.searchParams.has('unlinkError') ? (language === 'en' ? 'Keep at least one sign-in method active.' : 'Mantén al menos una forma de iniciar sesión.') : ''
 
     return page('<section class="sheet"><h1>' + t("Cuentas vinculadas") + '</h1>' + (message ? '<p role="status">' + message + '</p>' : '') + '<p>' + (en ? 'Use !poke join in the streamer’s chat, then sign in here with that same account to see the community.' : 'Usa !poke join en el chat del streamer. Después, entra aquí con esa misma cuenta para ver su comunidad.') + '</p><div class="meta account-rule">' + (en ? 'Playing on Twitch and Kick?' : '¿Juegas en Twitch y Kick?') + ' ' + helpHint('Multistream', en ? 'You can link your other platform here after signing in. Use either linked account to play in the same community and keep your progress together.' : 'Después de iniciar sesión, puedes vincular tu otra plataforma aquí. Juega con cualquiera de tus cuentas vinculadas en la misma comunidad para conservar tu progreso.') + '</div><ul class="community-list">' + rows +
-      '</ul><p><a class="button" href="/">' + t("Volver a comunidades") + '</a></p><hr><p><a class="danger-action" href="/auth/delete">' + deleteLabel + '</a></p></section>')
+      '</ul>' + tikTokLink + '<p><a class="button" href="/">' + t("Volver a comunidades") + '</a></p><hr><p><a class="danger-action" href="/auth/delete">' + deleteLabel + '</a></p></section>')
   }
   const selected = results.find(row => row.community_id === url.searchParams.get('community'))
   if (editing && !selected) return new Response(null, { status: 404 })
@@ -1872,7 +1903,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     let trainingSection = ''
     if (supportsVitamins) {
       const free = learned.points - Object.values(learned.stats).reduce((a,b)=>a+b,0)
-      const platform = selected.viewer_id.startsWith('kick:') ? 'kick' : 'twitch'
+      const platform = selected.viewer_id.startsWith('tiktok-chat:') ? 'tiktok' : selected.viewer_id.startsWith('kick:') ? 'kick' : 'twitch'
       const trainingAction = '/live/action?' + new URLSearchParams({community:selected.community_id,platform})
       const trainingId = url.searchParams.get('training')
       const row = trainingId && await webGameStatus(env.DB, identity.account_id, selected.community_id, trainingId)
@@ -1934,7 +1965,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       }).join('') + '</nav><p class="meta">' + (en ? 'Shared family level · Lv. ' : 'Nivel compartido de la línea · Nv. ') + detail.rank +
       (suffix ? ' ✦' : '') + '</p>' : ''
     const action = '/moveset?' + new URLSearchParams({ ...locationParams, pokemon: speciesKey })
-    const tmPlatform = selected.viewer_id.startsWith('kick:') ? 'kick' : 'twitch'
+    const tmPlatform = selected.viewer_id.startsWith('tiktok-chat:') ? 'tiktok' : selected.viewer_id.startsWith('kick:') ? 'kick' : 'twitch'
     const tmAction = '/live/action?' + new URLSearchParams({community:selected.community_id, platform:tmPlatform})
     const tmReceipt = url.searchParams.get('tm')
     const tmRow = tmReceipt && await webGameStatus(env.DB, identity.account_id, selected.community_id, tmReceipt)

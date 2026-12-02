@@ -1,0 +1,7 @@
+html,body{margin:0;background:transparent;overflow:hidden}
+#ticker{position:fixed;inset:auto 4% 0;display:flex;align-items:center;gap:12px;height:60px;box-sizing:border-box;border:1px solid #5e547b;border-radius:14px;background:#171526ed;color:#fff;font:750 24px system-ui,sans-serif;overflow:hidden}
+#ticker[hidden]{display:none}
+.brand{padding:0 14px;color:#ffcf7c;border-right:1px solid #5e547b}
+.lane{flex:1;overflow:hidden;padding:6px 0;mask-image:linear-gradient(to right,transparent,black 4%,black 96%,transparent)}
+#notice{display:block;width:max-content;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){#notice{width:auto;white-space:normal;font-size:18px}}

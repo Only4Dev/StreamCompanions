@@ -29,8 +29,8 @@ export async function webActionLock(db, account, community) {
 
 const actionId = /^[a-f0-9-]{36}$/
 const encounterId = /^\d{1,16}:\d{1,12}$/
-const viewerId = /^(twitch|kick):\d{1,24}$/
-const isPlatform = value => value === 'twitch' || value === 'kick'
+const viewerId = /^(twitch|kick|tiktok-chat):\d{1,24}$/
+const isPlatform = value => ['twitch', 'kick', 'tiktok'].includes(value)
 
 export async function deviceWebGame(db, device, header, onEncounter) {
   if (header.length > 2048) return []

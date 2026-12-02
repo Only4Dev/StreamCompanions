@@ -20,3 +20,14 @@ Copy `cloud/wrangler.example.jsonc` to `cloud/wrangler.jsonc` and set your Worke
 **About → Check for updates** compares the installed version with the latest stable GitHub release. The portable Windows app can download the release ZIP, verify the SHA-256 digest published by GitHub, and relaunch from a new folder. Install 1.1.0 manually once when upgrading from 1.0.0.
 
 The app stages the complete ZIP before launching it. The previous installation remains available. Incremental patches with signed manifests are planned. Update packages will leave the Electron profile, SQLite, user settings, credentials, imported assets, and OBS URLs untouched.
+
+
+## TikTok LIVE beta
+
+Use the separate TikTok Beta archive on the 1.3.1 release. The stable Windows archive keeps its existing download URL and update behavior. The beta archive is a manual download because both builds report version 1.3.1.
+
+1. Register a Web Login Kit app with TikTok and enable `user.info.basic` and `user.info.profile`. Register the Worker URL ending in `/auth/tiktok/callback`. The username permission is required for channel pairing and chat-progress linking.
+2. Apply D1 migrations and configure `TIKTOK_WEB_CLIENT_ID` and `TIKTOK_WEB_CLIENT_SECRET` in Cloudflare. Keep these values out of the desktop package. A test desktop can use `STREAM_COMPANIONS_TIKTOK_SIGN_KEY` if its LIVE connector requires an Euler Stream key.
+3. On the beta build, use **Connections → Connect TikTok**. Add the existing Pokémon sources plus **TikTok notices** to the streaming scene. Verify the notices source with its Test button.
+4. Set `TIKTOK_LINK_TRUSTED_COMMUNITIES` to the comma-separated community IDs of the controlled pilot channels. The desktop relays chat events, so global progress linking is limited to explicitly trusted pilot communities.
+5. Start a real TikTok LIVE and test join, summon, catch and reconnect. Link a viewer from the portal and test a simultaneous catch across linked chats. Check that Twitch and Kick continue working while TikTok reconnects.

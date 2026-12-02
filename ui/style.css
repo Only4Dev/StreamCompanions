@@ -137,3 +137,4 @@ body:has(#overlay:not([hidden])) { overflow: hidden; }
 [data-event-section=wheel]>.settings-card+.settings-card{margin-top:14px}
 .wheel-settings .overview-actions{margin-top:10px}
 .wheel-row{padding:10px;background:#202d34;border:1px solid #395058;border-radius:8px}
+.platform-beta{display:inline-block;padding:2px 6px;border-radius:99px;background:#2c5d46;color:#d0ffe1;font-size:.7em;font-weight:800}

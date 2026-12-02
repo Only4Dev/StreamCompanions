@@ -14,6 +14,7 @@ import { startCloudSync } from './cloud-sync.js'
 import { openProgress } from './progress.js'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
+import { readTikTokChat } from './tiktok.js'
 import { botCategory, chatBotEnabled, botCopy, botResponse, botSignature, defaultBot, formatBotReply, validateBot } from '../ui/bot-copy.js'
 import { createEncounterNotices } from './notices.js'
 import { createGame, creatures, validRaidRewards } from './game.js'
@@ -117,6 +118,21 @@ let syncDevice
 let pendingReset
 let resetRequest
 let kickStatus = ''
+let tiktokStatus = ''
+let tiktokLogin = ''
+let stopTikTok
+let tiktokPairing
+let tiktokPairingTimer
+let tiktokLinks = new Map()
+const tiktokMessages = []
+const tikTokNotice = message => {
+  if (!message) return
+  const at = Date.now()
+  if (tiktokMessages.some(item => item.text === message && at - item.at < 5000)) return
+  tiktokMessages.push({ id: randomBytes(8).toString('hex'), at, text: message.slice(0, 220) })
+  if (tiktokMessages.length > 16) tiktokMessages.shift()
+}
+
 let kickCursor = 0
 const openedAt = Date.now()
 let kickTimer
@@ -207,7 +223,7 @@ function challengeCommand(id, text, platform) {
   if (!target || extra || !amount || !/^\d+$/.test(amount) || !Number.isSafeInteger(Number(amount))) return reply('challengeUsage', { minimum })
   const viewers = game.snapshot().viewers
   const name = target.replace(/^@/, '')
-  const matches = Object.entries(viewers).filter(([key, viewer]) => /^(twitch|kick):\d+$/.test(key) &&
+  const matches = Object.entries(viewers).filter(([key, viewer]) => /^(twitch|kick|tiktok-chat):\d+$/.test(key) &&
     viewer.active && viewer.displayName?.toLowerCase() === name)
   if (matches.length !== 1 || matches[0][0] === id) return reply('challengeRoster')
   const [to, guest] = matches[0]
@@ -285,7 +301,7 @@ let kickConnected
 let kickRegistration
 let kickRegistrationTimer
 let twitchPaired = false
-const twitchAllowed = () => !syncDevice?.community.startsWith('kick-') || twitchPaired
+const twitchAllowed = () => (!syncDevice?.community.startsWith('kick-') && !syncDevice?.community.startsWith('tiktok-')) || twitchPaired
 const lastKickLink = new Map()
 const kickAbort = new AbortController()
 
@@ -579,7 +595,7 @@ function persistGame() {
 function applyPrivacy(erasures) {
   const changed = []
   for (const entry of erasures) {
-    if (!/^(twitch|kick):\d{1,24}$/.test(entry?.viewer_id) || !Number.isSafeInteger(entry.generation) ||
+    if (!/^(twitch|kick|tiktok-chat):\d{1,24}$/.test(entry?.viewer_id) || !Number.isSafeInteger(entry.generation) ||
         entry.generation < 1 || ![0, 1].includes(entry.active)) continue
     if (game.applyErasure(entry)) changed.push(entry.viewer_id)
   }
@@ -595,6 +611,7 @@ function applyPrivacy(erasures) {
 }
 
 async function refreshLiveChannels() {
+  void refreshTikTokLinks()
   const checks = await Promise.allSettled([
     twitchAllowed() ? disconnectTwitch?.live() : null,
     syncDevice ? kickRequest('live').then(response => response.ok ? response.json() : null).then(data => data?.channel) : null
@@ -634,6 +651,7 @@ async function pollShop() {
       }
     }
     if (!stopSync) return
+    void refreshTikTokLinks()
     if (kickAbort.signal.aborted || game.config.running === false) return
     const encounter = game.currentEncounter()
     const webGame = encounter ? { id: encounter.id, speciesId: game.encounterSpecies(encounter.name), rarity: encounter.rarity, shiny: Boolean(encounter.shiny), en: game.encounterDifficulty(encounter.name, 'en'), es: game.encounterDifficulty(encounter.name, 'es') } : {}
@@ -667,10 +685,10 @@ async function pollShop() {
     }
     if (Array.isArray(webActions) && webActions.length) await processWebGame(webActions)
     if (!Array.isArray(orders) || !orders.length || orders.length > 10 || orders.some(order =>
-      !/^[a-f0-9-]{36}$/.test(order?.id ?? '') || !/^(twitch|kick):\d{1,24}$/.test(order?.viewerId ?? ''))) return
+      !/^[a-f0-9-]{36}$/.test(order?.id ?? '') || !/^(twitch|kick|tiktok-chat):\d{1,24}$/.test(order?.viewerId ?? ''))) return
     const uniqueOrders = [...new Set(orders.map(order => order.id))].map(id => {
       const order = orders.find(candidate => candidate.id === id)
-      return { ...order, viewerId: linkedKickAccounts.get(order.viewerId) ?? order.viewerId }
+      return { ...order, viewerId: tiktokLinks.get(order.viewerId) ?? linkedKickAccounts.get(order.viewerId) ?? order.viewerId }
     })
     const receipts = uniqueOrders.map(order => ({ id: order.id, result: game.fulfillOrder(order), hatch: game.shopHatch(order.id) }))
     receipts.forEach(({ id, result }, index) => logDiagnostic('shop_order_result', {
@@ -708,7 +726,7 @@ function mergeLinkedViewers(kickId, twitchId) {
 function queueManualBattle() {
   if (!game.config.battleEnabled || game.config.running === false || battleDueAt || battleStarting ||
       (communityBattleActive()) || game.fateWheel() || game.challengePending()) return 409
-  const active = Object.keys(game.overlay('companions').viewers).filter(id => /^(twitch|kick):\d+$/.test(id))
+  const active = Object.keys(game.overlay('companions').viewers).filter(id => /^(twitch|kick|tiktok-chat):\d+$/.test(id))
   if (active.length < 2) return 422
   battleDueAt = Date.now() + 60_000
   game.setWildPaused(true)
@@ -769,14 +787,14 @@ async function processWebGame(actions) {
     const training = parseTrainingCommand(command)
     const tm = parseTmCommand(command)
     const ability = parseAbilityCommand(command)
-    if (!/^[a-f0-9-]{36}$/.test(id) || !/^(twitch|kick):\d{1,24}$/.test(viewerId) ||
-        !['twitch', 'kick'].includes(platform) || typeof command !== 'string' || command.length > 120 ||
+    if (!/^[a-f0-9-]{36}$/.test(id) || !/^(twitch|kick|tiktok-chat):\d{1,24}$/.test(viewerId) ||
+        !['twitch', 'kick', 'tiktok'].includes(platform) || typeof command !== 'string' || command.length > 120 ||
         (!training && !tm && !ability && !/^!(?:catch (?:normal|great|ultra|master)|summon .+|summonshiny .+|candy \d{1,2}|legendaryticket|shiny)$/.test(command))) continue
     let result = game.webReceipt(id)
     const replay = Boolean(result)
     const linked = /^twitch:\d{1,24}$/.test(twitchId ?? '') && /^kick:\d{1,24}$/.test(kickId ?? '') &&
         [twitchId, kickId].includes(viewerId)
-    const owner = linked ? twitchId : viewerId
+    const owner = tiktokLinks.get(viewerId) ?? (linked ? twitchId : viewerId)
     if (training || tm || ability) progressionViewers.set(id, owner)
     if (!result) {
       if (linked) mergeLinkedViewers(kickId, twitchId)
@@ -801,7 +819,8 @@ async function processWebGame(actions) {
     if (!message) continue
     publishPortalMessage(message)
     if (!chatBotEnabled(bot, 'capture')) continue
-    if (platform === 'kick') sendKickMessage(message).catch(() => {})
+    if (platform === 'tiktok') tikTokNotice(message)
+    else if (platform === 'kick') sendKickMessage(message).catch(() => {})
     else disconnectTwitch?.announce(message)
   }
   const included = new Set()
@@ -858,7 +877,7 @@ async function pairNewCommunity(profile, identity, accessToken) {
     return
   }
   const { community } = await response.json()
-  if (!/^(?:[a-z0-9_]{2,25}|kick-\d{1,24})$/.test(community ?? '') || (existing && existing.community !== community)) throw new Error('Invalid community')
+  if (!/^(?:[a-z0-9_]{2,25}|kick-\d{1,24}|tiktok-[a-f0-9]{32})$/.test(community ?? '') || (existing && existing.community !== community)) throw new Error('Invalid community')
   const device = { ...registration, owner: identity.user_id, url: publicPortal, community }
   saveCloudDevice(profile, device)
   twitchPaired = true
@@ -969,6 +988,104 @@ function ensureCloudSync() {
   }
 }
 
+async function startTikTokPairing() {
+  if (tiktokPairing || !safeStorage.isEncryptionAvailable() || (syncDevice && syncDevice.url !== publicPortal)) return 409
+  const token = randomBytes(32).toString('hex')
+  const headers = { 'X-TikTok-Pairing': token, ...(syncDevice ? { Authorization: 'Bearer ' + syncDevice.token } : {}) }
+  const endpoint = publicPortal + '/api/tiktok/register'
+  const request = method => fetch(endpoint, { method, headers, redirect: 'error',
+    signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(8000)]) })
+  const response = await request('POST')
+  if (!response.ok) return response.status
+  const authorize = new URL((await response.json()).url)
+  if (authorize.origin !== publicPortal || authorize.pathname !== '/auth/tiktok/desktop') return 502
+  const pairing = { expires: Date.now() + 600_000 }
+  tiktokPairing = pairing
+  try { await shell.openExternal(authorize.href) } catch (error) { tiktokPairing = undefined; throw error }
+  async function poll() {
+    if (kickAbort.signal.aborted || tiktokPairing !== pairing || pairing.expires <= Date.now()) { tiktokPairing = undefined; return }
+    try {
+      const result = await request('GET')
+      if (result.status === 200) {
+        const { community, login } = await result.json()
+        if (!/^[a-z0-9_-]{2,64}$/.test(community) || !/^[a-z0-9_.]{1,24}$/i.test(login)) throw Error('Invalid TikTok pairing')
+        if (!syncDevice) {
+          saveCloudDevice(app.getPath('userData'), { community, url: publicPortal, token })
+          writeFileSync(setupFile + '.tmp', JSON.stringify({ ...setup, platform: 'tiktok' }))
+          renameSync(setupFile + '.tmp', setupFile)
+          app.relaunch()
+          app.quit()
+          return
+        }
+        if (syncDevice.community === community) {
+          ensureCloudSync()
+          connectTikTok(login)
+        }
+        tiktokPairing = undefined
+        return
+      }
+    } catch { /* retry until pairing expires */ }
+    tiktokPairingTimer = setTimeout(poll, 2500)
+  }
+  tiktokPairingTimer = setTimeout(poll, 1500)
+  return 204
+}
+
+let tikTokLinkRefresh
+let nextTikTokLinks = 0
+function refreshTikTokLinks() {
+  if (!syncDevice || !tiktokLogin || Date.now() < nextTikTokLinks) return Promise.resolve()
+  nextTikTokLinks = Date.now() + 3000
+  return tikTokLinkRefresh ??= deviceRequest('/api/tiktok/links').then(async response => {
+    if (!response.ok) return
+    const links = await response.json()
+    if (!Array.isArray(links)) return
+    tiktokLinks = new Map(links.filter(link => /^tiktok-chat:\d{1,24}$/.test(link.source) &&
+      /^(?:twitch|kick|tiktok-chat):\d{1,24}$/.test(link.target)).map(link => [link.source, link.target]))
+    let changed = false
+    for (const [source, target] of tiktokLinks) if (source !== target) changed = mergeLinkedViewers(source, target) || changed
+    if (changed) persistGame()
+  }).catch(() => {}).finally(() => { tikTokLinkRefresh = undefined })
+}
+
+function connectTikTok(login) {
+  if (!/^[a-z0-9_.]{1,24}$/i.test(login ?? '') || tiktokLogin === login) return
+  stopTikTok?.()
+  tiktokLogin = login
+  tiktokStatus = '@' + login
+  void refreshTikTokLinks()
+  stopTikTok = readTikTokChat(login, {
+    signal: kickAbort.signal,
+    status(live, reason) {
+      liveChannels.set('tiktok', { provider: 'tiktok', login, live, thumbnail: '' })
+      tiktokStatus = '@' + login + (reason ? ' · ' + reason : '')
+      void refreshLiveChannels()
+    },
+    message(event) {
+      if (!isLive('tiktok')) return
+      const command = event.text.trim()
+      if (!command.startsWith('!')) return
+      const pairing = /^!poke link ([a-f0-9]{16})$/i.exec(command)
+      if (pairing) {
+        void deviceRequest('/api/tiktok/chat-link', { id: event.id, login: event.login, code: pairing[1].toLowerCase() }).catch(() => {})
+        return
+      }
+      if (!game.config.running) return
+      rememberChat('tiktok', event.login, command)
+      const viewer = tiktokLinks.get(event.id) ?? event.id
+      if (game.viewerGeneration(viewer) % 2 === 1 || game.viewerGeneration(event.id) % 2 === 1) return
+      const result = chatAction(viewer, event.login, command, 'tiktok')
+      if (result?.code === 'joined') tikTokNotice('@' + event.login + (bot.language === 'en' ? ' received ' : ' recibió a ') +
+        result.pokemon + ' · !summon ' + result.pokemon)
+      else if (['catchSuccess', 'escaped', 'noBalls', 'joinFirst', 'ballInventory'].includes(result?.code)) {
+        tikTokNotice(formatBotReply(bot, result.code, result) || (result.code === 'escaped'
+          ? '@' + event.login + (bot.language === 'en' ? ' · The Pokémon escaped.' : ' · El Pokémon escapó.') : ''))
+      }
+    }
+  })
+}
+
+
 function kickRequest(path, body) {
   return deviceRequest('/api/kick/' + path, body)
 }
@@ -989,6 +1106,7 @@ function publishPortalMessage(message) {
 function announceInLiveChats(message) {
   if (!message) return
   publishPortalMessage(message)
+  if (isLive('tiktok')) tikTokNotice(message)
   if (!chatBotEnabled(bot, 'announcement')) return
   return Promise.allSettled([
     twitchAllowed() && isLive('twitch') ? disconnectTwitch?.announce(message) : undefined,
@@ -1255,7 +1373,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
   const byName = new Map(manifest.species.map(species => [species.name.toLowerCase(), species]))
   const viewers = game.snapshot().viewers
   const activeIds = challenge ? [challenge.from, challenge.to] :
-    Object.keys(viewers).filter(id => viewers[id].active && /^(twitch|kick):\d{1,24}$/.test(id))
+    Object.keys(viewers).filter(id => viewers[id].active && /^(twitch|kick|tiktok-chat):\d{1,24}$/.test(id))
   const teamMode = !raidBoss
   const duels = teamMode && (Boolean(challenge) || (format ?? game.config.teamBattleFormat) === 'duels')
   if (teamMode && !challenge) for (let index = activeIds.length - 1; index > 0; index--) {
@@ -1517,6 +1635,9 @@ const routes = new Map([
   ['/style.css', ['style.css', 'text/css']],
   ['/encounter', ['index.html', 'text/html']],
   ['/companions', ['index.html', 'text/html']],
+  ['/tiktok-notices', ['tiktok-notices.html', 'text/html']],
+  ['/tiktok-notices.js', ['tiktok-notices.js', 'text/javascript']],
+  ['/tiktok-notices.css', ['tiktok-notices.css', 'text/css']],
   ['/knockouts', ['knockouts.html', 'text/html']],
   ['/knockouts.css', ['knockouts.css', 'text/css']],
   ['/knockouts.js', ['knockouts.js', 'text/javascript']],
@@ -1586,6 +1707,14 @@ const server = createServer(async (req, res) => {
       const event = game.fateWheel() ?? (preview ? game.fateWheel(preview, searchParams.get('start') ?? (test ? String(sourcePreview.at) : null)) : null)
       return res.end(JSON.stringify(event && { ...event, language: bot.language }))
     }
+    if (req.method === 'GET' && pathname === '/tiktok-notices/state') {
+      const test = sourcePreview?.kind === 'tiktok' && sourcePreview.until > Date.now()
+      const live = game.config.running && isLive('tiktok')
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+      return res.end(JSON.stringify({ live: live || test, language: bot.language, messages: test ?
+        [{ id: String(sourcePreview.at), text: bot.language === 'en' ? 'Luna caught Eevee!' : '¡Luna capturó a Eevee!' }] :
+        live ? tiktokMessages.filter(item => Date.now() - item.at < 30_000) : [] }))
+    }
     if (req.method === 'GET' && pathname === '/knockouts/state') {
       const current = communityBattle
       const battle = current?.battle
@@ -1640,7 +1769,7 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
       const state = ['encounter', 'companions'].includes(overlay)
         ? { ...game.overlay(overlay), catalogVersion, bot: { language: bot.language } }
-        : { ...game.snapshot(), twitchStatus, kickStatus, syncStatus, setup, bot, setupComplete, version: app.getVersion(), updateStatus,
+        : { ...game.snapshot(), twitchStatus, kickStatus, tiktokStatus, tiktokConnected: isLive('tiktok'), syncStatus, setup, bot, setupComplete, version: app.getVersion(), updateStatus,
           twitchConnected: twitchAllowed() && Boolean(disconnectTwitch?.connected()), kickConnected: Boolean(kickConnected), battleLab: !app.isPackaged, canInstallUpdate: app.isPackaged && process.platform === 'win32', activityLog, localChat, botTestStatus, canReset: syncDevice?.url === publicPortal, resettingCommunity: Boolean(pendingReset), raidBosses: raidBosses.bosses.map(boss => ({ ...boss, name: boss.megaForm ? megaName(megaForms[boss.megaForm]) : manifest.species.find(item => Number(item.id) === boss.species)?.name ?? boss.name })), live: setup.platform !== 'demo' }
       if (!overlay) state.nextEvent = nextScheduledEvent(state.nextAt)
       const test = sourcePreview?.until > Date.now() ? sourcePreview : null
@@ -1743,7 +1872,7 @@ const server = createServer(async (req, res) => {
         if (body.length > 16384) throw new Error('Request too large')
       }
       const action = JSON.parse(body)
-      if (['wild', 'summon', 'battle', 'knockouts', 'wheel'].includes(action.sourcePreview)) {
+      if (['wild', 'summon', 'battle', 'knockouts', 'wheel', 'tiktok'].includes(action.sourcePreview)) {
         if (battleStarting || communityBattleActive() || game.hasEncounter() || game.fateWheel()) return res.writeHead(409).end()
         if (action.sourcePreview === 'battle') return res.writeHead(launchBattlePreview('team', undefined, true)).end()
         const name = manifest.species.find(entry => Number(entry.id) === 25)?.name ?? manifest.species.find(entry => entry.normal)?.name
@@ -1897,6 +2026,10 @@ const server = createServer(async (req, res) => {
       if (action.openPortal === true) {
         await shell.openExternal(publicPortal)
         res.writeHead(204).end()
+        return
+      }
+      if (action.connectTikTok === true) {
+        res.writeHead(await startTikTokPairing()).end()
         return
       }
       if (action.openAccounts === true) {
@@ -2318,6 +2451,12 @@ app.whenReady().then(() => {
       })
     }, 1000)
   }
+  if (syncDevice?.url === publicPortal) void deviceRequest('/api/tiktok/channel').then(async response => {
+    if (response.ok) {
+      const { login } = await response.json()
+      if (login) { ensureCloudSync(); connectTikTok(login) }
+    }
+  }).catch(() => {})
   checkpoint = setInterval(persistGame, 5_000)
   shopTimer = setTimeout(pollShop, 1000)
   server.once('error', error => {
@@ -2350,6 +2489,8 @@ app.whenReady().then(() => {
 app.on('before-quit', () => {
   clearInterval(battleTimer)
   kickAbort.abort()
+  clearTimeout(tiktokPairingTimer)
+  stopTikTok?.()
   clearTimeout(kickRegistrationTimer)
   clearTimeout(kickTimer)
   clearTimeout(shopTimer)

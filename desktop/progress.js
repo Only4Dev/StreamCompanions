@@ -55,7 +55,7 @@ export function openProgress(path) {
         for (const [id, generation] of Object.entries(progress.viewerGenerations ?? {})) erasePrevious.run(id, generation)
         for (const id of progress.erasedViewers ?? []) erase.run(id)
         for (const [id, viewer] of Object.entries(progress.viewers ?? {})) {
-          if (!/^(twitch|kick):\d{1,24}$/.test(id)) continue
+          if (!/^(twitch|kick|tiktok-chat):\d{1,24}$/.test(id)) continue
           const collection = Object.fromEntries(Object.entries(viewer.collection).map(([name, xp]) => [name, Math.floor(xp)]))
           const { wins = 0, losses = 0, summonSeconds = 0 } = viewer.metrics ?? {}
           const metrics = { wins, losses, summonMinutes: Math.floor(summonSeconds / 60) }
