@@ -649,6 +649,7 @@ function staticDexCards(en) {
   }).join('')
 }
 const staticDexHtml = new Map()
+const communityDexRoles = new WeakMap()
 const dexSearchText = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
 
 export async function portal(request, url, env) {
@@ -1760,13 +1761,23 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       .bind(selected.community_id, identity.account_id, JSON.stringify(slots)).run()
     return redirect(teamUrl + '&team=saved', [])
   }
-  const online = buying || ['shop', 'craft'].includes(url.searchParams.get('tab')) || !editing && url.searchParams.has('pokemon')
-    ? await env.DB.prepare('SELECT seen_at, prices, supports_dna, supports_quantity FROM shop_online WHERE community_id = ?').bind(selected.community_id).first() : null
+  const requestedTab = url.searchParams.get('tab')
+  const tab = ['inventory', 'overview', 'shop', 'team', 'craft'].includes(requestedTab) ? requestedTab : 'dex'
+  const speciesKey = url.searchParams.get('pokemon')
+  const dexView = request.method === 'GET' && tab === 'dex' && !speciesKey
+  const [online, abilityRoster, gameData, dexHistory] = await Promise.all([
+    buying || tab === 'shop' || tab === 'craft' || !editing && speciesKey
+      ? env.DB.prepare('SELECT seen_at, prices, supports_dna, supports_quantity FROM shop_online WHERE community_id = ?')
+        .bind(selected.community_id).first() : null,
+    request.method === 'GET' && (speciesKey || dexView) ? readAbilityRoster(env.DB, selected.community_id) : undefined,
+    speciesKey || dexView || tab === 'shop' ? readCommunityGameData(env.DB, selected.community_id) : undefined,
+    dexView && selected.viewer_id ? env.DB.batch([
+      env.DB.prepare('SELECT species_id, seen_at FROM dex_seen WHERE account_id = ? AND community_id = ?').bind(identity.account_id, selected.community_id),
+      env.DB.prepare("SELECT CAST(json_extract(h.value, '$.id') AS INTEGER) AS dex, MAX(o.created_at) AS acquired FROM shop_orders o JOIN account_identities i ON i.viewer_id = o.viewer_id JOIN json_each(CASE json_type(o.hatch) WHEN 'array' THEN o.hatch ELSE json_array(json(o.hatch)) END) h WHERE o.community_id = ? AND i.account_id = ? AND o.result = 'purchased' AND json_extract(h.value, '$.duplicate') = 0 GROUP BY dex").bind(selected.community_id, identity.account_id)
+    ]) : undefined
+  ])
   const published = online?.prices ? JSON.parse(online.prices) : null
   const shopOpen = Boolean(online && online.seen_at > Date.now() - 70_000)
-  const abilityRoster = request.method === 'GET' && (url.searchParams.has('pokemon') ||
-      !['inventory', 'overview', 'shop', 'team'].includes(url.searchParams.get('tab'))) ?
-    await readAbilityRoster(env.DB, selected.community_id) : undefined
   const walletText = (en ? 'Current balance: ' : 'Saldo actual: ') + '$' + pokeDollars
   const offlineText = en ? 'Purchases are available when the streamer’s app is connected and the game is running.' :
     'Puedes comprar cuando la app del streamer esté conectada y el juego activo.'
@@ -1844,13 +1855,10 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   const itemName = item => escape(heldItems[item][Number(language === 'en')])
   const regionQuery = url.searchParams.get('region')
   const locationParams = { community: selected.community_id, ...(regionQuery ? { region: regionQuery } : {}) }
-  const speciesKey = url.searchParams.get('pokemon')
   const dna = speciesKey ? sharedDna(dnaBoosters, speciesKey) : 0
   const speciesId = speciesKey && dexByName.get(speciesKey.replace(/ ✦$/, ''))
   const learned = speciesId ? normalizeTraining(training[trainingKey(speciesId)], dna) : null
   const supportsVitamins = Object.hasOwn(published ?? {}, 'vitamin-complex')
-  const gameData = speciesKey || !url.searchParams.has('tab') || url.searchParams.get('tab') === 'dex' || url.searchParams.get('tab') === 'shop' || ['support', 'dps', 'bulky', 'control'].includes(url.searchParams.get('role')) ?
-    await readCommunityGameData(env.DB, selected.community_id) : undefined
   const detail = speciesKey && Object.hasOwn(collection, speciesKey) ? withBattleData(gameData, () =>
     creatureMoves(speciesKey, collection[speciesKey], dna, supportsVitamins ? learned?.stats : undefined, tmMoves)) : null
   if (request.method === 'GET' && url.searchParams.has('roles')) {
@@ -2096,8 +2104,6 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       tmSection +
       '</section><script src="/assets/moveset.js?v=4" defer></script><script type="module" src="/assets/shop-status.js?v=10"></script>')
   }
-  const requestedTab = url.searchParams.get('tab')
-  const tab = ['inventory', 'overview', 'shop', 'team', 'craft'].includes(requestedTab) ? requestedTab : 'dex'
   const shopLabel = language === 'en' ? 'Shop' : 'Tienda'
   let shopPage = ''
   if (tab === 'shop') {
@@ -2269,11 +2275,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     pockets.map(([id]) => '<div data-panel-slot="' + id + '"' + (id === pocket ? '' : ' hidden') + '>' + inventoryPockets[id] + '</div>').join('') + '</section>'
   const seen = new Map()
   const eggAcquired = new Map()
-  if (tab === 'dex' && selected.viewer_id) {
-    const [seenRows, eggs] = await env.DB.batch([
-      env.DB.prepare('SELECT species_id, seen_at FROM dex_seen WHERE account_id = ? AND community_id = ?').bind(identity.account_id, selected.community_id),
-      env.DB.prepare("SELECT CAST(json_extract(h.value, '$.id') AS INTEGER) AS dex, MAX(o.created_at) AS acquired FROM shop_orders o JOIN account_identities i ON i.viewer_id = o.viewer_id JOIN json_each(CASE json_type(o.hatch) WHEN 'array' THEN o.hatch ELSE json_array(json(o.hatch)) END) h WHERE o.community_id = ? AND i.account_id = ? AND o.result = 'purchased' AND json_extract(h.value, '$.duplicate') = 0 GROUP BY dex").bind(selected.community_id, identity.account_id)
-    ])
+  if (dexHistory) {
+    const [seenRows, eggs] = dexHistory
     for (const row of seenRows.results) seen.set(row.species_id, row.seen_at)
     for (const row of eggs.results) eggAcquired.set(row.dex, row.acquired)
   }
@@ -2283,13 +2286,22 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   let dexMatches = 0
   const customDexRoles = {}
   if (tab === 'dex') for (const [dex, generation, label] of portalDexSpecies) dexBlueprint(dex, generation, label)
+  let cachedRoles
+  if (tab === 'dex' && gameData) {
+    cachedRoles = communityDexRoles.get(gameData)
+    if (!cachedRoles) communityDexRoles.set(gameData, cachedRoles = new Map())
+  }
   const slots = tab === 'dex' ? withBattleData(gameData, () => portalDexSpecies.map(([dex, generation, label]) => {
     const blueprint = dexBlueprint(dex, generation, label)
     const { key, regionalForms, number, search } = blueprint
     const normal = collection[key]
     const shiny = collection[key + ' ✦']
-    const roles = gameData ? [...new Set([dex, ...regionalForms.map(form => form.id)].flatMap(id =>
-      dexBattleRoles(id, tmOptions(id, gameData?.tmlearn))))].join(' ') : blueprint.roles
+    let roles = cachedRoles?.get(dex)
+    if (roles === undefined) {
+      roles = gameData ? [...new Set([dex, ...regionalForms.map(form => form.id)].flatMap(id =>
+        dexBattleRoles(id, tmOptions(id, gameData.tmlearn))))].join(' ') : blueprint.roles
+      cachedRoles?.set(dex, roles)
+    }
     if (compactDex && roles !== blueprint.roles) customDexRoles[dex] = roles
     const owned = normal !== undefined || shiny !== undefined || regionalForms.some(form =>
       Object.hasOwn(collection, form.name) || Object.hasOwn(collection, form.name + ' ✦'))

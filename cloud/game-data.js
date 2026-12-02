@@ -39,8 +39,19 @@ export function validateGameData(data) {
   })
 }
 
+let cachedGameData
+
 export async function readCommunityGameData(db, community) {
   if (!community) return undefined
   const { results } = await db.prepare('SELECT data FROM community_game_data WHERE community_id = ? ORDER BY part').bind(community).all()
-  return results.length ? decodeGameData(results.map(row => row.data).join('')) : undefined
+  if (!results.length) return undefined
+  const packed = results.map(row => row.data).join('')
+  if (cachedGameData?.packed === packed) return cachedGameData.data
+  const data = decodeGameData(packed)
+  cachedGameData = { packed, data }
+  try { return await data }
+  catch (error) {
+    if (cachedGameData?.data === data) cachedGameData = undefined
+    throw error
+  }
 }
