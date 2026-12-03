@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.3
+
+- Restored all 57 regional forms in the Windows catalog so owned forms can be summoned, including Galarian Ponyta.
+- Windows builds now reject a catalog missing any supported regional form.
+
 ## 1.3.2
 
 - Discover secret team synergies in battles through on-screen messages and visual clues.
