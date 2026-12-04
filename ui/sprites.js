@@ -447,7 +447,7 @@ function dynamaxAura(context, x, y, top, time, age) {
   context.restore()
 }
 
-export function showScene(canvas, kind, catalog, getState, formatTime, { strip = false } = {}) {
+export function showScene(canvas, kind, catalog, getState, formatTime, { strip = false, signal } = {}) {
   if (kind === 'companions') {
     canvas.width = companionWidth
     canvas.height = strip ? companionStripHeight : companionHeight
@@ -469,11 +469,18 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
   const captureQueue = createCaptureQueue()
   let encounterOpacity = 0
   function draw(time) {
+    if (signal?.aborted) {
+      particles?.reset()
+      return
+    }
     requestAnimationFrame(draw)
     const elapsed = Math.min(.1, (time - previous) / 1000)
     previous = time
-    const state = getState()
+    let state = getState()
     if (!state) return
+    if (state.battle?.displayUntil && Date.now() >= state.battle.displayUntil) {
+      state = { ...state, battle: undefined }
+    }
     const width = kind === 'companions' ? companionWidth : canvas.clientWidth
     const height = kind === 'companions' ? (strip ? companionStripHeight : companionHeight) : canvas.clientHeight
     if (!canvas.clientWidth || !canvas.clientHeight) { particles?.hide(); return }
@@ -1005,13 +1012,13 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           width / 2, 34, 24, '#a9f4d6')
       }
       if (battle.raid && battle.over) label(context, state.battle.actors.some(actor => actor.boss && actor.hp) ?
-        (state.bot?.language === 'es' ? 'Incursión terminada' : 'Raid ended') : (state.bot?.language === 'es' ? '¡Jefe derrotado!' : 'Boss defeated!'), width / 2, height * .63, 49, '#ffe7a6')
+        (state.bot?.language === 'es' ? 'Incursión terminada' : 'Raid ended') : (state.bot?.language === 'es' ? '¡Jefe derrotado!' : 'Boss defeated!'), width / 2, height * .25, 49, '#ffe7a6')
       else if (state.battle.over && state.battle.winner) label(context, state.battle.winner +
-        (state.bot?.language === 'es' ? ' gana la batalla' : ' wins the battle'), width / 2, height * .63, 49, '#ffe7a6')
+        (state.bot?.language === 'es' ? ' gana la batalla' : ' wins the battle'), width / 2, height * .25, 49, '#ffe7a6')
       return
     }
     if (renderingBattle) {
-      particles.reset()
+      particles.hide()
       renderingBattle = false
     }
     battleSnapshot = undefined

@@ -70,7 +70,8 @@ function validateRaidBosses(data) {
     if (!Array.isArray(supplied) || supplied.some(id => id !== 'dragonaura' && (!battleRules.moves[id] || battleRules.moves[id].ultimate))) throw new Error('Invalid boss moveset')
     const moves = [...new Set([...supplied.filter(id => id !== 'dragonaura'), ...defaults.moves])].slice(0, 6)
     const isArea = id => ['area', 'pierce'].includes(battleRules.moves[id]?.kind) && battleRules.moves[id].power > 0
-    if (!moves.some(isArea)) moves[5] = defaults.moves.find(isArea)
+    const defaultArea = defaults.moves.find(isArea)
+    if (defaultArea && !moves.some(isArea)) moves[5] = defaultArea
     const stats = { ...defaults.stats, ...boss.stats, maxHp: 100_000 }
     const keys = ['attack', 'defense', 'specialAttack', 'specialDefense', 'speed']
     if (keys.some(key => !Number.isFinite(stats[key]) || stats[key] <= 0)) throw new Error('Invalid boss stats')
@@ -1223,13 +1224,13 @@ async function pollKick() {
     if (!kickAbort.signal.aborted) kickTimer = setTimeout(pollKick, next)
   }
 }
-function battleTicker(battle, onFrame) {
+function battleTicker(battle, onFrame, { runWhilePaused = false } = {}) {
   const step = 1 / 60
   let previous = performance.now()
   let pending = 0
   return setInterval(() => {
     const now = performance.now()
-    if (game.config.running === false) { previous = now; return }
+    if (!runWhilePaused && game.config.running === false) { previous = now; return }
     pending = Math.min(.25, pending + (now - previous) / 1000)
     previous = now
     while (!battle.over && pending >= step) {
@@ -1319,6 +1320,8 @@ function previewAttack(params, now) {
 }
 
 let sourcePreview
+let sourcePreviewTimer
+const battleResultDuration = 4500
 function launchBattlePreview(mode, species, source = false) {
   if (!['raid', 'team'].includes(mode)) return 400
   if (battleStarting || communityBattleActive()) return 409
@@ -1341,7 +1344,16 @@ function launchBattlePreview(mode, species, source = false) {
       ultimateChargePercent: game.config.ultimateChargePercent })
   }
   if (source) {
-    sourcePreview = { kind: 'battle', battle, last: Date.now(), until: Date.now() + 25_000 }
+    clearInterval(sourcePreviewTimer)
+    const preview = { kind: 'battle', battle, until: Date.now() + 45_000 }
+    sourcePreview = preview
+    sourcePreviewTimer = battleTicker(battle, () => {
+      if (communityBattleActive()) preview.until = 0
+      if (battle.over) preview.until = Math.min(preview.until, Date.now() + battleResultDuration)
+      if (battle.over || preview.until <= Date.now()) {
+        clearInterval(sourcePreviewTimer)
+      }
+    }, { runWhilePaused: true })
     return 204
   }
   const current = { battle, finishedAt: 0 }
@@ -1824,7 +1836,12 @@ const server = createServer(async (req, res) => {
       if (!overlay) state.nextEvent = nextScheduledEvent(state.nextAt)
       const test = sourcePreview?.until > Date.now() ? sourcePreview : null
       if (overlay === 'encounter' && !state.encounter && test?.kind === 'wild') {
-        state.encounter = { id: 'source-preview:' + test.at, name: test.name, level: 1, endsAt: test.until }
+        const id = 'source-preview:' + test.at
+        const capturedAt = test.at + 1500
+        state.encounter = { id, name: test.names[0], level: 1, endsAt: test.until }
+        state.recentCaptures = Date.now() >= capturedAt ? [{
+          id: 1, encounterId: id, viewer: bot.language === 'en' ? 'Luna (test)' : 'Luna (prueba)', pokemon: test.names[0], at: capturedAt
+        }] : []
       }
       if (overlay === 'encounter') state.config = { ...state.config, encounterCryEnabled: false }
       if (overlay === 'encounter' && state.encounter) state.encounter = { ...state.encounter,
@@ -1862,18 +1879,23 @@ const server = createServer(async (req, res) => {
         }
         state.viewers = Object.fromEntries(Object.values(state.viewers).map(viewer => [viewer.active.layer, { ...viewer, displayName: viewer.displayName || 'Viewer' }]))
         state.battleStart = battleBannerUntil > Date.now()
-        if (!communityBattleActive() && test?.kind === 'battle') state.battle = stepOverlayPreview(test, Date.now())
+        if (!communityBattleActive() && test?.kind === 'battle') state.battle = { ...publicBattle(test.battle), displayUntil: test.until }
         if (!communityBattleActive() && test?.kind === 'summon') {
-          const name = test.name
-          state.viewers = { ...state.viewers, 999999: { displayName: 'Stream Companions', active: { key: name, layer: 999999, expires: test.until }, collection: { [name]: 0 } } }
+          const previews = test.names.map((name, index) => {
+            const layer = 999997 + index
+            return [layer, { displayName: ['Luna', 'Nova', 'Sol'][index], active: { key: name, layer, expires: test.until },
+              collection: { [name]: 120 * (index + 2) ** 2 } }]
+          })
+          state.viewers = { ...state.viewers, ...Object.fromEntries(previews) }
         }
         const current = communityBattle
-        if (game.config.running !== false && !state.battle && current && (!current.finishedAt || Date.now() - current.finishedAt < 4500)) {
+        if (game.config.running !== false && !state.battle && current && (!current.finishedAt || Date.now() - current.finishedAt < battleResultDuration)) {
           const battle = current.battle
-          state.battle = publicBattle(battle, current.series)
+          state.battle = { ...publicBattle(battle, current.series),
+            ...(current.finishedAt && { displayUntil: current.finishedAt + battleResultDuration }) }
         }
       }
-      if (!overlay && communityBattle && (!communityBattle.finishedAt || Date.now() - communityBattle.finishedAt < 4500)) {
+      if (!overlay && communityBattle && (!communityBattle.finishedAt || Date.now() - communityBattle.finishedAt < battleResultDuration)) {
         state.battle = publicBattle(communityBattle.battle, communityBattle.series)
         state.battleStart = battleBannerUntil > Date.now()
       }
@@ -1922,12 +1944,15 @@ const server = createServer(async (req, res) => {
         if (body.length > 16384) throw new Error('Request too large')
       }
       const action = JSON.parse(body)
-      if (['wild', 'summon', 'battle', 'knockouts', 'wheel', 'tiktok'].includes(action.sourcePreview)) {
+      if (['wild', 'summon', 'battle', 'knockouts', 'tiktok'].includes(action.sourcePreview)) {
         if (battleStarting || communityBattleActive() || game.hasEncounter() || game.fateWheel()) return res.writeHead(409).end()
         if (action.sourcePreview === 'battle') return res.writeHead(launchBattlePreview('team', undefined, true)).end()
-        const name = manifest.species.find(entry => Number(entry.id) === 25)?.name ?? manifest.species.find(entry => entry.normal)?.name
+        const featured = [25, 133, 258].map(id => manifest.species.find(entry => Number(entry.id) === id && entry.normal)?.name).filter(Boolean)
+        const names = [...new Set([...featured, ...manifest.species.filter(entry => entry.normal).slice(0, 3).map(entry => entry.name)])].slice(0, 3)
+        if (['wild', 'summon'].includes(action.sourcePreview) && !names.length) return res.writeHead(422).end()
         const at = Date.now()
-        sourcePreview = { kind: action.sourcePreview, at, name, until: at + (action.sourcePreview === 'wheel' ? 12_550 : 12_000) }
+        clearInterval(sourcePreviewTimer)
+        sourcePreview = { kind: action.sourcePreview, at, names, until: at + (['wild', 'summon'].includes(action.sourcePreview) ? 30_000 : 12_000) }
         return res.writeHead(204).end()
       }
       if (action.openGameData === true) {
@@ -2333,12 +2358,20 @@ app.whenReady().then(() => {
   const catalog = manifest.species.map(item => ({ id: Number(item.id), name: item.name, shiny: !item.normal || Boolean(item.shiny),
     legendary: Boolean(battleStats(Number(item.id))?.[5]) }))
   const savedProgress = progress.load()
+  const savedGameConfig = savedProgress?.config
+  if (savedGameConfig && !savedGameConfig.eventDefaultsMigrated) {
+    // Replace the previous defaults once. Keep settings that differ from them.
+    if (savedGameConfig.interval === 30) savedGameConfig.interval = 10
+    if (savedGameConfig.raidDuration === 30) savedGameConfig.raidDuration = 60
+    if (savedGameConfig.summonMoneyPerMinute === 50) savedGameConfig.summonMoneyPerMinute = 200
+    if (savedGameConfig.battleMoneyPerWin === 0) savedGameConfig.battleMoneyPerWin = 5000
+  }
   activityLog.push(...(savedProgress?.activityLog ?? []).slice(-100))
   kickCursor = savedProgress?.kickCursor ?? 0
   lastTeamWinner = savedProgress?.lastTeamWinner
   diagnosticsFile = join(profile, 'game-diagnostics.jsonl')
   logDiagnostic('app_started', { version: app.getVersion() })
-  game = createGame({ catalog, progress: savedProgress, streamStarters: setup.platform !== 'demo',
+  game = createGame({ catalog, progress: savedProgress, allowFateWheel: false, streamStarters: setup.platform !== 'demo',
     onFateStart() {
       if (fateCue && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('fate-start-cue')
     },
@@ -2539,6 +2572,7 @@ app.whenReady().then(() => {
   })
 })
 app.on('before-quit', () => {
+  clearInterval(sourcePreviewTimer)
   clearInterval(battleTimer)
   kickAbort.abort()
   clearTimeout(tiktokPairingTimer)

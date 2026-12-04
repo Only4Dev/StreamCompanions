@@ -629,7 +629,7 @@ test('a configured battle prize pays only the winner of a completed contested ro
     A: { collection: { Brasa: 0 }, pokeDollars: 10 },
     B: { collection: { Gota: 0 }, pokeDollars: 10 }
   } } })
-  assert.equal(game.config.battleMoneyPerWin, 0)
+  assert.equal(game.config.battleMoneyPerWin, 5000)
   assert.throws(() => game.configure({ ...game.config, battleMoneyPerWin: -1 }))
   game.configure({ ...game.config, battleMoneyPerWin: 250 })
   assert.equal(game.recordBattle(['A', 'B'], null), 0)
@@ -794,11 +794,11 @@ test('roaming rewards roll once per completed active minute and survive restart'
   assert.equal(game.snapshot().viewers.A.rareCandies, undefined)
   time = 60_000
   const viewer = game.overlay('companions').viewers.A
-  assert.deepEqual(viewer.active.pickup, { at: 60_000, candy: true, money: 50, masterBall: true })
+  assert.deepEqual(viewer.active.pickup, { at: 60_000, candy: true, money: 200, masterBall: true })
   assert.equal(viewer.collection.Brasa, 480)
   const restarted = createGame({ progress: game.progress() })
   assert.equal(restarted.progress().viewers.A.rareCandies, 1)
-  assert.equal(restarted.progress().viewers.A.pokeDollars, 50)
+  assert.equal(restarted.progress().viewers.A.pokeDollars, 200)
 })
 
 test('each battle win awards the same percentage of the winner’s current level span', () => {
@@ -931,7 +931,7 @@ test('manual spawn resets schedule and both viewers can catch', () => {
   assert.equal(game.chat('A', '!poke join'), 'alreadyJoined')
   now = 28 * 60_000
   game.spawn('Brasa')
-  assert.equal(game.snapshot().nextAt, 58 * 60_000)
+  assert.equal(game.snapshot().nextAt, 38 * 60_000)
   assert.equal(game.chat('A', '!catch'), 'caught')
   assert.equal(game.chat('B', '!catch'), 'caught')
   assert.equal(game.chat('A', '!catch'), 'alreadyCaught')
@@ -948,7 +948,7 @@ test('summons keep earning XP and money without chat activity', () => {
   now = 1_100_000
   const viewer = game.snapshot().viewers.A
   assert.equal(viewer.active.key, 'Brasa')
-  assert.equal(viewer.pokeDollars, 900)
+  assert.equal(viewer.pokeDollars, 3600)
   assert.equal(viewer.collection.Brasa, 8800)
   assert.equal(viewer.metrics.summonSeconds, 1100)
   game.chat('A', '!summon brasa')
@@ -1100,7 +1100,7 @@ test('a battle pause keeps a live encounter catchable and resets the next spawn'
   assert.equal(game.hasEncounter(), false)
   assert.throws(() => game.spawn('Bulbasaur'), /paused/)
   game.setWildPaused(false)
-  assert.equal(game.schedule(), now + 30 * 60_000)
+  assert.equal(game.schedule(), now + 10 * 60_000)
 })
 
 test('standard moves can be unlocked with the configured price only once per family', () => {

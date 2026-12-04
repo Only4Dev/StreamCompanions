@@ -57,12 +57,12 @@ Object.assign(labels.en, { obsTitle: 'OBS browser sources', obsHelp: 'Add one br
 
 Object.assign(labels.es, { obsDimensions: 'Dimensiones en OBS (ancho × alto)', fatePreviewResult: 'Resultado de prueba',
   fateEgg: 'Huevo para todos', fateShiny: 'Próxima aparición shiny', fateLevels: '−20 niveles a todos', fateMoney: '50 000 Pokédólares para todos',
-  fateStart: 'Iniciar ruleta', fateStarted: 'Ruleta iniciada.', fateNeedsPlayers: 'Se necesita al menos un Pokémon invocado.',
+  fateStart: 'Iniciar ruleta', wheelComingSoon: 'Ruleta · Próximamente', fateStarted: 'Ruleta iniciada.', fateNeedsPlayers: 'Se necesita al menos un Pokémon invocado.',
   fateUnavailable: 'La ruleta requiere una partida activa sin otro evento en curso o en cola.',
   fatePreviewHelp: 'Reproduce la fuente de OBS con el resultado elegido. La prueba no afecta a la partida.' })
 Object.assign(labels.en, { obsDimensions: 'OBS dimensions (width × height)', fatePreviewResult: 'Preview outcome',
   fateEgg: 'Egg for everyone', fateShiny: 'Next encounter is shiny', fateLevels: '−20 levels for everyone', fateMoney: '50,000 Pokédollars for everyone',
-  fateStart: 'Start wheel', fateStarted: 'Wheel started.', fateNeedsPlayers: 'At least one Pokémon must be summoned.',
+  fateStart: 'Start wheel', wheelComingSoon: 'Wheel · Coming soon', fateStarted: 'Wheel started.', fateNeedsPlayers: 'At least one Pokémon must be summoned.',
   fateUnavailable: 'The wheel requires a running game with no other active or queued event.',
   fatePreviewHelp: 'Play the OBS source with the selected outcome. The preview does not affect the game.' })
 Object.assign(labels.es, { summonMoneyPerMinute: 'Pokédólares por minuto invocado', summonXpPerSecond: 'XP por segundo invocado', battleXpPercentPerWin: 'XP del siguiente nivel por victoria (%)' })
@@ -160,8 +160,8 @@ Object.assign(labels.en, { kickPermission: 'Kick denied the bot permission. Chec
 let botTestPlatform
 const settingsPanes = new Set(['connections', 'events', 'game', 'capture', 'shop', 'bot', 'data'])
 let configPane = 'connections', configSection = 'wild'
-Object.assign(labels.es, { aboutTab: 'Acerca de', forceWild: 'Aparición salvaje', forceRoyale: 'Iniciar royale', forceDuel: 'Iniciar 1 vs 1', cycleSettings: 'Reglas de eventos', cycleHelp: 'Salvajes → batalla → incursión → ruleta, si está activa. Usa 0 para desactivar el paso automático.', wheelEnabled: 'Activar ruleta', wheelAdd: '+ Agregar resultado', wheelInvalid: 'Las probabilidades deben sumar 100 %.','openGameData': 'Abrir carpeta DATA', sourceTest: 'Probar', sourceTestBattle: 'Probar batalla', sourceTesting: 'Prueba visible en la fuente.', eventStarted: 'Evento iniciado.', eventUnavailable: 'Inicia el juego o espera a que termine el evento activo.', shopGroupballs: 'Poké Balls', shopGroupheld: 'Equipables', shopGroupeggs: 'Huevos', shopGroupkeys: 'Objetos', shopGroupmaterials: 'Materiales', wheelGive: 'Dar', wheelTake: 'Quitar', wheelMoney: 'Pokédólares', wheelCandy: 'Caramelos', wheelVitamins: 'Vitaminas', wheelTm: 'Disco TM', wheelAmount: 'Cantidad', wheelWeight: 'Probabilidad (%)', wheelRemove: 'Eliminar', wheelItem: 'Objeto', wheelAction: 'Acción' })
-Object.assign(labels.en, { aboutTab: 'About', forceWild: 'Spawn wild Pokémon', forceRoyale: 'Start royale', forceDuel: 'Start 1 vs 1', cycleSettings: 'Event rules', cycleHelp: 'Wild encounters → battle → raid → wheel, when enabled. Use 0 to disable an automatic step.', wheelEnabled: 'Enable wheel', wheelAdd: '+ Add outcome', wheelInvalid: 'Probabilities must add up to 100 %.', openGameData: 'Open DATA folder', sourceTest: 'Test', sourceTestBattle: 'Test battle', sourceTesting: 'Test is visible in the source.', eventStarted: 'Event started.', eventUnavailable: 'Start the game or wait for the active event to finish.', shopGroupballs: 'Poké Balls', shopGroupheld: 'Held items', shopGroupeggs: 'Eggs', shopGroupkeys: 'Items', shopGroupmaterials: 'Materials', wheelGive: 'Give', wheelTake: 'Take', wheelMoney: 'Pokédollars', wheelCandy: 'Rare Candy', wheelVitamins: 'Vitamins', wheelTm: 'TM Disk', wheelAmount: 'Quantity', wheelWeight: 'Probability (%)', wheelRemove: 'Remove', wheelItem: 'Item', wheelAction: 'Action' })
+Object.assign(labels.es, { aboutTab: 'Acerca de', forceWild: 'Aparición salvaje', forceRoyale: 'Iniciar royale', forceDuel: 'Iniciar 1 vs 1', cycleSettings: 'Reglas de eventos', cycleHelp: 'Salvajes → batalla → incursión. Usa 0 para desactivar el paso automático.', wheelEnabled: 'Activar ruleta', wheelAdd: '+ Agregar resultado', wheelInvalid: 'Las probabilidades deben sumar 100 %.','openGameData': 'Abrir carpeta DATA', sourceTest: 'Probar', sourceTestBattle: 'Probar batalla', sourceTesting: 'Prueba visible en la fuente.', eventStarted: 'Evento iniciado.', eventUnavailable: 'Inicia el juego o espera a que termine el evento activo.', shopGroupballs: 'Poké Balls', shopGroupheld: 'Equipables', shopGroupeggs: 'Huevos', shopGroupkeys: 'Objetos', shopGroupmaterials: 'Materiales', wheelGive: 'Dar', wheelTake: 'Quitar', wheelMoney: 'Pokédólares', wheelCandy: 'Caramelos', wheelVitamins: 'Vitaminas', wheelTm: 'Disco TM', wheelAmount: 'Cantidad', wheelWeight: 'Probabilidad (%)', wheelRemove: 'Eliminar', wheelItem: 'Objeto', wheelAction: 'Acción' })
+Object.assign(labels.en, { aboutTab: 'About', forceWild: 'Spawn wild Pokémon', forceRoyale: 'Start royale', forceDuel: 'Start 1 vs 1', cycleSettings: 'Event rules', cycleHelp: 'Wild encounters → battle → raid. Use 0 to disable an automatic step.', wheelEnabled: 'Enable wheel', wheelAdd: '+ Add outcome', wheelInvalid: 'Probabilities must add up to 100 %.', openGameData: 'Open DATA folder', sourceTest: 'Test', sourceTestBattle: 'Test battle', sourceTesting: 'Test is visible in the source.', eventStarted: 'Event started.', eventUnavailable: 'Start the game or wait for the active event to finish.', shopGroupballs: 'Poké Balls', shopGroupheld: 'Held items', shopGroupeggs: 'Eggs', shopGroupkeys: 'Items', shopGroupmaterials: 'Materials', wheelGive: 'Give', wheelTake: 'Take', wheelMoney: 'Pokédollars', wheelCandy: 'Rare Candy', wheelVitamins: 'Vitamins', wheelTm: 'TM Disk', wheelAmount: 'Quantity', wheelWeight: 'Probability (%)', wheelRemove: 'Remove', wheelItem: 'Item', wheelAction: 'Action' })
 
 function readWheelRows() {
   return [...$('wheel-outcomes').children].map(row => ({
@@ -655,7 +655,9 @@ async function refresh() {
   const source = new URLSearchParams(location.search)
   const params = new URLSearchParams({ overlay: location.pathname.slice(1) })
   for (const key of ['preview', 'move', 'attacker', 'target', 'mega', 'run']) if (source.has(key)) params.set(key, source.get(key))
-  const response = await fetch(panel ? '/state' : '/state?' + params)
+  const response = await fetch(panel ? '/state' : '/state?' + params,
+    panel ? undefined : { signal: AbortSignal.timeout(3000) })
+  if (!response.ok) return
   state = await response.json()
   if (!panel && state.catalogVersion && state.catalogVersion !== catalogVersion) {
     location.reload()
@@ -704,7 +706,6 @@ async function refresh() {
     settingsLoaded = true
   }
   const copy = labels[$('language').value]
-  $('start-fate-wheel').disabled = !state.config.wheelEnabled || state.config.running === false
   if (state.eventCycle) {
     const en = $('language').value === 'en'
     const { wilds, royales, due } = state.eventCycle
@@ -1050,9 +1051,33 @@ if (panel) {
     })
   }
   translate()
+  const sourcePreview = document.createElement('div')
+  sourcePreview.className = 'source-preview'
+  sourcePreview.hidden = true
+  const sourcePreviewHeader = document.createElement('header')
+  const sourcePreviewTitle = document.createElement('strong')
+  const stopPreview = document.createElement('button')
+  stopPreview.type = 'button'
+  const sourcePreviewBody = document.createElement('div')
+  sourcePreviewHeader.append(sourcePreviewTitle, stopPreview)
+  sourcePreview.append(sourcePreviewHeader, sourcePreviewBody)
+  $('obs-status').after(sourcePreview)
+  let previewCloseTimer
+  let sourcePreviewAbort
+  function closeSourcePreview() {
+    clearTimeout(previewCloseTimer)
+    sourcePreviewAbort?.abort()
+    sourcePreviewBody.replaceChildren()
+    sourcePreview.hidden = true
+  }
+  stopPreview.addEventListener('click', closeSourcePreview)
+  document.addEventListener('click', event => {
+    const view = event.target.closest('[data-view]')
+    if (view && view.dataset.view !== 'obs') closeSourcePreview()
+  })
   const strip = [companionWidth, companionStripHeight]
   for (const [path, name, size] of [['/encounter', 'obsEncounter', [420, 320]], ['/companions?layout=strip', 'obsCompanions', strip],
-    ['/knockouts', 'obsKnockouts'], ['/tiktok-notices', 'obsTikTok', [1080, 76]], ['/fate-wheel', 'obsFateWheel', [540, 600]],
+    ['/knockouts', 'obsKnockouts'], ['/tiktok-notices', 'obsTikTok', [1080, 76]],
     ]) {
     const row = document.createElement('section')
     const label = document.createElement('label')
@@ -1084,7 +1109,7 @@ if (panel) {
       }
     })
     row.append(label, button)
-    const tests = { obsEncounter: ['wild'], obsCompanions: ['summon', 'battle'], obsKnockouts: ['knockouts'], obsFateWheel: ['wheel'], obsTikTok: ['tiktok'] }
+    const tests = { obsEncounter: ['wild'], obsCompanions: ['summon', 'battle'], obsKnockouts: ['knockouts'], obsTikTok: ['tiktok'] }
     for (const kind of tests[name] ?? []) {
       const test = document.createElement('button')
       test.type = 'button'
@@ -1093,6 +1118,33 @@ if (panel) {
         const response = await testAction({ sourcePreview: kind })
         const copy = labels[$('language').value]
         $('obs-status').textContent = response.ok ? copy.sourceTesting : copy.eventUnavailable
+        if (!response.ok) return
+        closeSourcePreview()
+        const english = $('language').value === 'en'
+        const dimensions = size ?? (name === 'obsKnockouts' ? [930, 261] : [420, 320])
+        const kindOfSource = name === 'obsEncounter' ? 'encounter' : kind === 'summon' ? 'companions' : null
+        const surface = document.createElement(kindOfSource ? 'canvas' : 'iframe')
+        sourcePreviewTitle.textContent = english ? 'Source preview' : 'Vista previa de la fuente'
+        stopPreview.textContent = english ? 'Close' : 'Cerrar'
+        surface.title = sourcePreviewTitle.textContent + ' · ' + title.textContent
+        surface.style.aspectRatio = dimensions.join(' / ')
+        surface.style.width = dimensions[0] + 'px'
+        sourcePreviewBody.replaceChildren(surface)
+        sourcePreview.hidden = false
+        if (kindOfSource) {
+          const controller = sourcePreviewAbort = new AbortController()
+          let previewState
+          showScene(surface, kindOfSource, catalog, () => previewState, remaining, { strip: kindOfSource === 'companions', signal: controller.signal })
+          const updateSource = async () => {
+            try {
+              const source = await fetch('/state?overlay=' + kindOfSource, { signal: controller.signal })
+              if (source.ok) previewState = await source.json()
+            } catch { /* Stop polling when the preview closes. */ }
+            if (!controller.signal.aborted) setTimeout(updateSource, 300)
+          }
+          void updateSource()
+        } else surface.src = address.value
+        previewCloseTimer = setTimeout(closeSourcePreview, kind === 'battle' ? 45_500 : ['wild', 'summon'].includes(kind) ? 30_500 : 12_800)
       }
       row.append(test)
     }
@@ -1316,6 +1368,8 @@ function addRaidReward(reward) {
 async function update() {
   try {
     await refresh()
+  } catch (error) {
+    if (panel) throw error
   } finally {
     setTimeout(update, !panel && state?.battle && !state.battle.over ? 50 : 500)
   }

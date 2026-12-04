@@ -43,7 +43,7 @@ function normalizeWheelOutcomes(rows) {
   }
   return !clean.length || weight === 10_000 ? clean : null
 }
-export function createGame({ now = Date.now, random = Math.random, streamStarters = false, progress, onEvolution = () => {}, onSummonChange = () => {}, onEncounter = () => {}, onFateStart = () => {}, catalog = creatures.map(name => ({ name, shiny: true })) } = {}) {
+export function createGame({ now = Date.now, random = Math.random, streamStarters = false, allowFateWheel = true, progress, onEvolution = () => {}, onSummonChange = () => {}, onEncounter = () => {}, onFateStart = () => {}, catalog = creatures.map(name => ({ name, shiny: true })) } = {}) {
   const species = catalog.map(item => item.name)
   const starterSpecies = catalog.filter(item => item.id && !item.legendary && !evolutionParent(item.id) && [1,4,7,152,155,158,252,255,258,387,390,393,495,498,501,650,653,656,722,725,728,810,813,816,906,909,912].includes(item.id))
   const shinySpecies = new Set(catalog.filter(item => item.shiny).map(item => item.name))
@@ -89,14 +89,15 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   delete savedConfig.duplicateMode
   delete savedConfig.duplicateXpPercent
   delete savedConfig.duplicateXp
-  const config = { interval: 30, duration: 3, catchGraceSeconds: 10, legendaryChancePercent: .01, shiny: 128, nameLimit: 50, showPokemonName: true, showViewerName: true, visibleLimit: 100, spriteScale: 100, wildEnabled: true, raidEnabled: (savedConfig.raidChance ?? 0) > 0, raidChance: 0, raidDuration: 30, raidSizePercent: 400, raidCatch: false, raidRewards: [{ kind: 'money', amount: 2500 }, { kind: 'candy', amount: 1 }], teamBattles: true, ...savedConfig }
+  const config = { interval: 10, duration: 3, catchGraceSeconds: 10, legendaryChancePercent: .01, shiny: 128, nameLimit: 50, showPokemonName: true, showViewerName: true, visibleLimit: 100, spriteScale: 100, wildEnabled: true, raidEnabled: (savedConfig.raidChance ?? 0) > 0, raidChance: 0, raidDuration: 60, raidSizePercent: 400, raidCatch: false, raidRewards: [{ kind: 'money', amount: 2500 }, { kind: 'candy', amount: 1 }], teamBattles: true, ...savedConfig }
+  config.eventDefaultsMigrated = true
   if (!savedConfig.summonXpTuned && config.summonXpPerSecond === 1) config.summonXpPerSecond = defaultSummonXpPerSecond
   config.summonXpPerSecond ??= defaultSummonXpPerSecond
   delete config.battleXpPerOpponent
   config.battleXpPercentPerWin = Number.isFinite(config.battleXpPercentPerWin) &&
     config.battleXpPercentPerWin >= 0 && config.battleXpPercentPerWin <= 100 ? config.battleXpPercentPerWin : 25
-  config.battleMoneyPerWin ??= 0
-  config.summonMoneyPerMinute ??= 50
+  config.battleMoneyPerWin ??= 5000
+  config.summonMoneyPerMinute ??= 200
   if (savedConfig.raidEveryRoyales === undefined) {
     config.battleEveryEncounters = 3
     config.raidEveryRoyales = 3
@@ -111,7 +112,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   let wheelDue = false
   let pausedAt = null
   config.wheelOutcomes = normalizeWheelOutcomes(config.wheelOutcomes) ?? []
-  config.wheelEnabled = config.wheelEnabled === true && config.wheelOutcomes.length > 0
+  config.wheelEnabled = allowFateWheel && config.wheelEnabled === true && config.wheelOutcomes.length > 0
   const nextCycleEvent = () => {
     if (wheelDue && config.wheelEnabled) return 'wheel'
     if (!config.battleEnabled || !config.battleEveryEncounters) return null
@@ -120,7 +121,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   }
   config.battleHpMultiplier ??= 1
   config.raidBossOpacity ??= 80
-  if (!Number.isSafeInteger(config.raidDuration) || config.raidDuration < 1 || config.raidDuration > 3600) config.raidDuration = 30
+  if (!Number.isSafeInteger(config.raidDuration) || config.raidDuration < 1 || config.raidDuration > 3600) config.raidDuration = 60
   config.raidDamageMultiplier ??= 3
   config.raidBossBaseHpMultiplier ??= 1
   config.raidHpPerViewer ??= 1.25
@@ -1173,7 +1174,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       const wheelEnabled = values.wheelEnabled ?? config.wheelEnabled
       if (!wheelOutcomes || typeof wheelEnabled !== 'boolean' || wheelEnabled && !wheelOutcomes.length) throw new Error('Invalid wheel outcomes')
       if (!wheelEnabled) wheelDue = false
-      Object.assign(config, { wheelEnabled, wheelOutcomes })
+      Object.assign(config, { wheelEnabled: allowFateWheel && wheelEnabled, wheelOutcomes })
       const intervalChanged = interval !== config.interval
       Object.assign(config, { interval, duration, catchGraceSeconds, legendaryChancePercent, shiny, nameLimit, visibleLimit, spriteScale })
       if (values.raidTmChance !== undefined) config.raidTmChance = values.raidTmChance

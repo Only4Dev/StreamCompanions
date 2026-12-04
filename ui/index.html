@@ -74,7 +74,7 @@
 
     </section>
     <section class="quick-events"><h2 data-copy="liveEvents"></h2><div class="overview-actions">
-<button type="button" id="force-wild" data-copy="forceWild"></button><button type="button" id="start-event-battle" data-copy="forceRoyale"></button><button type="button" id="start-event-duel" data-copy="forceDuel"></button><button type="button" id="start-raid-now" data-copy="startRaidNow"></button><button type="button" id="start-fate-wheel" data-copy="fateStart"></button></div>
+<button type="button" id="force-wild" data-copy="forceWild"></button><button type="button" id="start-event-battle" data-copy="forceRoyale"></button><button type="button" id="start-event-duel" data-copy="forceDuel"></button><button type="button" id="start-raid-now" data-copy="startRaidNow"></button><button type="button" id="start-fate-wheel" data-copy="wheelComingSoon" disabled></button></div>
 
 <p id="event-action-status" class="reserved-status" role="status"></p>
 </section><dl class="overview-grid">
@@ -135,7 +135,7 @@
 
     <form id="event-settings" class="grouped-settings" novalidate>
       <section data-event-section="wild"><h2 data-copy="encounterSettings"></h2><div class="settings-grid"><label><span data-copy="wildEnabled"></span><input name="wildEnabled" type="checkbox" checked></label>
-    <label><span data-copy="interval"></span><input name="interval" type="number" min="1" max="1440" value="30" required></label>
+    <label><span data-copy="interval"></span><input name="interval" type="number" min="1" max="1440" value="10" required></label>
     <label><span data-copy="duration"></span><input name="duration" type="number" min="1" max="1440" value="3" required></label>
     <label><span data-copy="legendaryChancePercent"></span><input name="legendaryChancePercent" type="number" min="0" max="100" step="0.01" value="0.01" required></label>
     <label><span data-copy="catchGraceSeconds"></span><input name="catchGraceSeconds" type="number" min="0" max="120" value="10" required></label>
@@ -147,7 +147,7 @@
 </div></article>
 <article class="settings-card"><h3 data-copy="shinyCue"></h3><p data-copy="shinySoundHelp"></p>    <div><div class="overview-actions"><button type="button" id="choose-shiny-cue" data-copy="chooseShinyCue"></button> <button type="button" id="preview-shiny-cue" data-copy="preview"></button> <button type="button" id="reset-shiny-cue" data-copy="resetShinyCue"></button></div><small id="shiny-cue-status" role="status"></small></div>
 </article></div></section><section data-event-section="battle"><h2 data-copy="battleSettings"></h2><p data-copy="teamBattleHelp"></p><div class="settings-grid">
-    <label><span data-copy="battleMoneyPerWin"></span><input name="battleMoneyPerWin" type="number" min="0" max="1000000" required></label>
+    <label><span data-copy="battleMoneyPerWin"></span><input name="battleMoneyPerWin" type="number" min="0" max="1000000" value="5000" required></label>
     <label><span data-copy="battleXpPercentPerWin"></span><input name="battleXpPercentPerWin" type="number" min="0" max="100" step="0.1" required></label>
 
     <label><span data-copy="battleEnabled"></span><select name="battleEnabled"><option value="0" data-copy="battleOff"></option><option value="1" data-copy="battleOn"></option></select></label>
@@ -158,7 +158,7 @@
 
 <div class="settings-grid"><label><span data-copy="raidEnabled"></span><input name="raidEnabled" type="checkbox"></label>
 
-    <label><span data-copy="raidDuration"></span><input name="raidDuration" type="number" min="1" max="3600" required></label>
+    <label><span data-copy="raidDuration"></span><input name="raidDuration" type="number" min="1" max="3600" value="60" required></label>
     <label><span data-copy="raidTmChance"></span><input name="raidTmChance" type="number" min="0" max="100" step="any" required></label>
 
     <label><span data-copy="raidDamageMultiplier"></span><input name="raidDamageMultiplier" type="number" min="0.1" max="10" step="0.01" required></label>
@@ -170,13 +170,13 @@
   </div>
     <h3 data-copy="raidRewards"></h3><p data-copy="raidDropsHelp"></p><div id="raid-rewards"></div><button id="add-raid-reward" type="button" aria-label="Add reward">+</button>
   </section><section data-event-section="cycle"><h2 data-copy="cycleSettings"></h2><p data-copy="cycleHelp"></p><div class="settings-grid"><label><span data-copy="battleEveryEncounters"></span><input name="battleEveryEncounters" type="number" min="0" required></label><label><span data-copy="raidEveryRoyales"></span><input name="raidEveryRoyales" type="number" min="0" required></label></div><p id="event-cycle-progress" aria-live="polite"></p></section>
-<section data-event-section="wheel"><h2 data-copy="obsFateWheel"></h2><article class="settings-card wheel-settings"><label class="setting-switch"><input name="wheelEnabled" type="checkbox"> <span data-copy="wheelEnabled"></span></label><p data-copy="wheelHelp"></p><div id="wheel-outcomes"></div><div class="overview-actions"><button id="add-wheel-outcome" type="button" data-copy="wheelAdd"></button><output id="wheel-total"></output></div></article><article class="settings-card"><h3 data-copy="fateSound"></h3><p data-copy="wheelSoundHelp"></p>
+<section data-event-section="wheel"><h2 data-copy="obsFateWheel"></h2><p data-copy="wheelComingSoon"></p><section hidden><article class="settings-card wheel-settings"><label class="setting-switch"><input name="wheelEnabled" type="checkbox"> <span data-copy="wheelEnabled"></span></label><p data-copy="wheelHelp"></p><div id="wheel-outcomes"></div><div class="overview-actions"><button id="add-wheel-outcome" type="button" data-copy="wheelAdd"></button><output id="wheel-total"></output></div></article><article class="settings-card"><h3 data-copy="fateSound"></h3><p data-copy="wheelSoundHelp"></p>
         <div class="overview-actions">
           <button id="choose-fate-cue" type="button" data-copy="fateChooseSound"></button>
           <button id="preview-fate-cue" type="button" data-copy="fatePreviewSound"></button>
           <button id="reset-fate-cue" type="button" data-copy="fateRemoveSound"></button>
         </div>
-        <p id="fate-cue-status" role="status"></p></article>
+        <p id="fate-cue-status" role="status"></p></article></section>
 </section><button data-copy="saveEvents"></button><p id="event-settings-status" role="status"></p></form></div>
   <div data-pane="data" hidden>
     <section><h2 data-copy="dataTab"></h2>
@@ -192,7 +192,7 @@
     <label><span data-copy="nameLimit"></span><input name="nameLimit" type="number" min="0" max="250" value="50" required></label>
     <label><span data-copy="visibleLimit"></span><input name="visibleLimit" type="number" min="1" max="250" value="100" required></label>
     <label><span data-copy="spriteScale"></span><input id="sprite-scale" name="spriteScale" type="range" min="50" max="300" step="1" value="100"><output id="sprite-scale-value" for="sprite-scale">100%</output></label>
-    <label><span data-copy="summonMoneyPerMinute"></span><input name="summonMoneyPerMinute" type="number" min="0" max="100000" required></label>
+    <label><span data-copy="summonMoneyPerMinute"></span><input name="summonMoneyPerMinute" type="number" min="0" max="100000" value="200" required></label>
     <label><span data-copy="summonXpPerSecond"></span><input name="summonXpPerSecond" type="number" min="0" max="100" step="0.1" required></label>
   </div></section><button data-copy="save"></button><p id="settings-status" role="status"></p></form>
   </div><div data-pane="obs" hidden>

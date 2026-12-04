@@ -138,3 +138,9 @@ body:has(#overlay:not([hidden])) { overflow: hidden; }
 .wheel-settings .overview-actions{margin-top:10px}
 .wheel-row{padding:10px;background:#202d34;border:1px solid #395058;border-radius:8px}
 .platform-beta{display:inline-block;padding:2px 6px;border-radius:99px;background:#2c5d46;color:#d0ffe1;font-size:.7em;font-weight:800}
+
+.source-preview{margin-top:1rem;padding:.75rem;border:1px solid #47636a;border-radius:12px;background:#16252b}
+.source-preview header{display:flex;align-items:center;justify-content:space-between;gap:.7rem;margin-bottom:.65rem}
+.source-preview header button{padding:.35rem .65rem}
+.source-preview>div{display:grid;justify-items:center;padding:.45rem;background:#0d181e;border-radius:8px}
+.source-preview iframe,.source-preview canvas{display:block;max-width:100%;height:auto;border:0;background:transparent}

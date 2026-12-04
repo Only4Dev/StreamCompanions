@@ -7,13 +7,15 @@ import { join } from 'node:path'
 import electron from 'electron'
 
 const folder = await mkdtemp(join(tmpdir(), 'stream-companions-restart-'))
-const base = 'http://127.0.0.1:43127'
+const port = Number(process.argv[2] ?? 43127)
+const sourcesOnly = process.argv.includes('--sources-only')
+const base = 'http://127.0.0.1:' + port
 let child
 let socket
 let cookie
 async function start() {
   assert.equal(await fetch(base).then(() => true, () => false), false, 'Expected a free local port')
-  child = spawn(electron, ['.', '--user-data-dir=' + folder, '--remote-debugging-port=0'], { windowsHide: true, stdio: 'ignore' })
+  child = spawn(electron, ['.', '--user-data-dir=' + folder, '--remote-debugging-port=0', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--sc-local-port=' + port], { windowsHide: true, stdio: 'ignore' })
   for (let attempt = 0; attempt < 40; attempt++) {
     try {
       const [port] = (await readFile(join(folder, 'DevToolsActivePort'), 'utf8')).split(/\r?\n/)
@@ -24,6 +26,7 @@ async function start() {
         await once(socket, 'open')
         const data = await cdp('Network.getCookies', { urls: [base] })
         cookie = 'sc_local_control=' + data.cookies.find(item => item.name === 'sc_local_control').value
+        await cdp('Page.bringToFront')
         return
       }
     } catch { socket?.close() }
@@ -76,7 +79,7 @@ try {
       }
     }
   }
-  assert.equal(await evaluate(`(async()=>{
+  if (!sourcesOnly) assert.equal(await evaluate(`(async()=>{
     for(let i=0;i<24 && !document.querySelector('.battle-preview');i++) await new Promise(r=>setTimeout(r,100));
     if(document.querySelector('[data-pane=home]').hidden || !document.querySelector('[data-pane=game]').hidden) return 'wrong startup pane';
     document.querySelector('[data-view=about]').click();
@@ -110,40 +113,94 @@ try {
   assert.equal((await fetch(base + '/demo', { method: 'POST', headers: { Origin: base, 'Content-Type': 'application/json' }, body: '{}' })).status, 403)
   assert.deepEqual((await state()).viewers, {})
   assert.equal((await state()).config.running, false)
-  await send({ running: true })
-  await send({ config: { interval: 45, duration: 3, shiny: 1 } })
-  await send({ spawn: 'Rattata' })
-  let viewer
-  for (let index = 0; index < 10 && !viewer; index++) {
-    const name = 'Restart ' + index
-    await send({ viewer: name, message: '!poke join' })
-    for (let attempt = 0; attempt < 5; attempt++) await send({ viewer: name, message: '!catch' })
-    if ((await state()).viewers[name].collection['Rattata ✦'] !== undefined) viewer = name
+  if (sourcesOnly) {
+    assert.equal(await evaluate(`(async () => {
+      for (let i=0;i<50 && !document.querySelector('#sources button[data-copy=sourceTest]');i++) {
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }
+      const button = document.querySelector('#sources button[data-copy=sourceTest]');
+      if (!button) return 'source test button missing';
+      document.querySelector('[data-view=obs]').click();
+      button.click();
+      for (let i=0;i<75;i++) {
+        const canvas = document.querySelector('.source-preview canvas');
+        if (canvas && !canvas.hidden && canvas.width && canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some((value,index)=>index%4===3&&value>0)) return 'ok';
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }
+      const canvas = document.querySelector('.source-preview canvas');
+      const state = await fetch('/state?overlay=encounter').then(response=>response.json());
+      return JSON.stringify({ status: document.querySelector('#obs-status').textContent,
+        canvas: canvas && [canvas.width,canvas.height,canvas.hidden,canvas.clientWidth], encounter: state.encounter?.name });
+
+    })()`), 'ok')
   }
-  assert.ok(viewer)
-  await send({ viewer, message: '!summonshiny rattata' })
-  await new Promise(resolve => setTimeout(resolve, 200))
-  await send({ viewer, message: 'hola' })
-  const before = (await state()).viewers[viewer]
-  await send({ running: false })
-  await stop()
-  await start()
-  const after = await state()
-  assert.equal(after.config.interval, 45)
-  assert.equal(after.config.running, false)
-  assert.equal(after.encounter, null)
-  assert.deepEqual(after.viewers[viewer].balls, before.balls)
-  assert.ok(after.viewers[viewer].collection['Rattata ✦'] > 0)
-  assert.equal(after.viewers[viewer].active, null)
-  assert.equal(after.encounterCount, 0)
-  assert.ok(after.statistics.encounters >= 1 && after.statistics.captures >= 1)
-  await send({ clearStatistics: true })
-  assert.deepEqual((await state()).statistics, { encounters: 0, captures: 0 })
-  assert.equal((await state()).viewers[viewer].collection['Rattata ✦'], after.viewers[viewer].collection['Rattata ✦'])
-  await send({ running: true })
-  await send({ viewer, message: '!poke join' })
-  assert.deepEqual((await state()).viewers[viewer].balls, before.balls)
-  console.log('Electron window close releases the port. Private panel, public overlay and SQLite restart verified.')
+  const overlayState = kind => fetch(base + '/state?overlay=' + kind).then(response => response.json())
+  await send({ sourcePreview: 'wild' })
+  const sampleWild = (await overlayState('encounter')).encounter
+  assert.ok(sampleWild?.id.startsWith('source-preview:'))
+  await new Promise(resolve => setTimeout(resolve, 1650))
+  const sampleCapture = (await overlayState('encounter')).recentCaptures[0]
+  assert.equal(sampleCapture.pokemon, sampleWild.name)
+  assert.equal(sampleCapture.encounterId, sampleWild.id)
+  await send({ sourcePreview: 'summon' })
+  assert.equal(Object.keys((await overlayState('companions')).viewers).length, 3)
+  await send({ sourcePreview: 'battle' })
+  await new Promise(resolve => setTimeout(resolve, 900))
+  const sampleBattle = (await overlayState('companions')).battle
+  assert.equal(sampleBattle.actors.length, 8)
+  assert.ok(sampleBattle.displayUntil > Date.now())
+  assert.ok(sampleBattle.time >= .5, 'Battle preview must advance without overlay polling')
+  if (sourcesOnly) {
+    assert.equal(await evaluate(`(async () => {
+      document.querySelector('#sources button[data-copy=sourceTestBattle]').click();
+      for (let i=0;i<75;i++) {
+        const frame = document.querySelector('.source-preview iframe');
+        const canvas = frame?.contentDocument?.querySelector('#overlay');
+        if (frame?.src === location.origin + '/companions?layout=strip' && canvas?.width === 1920 && canvas.height === 550 &&
+          canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some((value,index)=>index%4===3&&value>0)) return 'ok';
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }
+      return 'battle source did not render in the preview';
+    })()`), 'ok')
+  }
+  assert.deepEqual((await state()).viewers, {})
+  if (sourcesOnly) console.log('Wild, capture notice, three companions and battle verified with the game stopped.')
+  else {
+    await send({ running: true })
+    await send({ config: { interval: 45, duration: 3, shiny: 1 } })
+    await send({ spawn: 'Rattata' })
+    let viewer
+    for (let index = 0; index < 10 && !viewer; index++) {
+      const name = 'Restart ' + index
+      await send({ viewer: name, message: '!poke join' })
+      for (let attempt = 0; attempt < 5; attempt++) await send({ viewer: name, message: '!catch' })
+      if ((await state()).viewers[name].collection['Rattata ✦'] !== undefined) viewer = name
+    }
+    assert.ok(viewer)
+    await send({ viewer, message: '!summonshiny rattata' })
+    await new Promise(resolve => setTimeout(resolve, 200))
+    await send({ viewer, message: 'hola' })
+    const before = (await state()).viewers[viewer]
+    await send({ running: false })
+    await stop()
+    await start()
+    const after = await state()
+    assert.equal(after.config.interval, 45)
+    assert.equal(after.config.running, false)
+    assert.equal(after.encounter, null)
+    assert.deepEqual(after.viewers[viewer].balls, before.balls)
+    assert.ok(after.viewers[viewer].collection['Rattata ✦'] > 0)
+    assert.equal(after.viewers[viewer].active, null)
+    assert.equal(after.encounterCount, 0)
+    assert.ok(after.statistics.encounters >= 1 && after.statistics.captures >= 1)
+    await send({ clearStatistics: true })
+    assert.deepEqual((await state()).statistics, { encounters: 0, captures: 0 })
+    assert.equal((await state()).viewers[viewer].collection['Rattata ✦'], after.viewers[viewer].collection['Rattata ✦'])
+    await send({ running: true })
+    await send({ viewer, message: '!poke join' })
+    assert.deepEqual((await state()).viewers[viewer].balls, before.balls)
+    console.log('Electron window close releases the port. Private panel, public overlay and SQLite restart verified.')
+  }
 } finally {
   await stop()
 }
