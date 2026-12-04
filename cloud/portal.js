@@ -397,13 +397,25 @@ async function renderLiveGame(request, db, url, language) {
     (type === firstAvailable ? ' checked' : '') + (balls[type] > 0 ? '' : ' disabled') + '>' +
     itemIcon(icon) + '<span>' + name + '</span><strong data-ball-count>×' + escape(balls[type] ?? 0) + '</strong></label>').join('')
   const creatures = Object.keys(collection).map(name => pokemonOption(name, undefined, false, collection[name])).join('')
+  const tabs = [['catch', en ? 'Catch' : 'Captura'], ['summon', en ? 'Summon' : 'Invocar'], ['items', en ? 'Items' : 'Objetos']]
+  const requestedPanel = url.searchParams.get('controls')
+  const panel = tabs.some(([key]) => key === requestedPanel) ? requestedPanel : 'catch'
+  const tabLinks = tabs.map(([key, label]) => {
+    const link = new URL(url)
+    link.searchParams.set('controls', key)
+    return '<a class="button" data-panel="' + key + '" href="' + escape(link.pathname + link.search) +
+      '" aria-controls="live-controls-' + key + '"' + (panel === key ? ' aria-current="page"' : '') + '>' + label + '</a>'
+  }).join('')
+  const panelStart = key => '<section class="live-game-card" id="live-controls-' + key +
+    '" data-panel-slot="' + key + '"' + (panel === key ? '' : ' hidden') + '>'
   const noEncounter = en ? 'No Pokémon available to catch.' : 'No hay un Pokémon disponible para capturar.'
   return '<section class="sheet" id="play-web" data-web-game data-waiting="' + (en ? 'Sending action…' : 'Enviando acción…') +
     '" data-failed="' + (en ? 'Could not send the action. Try again.' : 'No se pudo enviar la acción. Intenta de nuevo.') +
     '" data-offline="' + (en ? 'Waiting for the streamer to start the app…' : 'Esperando a que el streamer inicie la app…') +
     '" data-no-encounter="' + noEncounter + '"><header class="cry-section-heading"><h2>' + (en ? 'Controls' : 'Controles') +
-    '</h2>' + cryToggleHtml(en) + '</header><p class="live-game-status" role="status">' + escape(state.message) + '</p><div class="live-game-grid">' +
-    '<section class="live-game-card"><header class="capture-heading"><div><h3>' + (en ? 'Catch' : 'Captura') + '</h3><p class="meta" data-capture-difficulty>' +
+    '</h2>' + cryToggleHtml(en) + '</header><nav class="live-control-tabs" data-local-nav="controls" data-default-panel="catch" aria-label="' +
+    (en ? 'Game controls' : 'Controles del juego') + '">' + tabLinks + '</nav><p class="live-game-status" role="status">' + escape(state.message) + '</p><div class="live-game-grid">' +
+    panelStart('catch') + '<header class="capture-heading"><div><h3>' + (en ? 'Catch' : 'Captura') + '</h3><p class="meta" data-capture-difficulty>' +
     escape(state.difficulty ?? noEncounter) + '</p><p class="meta" data-encounter-rarity>' + escape(state.rarity ?? '') + '</p></div>' +
     '<div class="capture-portrait-frame"><img data-encounter-portrait width="96" height="96" alt="' + escape(state.species?.name ?? '') + '"' +
     (state.species ? ' src="' + encounterSprite(state.species.id, state.shiny) + '"' : ' hidden') + '><span class="capture-owned" data-encounter-owned role="img" aria-label="' +
@@ -412,19 +424,18 @@ async function renderLiveGame(request, db, url, language) {
     '<fieldset class="live-balls"><legend>' + (en ? 'Choose a Poké Ball' : 'Elige una Poké Ball') + '</legend>' + options +
     '</fieldset><button' + (state.encounter && firstAvailable ? disabled : ' disabled') + '>' +
     (en ? 'Catch' : 'Capturar') + '</button></form></section>' +
-    '<section class="live-game-card"><div class="section-with-help"><h3>' + (en ? 'Companion' : 'Compañero') + '</h3>' + helpHint('Companion', en ? 'Your summoned Pokémon earns money every minute and can find items. Duplicate finds grant money.' : 'Tu Pokémon invocado gana dinero cada minuto y puede encontrar objetos. Los repetidos dan dinero.') + '</div><div class="live-companion">' +
+    panelStart('summon') + '<div class="section-with-help"><h3>' + (en ? 'Companion' : 'Compañero') + '</h3>' + helpHint('Companion', en ? 'Your summoned Pokémon earns money every minute and can find items. Duplicate finds grant money.' : 'Tu Pokémon invocado gana dinero cada minuto y puede encontrar objetos. Los repetidos dan dinero.') + '</div><div class="live-companion">' +
     (creatures ? open('summon') + '<label>Pokémon <select data-picker="pokemon" name="pokemon">' + creatures + '</select></label><button' +
       disabled + '>' + (en ? 'Summon' : 'Invocar') + '</button></form>' : '') +
-    open('withdraw') + '<button class="live-secondary"' + disabled + '>' + (en ? 'Withdraw' : 'Retirar') + '</button></form><figure class="companion-display" hidden><img class="companion-portrait" alt="" width="80" height="80"><figcaption></figcaption></figure></div>' +
-    open('candy', ' class="live-candy"') + '<p class="meta live-item-count">' + itemIcon('rare-candy') + ' <strong data-candy-count>×' + rareCandies + '</strong></p><div class="section-with-help"><label for="live-candy-quantity">' + (en ? 'Rare Candy quantity' : 'Cantidad de Caramelos Raros') + '</label>' + helpHint('Rare Candy', en ? 'Raises your summoned Pokémon’s level.' : 'Sube el nivel de tu Pokémon invocado.') +
+    open('withdraw') + '<button class="live-secondary"' + disabled + '>' + (en ? 'Withdraw' : 'Retirar') + '</button></form><figure class="companion-display" hidden><img class="companion-portrait" alt="" width="80" height="80"><figcaption></figcaption></figure></div></section>' +
+    panelStart('items') + '<h3>' + (en ? 'Items' : 'Objetos') + '</h3>' + open('candy', ' class="live-candy"') + '<p class="meta live-item-count">' + itemIcon('rare-candy') + ' <strong data-candy-count>×' + rareCandies + '</strong></p><div class="section-with-help"><label for="live-candy-quantity">' + (en ? 'Rare Candy quantity' : 'Cantidad de Caramelos Raros') + '</label>' + helpHint('Rare Candy', en ? 'Raises your summoned Pokémon’s level.' : 'Sube el nivel de tu Pokémon invocado.') +
     '</div><input id="live-candy-quantity" type="number" name="quantity" min="1" max="50" value="1" required><button' +
-    (rareCandies ? disabled : ' disabled') + ' data-candy-use>' + (en ? 'Use Rare Candy' : 'Usar Caramelo Raro') + '</button></form></section>' +
-    '<section class="live-game-card"><h3>' + (en ? 'Key Items' : 'Objetos clave') + '</h3>' + open('tracker') +
+    (rareCandies ? disabled : ' disabled') + ' data-candy-use>' + (en ? 'Use Rare Candy' : 'Usar Caramelo Raro') + '</button></form>' + open('tracker') +
     '<div class="meta live-item-count">' + itemIcon('dowsing-machine') + ' Legendary Tracker ' + helpHint('Legendary Tracker', en ? 'Makes the next wild encounter legendary.' : 'Hace legendario el próximo encuentro salvaje.') + ' <strong data-tracker-count>×' + legendaryTrackers + '</strong></div><button data-tracker-use' +
     (legendaryTrackers ? disabled : ' disabled') + '>' + (en ? 'Use Legendary Tracker' : 'Usar Legendary Tracker') + '</button></form>' + open('shiny') + '<div class="meta live-item-count">' + itemIcon('stardust') + ' Shiny Dust ' + helpHint('Shiny Dust', en ? 'Makes your summoned Pokémon shiny.' : 'Vuelve shiny a tu Pokémon invocado.') + ' <strong data-shiny-dust-count>×' + shinyDust + '</strong></div><button data-shiny-use' +
     (shinyDust ? disabled : ' disabled') + '>' + (en ? 'Use Shiny Dust' : 'Usar Shiny Dust') + '</button></form></section>' +
     '</div><label><input type="checkbox" data-shiny-audio> ' + (en ? 'Play shiny sounds' : 'Reproducir sonidos shiny') + '</label> ' +
-    '<details class="live-activity" open><summary>' + (en ? 'Your game activity' : 'Tu actividad de juego') +
+    '<details class="live-activity"><summary>' + (en ? 'Your game activity' : 'Tu actividad de juego') +
     '</summary><ol data-live-activity></ol></details></section><script type="module" src="/assets/web-game.js?v=15"></script>'
 
 }
@@ -532,7 +543,7 @@ function renderPage(body, status, language, theme, url, signedIn) {
   const viewQuery = url.pathname === '/' || wikiRoute ? new URLSearchParams(url.search) : new URLSearchParams()
   if (wikiRoute) viewQuery.set('tab', 'wiki')
   for (const key of [...viewQuery.keys()]) {
-    if (!['community', 'tab', 'region', 'pokemon', 'account', 'lang', 'theme', 'pocket', 'section', 'platform'].includes(key) &&
+    if (!['community', 'tab', 'region', 'pokemon', 'account', 'lang', 'theme', 'pocket', 'section', 'platform', 'controls'].includes(key) &&
         !(viewQuery.get('tab') === 'wiki' && ['q', 'tipo', 'categoria', 'funcion', 'alcance', 'topic'].includes(key))) viewQuery.delete(key)
   }
   const languageLinks = ['es', 'en'].map(item => {
@@ -550,7 +561,7 @@ function renderPage(body, status, language, theme, url, signedIn) {
   headers.append('Set-Cookie', cookie('sc_lang', language, 31_536_000))
   headers.append('Set-Cookie', cookie('sc_theme', theme, 31_536_000))
   return new Response('<!doctype html><html lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
-    '<title>Stream Companions</title><link rel="stylesheet" href="/assets/portal-v9.css"><link rel="preload" href="/assets/portal-controls.js?v=14" as="script">' +
+    '<title>Stream Companions</title><link rel="stylesheet" href="/assets/portal-v10.css"><link rel="preload" href="/assets/portal-controls.js?v=14" as="script">' +
     '<main>' + (signedIn ? '<header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
     (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' : '') + body + policyLinks(language === 'en') + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=14" defer></script></main></html>', { status, headers })
 }
@@ -650,7 +661,7 @@ export async function portal(request, url, env) {
     'Cache-Control': asset.immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
     'X-Content-Type-Options': 'nosniff'
   } })
-  if (request.method === 'GET' && ['/assets/portal-v1.css', '/assets/portal-v2.css', '/assets/portal-v3.css', '/assets/portal-v4.css', '/assets/portal-v5.css', '/assets/portal-v6.css', '/assets/portal-v7.css', '/assets/portal-v8.css', '/assets/portal-v9.css'].includes(url.pathname)) {
+  if (request.method === 'GET' && ['/assets/portal-v1.css', '/assets/portal-v2.css', '/assets/portal-v3.css', '/assets/portal-v4.css', '/assets/portal-v5.css', '/assets/portal-v6.css', '/assets/portal-v7.css', '/assets/portal-v8.css', '/assets/portal-v9.css', '/assets/portal-v10.css'].includes(url.pathname)) {
     return new Response(portalStyles + dexStyles + providerStyles + languageStyles + helpStyles + darkStyles + mobileStyles + liveReactionStyles + portalControlStyles + '.platform-beta{background:#2c5d46;color:#d0ffe1;border-radius:99px;padding:2px 6px}', { headers: {
       'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff'
     } })
