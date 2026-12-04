@@ -46,6 +46,18 @@ test('the community move wiki filters by type and category and reports actual en
   assert.doesNotMatch(veilHtml, /Escudo por aliado/)
 })
 
+test('the wiki and catalog distinguish dragon auras from Protection', async () => {
+  const url = new URL('https://example.test/wiki/movimientos?community=tempo&q=dragonfireaura')
+  const html = await (await portal(wikiRequest(url), url, { DB: wikiDb })).text()
+  assert.match(html, /Aumenta un 10% el daño del equipo/)
+  assert.doesNotMatch(html, /Bloquea golpes/)
+  const catalog = new URL('https://example.test/data/moves.json')
+  const { ataques } = await (await portal(new Request(catalog), catalog, {})).json()
+  assert.match(ataques.dragonfireaura.descripcion, /Aumenta un 10% el daño del equipo/)
+  assert.doesNotMatch(ataques.dragonfireaura.descripcion, /Bloquea golpes/)
+  assert.match(ataques.guard.descripcion, /Bloquea golpes durante 0,85 s/)
+})
+
 test('the wiki keeps community tabs and exposes the categorized move catalog', async () => {
   const wiki = new URL('https://example.test/wiki/movimientos?community=tempo&region=alola&q=calmmind')
   const html = await (await portal(wikiRequest(wiki), wiki, { DB: wikiDb })).text()

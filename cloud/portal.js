@@ -1,3 +1,4 @@
+import { describeMove } from './move-description.js'
 import { adminPortal } from './admin.js'
 import { expireShopOrders } from './shop-queue.js'
 import { encounterPokemon, enqueueWebGame, webActionLock, webGameStatus, webGameViewer } from './web-game.js'
@@ -23,11 +24,11 @@ import { tiktokAccountLink, tikTokLiveUrl, trustedTikTokCommunity, viewerPattern
 import { authorizeUrl, eraseAccount, platformIdentity, providerConfig, sessionKey, signIn, unlinkIdentity } from './auth.js'
 import { nationalDex } from './national-dex.js'
 import { kanto } from './kanto.js'
-import { baseStatsData, battleSpecies, battleBehaviours, battleTeamSize, dexBattleRoles, recommendedBattleRole, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves, moveStatusRule, validBattleBehaviour, withBattleData } from '../dev/battle.js'
+import { baseStatsData, battleSpecies, battleBehaviours, battleTeamSize, dexBattleRoles, recommendedBattleRole, equippedMoves, moveCooldown, moveDamageClass, moveElement, movePp, moves, validBattleBehaviour, withBattleData } from '../dev/battle.js'
 import { gameDataNames, readCommunityGameData } from './game-data.js'
 import { renderMovesWiki } from './move-wiki.js'
 import { attackRangeClass, rangeLabels } from './move-range.js'
-import { describeTactic, tacticalTags } from '../ui/tactical-move-details.js'
+import { tacticalTags } from '../ui/tactical-move-details.js'
 import { browserModule, hatchAsset } from '../ui/hatch-assets.js'
 import { bindCryToggle, createPokemonCry } from '../ui/pokemon-cry.js'
 import { hatchDialog } from '../ui/hatch-ui.js'
@@ -493,38 +494,15 @@ function typeIcon(type, en) {
 const helpHint = (label, copy) => '<details class="portal-hint"><summary aria-label="' + escape(label) + '"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.75" stroke="currentColor" stroke-width="1.5"/><path d="M8 7v4.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.7" r=".85" fill="currentColor"/></svg></summary><p>' + escape(copy) + '</p></details>'
 
 function moveCard(key, selected, en, unlockLevel = 0, readOnly = false) {
-  const move = { ...moves[key], ...moveStatusRule(key, moves[key]) }
+  const move = moves[key]
   const ultimate = Boolean(move.ultimate)
   const type = moveElement(move)
-  const target = move.teamBarrier || move.teamCleanse || move.teamBoost ? (en ? 'Team' : 'Equipo') :
+  const target = move.dragonAura || move.tactical?.target === 'team' || move.teamBarrier || move.teamCleanse || move.teamBoost ? (en ? 'Team' : 'Equipo') :
     move.healTeam ? (en ? 'Team area' : 'Área del equipo') : move.kind === 'support' ? (en ? 'Ally' : 'Aliado') :
     move.field || ['area', 'pierce'].includes(move.kind) ? (en ? 'Area' : 'Área') :
     move.kind === 'guard' ? (en ? 'Self' : 'Propio') : (en ? 'Single target' : 'Un objetivo')
-  const effects = {
-    paralysis: ['Parálisis', 'Paralysis'], freeze: ['Congelación', 'Freeze'], burn: ['Quemadura', 'Burn'],
-    sleep: ['Sueño', 'Sleep'], poison: ['Envenenamiento', 'Poison'], speed: ['Aumenta la velocidad', 'Boosts speed'],
-    evasion: ['Aumenta la evasión', 'Boosts evasion'], mind: ['Refuerza la defensa especial', 'Boosts special defense'],
-    rain: ['Convoca lluvia', 'Calls rain'], sun: ['Intensifica el sol', 'Intensifies sunlight'],
-    hail: ['Convoca granizo', 'Calls hail'], sandstorm: ['Convoca una tormenta de arena', 'Calls a sandstorm'],
-    grass: ['Activa el campo de hierba', 'Sets grassy terrain'], electric: ['Activa el campo eléctrico', 'Sets electric terrain'],
-    blink: ['Se teletransporta', 'Teleports'], leech: ['Drena PS con el tiempo', 'Drains HP over time'],
-    slow: ['Ralentiza al objetivo', 'Slows the target'], shield: ['Bloquea ataques normales brevemente', 'Briefly blocks regular attacks'],
-    heal: ['Con ≤20 % de PS, recupera el 40 %', 'At ≤20% HP, restores 40%']
-  }
-  const effect = effects[move.effect ?? move.boost ?? move.field ?? (move.blink ? 'blink' : move.leech ? 'leech' : move.slow ? 'slow' : move.heal ? 'heal' : 'shield')]
-  const support = move.teamBarrier === 'status' ? (en ? 'Prevents new status conditions for 5 s. Can be reapplied 5 s after it ends.' : 'Impide nuevos estados alterados durante 5 s. Se puede reaplicar 5 s después de que termine.') :
-    move.teamBarrier ? (en ? 'Gives each ally a shield of 20% max HP' : 'Cada aliado recibe un escudo del 20% de sus PS máximos') + ' · ' +
-    ({ physical: en ? 'Physical' : 'Físico', special: en ? 'Special' : 'Especial', both: en ? 'Both classes' : 'Ambas clases' }[move.teamBarrier]) + ' · ' + move.duration + ' s' :
-    move.teamBoost ? (en ? 'Team damage +' : 'Daño del equipo +') + Math.round(move.teamBoost * 100) + '% · ' + move.duration + ' s' :
-    move.teamCleanse ? (en ? 'Clears team status conditions' : 'Cura los estados del equipo') :
-    move.reviveAlly ? (en ? 'Revives the last fainted ally' : 'Revive al último aliado caído') :
-    move.healTeam ? (en ? 'Heals nearby teammates' : 'Cura a compañeros cercanos') + ' · ' + Math.round(move.healTeam * 100) + '%' :
-    move.healAlly ? (en ? 'Restores ally HP' : 'Recupera PS de un aliado') :
-    move.hazard === 'web' ? (en ? 'Roots grounded rivals' : 'Inmoviliza a los rivales en tierra') : ''
-  const note = move.tactical ? '<small>' + escape(describeTactic(move, en)[0]) + '</small>' : support ? '<small>' + support + '</small>' : move.effect || !(move.power > 0) && !ultimate
-    ? '<small>' + effect[Number(en)] + (move.chance ? ' · ' + Math.round(move.chance * 100) + ' %' : '') + '</small>' :
-    move.ongoing ? '<small>' + (en ? 'Damage over time' : 'Daño con el tiempo') + '</small>' :
-    move.flinch ? '<small>' + (en ? 'Flinch' : 'Amedrentar') + ' · ' + Math.round(move.flinch * 100) + ' %</small>' : ''
+  const { info, effects } = describeMove(key, move, en)
+  const note = '<small>' + escape(effects.length ? effects.join(' · ') : info) + '</small>'
   const category = { physical: ['Físico', 'Physical'], special: ['Especial', 'Special'],
     status: ['Estado', 'Status'], adaptive: ['Adaptativo', 'Adaptive'] }[moveDamageClass(move)][Number(en)]
   const power = move.power > 0 ? ' · BP ' + move.power + (move.count ? ' × ' + move.count : '') : ''

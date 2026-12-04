@@ -672,6 +672,10 @@
       "cosmicpower",
       "double",
       "dragondance",
+      "dragonearthaura",
+      "dragonfireaura",
+      "dragonwateraura",
+      "dragonwindaura",
       "growth",
       "nastyplot"
     ],
@@ -723,7 +727,7 @@
   "ataques": {
     "accelerock": {
       "nombre": "Roca Veloz",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "tm"
       ],
@@ -742,7 +746,7 @@
     },
     "acid": {
       "nombre": "Ácido",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -762,7 +766,7 @@
     },
     "acidspray": {
       "nombre": "Bomba Ácida",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "jefe",
         "tm"
@@ -782,7 +786,7 @@
     },
     "aeroblast": {
       "nombre": "Aerochorro",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "tm"
       ],
@@ -801,7 +805,7 @@
     },
     "agility": {
       "nombre": "Agilidad",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Mejora temporalmente la Velocidad.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Aumenta la velocidad de movimiento del usuario · 7 s",
       "categorias": [
         "normal",
         "tm",
@@ -824,7 +828,7 @@
     },
     "air": {
       "nombre": "Tajo Aéreo",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 10%. Desplaza al objetivo.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 10% · Desplaza al objetivo · Ataque de corte",
       "categorias": [
         "normal",
         "jefe",
@@ -847,7 +851,7 @@
     },
     "aircutter": {
       "nombre": "Aire Afilado",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Ataque de corte",
       "categorias": [
         "jefe",
         "tm"
@@ -869,7 +873,7 @@
     },
     "allyswitch": {
       "nombre": "Intercambio",
-      "descripcion": "Intercambia posiciones con un aliado en peligro. · Un compañero del mismo viewer",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Intercambia posiciones con un aliado en peligro. · Un compañero del mismo viewer",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -898,7 +902,7 @@
     },
     "alpharoar": {
       "nombre": "Rugido Alfa",
-      "descripcion": "Debilitamiento acumulable. · Rivales dentro del alcance · Ataque -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Debilitamiento acumulable. · Rivales dentro del alcance · Ataque -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "tm"
       ],
@@ -928,7 +932,7 @@
     },
     "ambushgate": {
       "nombre": "Portal de Emboscada",
-      "descripcion": "Apunta a un rival dentro del alcance.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Teletransporta al usuario",
       "categorias": [
         "firma",
         "jefe"
@@ -948,7 +952,7 @@
     },
     "amnesia": {
       "nombre": "Amnesia",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Mejora temporalmente la Defensa Especial.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Aumenta la Defensa Especial del usuario · 7 s",
       "categorias": [
         "normal",
         "tm",
@@ -971,7 +975,7 @@
     },
     "ancestralmeteor": {
       "nombre": "Cataclismo Ancestral",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "tmAncestral"
       ],
@@ -990,7 +994,7 @@
     },
     "ancestraltempest": {
       "nombre": "Vendaval Ancestral",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "tmAncestral"
       ],
@@ -1009,7 +1013,7 @@
     },
     "ancientpower": {
       "nombre": "Poder Pasado",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "tm"
       ],
@@ -1028,7 +1032,7 @@
     },
     "aquaring": {
       "nombre": "Acua Aro",
-      "descripcion": "Recupera PS máximos de cada objetivo por segundo · 3 % · Equipo del mismo viewer dentro del alcance",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Recupera PS máximos de cada objetivo por segundo · 3 % · Equipo del mismo viewer dentro del alcance",
       "categorias": [
         "normal",
         "apoyo"
@@ -1058,7 +1062,7 @@
     },
     "aquatail": {
       "nombre": "Acua Cola",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "jefe",
@@ -1079,7 +1083,7 @@
     },
     "aromatherapy": {
       "nombre": "Aromaterapia",
-      "descripcion": "Elimina estados y confusión. · Un compañero del mismo viewer · Otorga inmunidad temporal a estados",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Elimina estados y confusión. · Un compañero del mismo viewer · Otorga inmunidad temporal a estados",
       "categorias": [
         "normal",
         "apoyo"
@@ -1109,7 +1113,7 @@
     },
     "astonish": {
       "nombre": "Impresionar",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "tm"
@@ -1129,7 +1133,7 @@
     },
     "astralstrike": {
       "nombre": "Golpe Astral",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "jefe",
@@ -1150,7 +1154,7 @@
     },
     "aura": {
       "nombre": "Esfera Aural",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El retroceso desplaza al usuario hacia atrás.",
       "categorias": [
         "normal",
         "jefe",
@@ -1171,7 +1175,7 @@
     },
     "auraburst": {
       "nombre": "Estallido Aura",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -1192,7 +1196,7 @@
     },
     "aurorafountain": {
       "nombre": "Géiser Ancestral",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "jefe",
         "tmAncestral"
@@ -1212,7 +1216,7 @@
     },
     "auroraveil": {
       "nombre": "Velo Aurora",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Impide nuevos estados alterados durante 5 s. Se puede reaplicar 5 s después de que termine.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Impide nuevos estados alterados al equipo durante 5 s. Se puede reaplicar 5 s después de que termine. · Solo afecta al equipo del mismo viewer.",
       "categorias": [
         "normal",
         "tm",
@@ -1256,7 +1260,7 @@
     },
     "barrierbreak": {
       "nombre": "Ruptura de Barrera",
-      "descripcion": "Elimina los escudos activos del rival. · Un rival",
+      "descripcion": "Apunta a un rival dentro del alcance. · Elimina los escudos activos del rival. · Un rival",
       "categorias": [
         "sinAsignar"
       ],
@@ -1283,7 +1287,7 @@
     },
     "bite": {
       "nombre": "Mordisco",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 10%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · 5% · Daño verdadero contra la defensa · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 10% · Ataque de mordida",
       "categorias": [
         "normal",
         "jefe",
@@ -1307,7 +1311,7 @@
     },
     "blackwave": {
       "nombre": "Onda Abisal",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -1328,7 +1332,7 @@
     },
     "blindingsand": {
       "nombre": "Arena Cegadora",
-      "descripcion": "Aumenta la probabilidad de fallar ataques normales · 25 % · Rivales dentro del alcance",
+      "descripcion": "Apunta a un rival dentro del alcance. · Aumenta la probabilidad de fallar ataques normales · 25 % · Rivales dentro del alcance",
       "categorias": [
         "sinAsignar"
       ],
@@ -1356,7 +1360,7 @@
     },
     "blizzard": {
       "nombre": "Ventisca",
-      "descripcion": "Ataca dentro del área de impacto. Puede causar congelación con probabilidad de 10%.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Congelación · 10% · 5 s · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "normal",
         "jefe",
@@ -1378,7 +1382,7 @@
     },
     "bodypress": {
       "nombre": "Golpe Corporal",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "tm"
@@ -1398,7 +1402,7 @@
     },
     "bonemerang": {
       "nombre": "Huesomerang",
-      "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 2 golpes.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -1418,7 +1422,7 @@
     },
     "bravebird": {
       "nombre": "Pájaro Osado",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "tm"
       ],
@@ -1437,7 +1441,7 @@
     },
     "brickbreak": {
       "nombre": "Demolición",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Rompe los escudos de daño del objetivo antes de infligir daño.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Rompe los escudos de daño del objetivo al golpear.",
       "categorias": [
         "normal",
         "tm"
@@ -1457,7 +1461,7 @@
     },
     "brine": {
       "nombre": "Salmuera",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "tm"
       ],
@@ -1476,7 +1480,7 @@
     },
     "bubbles": {
       "nombre": "Rayo Burbuja",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -1497,7 +1501,7 @@
     },
     "bulldoze": {
       "nombre": "Terratemblor",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "normal",
         "jefe",
@@ -1518,7 +1522,7 @@
     },
     "bullet": {
       "nombre": "Semilladora",
-      "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 3 golpes.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -1538,7 +1542,7 @@
     },
     "bulletpunch": {
       "nombre": "Puño Bala",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Ataque de puño",
       "categorias": [
         "normal",
         "tm"
@@ -1560,7 +1564,7 @@
     },
     "buzz": {
       "nombre": "Zumbido",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "normal",
         "tm"
@@ -1580,7 +1584,7 @@
     },
     "calmmind": {
       "nombre": "Paz Mental",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque Especial +1 y Defensa Especial +1 (10% por nivel).",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Ataque Especial +1 · Defensa Especial +1 · 10% por nivel hasta un máximo de 5",
       "categorias": [
         "tm",
         "mejora"
@@ -1606,7 +1610,7 @@
     },
     "charm": {
       "nombre": "Encanto",
-      "descripcion": "Debilitamiento acumulable. · Un rival · Ataque -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Debilitamiento acumulable. · Un rival · Ataque -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "normal"
       ],
@@ -1636,7 +1640,7 @@
     },
     "chasepunch": {
       "nombre": "Puño de Persecución",
-      "descripcion": "Apunta a un rival dentro del alcance.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Se acerca al rival y prepara Puño Cometa durante 3 s.",
       "categorias": [
         "normal"
       ],
@@ -1655,7 +1659,7 @@
     },
     "claw": {
       "nombre": "Garra Dragón",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Ataque de corte",
       "categorias": [
         "normal",
         "tm"
@@ -1677,7 +1681,7 @@
     },
     "cometpunch": {
       "nombre": "Puño Cometa",
-      "descripcion": "Apunta a un rival dentro del alcance. Ejecuta 4 golpes.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Conecta varios golpes e interrumpe al rival si admite amedrentamiento.",
       "categorias": [
         "normal"
       ],
@@ -1696,7 +1700,7 @@
     },
     "confuseray": {
       "nombre": "Rayo Confuso",
-      "descripcion": "Apunta a un rival dentro del alcance. Confunde al objetivo durante hasta 6 s.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Confusión · 100% · 6 s",
       "categorias": [
         "normal",
         "tm"
@@ -1716,7 +1720,7 @@
     },
     "confusion": {
       "nombre": "Confusión",
-      "descripcion": "Dispara un proyectil hacia el rival. Desplaza al objetivo.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Desplaza al objetivo",
       "categorias": [
         "normal",
         "jefe",
@@ -1737,7 +1741,7 @@
     },
     "coreenforcer": {
       "nombre": "Núcleo Castigo",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "tm"
       ],
@@ -1756,7 +1760,7 @@
     },
     "cosmicpower": {
       "nombre": "Masa Cósmica",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Defensa +1 y Defensa Especial +1 (10% por nivel).",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Defensa +1 · Defensa Especial +1 · 10% por nivel hasta un máximo de 5",
       "categorias": [
         "tm",
         "mejora"
@@ -1782,7 +1786,7 @@
     },
     "crabhammer": {
       "nombre": "Martillazo",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "sinAsignar"
       ],
@@ -1801,7 +1805,7 @@
     },
     "crosschop": {
       "nombre": "Tajo Cruzado",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Ataque de corte",
       "categorias": [
         "normal",
         "tm"
@@ -1823,7 +1827,7 @@
     },
     "crosspoison": {
       "nombre": "Veneno X",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · 5% · Daño verdadero contra la defensa · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12% · Ataque de corte",
       "categorias": [
         "normal",
         "tm"
@@ -1846,7 +1850,7 @@
     },
     "crunch": {
       "nombre": "Triturar",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · 10% · Daño verdadero contra la defensa · Ataque de mordida",
       "categorias": [
         "normal",
         "tm"
@@ -1869,7 +1873,7 @@
     },
     "crystalburst": {
       "nombre": "Estallido de Cristal",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "jefe",
         "tm"
@@ -1889,7 +1893,7 @@
     },
     "darkpulse": {
       "nombre": "Pulso Umbrío",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -1910,7 +1914,7 @@
     },
     "dazzlinggleam": {
       "nombre": "Brillo Mágico",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "jefe",
         "tm"
@@ -1930,7 +1934,7 @@
     },
     "dig": {
       "nombre": "Excavar",
-      "descripcion": "Se reposiciona antes de infligir daño.",
+      "descripcion": "Se reposiciona antes de atacar al objetivo.",
       "categorias": [
         "normal",
         "jefe",
@@ -1951,7 +1955,7 @@
     },
     "discharge": {
       "nombre": "Chispazo",
-      "descripcion": "Ataca dentro del área de impacto. Puede causar parálisis con probabilidad de 20%.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Parálisis · 20% · 6 s",
       "categorias": [
         "normal",
         "jefe",
@@ -1973,7 +1977,7 @@
     },
     "divineprotection": {
       "nombre": "Protección Divina",
-      "descripcion": "Evita un golpe letal y deja al objetivo con 1 PS. · Un compañero del mismo viewer",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Evita un golpe letal y deja al objetivo con 1 PS. · Un compañero del mismo viewer",
       "categorias": [
         "tm",
         "apoyo"
@@ -2003,7 +2007,7 @@
     },
     "dizzypunch": {
       "nombre": "Puño Mareo",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Confunde al objetivo durante hasta 6 s.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Confusión · 25% · 6 s · El control consecutivo reduce su duración y puede activar resistencia temporal. · Ataque de puño",
       "categorias": [
         "normal"
       ],
@@ -2025,7 +2029,7 @@
     },
     "double": {
       "nombre": "Doble Equipo",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Mejora temporalmente la evasión.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Aumenta la evasión del usuario · 7 s",
       "categorias": [
         "normal",
         "tm",
@@ -2048,7 +2052,7 @@
     },
     "doubleedge": {
       "nombre": "Doble Filo",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -2068,7 +2072,7 @@
     },
     "dracojavelin": {
       "nombre": "Jabalina Dracónica",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal"
       ],
@@ -2108,7 +2112,7 @@
     },
     "dragon": {
       "nombre": "Dragoaliento",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede causar parálisis con probabilidad de 15%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Parálisis · 15% · 6 s",
       "categorias": [
         "normal",
         "jefe",
@@ -2130,7 +2134,7 @@
     },
     "dragonaura": {
       "nombre": "Aura Dracónica",
-      "descripcion": "Aumenta un nivel de Ataque de los compañeros, hasta +5. · Equipo del mismo viewer dentro del alcance",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Aumenta un nivel de Ataque de los compañeros, hasta +5. · Equipo del mismo viewer dentro del alcance",
       "categorias": [
         "normal",
         "apoyo"
@@ -2160,7 +2164,7 @@
     },
     "dragonburst": {
       "nombre": "Estallido Dragón",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "tm"
       ],
@@ -2179,7 +2183,7 @@
     },
     "dragonclaw": {
       "nombre": "Garra Dragón",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Ataque de corte",
       "categorias": [
         "normal",
         "jefe",
@@ -2202,7 +2206,7 @@
     },
     "dragondance": {
       "nombre": "Danza Dragón",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque +1 y Velocidad +1 (10% por nivel).",
+      "descripcion": "Potencia el ataque y la velocidad del usuario. · Ataque +1 · Velocidad +1 · 10% por nivel hasta un máximo de 5",
       "categorias": [
         "normal",
         "tm",
@@ -2229,7 +2233,7 @@
     },
     "dragondarts": {
       "nombre": "Dracoflechas",
-      "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 2 golpes.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "firma"
@@ -2249,8 +2253,9 @@
     },
     "dragonearthaura": {
       "nombre": "Aura Dragón de Tierra",
-      "descripcion": "Activa un efecto de campo, defensa o mejora.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Solo los Pokémon de tipo Dragón pueden activar esta aura para su equipo. · Reduce un 5% el daño que recibe el equipo. · El equipo puede volver a activar esta aura 3 segundos después de que termine.",
       "categorias": [
+        "mejora",
         "sinAsignar"
       ],
       "tipo": "dragon",
@@ -2271,8 +2276,9 @@
     },
     "dragonfireaura": {
       "nombre": "Aura Dragón de Fuego",
-      "descripcion": "Activa un efecto de campo, defensa o mejora.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Solo los Pokémon de tipo Dragón pueden activar esta aura para su equipo. · Aumenta un 10% el daño del equipo. · El equipo puede volver a activar esta aura 3 segundos después de que termine.",
       "categorias": [
+        "mejora",
         "sinAsignar"
       ],
       "tipo": "dragon",
@@ -2293,7 +2299,7 @@
     },
     "dragonpulse": {
       "nombre": "Pulso Dragón",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -2314,7 +2320,7 @@
     },
     "dragonrush": {
       "nombre": "Carga Dragón",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "tm"
       ],
@@ -2333,7 +2339,7 @@
     },
     "dragontail": {
       "nombre": "Cola Dragón",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "tm"
@@ -2353,8 +2359,9 @@
     },
     "dragonwateraura": {
       "nombre": "Aura Dragón de Agua",
-      "descripcion": "Activa un efecto de campo, defensa o mejora.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Solo los Pokémon de tipo Dragón pueden activar esta aura para su equipo. · Recupera un 3% de los PS máximos del equipo cada 3 segundos. · El equipo puede volver a activar esta aura 3 segundos después de que termine.",
       "categorias": [
+        "mejora",
         "sinAsignar"
       ],
       "tipo": "dragon",
@@ -2375,8 +2382,9 @@
     },
     "dragonwindaura": {
       "nombre": "Aura Dragón de Viento",
-      "descripcion": "Activa un efecto de campo, defensa o mejora.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Solo los Pokémon de tipo Dragón pueden activar esta aura para su equipo. · Aumenta un 10% la velocidad de movimiento y reduce un 30% la recarga de los movimientos del equipo. · El equipo puede volver a activar esta aura 3 segundos después de que termine.",
       "categorias": [
+        "mejora",
         "sinAsignar"
       ],
       "tipo": "dragon",
@@ -2397,7 +2405,7 @@
     },
     "drainpunch": {
       "nombre": "Puño Drenaje",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Recupera PS equivalentes al 50% del daño causado.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Recupera PS según el daño causado · 50% · Ataque de puño",
       "categorias": [
         "normal",
         "jefe",
@@ -2420,7 +2428,7 @@
     },
     "dream": {
       "nombre": "Come Sueños",
-      "descripcion": "Apunta a un rival dentro del alcance. Recupera PS equivalentes al 50% del daño causado.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Recupera PS según el daño causado · 50% · El objetivo debe estar dormido.",
       "categorias": [
         "normal",
         "tm"
@@ -2440,7 +2448,7 @@
     },
     "drillpeck": {
       "nombre": "Pico Taladro",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -2460,7 +2468,7 @@
     },
     "drillrun": {
       "nombre": "Taladradora",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -2480,7 +2488,7 @@
     },
     "dualchop": {
       "nombre": "Golpe Bis",
-      "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 2 golpes.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -2501,7 +2509,7 @@
     },
     "dualwingbeat": {
       "nombre": "Ala Bis",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -2541,7 +2549,7 @@
     },
     "echoedvoice": {
       "nombre": "Eco Voz",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "jefe",
         "tm"
@@ -2561,7 +2569,7 @@
     },
     "electricField": {
       "nombre": "Campo Eléctrico",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Cambia el campo a electric.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Campo eléctrico · 10 s",
       "categorias": [
         "normal"
       ],
@@ -2580,7 +2588,7 @@
     },
     "electroball": {
       "nombre": "Bola Voltio",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede causar parálisis con probabilidad de 18%. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Parálisis · 18% · 6 s · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "tm"
       ],
@@ -2600,7 +2608,7 @@
     },
     "elementalseal": {
       "nombre": "Sello Elemental",
-      "descripcion": "Interrumpe o bloquea temporalmente un solo movimiento del rival. · Un rival",
+      "descripcion": "Apunta a un rival dentro del alcance. · Interrumpe o bloquea temporalmente un solo movimiento del rival. · Un rival · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "sinAsignar"
       ],
@@ -2629,7 +2637,7 @@
     },
     "ember": {
       "nombre": "Ascuas",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede causar quemadura con probabilidad de 10%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Quemadura · 10% · 6 s",
       "categorias": [
         "normal",
         "tm"
@@ -2650,7 +2658,7 @@
     },
     "energyball": {
       "nombre": "Energibola",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -2670,7 +2678,7 @@
     },
     "energyrecycle": {
       "nombre": "Reciclaje Energético",
-      "descripcion": "Restaura PP de un ataque ofensivo agotado · 2 · Un compañero del mismo viewer",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Restaura PP de un ataque ofensivo agotado · 2 · Un compañero del mismo viewer",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -2699,7 +2707,7 @@
     },
     "extrasensory": {
       "nombre": "Paranormal",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "jefe",
         "tm"
@@ -2719,7 +2727,7 @@
     },
     "fairy": {
       "nombre": "Voz Cautivadora",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "normal",
         "jefe",
@@ -2740,7 +2748,7 @@
     },
     "fairyblade": {
       "nombre": "Espada Feérica",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Ataque de corte",
       "categorias": [
         "tm"
       ],
@@ -2761,7 +2769,7 @@
     },
     "fakeout": {
       "nombre": "Sorpresa",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -2781,7 +2789,7 @@
     },
     "faketears": {
       "nombre": "Llanto Falso",
-      "descripcion": "Debilitamiento acumulable. · Un rival · Defensa Especial -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Debilitamiento acumulable. · Un rival · Defensa Especial -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "sinAsignar"
       ],
@@ -2811,7 +2819,7 @@
     },
     "fireblast": {
       "nombre": "Llamarada",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede causar quemadura con probabilidad de 10%. Desplaza al objetivo.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Quemadura · 10% · 6 s · Desplaza al objetivo",
       "categorias": [
         "normal",
         "jefe",
@@ -2833,7 +2841,7 @@
     },
     "firefang": {
       "nombre": "Colmillo Ígneo",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar quemadura con probabilidad de 18%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Quemadura · 18% · 6 s · Ataque de mordida",
       "categorias": [
         "normal",
         "tm"
@@ -2856,7 +2864,7 @@
     },
     "firepunch": {
       "nombre": "Puño Fuego",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12% · Ataque de puño",
       "categorias": [
         "normal",
         "tm"
@@ -2878,7 +2886,7 @@
     },
     "firstimpression": {
       "nombre": "Escaramuza",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -2898,7 +2906,7 @@
     },
     "flamecharge": {
       "nombre": "Nitrocarga",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "jefe",
@@ -2919,7 +2927,7 @@
     },
     "flamewheel": {
       "nombre": "Rueda Fuego",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "tm"
@@ -2939,7 +2947,7 @@
     },
     "flareblitz": {
       "nombre": "Envite Ígneo",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "tm"
       ],
@@ -2958,7 +2966,7 @@
     },
     "flashcannon": {
       "nombre": "Foco Resplandor",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -2979,7 +2987,7 @@
     },
     "flipturn": {
       "nombre": "Viraje",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "tm"
@@ -2999,7 +3007,7 @@
     },
     "fly": {
       "nombre": "Vuelo",
-      "descripcion": "Se reposiciona antes de infligir daño.",
+      "descripcion": "Se reposiciona antes de atacar al objetivo.",
       "categorias": [
         "normal",
         "jefe",
@@ -3020,7 +3028,7 @@
     },
     "focus": {
       "nombre": "Puño Certero",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Ataque de puño",
       "categorias": [
         "normal",
         "jefe",
@@ -3044,7 +3052,7 @@
     },
     "focusblast": {
       "nombre": "Onda Certera",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "tm"
       ],
@@ -3063,7 +3071,7 @@
     },
     "followme": {
       "nombre": "Señuelo",
-      "descripcion": "Atrae a los rivales cercanos que amenazan a un compañero vulnerable. Puede redirigir un ataque individual en preparación si el usuario está a su alcance. Afecta a jefes. · Usuario o zona a su alrededor",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Atrae a los rivales cercanos que amenazan a un compañero vulnerable. Puede redirigir un ataque individual en preparación si el usuario está a su alcance. Afecta a jefes. · Usuario o zona a su alrededor · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "normal",
         "apoyo"
@@ -3094,7 +3102,7 @@
     },
     "fortress": {
       "nombre": "Fortaleza",
-      "descripcion": "Reduce el daño recibido · 40 % · Usuario o zona a su alrededor",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Reduce el daño recibido · 40 % · Usuario o zona a su alrededor",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -3125,7 +3133,7 @@
     },
     "freezedry": {
       "nombre": "Liofilización",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "jefe",
         "tm"
@@ -3145,7 +3153,7 @@
     },
     "frost": {
       "nombre": "Vaho Gélido",
-      "descripcion": "Apunta a un rival dentro del alcance. Puede causar congelación con probabilidad de 15%.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Congelación · 15% · 5 s · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "normal",
         "tm"
@@ -3166,7 +3174,7 @@
     },
     "furyswipes": {
       "nombre": "Golpes Furia",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Ejecuta 3 golpes.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · 5% · Daño verdadero contra la defensa",
       "categorias": [
         "tm"
       ],
@@ -3186,7 +3194,7 @@
     },
     "ghoststepstrike": {
       "nombre": "Paso Fantasma",
-      "descripcion": "Apunta a un rival dentro del alcance.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Se desplaza junto al rival, golpea y vuelve al punto de partida.",
       "categorias": [
         "normal"
       ],
@@ -3205,7 +3213,7 @@
     },
     "giga": {
       "nombre": "Gigadrenado",
-      "descripcion": "Apunta a un rival dentro del alcance. Recupera PS equivalentes al 50% del daño causado.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Recupera PS según el daño causado · 50%",
       "categorias": [
         "normal",
         "jefe",
@@ -3226,7 +3234,7 @@
     },
     "grassField": {
       "nombre": "Campo de Hierba",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Cambia el campo a grass.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Campo de hierba · 10 s",
       "categorias": [
         "normal"
       ],
@@ -3245,7 +3253,7 @@
     },
     "gravelwave": {
       "nombre": "Onda de Grava",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "tm"
       ],
@@ -3264,7 +3272,7 @@
     },
     "gravityanchor": {
       "nombre": "Ancla Gravitacional",
-      "descripcion": "Impide desplazarse. Permite atacar al alcance actual. · Un rival",
+      "descripcion": "Apunta a un rival dentro del alcance. · Impide desplazarse. Permite atacar al alcance actual. · Un rival · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "normal"
       ],
@@ -3292,7 +3300,7 @@
     },
     "growth": {
       "nombre": "Desarrollo",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque +1 y Ataque Especial +1 (10% por nivel).",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Ataque +1 · Ataque Especial +1 · 10% por nivel hasta un máximo de 5",
       "categorias": [
         "tm",
         "mejora"
@@ -3318,7 +3326,7 @@
     },
     "guard": {
       "nombre": "Protección",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Bloquea ataques normales brevemente.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Bloquea golpes durante 0,85 s. Los definitivos, Forcejeo y los golpes que rompen pantallas la atraviesan.",
       "categorias": [
         "normal",
         "tm"
@@ -3340,7 +3348,7 @@
     },
     "guarderosion": {
       "nombre": "Erosión de Guardia",
-      "descripcion": "Debilitamiento acumulable. · Un rival · Defensa -1 / Defensa Especial -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Debilitamiento acumulable. · Un rival · Defensa -1 / Defensa Especial -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "tm"
       ],
@@ -3371,7 +3379,7 @@
     },
     "guardianswap": {
       "nombre": "Relevo Guardián",
-      "descripcion": "Intercambia posiciones con el tanque cuando el usuario está en peligro. · Un compañero del mismo viewer",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Intercambia posiciones con el tanque cuando el usuario está en peligro. · Un compañero del mismo viewer",
       "categorias": [
         "normal",
         "apoyo"
@@ -3398,7 +3406,7 @@
     },
     "gunkshot": {
       "nombre": "Lanzamugre",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar veneno con probabilidad de 18%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Veneno · 18% · 6 s",
       "categorias": [
         "normal",
         "tm"
@@ -3419,7 +3427,7 @@
     },
     "gust": {
       "nombre": "Tornado",
-      "descripcion": "Dispara un proyectil hacia el rival. Desplaza al objetivo.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El proyectil atraviesa a los rivales y puede golpear a varios. · El retroceso desplaza al usuario hacia atrás. · Desplaza al objetivo",
       "categorias": [
         "normal",
         "tm"
@@ -3439,7 +3447,7 @@
     },
     "hail": {
       "nombre": "Granizo",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Cambia el campo a hail.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Granizo · 9 s",
       "categorias": [
         "sinAsignar"
       ],
@@ -3458,7 +3466,7 @@
     },
     "haze": {
       "nombre": "Niebla Negra",
-      "descripcion": "Elimina mejoras activas y niveles positivos de los rivales en el área. · Rivales dentro del alcance",
+      "descripcion": "Apunta a un rival dentro del alcance. · Elimina mejoras activas y niveles positivos de los rivales en el área. · Rivales dentro del alcance",
       "categorias": [
         "sinAsignar"
       ],
@@ -3485,7 +3493,7 @@
     },
     "headbutt": {
       "nombre": "Golpe Cabeza",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 10%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 10%",
       "categorias": [
         "normal",
         "jefe",
@@ -3506,7 +3514,7 @@
     },
     "healbeam": {
       "nombre": "Rayo Vital",
-      "descripcion": "Afecta a compañeros del mismo viewer. Cura al aliado seleccionado un 35% de sus PS máximos.",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Cura a un aliado herido · 35% · Solo afecta al equipo del mismo viewer.",
       "categorias": [
         "tm",
         "apoyo"
@@ -3529,7 +3537,7 @@
     },
     "healbell": {
       "nombre": "Campana Cura",
-      "descripcion": "Elimina estados y confusión. · Equipo del mismo viewer dentro del alcance",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Elimina estados y confusión. · Equipo del mismo viewer dentro del alcance",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -3558,7 +3566,7 @@
     },
     "healcircle": {
       "nombre": "Círculo Curativo",
-      "descripcion": "Afecta a compañeros del mismo viewer. Cura a los aliados en el área un 18% de sus PS máximos.",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Cura a los aliados heridos en el área · 18% · Solo afecta al equipo del mismo viewer.",
       "categorias": [
         "normal",
         "tm",
@@ -3582,7 +3590,7 @@
     },
     "healpulse": {
       "nombre": "Pulso Cura",
-      "descripcion": "Afecta a compañeros del mismo viewer. Cura al aliado seleccionado un 32% de sus PS máximos.",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Cura a un aliado herido · 32% · Solo afecta al equipo del mismo viewer.",
       "categorias": [
         "normal",
         "apoyo"
@@ -3605,7 +3613,7 @@
     },
     "heat": {
       "nombre": "Onda Ígnea",
-      "descripcion": "Ataca dentro del área de impacto. Puede causar quemadura con probabilidad de 10%.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Quemadura · 10% · 6 s",
       "categorias": [
         "normal",
         "jefe",
@@ -3627,7 +3635,7 @@
     },
     "heatcrash": {
       "nombre": "Golpe Calor",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar quemadura con probabilidad de 18%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Quemadura · 18% · 6 s",
       "categorias": [
         "normal",
         "tm"
@@ -3648,7 +3656,7 @@
     },
     "heavyslam": {
       "nombre": "Cuerpo Pesado",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "tm"
@@ -3668,7 +3676,7 @@
     },
     "helpinghand": {
       "nombre": "Refuerzo",
-      "descripcion": "Aumenta el daño del aliado con mayor estadística ofensiva · 20 % · Un compañero del mismo viewer",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Aumenta el daño del aliado con mayor estadística ofensiva · 20 % · Un compañero del mismo viewer",
       "categorias": [
         "normal",
         "tm",
@@ -3699,7 +3707,7 @@
     },
     "hex": {
       "nombre": "Infortunio",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "jefe",
         "tm"
@@ -3719,7 +3727,7 @@
     },
     "highhorsepower": {
       "nombre": "Fuerza Equina",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -3739,7 +3747,7 @@
     },
     "horn": {
       "nombre": "Cornada",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 10%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 10%",
       "categorias": [
         "normal",
         "tm"
@@ -3759,7 +3767,7 @@
     },
     "hurricane": {
       "nombre": "Vendaval",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "normal",
         "jefe",
@@ -3780,7 +3788,7 @@
     },
     "hydro": {
       "nombre": "Hidrobomba",
-      "descripcion": "Dispara un proyectil hacia el rival. Desplaza al objetivo.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El retroceso desplaza al usuario hacia atrás. · Desplaza al objetivo",
       "categorias": [
         "normal",
         "jefe",
@@ -3801,7 +3809,7 @@
     },
     "hypervoice": {
       "nombre": "Vozarrón",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "normal"
       ],
@@ -3820,7 +3828,7 @@
     },
     "hypnosis": {
       "nombre": "Hipnosis",
-      "descripcion": "Apunta a un rival dentro del alcance. Puede causar sueño con probabilidad de 60%.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Sueño · 60% · 7 s · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "normal",
         "tm"
@@ -3841,7 +3849,7 @@
     },
     "ice": {
       "nombre": "Rayo Hielo",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede causar congelación con probabilidad de 10%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Congelación · 10% · 5 s · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "normal",
         "tm"
@@ -3862,7 +3870,7 @@
     },
     "icefanfare": {
       "nombre": "Cresta de Hielo",
-      "descripcion": "Golpea a los rivales dentro del alcance por delante del usuario.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a los rivales por delante del usuario.",
       "categorias": [
         "tm"
       ],
@@ -3881,7 +3889,7 @@
     },
     "icefang": {
       "nombre": "Colmillo Hielo",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12% · Ataque de mordida",
       "categorias": [
         "normal",
         "tm"
@@ -3903,7 +3911,7 @@
     },
     "icepunch": {
       "nombre": "Puño Hielo",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar congelación con probabilidad de 18%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Congelación · 18% · 5 s · El control consecutivo reduce su duración y puede activar resistencia temporal. · Ataque de puño",
       "categorias": [
         "normal",
         "tm"
@@ -3926,7 +3934,7 @@
     },
     "iceshard": {
       "nombre": "Canto Helado",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -3947,7 +3955,7 @@
     },
     "iciclecrash": {
       "nombre": "Chuzos",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar congelación con probabilidad de 18%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Congelación · 18% · 5 s · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "normal",
         "jefe",
@@ -3969,7 +3977,7 @@
     },
     "icywind": {
       "nombre": "Viento Hielo",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede causar congelación con probabilidad de 18%. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Congelación · 18% · 5 s · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -3990,7 +3998,7 @@
     },
     "incinerate": {
       "nombre": "Calcinación",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede causar quemadura con probabilidad de 18%. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Quemadura · 18% · 6 s · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "tm"
       ],
@@ -4010,7 +4018,7 @@
     },
     "infestation": {
       "nombre": "Acoso",
-      "descripcion": "Apunta a un rival dentro del alcance. Produce daño periódico.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Inflige daño cada segundo durante 4 s. Garra Garfio lo extiende a 6 s.",
       "categorias": [
         "normal",
         "tm"
@@ -4030,7 +4038,7 @@
     },
     "inspiringdance": {
       "nombre": "Danza Inspiradora",
-      "descripcion": "Aumenta la probabilidad de crítico en puntos porcentuales · 15 % · Equipo del mismo viewer dentro del alcance",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Aumenta la probabilidad de crítico en puntos porcentuales · 15 % · Equipo del mismo viewer dentro del alcance",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -4060,7 +4068,7 @@
     },
     "ironhead": {
       "nombre": "Cabeza de Hierro",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "tm"
       ],
@@ -4079,7 +4087,7 @@
     },
     "irontail": {
       "nombre": "Cola Férrea",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "tm"
       ],
@@ -4098,7 +4106,7 @@
     },
     "jab": {
       "nombre": "Puya Nociva",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar veneno con probabilidad de 25%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Veneno · 25% · 6 s",
       "categorias": [
         "normal",
         "tm"
@@ -4139,7 +4147,7 @@
     },
     "kick": {
       "nombre": "Patada Baja",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "jefe",
@@ -4160,7 +4168,7 @@
     },
     "kiss": {
       "nombre": "Beso Drenaje",
-      "descripcion": "Apunta a un rival dentro del alcance. Recupera PS equivalentes al 65% del daño causado.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Recupera PS según el daño causado · 65%",
       "categorias": [
         "normal",
         "jefe",
@@ -4181,7 +4189,7 @@
     },
     "knockoff": {
       "nombre": "Desarme",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -4201,7 +4209,7 @@
     },
     "knockoutpunch": {
       "nombre": "Puño de Expulsión",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Desplaza al objetivo.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Abre una combinación con Puño de Persecución durante 3 s. · Desplaza al objetivo",
       "categorias": [
         "normal"
       ],
@@ -4220,7 +4228,7 @@
     },
     "lavaplume": {
       "nombre": "Humareda",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "jefe",
         "tm"
@@ -4240,7 +4248,7 @@
     },
     "leaf": {
       "nombre": "Hoja Afilada",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Ataque de corte",
       "categorias": [
         "normal",
         "jefe",
@@ -4263,7 +4271,7 @@
     },
     "leafblade": {
       "nombre": "Hoja Aguda",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12% · Ataque de corte",
       "categorias": [
         "normal",
         "tm"
@@ -4285,7 +4293,7 @@
     },
     "leafstorm": {
       "nombre": "Lluevehojas",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -4305,7 +4313,7 @@
     },
     "lifecurse": {
       "nombre": "Maldición Vital",
-      "descripcion": "Reduce la curación recibida · 50 % · Un rival",
+      "descripcion": "Apunta a un rival dentro del alcance. · Reduce la curación recibida · 50 % · Un rival",
       "categorias": [
         "sinAsignar"
       ],
@@ -4334,7 +4342,7 @@
     },
     "lifedew": {
       "nombre": "Gota Vital",
-      "descripcion": "Recupera una fracción de los PS máximos · 15 % · Equipo del mismo viewer dentro del alcance",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Recupera una fracción de los PS máximos · 15 % · Equipo del mismo viewer dentro del alcance",
       "categorias": [
         "normal",
         "apoyo"
@@ -4363,7 +4371,7 @@
     },
     "lifelink": {
       "nombre": "Vínculo Vital",
-      "descripcion": "Comparte parte de la curación efectiva del usuario con el aliado · 30 % · Un compañero del mismo viewer",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Comparte parte de la curación efectiva del usuario con el aliado · 30 % · Un compañero del mismo viewer",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -4393,7 +4401,7 @@
     },
     "lifeoffering": {
       "nombre": "Ofrenda Vital",
-      "descripcion": "Recupera una fracción de los PS máximos · 40 % · Un compañero del mismo viewer · Coste en PS máximos del usuario · 20 %",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Recupera una fracción de los PS máximos · 40 % · Un compañero del mismo viewer · Coste en PS máximos del usuario · 20 %",
       "categorias": [
         "tm",
         "apoyo"
@@ -4423,7 +4431,7 @@
     },
     "lightning": {
       "nombre": "Trueno",
-      "descripcion": "Apunta a un rival dentro del alcance. Puede causar parálisis con probabilidad de 20%.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Parálisis · 20% · 6 s",
       "categorias": [
         "normal",
         "jefe",
@@ -4445,7 +4453,7 @@
     },
     "lightscreen": {
       "nombre": "Pantalla Luz",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Escudo para el equipo. Absorbe daño especial hasta el 20% de los PS máximos de cada aliado. Se puede reaplicar 5 s después de que se rompa o expire.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Escudo por aliado: 20% de sus PS máximos · Especial · Solo afecta al equipo del mismo viewer.",
       "categorias": [
         "normal",
         "tm",
@@ -4470,7 +4478,7 @@
     },
     "liquidation": {
       "nombre": "Hidroariete",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "tm"
       ],
@@ -4489,7 +4497,7 @@
     },
     "lunarblessing": {
       "nombre": "Bendición Lunar",
-      "descripcion": "Recupera una fracción de los PS máximos · 20 % · Un compañero del mismo viewer · Elimina reducciones de estadísticas",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Recupera una fracción de los PS máximos · 20 % · Un compañero del mismo viewer · Elimina reducciones de estadísticas",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -4520,7 +4528,7 @@
     },
     "lunge": {
       "nombre": "Tijera X",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "jefe",
@@ -4541,7 +4549,7 @@
     },
     "machpunch": {
       "nombre": "Ultrapuño",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12% · Ataque de puño",
       "categorias": [
         "tm"
       ],
@@ -4562,7 +4570,7 @@
     },
     "magicalwhip": {
       "nombre": "Látigo Feérico",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "jefe",
         "tm"
@@ -4582,7 +4590,7 @@
     },
     "magneticpull": {
       "nombre": "Atracción Magnética",
-      "descripcion": "Atrae a rivales cercanos hasta la distancia indicada · 140 · Rivales dentro del alcance",
+      "descripcion": "Apunta a un rival dentro del alcance. · Atrae a rivales cercanos hasta la distancia indicada · 140 · Rivales dentro del alcance · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "tm"
       ],
@@ -4611,7 +4619,7 @@
     },
     "magnetism": {
       "nombre": "Magnetismo",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "normal"
       ],
@@ -4635,7 +4643,7 @@
     },
     "makeitrain": {
       "nombre": "Fiebre Dorada",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "normal",
         "firma",
@@ -4656,7 +4664,7 @@
     },
     "megahorn": {
       "nombre": "Megacuerno",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "sinAsignar"
       ],
@@ -4675,7 +4683,7 @@
     },
     "mentaldistortion": {
       "nombre": "Distorsión Mental",
-      "descripcion": "Debilitamiento acumulable. · Un rival · Ataque Especial -1 / Velocidad -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Debilitamiento acumulable. · Un rival · Ataque Especial -1 / Velocidad -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "sinAsignar"
       ],
@@ -4706,7 +4714,7 @@
     },
     "mentalresonance": {
       "nombre": "Resonancia Mental",
-      "descripcion": "Modifica el Ataque Especial · +15 % · Equipo del mismo viewer dentro del alcance",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Modifica el Ataque Especial · +15 % · Equipo del mismo viewer dentro del alcance",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -4736,7 +4744,7 @@
     },
     "metalburst": {
       "nombre": "Represión Metal",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "jefe",
         "tm"
@@ -4756,7 +4764,7 @@
     },
     "metalclaw": {
       "nombre": "Garra Metal",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Ataque de corte",
       "categorias": [
         "normal",
         "tm"
@@ -4778,7 +4786,7 @@
     },
     "metalcoat": {
       "nombre": "Capa Metálica",
-      "descripcion": "Protege contra desplazamientos e interrupciones de impacto. · Usuario o zona a su alrededor",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Protege contra desplazamientos e interrupciones de impacto. · Usuario o zona a su alrededor",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -4809,7 +4817,7 @@
     },
     "meteor": {
       "nombre": "Puño Meteoro",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Ataque de puño",
       "categorias": [
         "normal",
         "jefe",
@@ -4832,7 +4840,7 @@
     },
     "meteorbeam": {
       "nombre": "Rayo Meteórico",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -4852,7 +4860,7 @@
     },
     "mindblade": {
       "nombre": "Hoja Mental",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Ataque de corte",
       "categorias": [
         "normal",
         "jefe",
@@ -4875,7 +4883,7 @@
     },
     "mirrorshot": {
       "nombre": "Disparo Espejo",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "tm"
       ],
@@ -4894,7 +4902,7 @@
     },
     "mistburst": {
       "nombre": "Estallido de Niebla",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "tm"
       ],
@@ -4913,7 +4921,7 @@
     },
     "moonblast": {
       "nombre": "Fuerza Lunar",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -4933,7 +4941,7 @@
     },
     "mud": {
       "nombre": "Disparo Lodo",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -4953,7 +4961,7 @@
     },
     "mudshot": {
       "nombre": "Disparo Lodo",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "tm"
       ],
@@ -4972,7 +4980,7 @@
     },
     "multiattack": {
       "nombre": "Multiataque",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "firma"
@@ -4992,7 +5000,7 @@
     },
     "mysticalfire": {
       "nombre": "Llama Embrujada",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "tm"
       ],
@@ -5011,7 +5019,7 @@
     },
     "nastyplot": {
       "nombre": "Maquinación",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Sube Ataque Especial +2 (10% por nivel).",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Ataque Especial +2 · 10% por nivel hasta un máximo de 5",
       "categorias": [
         "tm",
         "mejora"
@@ -5036,7 +5044,7 @@
     },
     "nightdaze": {
       "nombre": "Pulso Noche",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "jefe",
         "tm"
@@ -5056,7 +5064,7 @@
     },
     "nightshade": {
       "nombre": "Tinieblas",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "normal",
         "jefe",
@@ -5077,7 +5085,7 @@
     },
     "nightslash": {
       "nombre": "Tajo Umbrío",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Ataque de corte",
       "categorias": [
         "normal",
         "tm"
@@ -5099,7 +5107,7 @@
     },
     "nuzzle": {
       "nombre": "Moflete Estático",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar parálisis con probabilidad de 18%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Parálisis · 18% · 6 s",
       "categorias": [
         "normal",
         "tm"
@@ -5120,7 +5128,7 @@
     },
     "ominouswind": {
       "nombre": "Viento Aciago",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -5140,7 +5148,7 @@
     },
     "outrage": {
       "nombre": "Enfado",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El usuario se confunde después de 2,4 s",
       "categorias": [
         "normal",
         "jefe",
@@ -5161,7 +5169,7 @@
     },
     "overcharge": {
       "nombre": "Sobrecarga",
-      "descripcion": "Modifica la recarga de ataques ofensivos iniciados durante el efecto · -20 % · Un compañero del mismo viewer",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Modifica la recarga de ataques ofensivos iniciados durante el efecto · -20 % · Un compañero del mismo viewer",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -5191,7 +5199,7 @@
     },
     "overloadcoil": {
       "nombre": "Bobina de Rebote",
-      "descripcion": "Apunta a un rival dentro del alcance. Puede encadenarse a otros rivales.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Puede encadenarse a otros rivales: 2",
       "categorias": [
         "firma",
         "tm"
@@ -5211,7 +5219,7 @@
     },
     "payday": {
       "nombre": "Día de Pago",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "firma"
@@ -5231,7 +5239,7 @@
     },
     "peck": {
       "nombre": "Picotazo",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "jefe",
@@ -5252,7 +5260,7 @@
     },
     "petaldance": {
       "nombre": "Danza Pétalo",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "jefe",
         "tm"
@@ -5272,7 +5280,7 @@
     },
     "phantomforce": {
       "nombre": "Golpe Fantasma",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -5292,7 +5300,7 @@
     },
     "pin": {
       "nombre": "Pin Misil",
-      "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 3 golpes.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal"
       ],
@@ -5311,7 +5319,7 @@
     },
     "pixiekick": {
       "nombre": "Patada Feérica",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "tm"
@@ -5331,7 +5339,7 @@
     },
     "playrough": {
       "nombre": "Carantoña",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "tm"
@@ -5351,7 +5359,7 @@
     },
     "poison": {
       "nombre": "Residuos",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede causar veneno con probabilidad de 30%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Veneno · 30% · 6 s",
       "categorias": [
         "normal",
         "jefe",
@@ -5373,7 +5381,7 @@
     },
     "poisonfang": {
       "nombre": "Colmillo Veneno",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar veneno con probabilidad de 18%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Veneno · 18% · 6 s · Ataque de mordida",
       "categorias": [
         "normal",
         "tm"
@@ -5396,7 +5404,7 @@
     },
     "poisonpowder": {
       "nombre": "Polvo Veneno",
-      "descripcion": "Ataca dentro del área de impacto. Puede causar veneno con probabilidad de 65%.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Veneno · 65% · 6 s",
       "categorias": [
         "tm"
       ],
@@ -5416,7 +5424,7 @@
     },
     "poisontail": {
       "nombre": "Cola Veneno",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -5436,7 +5444,7 @@
     },
     "pollenblast": {
       "nombre": "Estallido de Polen",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "tm"
       ],
@@ -5455,7 +5463,7 @@
     },
     "pollenpuff": {
       "nombre": "Bola de Polen",
-      "descripcion": "Afecta a compañeros del mismo viewer. Cura al aliado seleccionado un 12% de sus PS máximos.",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Cura a un aliado herido · 12% · Solo afecta al equipo del mismo viewer.",
       "categorias": [
         "tm",
         "apoyo"
@@ -5478,7 +5486,7 @@
     },
     "poltergeist": {
       "nombre": "Poltergeist",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "tm"
       ],
@@ -5497,7 +5505,7 @@
     },
     "populationbomb": {
       "nombre": "Proliferación",
-      "descripcion": "Dispara un proyectil hacia el rival. Dispara entre 5 y 10 golpes. Ojo de Loca siempre dispara diez e ignora la evasión aleatoria. Desplaza al objetivo.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Golpes por uso: 5–10. Ojo de Loca fija el número de golpes en diez e ignora la evasión aleatoria. · Desplaza al objetivo",
       "categorias": [
         "normal"
       ],
@@ -5516,7 +5524,7 @@
     },
     "powergem": {
       "nombre": "Joya de Luz",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -5537,7 +5545,7 @@
     },
     "powerwhip": {
       "nombre": "Latigazo",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "tm"
@@ -5557,7 +5565,7 @@
     },
     "preymark": {
       "nombre": "Marca de Presa",
-      "descripcion": "El equipo del usuario prioriza al rival marcado y le hace más daño · 10 % · Un rival",
+      "descripcion": "Apunta a un rival dentro del alcance. · El equipo del usuario prioriza al rival marcado y le hace más daño · 10 % · Un rival",
       "categorias": [
         "sinAsignar"
       ],
@@ -5585,7 +5593,7 @@
     },
     "protectiveinstinct": {
       "nombre": "Instinto Protector",
-      "descripcion": "Aumenta ambas defensas · 30 % · Un compañero del mismo viewer",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Aumenta ambas defensas · 30 % · Un compañero del mismo viewer",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -5637,7 +5645,7 @@
     },
     "psychocut": {
       "nombre": "Psicocorte",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · 5% · Daño verdadero contra la defensa · Ataque de corte",
       "categorias": [
         "tm"
       ],
@@ -5659,7 +5667,7 @@
     },
     "psyshock": {
       "nombre": "Psicocarga",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "jefe",
         "tm"
@@ -5679,7 +5687,7 @@
     },
     "pulse": {
       "nombre": "Pulso",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -5699,7 +5707,7 @@
     },
     "punch": {
       "nombre": "Puño Dinámico",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Ataque de puño",
       "categorias": [
         "normal",
         "jefe",
@@ -5722,7 +5730,7 @@
     },
     "purifyingwave": {
       "nombre": "Onda Purificante",
-      "descripcion": "Afecta a compañeros del mismo viewer. Quita los estados del equipo.",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Quita estados a los aliados del equipo · Solo afecta al equipo del mismo viewer.",
       "categorias": [
         "normal",
         "tm",
@@ -5746,7 +5754,7 @@
     },
     "quake": {
       "nombre": "Terremoto",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "normal",
         "jefe",
@@ -5767,7 +5775,7 @@
     },
     "quick": {
       "nombre": "Ataque Rápido",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "jefe",
@@ -5788,7 +5796,7 @@
     },
     "quickdash": {
       "nombre": "Embestida Veloz",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Desplaza al objetivo.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Desplaza al objetivo",
       "categorias": [
         "normal"
       ],
@@ -5807,7 +5815,7 @@
     },
     "raidcannons": {
       "nombre": "Hidrobomba de Cañones",
-      "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 2 golpes. Desplaza al objetivo.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Desplaza al objetivo",
       "categorias": [
         "jefe"
       ],
@@ -5826,7 +5834,7 @@
     },
     "raidcreamwave": {
       "nombre": "Cascada de Crema Gigamax",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "jefe"
       ],
@@ -5845,7 +5853,7 @@
     },
     "raiddragonstorm": {
       "nombre": "Tempestad Dragón",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "jefe"
       ],
@@ -5864,7 +5872,7 @@
     },
     "raidgeysers": {
       "nombre": "Cadena de Géiseres",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "jefe"
       ],
@@ -5883,7 +5891,7 @@
     },
     "raidlopunnykick": {
       "nombre": "Patada Meteórica de Lopunny",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "jefe"
       ],
@@ -5902,7 +5910,7 @@
     },
     "raidmeteorcrash": {
       "nombre": "Colisión Meteórica",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "jefe"
       ],
@@ -5921,7 +5929,7 @@
     },
     "raidshellslam": {
       "nombre": "Impacto de Caparazón",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "jefe"
       ],
@@ -5940,7 +5948,7 @@
     },
     "raidthunder": {
       "nombre": "Trueno de la Cumbre",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "jefe"
       ],
@@ -5959,7 +5967,7 @@
     },
     "raidtorrent": {
       "nombre": "Marea Dinamax",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "jefe"
       ],
@@ -5978,7 +5986,7 @@
     },
     "raidvinewave": {
       "nombre": "Ola de Enredaderas",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "jefe"
       ],
@@ -5997,7 +6005,7 @@
     },
     "raidwildfire": {
       "nombre": "Llamarada Gigamax",
-      "descripcion": "Ataca dentro del área de impacto. Puede causar quemadura con probabilidad de 18%.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Quemadura · 18% · 6 s",
       "categorias": [
         "jefe"
       ],
@@ -6017,7 +6025,7 @@
     },
     "rain": {
       "nombre": "Danza Lluvia",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Cambia el campo a rain.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Lluvia · 9 s",
       "categorias": [
         "normal",
         "jefe",
@@ -6038,7 +6046,7 @@
     },
     "razorshell": {
       "nombre": "Concha Filo",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Ataque de corte",
       "categorias": [
         "sinAsignar"
       ],
@@ -6059,7 +6067,7 @@
     },
     "razorwind": {
       "nombre": "Viento Cortante",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -6079,7 +6087,7 @@
     },
     "recover": {
       "nombre": "Recuperación",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Recupera el 40% de los PS máximos del usuario.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Cura al usuario · 40%",
       "categorias": [
         "sinAsignar"
       ],
@@ -6100,7 +6108,7 @@
     },
     "reflect": {
       "nombre": "Reflejo",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Escudo para el equipo. Absorbe daño físico hasta el 20% de los PS máximos de cada aliado. Se puede reaplicar 5 s después de que se rompa o expire.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Escudo por aliado: 20% de sus PS máximos · Físico · Solo afecta al equipo del mismo viewer.",
       "categorias": [
         "normal",
         "tm",
@@ -6125,7 +6133,7 @@
     },
     "regenerationfield": {
       "nombre": "Campo Regenerativo",
-      "descripcion": "Crea una zona que recupera PS máximos por segundo · 3 % · Usuario o zona a su alrededor",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Crea una zona que recupera PS máximos por segundo · 3 % · Usuario o zona a su alrededor",
       "categorias": [
         "tm",
         "apoyo"
@@ -6155,7 +6163,7 @@
     },
     "relicsong": {
       "nombre": "Canto Arcaico",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "normal",
         "firma",
@@ -6176,7 +6184,7 @@
     },
     "renewal": {
       "nombre": "Renovación",
-      "descripcion": "Recupera PS máximos de cada objetivo por segundo · 4 % · Usuario o zona a su alrededor",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Recupera PS máximos de cada objetivo por segundo · 4 % · Usuario o zona a su alrededor",
       "categorias": [
         "tm",
         "apoyo"
@@ -6206,7 +6214,7 @@
     },
     "rescue": {
       "nombre": "Rescate",
-      "descripcion": "Acerca un aliado en peligro al usuario. · Un compañero del mismo viewer",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Acerca un aliado en peligro al usuario. · Un compañero del mismo viewer",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -6235,7 +6243,7 @@
     },
     "revivebeam": {
       "nombre": "Última Llama",
-      "descripcion": "Afecta a compañeros del mismo viewer. Revive al último compañero caído con 30% de sus PS máximos.",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Revive al último compañero caído · 30% · Solo afecta al equipo del mismo viewer.",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -6258,7 +6266,7 @@
     },
     "riftburst": {
       "nombre": "Estallido Sísmico",
-      "descripcion": "Ataca dentro del área de impacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "tm"
       ],
@@ -6277,7 +6285,7 @@
     },
     "rockblast": {
       "nombre": "Pedrada",
-      "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 3 golpes.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -6298,7 +6306,7 @@
     },
     "rocks": {
       "nombre": "Lanzarrocas",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -6319,7 +6327,7 @@
     },
     "rockslide": {
       "nombre": "Avalancha",
-      "descripcion": "Apunta a un rival dentro del alcance. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Apunta a un rival dentro del alcance. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "tm"
       ],
@@ -6338,7 +6346,7 @@
     },
     "roll": {
       "nombre": "Desenrollar",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "tm"
@@ -6358,7 +6366,7 @@
     },
     "round": {
       "nombre": "Canto",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "tm"
       ],
@@ -6377,7 +6385,7 @@
     },
     "safezone": {
       "nombre": "Zona Segura",
-      "descripcion": "Crea una zona de protección que reduce el daño recibido · 25 % · Usuario o zona a su alrededor",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Crea una zona de protección que reduce el daño recibido · 25 % · Usuario o zona a su alrededor",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -6407,7 +6415,7 @@
     },
     "saltcure": {
       "nombre": "Salazón",
-      "descripcion": "Apunta a un rival dentro del alcance. Produce daño periódico.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Inflige daño cada segundo durante 4 s. Garra Garfio lo extiende a 6 s. · El daño periódico se duplica contra rivales de tipo Agua o Acero.",
       "categorias": [
         "sinAsignar"
       ],
@@ -6426,7 +6434,7 @@
     },
     "sandsear": {
       "nombre": "Oleada de Arena",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "jefe",
         "tm"
@@ -6446,7 +6454,7 @@
     },
     "sandstorm": {
       "nombre": "Tormenta de Arena",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Cambia el campo a sandstorm.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Tormenta de arena · 9 s",
       "categorias": [
         "sinAsignar"
       ],
@@ -6465,7 +6473,7 @@
     },
     "scorchingsands": {
       "nombre": "Arenas Ardientes",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -6485,7 +6493,7 @@
     },
     "screech": {
       "nombre": "Chirrido",
-      "descripcion": "Debilitamiento acumulable. · Un rival · Defensa -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Debilitamiento acumulable. · Un rival · Defensa -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "sinAsignar"
       ],
@@ -6515,7 +6523,7 @@
     },
     "seed": {
       "nombre": "Drenadoras",
-      "descripcion": "Apunta a un rival dentro del alcance. Produce daño periódico.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Drena PS del rival cada segundo y cura al usuario. Los tipo Planta son inmunes.",
       "categorias": [
         "normal",
         "tm"
@@ -6535,7 +6543,7 @@
     },
     "seedbomb": {
       "nombre": "Bomba Germen",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "tm"
       ],
@@ -6554,7 +6562,7 @@
     },
     "shadow": {
       "nombre": "Bola Sombra",
-      "descripcion": "Dispara un proyectil hacia el rival. Desplaza al objetivo.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El retroceso desplaza al usuario hacia atrás. · Desplaza al objetivo",
       "categorias": [
         "normal",
         "jefe",
@@ -6575,7 +6583,7 @@
     },
     "shadowclaw": {
       "nombre": "Garra Umbría",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · 5% · Daño verdadero contra la defensa · Ataque de corte",
       "categorias": [
         "normal",
         "tm"
@@ -6598,7 +6606,7 @@
     },
     "shadowflare": {
       "nombre": "Destello Umbrío",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -6618,7 +6626,7 @@
     },
     "shadowgrip": {
       "nombre": "Garra Sombría de Arrastre",
-      "descripcion": "Atrae a un rival hacia el usuario · 295 px · Un rival",
+      "descripcion": "Apunta a un rival dentro del alcance. · Atrae a un rival hacia el usuario · 295 px · Un rival · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "tm"
       ],
@@ -6646,7 +6654,7 @@
     },
     "shadowsneak": {
       "nombre": "Sombra Vil",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -6666,7 +6674,7 @@
     },
     "sharedguard": {
       "nombre": "Guardia Compartida",
-      "descripcion": "Redirige al usuario parte del daño recibido por los aliados cercanos · 25 % · Usuario o zona a su alrededor",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Redirige al usuario parte del daño recibido por los aliados cercanos · 25 % · Usuario o zona a su alrededor",
       "categorias": [
         "normal",
         "tm",
@@ -6698,7 +6706,7 @@
     },
     "silkcatapult": {
       "nombre": "Catapulta de Seda",
-      "descripcion": "Apunta a un rival dentro del alcance. Desplaza al objetivo.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Desplaza al objetivo",
       "categorias": [
         "firma"
       ],
@@ -6717,7 +6725,7 @@
     },
     "silkstorm": {
       "nombre": "Tormenta de Seda",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -6737,7 +6745,7 @@
     },
     "silverwake": {
       "nombre": "Estela Plateada",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "tm"
       ],
@@ -6756,7 +6764,7 @@
     },
     "sing": {
       "nombre": "Canto",
-      "descripcion": "Apunta a un rival dentro del alcance. Puede causar sueño con probabilidad de 65%.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Sueño · 65% · 7 s · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "normal"
       ],
@@ -6776,7 +6784,7 @@
     },
     "skittersmack": {
       "nombre": "Golpe Rastrero",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "tm"
       ],
@@ -6795,7 +6803,7 @@
     },
     "slash": {
       "nombre": "Cuchillada",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · 10% · Daño verdadero contra la defensa · Ataque de corte",
       "categorias": [
         "normal",
         "jefe",
@@ -6819,7 +6827,7 @@
     },
     "sludgebomb": {
       "nombre": "Bomba Lodo",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -6839,7 +6847,7 @@
     },
     "sludgewave": {
       "nombre": "Onda Tóxica",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -6860,7 +6868,7 @@
     },
     "snarl": {
       "nombre": "Alarido",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "tm"
       ],
@@ -6879,7 +6887,7 @@
     },
     "solar": {
       "nombre": "Rayo Solar",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -6901,7 +6909,7 @@
     },
     "soulburst": {
       "nombre": "Estallido de Almas",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "tm"
       ],
@@ -6920,7 +6928,7 @@
     },
     "spark": {
       "nombre": "Chispa",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar parálisis con probabilidad de 18%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Parálisis · 18% · 6 s",
       "categorias": [
         "normal",
         "tm"
@@ -6941,7 +6949,7 @@
     },
     "spear": {
       "nombre": "Carámbano",
-      "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 3 golpes.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -6962,7 +6970,7 @@
     },
     "spectralbeam": {
       "nombre": "Rayo Espectral",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "jefe",
         "tm"
@@ -6982,7 +6990,7 @@
     },
     "spectraldart": {
       "nombre": "Dardo Espectral",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "tm"
       ],
@@ -7001,7 +7009,7 @@
     },
     "spikes": {
       "nombre": "Espinas",
-      "descripcion": "Apunta a un rival dentro del alcance. Coloca una trampa venenosa.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Veneno · 100% · 6 s · Coloca una trampa venenosa",
       "categorias": [
         "normal",
         "tm"
@@ -7021,7 +7029,7 @@
     },
     "spindastagger": {
       "nombre": "Paso Tambaleante",
-      "descripcion": "Debilitamiento acumulable. · Un rival · Velocidad -1 / Ataque Especial -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Debilitamiento acumulable. · Un rival · Velocidad -1 / Ataque Especial -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado. · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "normal"
       ],
@@ -7053,7 +7061,7 @@
     },
     "spiritbreak": {
       "nombre": "Choque Anímico",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -7073,7 +7081,7 @@
     },
     "spiritshield": {
       "nombre": "Escudo Espiritual",
-      "descripcion": "Absorbe daño hasta una fracción de los PS máximos · 20 % · Un compañero del mismo viewer",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Absorbe daño hasta una fracción de los PS máximos · 20 % · Un compañero del mismo viewer",
       "categorias": [
         "tm",
         "apoyo"
@@ -7103,7 +7111,7 @@
     },
     "spiritwave": {
       "nombre": "Onda de Espíritu",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "tm"
       ],
@@ -7122,7 +7130,7 @@
     },
     "spores": {
       "nombre": "Somnífero",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede causar sueño con probabilidad de 55%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Sueño · 55% · 7 s · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "normal",
         "tm"
@@ -7143,7 +7151,7 @@
     },
     "stardustwave": {
       "nombre": "Ola Estelar",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "jefe",
         "tm"
@@ -7163,7 +7171,7 @@
     },
     "steelbeam": {
       "nombre": "Metaláser",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -7183,7 +7191,7 @@
     },
     "stickyweb": {
       "nombre": "Red Viscosa",
-      "descripcion": "Apunta a un rival dentro del alcance. Coloca redes que inmovilizan.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Coloca redes que inmovilizan a rivales en tierra. Los jefes son inmunes a la inmovilización.",
       "categorias": [
         "sinAsignar"
       ],
@@ -7203,7 +7211,7 @@
     },
     "sting": {
       "nombre": "Picotazo Veneno",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede causar veneno con probabilidad de 22%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Veneno · 22% · 6 s",
       "categorias": [
         "normal",
         "tm"
@@ -7224,7 +7232,7 @@
     },
     "stompingtantrum": {
       "nombre": "Pataleta",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "tm"
@@ -7244,7 +7252,7 @@
     },
     "stoneedge": {
       "nombre": "Roca Afilada",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "tm"
@@ -7264,7 +7272,7 @@
     },
     "stonewall": {
       "nombre": "Muro de Piedra",
-      "descripcion": "Crea un muro contra proyectiles. Resistencia en PS máximos del usuario · 30 % · Usuario o zona a su alrededor",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Crea un muro contra proyectiles. Resistencia en PS máximos del usuario · 30 % · Usuario o zona a su alrededor",
       "categorias": [
         "normal",
         "apoyo"
@@ -7295,7 +7303,7 @@
     },
     "storedpower": {
       "nombre": "Poder Reserva",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "tm"
       ],
@@ -7314,7 +7322,7 @@
     },
     "string": {
       "nombre": "Disparo Demora",
-      "descripcion": "Apunta a un rival dentro del alcance. Ralentiza al objetivo.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Ralentiza al objetivo durante 4 s.",
       "categorias": [
         "normal",
         "tm"
@@ -7334,7 +7342,7 @@
     },
     "struggle": {
       "nombre": "Forcejeo",
-      "descripcion": "Inflige el 20% de los PS de referencia del rival y causa daño de retroceso al usuario.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Hace un 20% de los PS de referencia del rival y provoca retroceso al usuario.",
       "categorias": [
         "sistema"
       ],
@@ -7353,7 +7361,7 @@
     },
     "strugglebug": {
       "nombre": "Estoicismo",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -7373,7 +7381,7 @@
     },
     "stunspore": {
       "nombre": "Paralizador",
-      "descripcion": "Ataca dentro del área de impacto. Puede causar parálisis con probabilidad de 55%.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Parálisis · 55% · 6 s",
       "categorias": [
         "tm"
       ],
@@ -7393,7 +7401,7 @@
     },
     "suckerpunch": {
       "nombre": "Golpe Bajo",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -7414,7 +7422,7 @@
     },
     "sun": {
       "nombre": "Día Soleado",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Cambia el campo a sun.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Sol intenso · 9 s",
       "categorias": [
         "normal"
       ],
@@ -7433,7 +7441,7 @@
     },
     "surf": {
       "nombre": "Surf",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "normal",
         "jefe",
@@ -7454,7 +7462,7 @@
     },
     "swarm": {
       "nombre": "Enjambre de abejas",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "tm"
@@ -7474,7 +7482,7 @@
     },
     "swift": {
       "nombre": "Rapidez",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -7495,7 +7503,7 @@
     },
     "synthesis": {
       "nombre": "Síntesis",
-      "descripcion": "Activa un efecto de campo, defensa o mejora. Recupera el 40% de los PS máximos del usuario.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Cura al usuario · 40%",
       "categorias": [
         "sinAsignar"
       ],
@@ -7516,7 +7524,7 @@
     },
     "tackle": {
       "nombre": "Placaje",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "jefe"
@@ -7536,7 +7544,7 @@
     },
     "tailwind": {
       "nombre": "Viento Afín",
-      "descripcion": "Aumenta la velocidad de movimiento · 25 % · Equipo del mismo viewer dentro del alcance",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Aumenta la velocidad de movimiento · 25 % · Equipo del mismo viewer dentro del alcance",
       "categorias": [
         "normal",
         "apoyo"
@@ -7566,7 +7574,7 @@
     },
     "taunt": {
       "nombre": "Mofa",
-      "descripcion": "Atrae a los rivales cercanos que amenazan a un compañero vulnerable. Puede redirigir un ataque individual en preparación si el usuario está a su alcance. Afecta a jefes. · Un rival · Interrumpe la preparación de movimientos de apoyo en rivales normales.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Atrae a los rivales cercanos que amenazan a un compañero vulnerable. Puede redirigir un ataque individual en preparación si el usuario está a su alcance. Afecta a jefes. · Un rival · Interrumpe la preparación de movimientos de apoyo en rivales normales. · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "normal"
       ],
@@ -7596,7 +7604,7 @@
     },
     "technoblast": {
       "nombre": "Tecno Shock",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "firma"
@@ -7616,7 +7624,7 @@
     },
     "telekineticrush": {
       "nombre": "Embestida Mental",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "tm"
@@ -7636,7 +7644,7 @@
     },
     "teleport": {
       "nombre": "Teletransporte",
-      "descripcion": "Activa un efecto de campo, defensa o mejora.",
+      "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Teletransporta al usuario",
       "categorias": [
         "normal",
         "tm"
@@ -7656,7 +7664,7 @@
     },
     "thief": {
       "nombre": "Ladrón",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Desactiva el objeto equipado del rival y duplica el daño de ese golpe.",
       "categorias": [
         "normal",
         "tm"
@@ -7676,7 +7684,7 @@
     },
     "thunder": {
       "nombre": "Impactrueno",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede causar parálisis con probabilidad de 10%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Parálisis · 10% · 6 s",
       "categorias": [
         "normal",
         "jefe",
@@ -7698,7 +7706,7 @@
     },
     "thunderfang": {
       "nombre": "Colmillo Rayo",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Ataque de mordida",
       "categorias": [
         "normal",
         "jefe",
@@ -7721,7 +7729,7 @@
     },
     "thunderpunch": {
       "nombre": "Puño Trueno",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede causar parálisis con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Parálisis · 12% · 6 s · Ataque de puño",
       "categorias": [
         "normal",
         "jefe",
@@ -7745,7 +7753,7 @@
     },
     "thunderwave": {
       "nombre": "Onda Trueno",
-      "descripcion": "Apunta a un rival dentro del alcance. Puede causar parálisis con probabilidad de 80%.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Parálisis · 80% · 6 s",
       "categorias": [
         "normal"
       ],
@@ -7765,7 +7773,7 @@
     },
     "tickle": {
       "nombre": "Cosquillas",
-      "descripcion": "Debilitamiento acumulable. · Un rival · Ataque -1 / Defensa -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Debilitamiento acumulable. · Un rival · Ataque -1 / Defensa -1 · Cada nivel reduce la estadística un 10%, hasta 5 niveles. Dura hasta el final del combate o hasta ser limpiado.",
       "categorias": [
         "tm"
       ],
@@ -7796,7 +7804,7 @@
     },
     "toxic": {
       "nombre": "Tóxico",
-      "descripcion": "Apunta a un rival dentro del alcance. Puede causar veneno con probabilidad de 50%. Los usuarios de tipo Veneno aplican el estado con un 80% de probabilidad base.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Probabilidad base con un usuario de tipo Veneno: 80% · Veneno · 50% · 6 s",
       "categorias": [
         "normal",
         "tm"
@@ -7817,7 +7825,7 @@
     },
     "toxicmist": {
       "nombre": "Niebla Tóxica",
-      "descripcion": "Crea una zona que reduce la curación recibida por rivales · 30 % · Un rival · Radio · 160",
+      "descripcion": "Apunta a un rival dentro del alcance. · Crea una zona que reduce la curación recibida por rivales · 30 % · Un rival · Radio · 160",
       "categorias": [
         "sinAsignar"
       ],
@@ -7847,7 +7855,7 @@
     },
     "toxicspikes": {
       "nombre": "Púas Tóxicas",
-      "descripcion": "Apunta a un rival dentro del alcance. Coloca una trampa venenosa.",
+      "descripcion": "Apunta a un rival dentro del alcance. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Coloca una trampa venenosa",
       "categorias": [
         "normal",
         "tm"
@@ -7872,7 +7880,7 @@
     },
     "twister": {
       "nombre": "Ciclón",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "tm"
       ],
@@ -7891,7 +7899,7 @@
     },
     "ultimate-bug": {
       "nombre": "Red de Polen",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 2 pulsos.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
       "categorias": [
         "definitivo"
       ],
@@ -7910,7 +7918,7 @@
     },
     "ultimate-dark": {
       "nombre": "Pulso Nocturno",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 5 pulsos.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -7930,7 +7938,7 @@
     },
     "ultimate-dragon": {
       "nombre": "Cometa Draco",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 4 pulsos.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -7950,7 +7958,7 @@
     },
     "ultimate-electric": {
       "nombre": "Tormenta Bifurcada",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 2 pulsos.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Primer pulso · Parálisis · 40% · 6 s · Pulsos siguientes · Parálisis · 20% · 6 s",
       "categorias": [
         "jefe",
         "definitivo"
@@ -7970,7 +7978,7 @@
     },
     "ultimate-fairy": {
       "nombre": "Bruma Explosiva",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 5 pulsos. Puede causar sueño con probabilidad de 4%.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Sueño · 4% · 7 s · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -7991,7 +7999,7 @@
     },
     "ultimate-fighting": {
       "nombre": "Combate Cercano",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 10 pulsos.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8011,7 +8019,7 @@
     },
     "ultimate-fire": {
       "nombre": "Vórtice de Fuego",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 4 pulsos. Puede causar quemadura con probabilidad de 30%.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Quemadura · 30% · 6 s",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8032,7 +8040,7 @@
     },
     "ultimate-flying": {
       "nombre": "Tornado Ascendente",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 4 pulsos.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
       "categorias": [
         "definitivo"
       ],
@@ -8051,7 +8059,7 @@
     },
     "ultimate-ghost": {
       "nombre": "Pesadilla Colectiva",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 2 pulsos. Puede causar sueño con probabilidad de 100%.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Sueño · 100% · 2,7 s · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8072,7 +8080,7 @@
     },
     "ultimate-grass": {
       "nombre": "Rayo Solar Supremo",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8092,7 +8100,7 @@
     },
     "ultimate-ground": {
       "nombre": "Fisura",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8112,7 +8120,7 @@
     },
     "ultimate-ice": {
       "nombre": "Rayo Glacial",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Puede causar congelación con probabilidad de 100%.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Congelación · 100% · 5 s · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8133,7 +8141,7 @@
     },
     "ultimate-normal": {
       "nombre": "Hiperrayo",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8153,7 +8161,7 @@
     },
     "ultimate-poison": {
       "nombre": "Lanzamugre",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Puede causar veneno con probabilidad de 75%.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Veneno · 75% · 6 s",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8174,7 +8182,7 @@
     },
     "ultimate-psychic": {
       "nombre": "Caída Telequinética",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 2 pulsos.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8194,7 +8202,7 @@
     },
     "ultimate-rock": {
       "nombre": "Lluvia de Meteoritos",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 4 pulsos.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8214,7 +8222,7 @@
     },
     "ultimate-sanctuary": {
       "nombre": "Santuario Dorado",
-      "descripcion": "Protege al equipo de daño y estados nuevos durante 3 s.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Protege al equipo de daño y nuevos estados durante 3 s",
       "categorias": [
         "definitivo"
       ],
@@ -8234,7 +8242,7 @@
     },
     "ultimate-spinda": {
       "nombre": "Danza Caótica",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
       "categorias": [
         "definitivo"
       ],
@@ -8254,7 +8262,7 @@
     },
     "ultimate-steel": {
       "nombre": "Viga Colosal",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 3 pulsos.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8274,7 +8282,7 @@
     },
     "ultimate-water": {
       "nombre": "Triple Oleaje",
-      "descripcion": "Ataque definitivo que requiere llenar el medidor de carga. Se desarrolla en 3 pulsos.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8294,7 +8302,7 @@
     },
     "uproar": {
       "nombre": "Alboroto",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "tm"
       ],
@@ -8313,7 +8321,7 @@
     },
     "vacuumwave": {
       "nombre": "Onda Vacío",
-      "descripcion": "Ataca dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto.",
       "categorias": [
         "jefe",
         "tm"
@@ -8333,7 +8341,7 @@
     },
     "venoshock": {
       "nombre": "Carga Tóxica",
-      "descripcion": "Dispara un proyectil hacia el rival. Puede causar veneno con probabilidad de 18%. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Veneno · 18% · 6 s · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -8354,7 +8362,7 @@
     },
     "vinegrip": {
       "nombre": "Látigo de Raíces",
-      "descripcion": "Atrae a un rival hacia el usuario · 235 px · Un rival · Enraíza al rival después de atraerlo.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Atrae a un rival hacia el usuario · 235 px · Un rival · Enraíza al rival después de atraerlo. · El control consecutivo reduce su duración y puede activar resistencia temporal.",
       "categorias": [
         "tm"
       ],
@@ -8384,7 +8392,7 @@
     },
     "voltswitch": {
       "nombre": "Voltiocambio",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "jefe",
         "tm"
@@ -8404,7 +8412,7 @@
     },
     "voltTackle": {
       "nombre": "Placaje Eléctrico",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "sinAsignar"
       ],
@@ -8423,7 +8431,7 @@
     },
     "warcry": {
       "nombre": "Grito de Guerra",
-      "descripcion": "Modifica el Ataque físico · +15 % · Equipo del mismo viewer dentro del alcance",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Modifica el Ataque físico · +15 % · Equipo del mismo viewer dentro del alcance",
       "categorias": [
         "apoyo",
         "sinAsignar"
@@ -8453,7 +8461,7 @@
     },
     "water": {
       "nombre": "Pistola Agua",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal",
         "jefe",
@@ -8474,7 +8482,7 @@
     },
     "waterfall": {
       "nombre": "Cascada",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -8494,7 +8502,7 @@
     },
     "watershuriken": {
       "nombre": "Shuriken de Agua",
-      "descripcion": "Dispara un proyectil hacia el rival. Ejecuta 3 golpes.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "normal"
       ],
@@ -8513,7 +8521,7 @@
     },
     "wideguard": {
       "nombre": "Guardia Amplia",
-      "descripcion": "Reduce el daño de ataques de área · 40 % · Equipo del mismo viewer dentro del alcance",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Reduce el daño de ataques de área · 40 % · Equipo del mismo viewer dentro del alcance",
       "categorias": [
         "normal",
         "tm",
@@ -8545,7 +8553,7 @@
     },
     "wildcharge": {
       "nombre": "Voltio Cruel",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
@@ -8565,7 +8573,7 @@
     },
     "windpush": {
       "nombre": "Ráfaga Repulsora",
-      "descripcion": "Ataca dentro del área de impacto. Desplaza al objetivo.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Desplaza al objetivo",
       "categorias": [
         "normal"
       ],
@@ -8587,7 +8595,7 @@
     },
     "wing": {
       "nombre": "Ataque Ala",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
       "categorias": [
         "normal",
         "jefe",
@@ -8608,7 +8616,7 @@
     },
     "wish": {
       "nombre": "Deseo",
-      "descripcion": "Recupera una fracción de los PS máximos · 30 % · Un compañero del mismo viewer",
+      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Recupera una fracción de los PS máximos · 30 % · Un compañero del mismo viewer",
       "categorias": [
         "normal",
         "apoyo"
@@ -8638,7 +8646,7 @@
     },
     "wisp": {
       "nombre": "Fuego Fatuo",
-      "descripcion": "Apunta a un rival dentro del alcance. Puede causar quemadura con probabilidad de 80%.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Quemadura · 80% · 6 s",
       "categorias": [
         "normal",
         "tm"
@@ -8659,7 +8667,7 @@
     },
     "woodhammer": {
       "nombre": "Mazazo",
-      "descripcion": "Dispara un proyectil hacia el rival.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
         "jefe"
       ],
@@ -8678,7 +8686,7 @@
     },
     "wrap": {
       "nombre": "Constricción",
-      "descripcion": "Apunta a un rival dentro del alcance. Produce daño periódico.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Inflige daño cada segundo durante 4 s. Garra Garfio lo extiende a 6 s. · También ralentiza mientras dura el efecto.",
       "categorias": [
         "normal",
         "tm"
@@ -8698,7 +8706,7 @@
     },
     "xscissor": {
       "nombre": "Tijera X",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Ataque de corte",
       "categorias": [
         "normal",
         "tm"
@@ -8720,7 +8728,7 @@
     },
     "zenheadbutt": {
       "nombre": "Cabezazo Zen",
-      "descripcion": "Se abalanza sobre el rival y golpea al contacto. Puede amedrentar con probabilidad de 12%.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · El control consecutivo reduce su duración y puede activar resistencia temporal. · Amedrentar · 12%",
       "categorias": [
         "normal",
         "tm"
