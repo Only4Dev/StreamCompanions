@@ -49,6 +49,9 @@ export const liveReactionStyles = `
 `
 
 export const mobileStyles = `
+.wiki .table-wrap{max-width:100%;overflow-x:auto}
+.wiki .table-wrap table{border-collapse:collapse;min-width:56rem;text-align:left}
+.wiki .table-wrap :is(th,td){padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
 .move-tabs{display:flex;gap:.45rem;overflow-x:auto;padding:.35rem .2rem .6rem;scrollbar-width:thin}
 .move-tabs button{flex:none;min-height:42px;padding:.45rem .8rem;border-radius:10px;box-shadow:none;white-space:nowrap}
 .move-tabs button[aria-pressed=false]{background:var(--paper);color:var(--ink)}

@@ -1,4 +1,7 @@
-import { battleMovePp, moveBaseReach, moveCooldown, moveDamageClass, moveElement, movePp, moves } from '../dev/battle.js'
+import raidRoster from '../ui/raid-bosses.json' with { type: 'json' }
+import { megaForms } from '../ui/megas.js'
+import { typeChart } from '../dev/national-stats.js'
+import { battleMovePp, battleSpecies, moveBaseReach, moveCooldown, moveDamageClass, moveElement, movePp, moves } from '../dev/battle.js'
 import { categories, describeMove, get, languagePair } from './move-description.js'
 import { tacticalTags } from '../ui/tactical-move-details.js'
 import { attackRangeClass, rangeLabels } from './move-range.js'
@@ -80,7 +83,7 @@ export function renderMovesWiki(url, language, escape) {
     raids: [
       [l('Enfrenta al jefe', 'Fight the boss'), l('Las incursiones enfrentan a la comunidad contra un jefe. Prepara tu equipo antes de que comience el evento anunciado por el canal.', 'Raids pit the community against a boss. Prepare your team before the announced event starts.')],
       [l('Coordina tu equipo', 'Coordinate your team'), l('En Difícil, la armadura del jefe cede cuando los aliados usan curaciones fuertes para recuperar suficiente daño del jefe recibido por los defensores de su equipo.', 'On Hard, the boss’s armor breaks when allies use strong heals to restore enough boss damage taken by their team’s defenders.')],
-      [l('Dificultades y recompensas', 'Difficulties and rewards'), l('La rotación elige al azar entre Bulbasaur (Fácil), Pikachu (Normal) y Blastoise (Difícil). Los premios configurados se entregan a la mitad, al valor base o al doble, respectivamente. La Mega Piedra en bruto se sortea aparte por ganador con un 10%, 20% o 50%.', 'The rotation randomly picks Bulbasaur (Easy), Pikachu (Normal) or Blastoise (Hard). Configured rewards pay half, the base amount or double, respectively. Raw Mega Stone rolls separately for each winner at 10%, 20% or 50%.')]]
+      [l('Dificultades y recompensas', 'Difficulties and rewards'), l('La rotación elige al azar entre todos los jefes disponibles. Los premios configurados se entregan a la mitad, al valor base o al doble, respectivamente. La Mega Piedra en bruto se sortea aparte por ganador con un 10%, 20% o 50%.', 'The rotation randomly picks from all available bosses. Configured rewards pay half, the base amount or double, respectively. Raw Mega Stone rolls separately for each winner at 10%, 20% or 50%.')]]
   }
   const panel = (id, body) => '<div data-panel-slot="' + id + '"' + (id === topic ? '' : ' hidden') + '><h2>' + topics[id] + '</h2>' + body + '</div>'
   const movesPanel = '<p class="meta">' +
@@ -90,7 +93,25 @@ export function renderMovesWiki(url, language, escape) {
     '<label>' + l('Buscar movimiento', 'Search moves') + '<input type="search" name="q" maxlength="80" value="' + escape(query) + '"></label>' +
     '<label>' + l('Alcance', 'Range') + '<select name="alcance">' + options(rangeLabels, reachClass) + '</select></label>' +
     '<button>' + l('Filtrar', 'Filter') + '</button></form><div class="wiki-grid" data-type-selector data-wiki-categories data-portal-page="8">' + cards.join('') + '</div>'
+  const tierLabels = { easy: l('Fácil', 'Easy'), medium: 'Normal', hard: l('Difícil', 'Hard') }
+  const typesLabel = types => types.map(type => get(languagePair, type, index)).join(' · ')
+  const rows = raidRoster.bosses.map(boss => {
+    const types = megaForms[boss.megaForm]?.types ?? battleSpecies(boss.species)[2]
+    const multiplier = attack => types.reduce((total, type) => total * (typeChart[attack + ':' + type] ?? 1), 1)
+    const strengths = Object.keys(languagePair).filter(type => multiplier(type) < 1)
+    const weaknesses = Object.keys(languagePair).filter(type => multiplier(type) > 1)
+    const offense = boss.stats.attack >= boss.stats.specialAttack ? l('Físico', 'Physical') : l('Especial', 'Special')
+    const statLine = [boss.stats.attack, boss.stats.specialAttack, boss.stats.defense, boss.stats.specialDefense, boss.stats.speed].join(' / ')
+    const attacks = boss.moves.map(key => moves[key]?.name).filter(Boolean).join(' · ')
+    return '<tr>' + [boss.name, tierLabels[boss.difficulty], String(boss.viewerTarget), typesLabel(types), offense, statLine,
+      typesLabel(strengths), typesLabel(weaknesses), attacks].map(value => '<td>' + escape(value) + '</td>').join('') + '</tr>'
+  })
+  const rosterTable = '<h3>' + l('Catálogo de jefes', 'Boss roster') + '</h3><div class="table-wrap"><table><thead><tr>' +
+    [l('Jefe', 'Boss'), l('Dificultad', 'Difficulty'), l('Viewers recomendados', 'Recommended viewers'), l('Tipos', 'Types'), l('Ataque más alto', 'Highest attack'),
+      l('Atq / Atq Esp / Def / Def Esp / Vel', 'Atk / SpA / Def / SpD / Spe'), l('Resiste o es inmune', 'Resists or is immune to'),
+      l('Débil a', 'Weak to'), l('Movimientos', 'Moves')].map(value => '<th scope="col">' + value + '</th>').join('') +
+    '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>'
   return prefix + panel('moves', movesPanel) + Object.entries(guide).map(([id, lessons]) =>
     panel(id, '<div class="wiki-grid">' + lessons.map(([title, body]) =>
-      '<article class="wiki-move portal-card"><h3>' + title + '</h3><p>' + body + '</p></article>').join('') + '</div>')).join('') + '</section>'
+      '<article class="wiki-move portal-card"><h3>' + title + '</h3><p>' + body + '</p></article>').join('') + '</div>' + (id === 'raids' ? rosterTable : ''))).join('') + '</section>'
 }

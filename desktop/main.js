@@ -44,43 +44,37 @@ const battleRules = await import('../dev/battle.js')
 const battleStats = battleRules.battleSpecies
 const { activeAbilityData, abilityRoster, applyAbilities, parseAbilityCommand } = await import('../ui/abilities.js')
 const { activeMegaBalance, applyMegaBalance, megaForms, megaName } = await import('../ui/megas.js')
-const { raidBossEntry, randomRaidBoss, rotatingRaidIds, simEntry, simulateMatchup } = await import('./balance-sim.js')
+const { raidBossEntry, randomRaidBoss, simEntry, simulateMatchup } = await import('./balance-sim.js')
 let simulating = false
 const defaultRaidBosses = JSON.parse(await readFile(new URL('../ui/raid-bosses.json', import.meta.url)))
 const raidBossKey = boss => String(boss.id ?? boss.species)
 function validateRaidBosses(data) {
+  data = migrateRaidRoster(data)
   if (!Array.isArray(data?.bosses) || !data.bosses.length || data.bosses.length > 100 ||
       data.bosses.some(boss => !battleStats(boss?.species) || !manifest.species.some(item => Number(item.id) === boss.species) ||
         !['easy', 'medium', 'hard', 'expert'].includes(boss.difficulty) ||
         (boss.id !== undefined && (typeof boss.id !== 'string' || !/^[a-z0-9-]{1,60}$/.test(boss.id))) ||
         (boss.megaForm && (megaForms[boss.megaForm]?.id !== boss.species || !boss.id)) ||
         (boss.dropTable !== undefined && !validRaidRewards(boss.dropTable)) ||
+        (boss.viewerTarget !== undefined && (!Number.isInteger(boss.viewerTarget) || boss.viewerTarget < 1 || boss.viewerTarget > 100)) ||
         (boss.stageHpFactor !== undefined && (!Number.isFinite(boss.stageHpFactor) || boss.stageHpFactor < .25 || boss.stageHpFactor > 2)) ||
         (boss.replaceGlobalDrops !== undefined && typeof boss.replaceGlobalDrops !== 'boolean')) ||
       new Set(data.bosses.map(raidBossKey)).size !== data.bosses.length) throw new Error('Invalid raid boss roster')
   const bosses = data.bosses.map(boss => {
     const reference = defaultRaidBosses.bosses.find(entry => raidBossKey(entry) === '9')
     const defaults = defaultRaidBosses.bosses.find(entry => raidBossKey(entry) === raidBossKey(boss)) ??
-      defaultRaidBosses.bosses.find(entry => entry.species === boss.species && !rotatingRaidIds.includes(entry.id)) ?? reference
+      defaultRaidBosses.bosses.find(entry => entry.species === boss.species) ?? reference
     const previousLopunnyMoves = boss.moves?.join(',') === 'quick,punch,focus'
     const supplied = raidBossKey(boss) === 'mega-428' && previousLopunnyMoves ? defaults.moves : boss.moves ?? defaults.moves
     if (!Array.isArray(supplied) || supplied.some(id => id !== 'dragonaura' && (!battleRules.moves[id] || battleRules.moves[id].ultimate))) throw new Error('Invalid boss moveset')
     const moves = [...new Set([...supplied.filter(id => id !== 'dragonaura'), ...defaults.moves])].slice(0, 6)
     const isArea = id => ['area', 'pierce'].includes(battleRules.moves[id]?.kind) && battleRules.moves[id].power > 0
     if (!moves.some(isArea)) moves[5] = defaults.moves.find(isArea)
-    const tuned = rotatingRaidIds.includes(defaults.id)
-    const stats = { ...defaults.stats, ...boss.stats, maxHp: 100_000,
-      damageScale: tuned ? boss.stats?.damageScale ?? defaults.stats.damageScale : reference.stats.damageScale }
+    const stats = { ...defaults.stats, ...boss.stats, maxHp: 100_000 }
     const keys = ['attack', 'defense', 'specialAttack', 'specialDefense', 'speed']
     if (keys.some(key => !Number.isFinite(stats[key]) || stats[key] <= 0)) throw new Error('Invalid boss stats')
     const dropTable = boss.dropTable?.filter(reward => !isRaidMegaStone(reward))
-    if (tuned) return { ...defaults, ...boss, difficulty: defaults.difficulty, moves, stats, dropTable }
-    const total = keys.reduce((sum, key) => sum + stats[key], 0)
-    const budget = keys.reduce((sum, key) => sum + reference.stats[key], 0)
-    const strongest = keys.reduce((best, key) => stats[key] > stats[best] ? key : best)
-    for (const key of keys) stats[key] = Math.max(1, Math.round(stats[key] * budget / total))
-    stats[strongest] += budget - keys.reduce((sum, key) => sum + stats[key], 0)
-    return { ...defaults, ...boss, moves, stats, dropTable }
+    return { ...defaults, ...boss, difficulty: boss.difficulty === 'expert' ? 'hard' : boss.difficulty, moves, stats, dropTable }
   })
   for (const stock of defaultRaidBosses.bosses.filter(boss => manifest.species.some(item => Number(item.id) === boss.species))) {
     if (!bosses.some(boss => raidBossKey(boss) === raidBossKey(stock))) bosses.push(stock)
@@ -91,21 +85,22 @@ function validateRaidBosses(data) {
       new Set(boss.moves).size !== boss.moves.length || boss.moves.some(id => !Object.hasOwn(battleRules.moves, id) || battleRules.moves[id].ultimate))) ||
       (boss.ultimate && !battleRules.moves[boss.ultimate]?.ultimate) ||
       (boss.ultimatePp !== undefined && (!Number.isInteger(boss.ultimatePp) || boss.ultimatePp < 1 || boss.ultimatePp > 10)))) throw new Error('Invalid boss moveset')
-  return { ...data, bosses }
+  return { ...data, balanceVersion: defaultRaidBosses.balanceVersion, bosses }
 }
-function upgradeStockBlastoise(data) {
-  const stock = { attack: 135, specialAttack: 137, damageScale: .55 }
-  const previous = data?.bosses?.find(boss => raidBossKey(boss) === '9')
-  if (!previous || !Object.entries(stock).every(([key, value]) => previous.stats?.[key] === value)) return data
-  const current = defaultRaidBosses.bosses.find(boss => boss.species === 9).stats
-  return { ...data, bosses: data.bosses.map(boss => boss === previous ?
-    { ...boss, stats: { ...boss.stats, ...Object.fromEntries(Object.keys(stock).map(key => [key, current[key]])) } } : boss) }
+function migrateRaidRoster(data) {
+  if (!Array.isArray(data?.bosses) || data.balanceVersion === defaultRaidBosses.balanceVersion) return data
+  const oldRotationIds = new Set(['raid-easy', 'raid-normal', 'raid-hard'])
+  return { ...data, bosses: data.bosses.filter(boss => !oldRotationIds.has(boss?.id)).map(boss => {
+    if (!boss) return boss
+    const stock = defaultRaidBosses.bosses.find(entry => raidBossKey(entry) === raidBossKey(boss))
+    return stock ? { ...boss, ...stock, dropTable: boss.dropTable, replaceGlobalDrops: boss.replaceGlobalDrops } : boss
+  }) }
 }
 let raidBosses = defaultRaidBosses
 let queuedRaid
 let queuedCycleEvent
 let battleRetryAt = 0
-const raidDifficulties = { easy: ['Fácil', 'Easy'], medium: ['Normal', 'Normal'], hard: ['Difícil', 'Hard'], expert: ['Experta', 'Expert'] }
+const raidDifficulties = { easy: ['Fácil', 'Easy'], medium: ['Normal', 'Normal'], hard: ['Difícil', 'Hard'], expert: ['Difícil', 'Hard'] }
 let communityBattle
 let lastTeamWinner
 let previewBattle
@@ -378,7 +373,7 @@ function applyConfigFile(name, data, legacy = false) {
     case 'egg-pool': game.setEggPool(data); break
     case 'catch-rates': game.setSpeciesRules('catch', data); break
     case 'encounter-rarities': game.setSpeciesRules('rarity', data); break
-    case 'raid-bosses': data = raidBosses = validateRaidBosses(upgradeStockBlastoise(data)); break
+    case 'raid-bosses': data = raidBosses = validateRaidBosses(data); break
     case 'tmlearn': applyTmLearn(data, battleRules.moves); data = activeTmLearn(); break
     case 'mega-balance': applyMegaBalance(data); break
     default: throw new Error('Unsupported configuration')
@@ -1573,8 +1568,9 @@ function tickBattleSchedule() {
     const difficulty = raidDifficulties[queuedRaid.difficulty][Number(english)]
     const mega = megaForms[queuedRaid.megaForm]
     const name = mega ? megaName(mega) : manifest.species.find(item => Number(item.id) === queuedRaid.species).name
-    message = english ? name + ' · ' + difficulty + ' · raid starts in 1 minute. Set your team for a ' + game.config.raidDuration + '-second fight.' :
-      name + ' · dificultad ' + difficulty + ' · incursión en 1 minuto. Prepara tu equipo para una pelea de ' + game.config.raidDuration + ' segundos.'
+    const groupHint = queuedRaid.viewerTarget ? (english ? ' · Suggested viewers: ' : ' · Viewers recomendados: ') + queuedRaid.viewerTarget : ''
+    message = english ? name + ' · ' + difficulty + groupHint + ' · raid starts in 1 minute. Set your team for a ' + game.config.raidDuration + '-second fight.' :
+      name + ' · dificultad ' + difficulty + groupHint + ' · incursión en 1 minuto. Prepara tu equipo para una pelea de ' + game.config.raidDuration + ' segundos.'
   }
   queuedCycleEvent = due
   battleDueAt = now + 60_000

@@ -10,19 +10,14 @@ export function simEntry(id, level, dna) {
   return { id, stats, types, final, level, dna }
 }
 
-export const rotatingRaidIds = ['raid-easy', 'raid-normal', 'raid-hard']
-
 export function randomRaidBoss(bosses, available, random = Math.random) {
-  const rotation = rotatingRaidIds.flatMap(id => {
-    const boss = bosses.find(entry => entry.id === id && available(entry))
-    return boss ? [boss] : []
-  })
+  const rotation = bosses.filter(available)
   return rotation[Math.floor(random() * rotation.length)]
 }
 
 export function raidBossEntry(boss) {
   const [, , types] = battleSpecies(boss.species)
-  return { id: boss.species, name: boss.name, types: megaForms[boss.megaForm]?.types ?? types, level: 50, team: 'raid-boss', boss: true, stageHpFactor: boss.stageHpFactor, difficulty: boss.difficulty, raidArmor: boss.id === 'raid-hard',
+  return { id: boss.species, name: boss.name, types: megaForms[boss.megaForm]?.types ?? types, level: 50, team: 'raid-boss', boss: true, stageHpFactor: boss.stageHpFactor, raidViewerTarget: boss.viewerTarget, difficulty: boss.difficulty, raidArmor: ['hard', 'expert'].includes(boss.difficulty),
     raidStats: { ...boss.stats, maxHp: 100_000 }, bossMoves: boss.moves, bossUltimate: boss.ultimate, bossUltimatePp: boss.ultimatePp, margin: 230 }
 }
 

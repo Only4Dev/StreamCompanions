@@ -912,9 +912,16 @@ export function createBatchedBattle(entries, options, { boss, intermission = 2.4
   function begin(group, active) {
     eligible = group
     round++
+    const target = boss?.raidViewerTarget
+    const slots = active.length / (Math.max(3, group.length) * battleTeamSize)
+    const partyFactor = target ? .75 + .25 * slots : Math.max(.25, slots)
+    const minimumViewers = boss?.difficulty === 'hard' ? 10 : boss?.difficulty === 'medium' ? 4 : 3
+    // Extra Pokémon cannot make up for missing viewers, especially in Hard raids.
+    const missingViewers = Math.max(0, minimumViewers - group.length)
+    const damageFactor = target ? Math.min(1, Math.sqrt(group.length / target)) * .23 ** missingViewers : 1
     const stagedBoss = boss?.raidStats ? { ...boss, raidStats: { ...boss.raidStats,
-      damageReceivedScale: boss.raidStats.damageReceivedScale * .70,
-      maxHp: Math.max(1, Math.round(boss.raidStats.maxHp * .15 * (boss.stageHpFactor ?? 1) * Math.max(.25, active.length / (Math.max(3, group.length) * battleTeamSize)))) } } : boss
+      damageReceivedScale: boss.raidStats.damageReceivedScale * .70 * damageFactor,
+      maxHp: Math.max(1, Math.round(boss.raidStats.maxHp * .15 * (boss.stageHpFactor ?? 1) * partyFactor)) } } : boss
     const roundOptions = boss ? { raidDamageMultiplier: 3, raidHpPerViewer: 1.25, ...options,
       duration: options.raidStageSeconds ?? raidRoundSeconds, raid: true, stagedRaid: true } : options
     battle = createBattle(stagedBoss ? [...active, stagedBoss] : active, roundOptions)
@@ -1140,7 +1147,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const raidBaseHp = entry.boss ? profile?.chipHp ?? stats.maxHp : undefined
     if (!profile) stats.maxHp = Math.round(stats.maxHp * (entry.boss ? entry.hpBoost ?? 1 : hpMultiplier * (entry.hpBoost ?? 1)))
     if (raid && entry.boss) {
-      const viewerScale = stagedRaid ? 1 + (raidHpPerViewer - 1) * additionalViewers : raidHpPerViewer ** additionalViewers
+      const target = stagedRaid ? entry.raidViewerTarget : undefined
+      const scaledViewers = target ? target - 1 + Math.sqrt(Math.max(0, additionalViewers + 1 - target)) : additionalViewers
+      const viewerScale = stagedRaid ? 1 + (raidHpPerViewer - 1) * scaledViewers : raidHpPerViewer ** additionalViewers
       const spawnBonus = stagedRaid ? 1.05 + random() * .15 : 1
       stats.maxHp = clamp(Math.round(stats.maxHp * raidBossBaseHpMultiplier * viewerScale * spawnBonus), 1, Number.MAX_SAFE_INTEGER)
     }
@@ -2546,7 +2555,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         const recovered = Math.min(pressure, amount)
         defenderPressure.set(target, pressure - recovered)
         defenderRecovery += recovered / target.maxHp
-        if (defenderRecovery >= .50) {
+        if (defenderRecovery >= (armoredBoss.raidViewerTarget ? .24 : .50)) {
           armoredBoss.raidArmorActive = false
           defenderPressure.clear()
           onCombatEvent?.({ kind: 'raid-armor-break', time, source: source.index, target: armoredBoss.index })

@@ -2,7 +2,7 @@ import { abilitiesFor } from '../ui/abilities.js'
 import { maxLevel } from '../ui/levels.js'
 import { tmOptions } from '../ui/tm.js'
 import { createBatchedBattle, moveOptions, moves } from '../dev/battle.js'
-import { raidBossEntry, rotatingRaidIds, simEntry } from '../desktop/balance-sim.js'
+import { raidBossEntry, simEntry } from '../desktop/balance-sim.js'
 import roster from '../ui/raid-bosses.json' with { type: 'json' }
 
 const scenarios = {
@@ -54,8 +54,8 @@ if (!Number.isInteger(trials) || trials < 1 || trials > 100 || !Number.isInteger
   throw new Error('Expected 1–100 rounds and an integer seed')
 }
 
-function makeTeam({ team, points }, mode) {
-  return Array.from({ length: 4 }, (_, viewer) => team.map((slot, index) => {
+function makeTeam({ team, points }, mode, viewers) {
+  return Array.from({ length: viewers }, (_, viewer) => team.map((slot, index) => {
     const replaceTank = ['no-tank', 'offense'].includes(mode) ||
       viewer > 0 && ['one-tank', 'one-tank-one-healer'].includes(mode)
     const replaceHealer = ['no-healer', 'offense'].includes(mode) ||
@@ -76,10 +76,10 @@ function makeTeam({ team, points }, mode) {
   })).flat()
 }
 
-for (const id of rotatingRaidIds) {
-  const boss = raidBossEntry(roster.bosses.find(entry => entry.id === id))
+for (const [id, species] of Object.entries({ 'raid-easy': 1, 'raid-normal': 25, 'raid-hard': 9 })) {
+  const boss = raidBossEntry(roster.bosses.find(entry => !entry.id && entry.species === species))
   for (const mode of id === 'raid-hard' ? configurations : ['full']) {
-    const team = makeTeam(scenarios[id], mode)
+    const team = makeTeam(scenarios[id], mode, boss.raidViewerTarget)
     const total = { wins: 0, armorBreaks: 0, hpPercent: 0, time: 0, knockouts: 0, healing: 0, damage: 0, tankDamage: 0 }
     for (let trial = 0; trial < trials; trial++) {
       let seed = (firstSeed + trial * 17713) >>> 0

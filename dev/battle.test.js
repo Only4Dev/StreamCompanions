@@ -3,7 +3,7 @@ import { activeMegaBalance, battleLevelFactor, megaStats } from '../ui/megas.js'
 import raidRoster from '../ui/raid-bosses.json' with { type: 'json' }
 import test from 'node:test'
 import { activeLearnsets, addNewMovesToLegacyLearnsets, battleMovePp, battleSpecies, arenaBaseStats, createBattle, createBatchedBattle, createTeamDuelSeries, raidRoundSeconds, formAtLevel, moveOptions, movePp, moves, movesFor, hpColor, ultimateOptions, validBattleBehaviour, withBattleData } from './battle.js'
-import { randomRaidBoss } from '../desktop/balance-sim.js'
+import { raidBossEntry, randomRaidBoss } from '../desktop/balance-sim.js'
 import { nationalStats } from './national-stats.js'
 import { activeStatusMoves, applyStatusMoves } from './battle.js'
 
@@ -85,12 +85,31 @@ test('older learnsets drop Dragon Rally while keeping the four elemental auras',
   assert.ok(legacy.species[885].moves.some(([id]) => id === 'dragonaura'))
 })
 
-test('automatic raids select one of the three tuned bosses with equal slots', () => {
-  const available = () => true
-  for (const [roll, id] of [[0, 'raid-easy'], [.5, 'raid-normal'], [.99, 'raid-hard']]) {
-    assert.equal(randomRaidBoss(raidRoster.bosses, available, () => roll)?.id, id)
+test('a roster boss budgets HP for its recommended group and keeps the independent HP roll', () => {
+  const config = raidRoster.bosses.find(entry => entry.species === 9)
+  const boss = raidBossEntry(config)
+  const create = (viewers, roll) => {
+    const party = Array.from({ length: viewers }, (_, viewerId) => [25, 145, 242, 76].map(id =>
+      ({ ...example(id, 50), viewerId, team: 'party' }))).flat()
+    return createBatchedBattle(party, { random: () => roll, raidHpPerViewer: 2 }, { boss }).battle.actors.at(-1)
   }
-  assert.equal(randomRaidBoss(raidRoster.bosses, boss => boss.species === 9, () => 0)?.id, 'raid-hard')
+  const small = create(4, 0)
+  const recommended = create(config.viewerTarget, 0)
+  const strongRoll = create(config.viewerTarget, 1)
+  assert.equal(small.maxHp, recommended.maxHp)
+  assert.ok(small.damageReceivedScale < recommended.damageReceivedScale)
+  assert.ok(Math.abs(strongRoll.maxHp / recommended.maxHp - 1.20 / 1.05) < .0001)
+  assert.equal(strongRoll.damageReceivedScale, recommended.damageReceivedScale)
+  assert.ok(recommended.raidArmorActive)
+})
+
+test('automatic raids can select every available boss', () => {
+  for (const [index, boss] of raidRoster.bosses.entries()) {
+    const roll = (index + .5) / raidRoster.bosses.length
+    assert.equal(randomRaidBoss(raidRoster.bosses, () => true, () => roll), boss)
+  }
+  assert.equal(randomRaidBoss(raidRoster.bosses, boss => boss.species === 9, () => 0)?.species, 9)
+  assert.equal(randomRaidBoss(raidRoster.bosses, () => false), undefined)
 })
 
 test('two royale pools of ten send their winners into one final duel', () => {

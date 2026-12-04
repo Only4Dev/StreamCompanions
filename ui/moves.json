@@ -240,15 +240,18 @@
       "blizzard",
       "bubbles",
       "bulldoze",
+      "calmmind",
       "confusion",
       "crystalburst",
       "darkpulse",
       "dazzlinggleam",
       "dig",
       "discharge",
+      "dracojavelin",
       "dracometeor",
       "dragon",
       "dragonclaw",
+      "dragondance",
       "dragonpulse",
       "drainpunch",
       "dualchop",
@@ -257,6 +260,7 @@
       "fairy",
       "fireblast",
       "flamecharge",
+      "flareblitz",
       "flashcannon",
       "fly",
       "focus",
@@ -1584,6 +1588,7 @@
       "nombre": "Paz Mental",
       "descripcion": "Activa un efecto defensivo, de campo o de apoyo. · Ataque Especial +1 · Defensa Especial +1 · 10% por nivel hasta un máximo de 5",
       "categorias": [
+        "jefe",
         "tm",
         "mejora"
       ],
@@ -2072,7 +2077,8 @@
       "nombre": "Jabalina Dracónica",
       "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
-        "normal"
+        "normal",
+        "jefe"
       ],
       "tipo": "dragon",
       "clase": "physical",
@@ -2177,6 +2183,7 @@
       "descripcion": "Potencia el ataque y la velocidad del usuario. · Ataque +1 · Velocidad +1 · 10% por nivel hasta un máximo de 5",
       "categorias": [
         "normal",
+        "jefe",
         "tm",
         "mejora"
       ],
@@ -2917,6 +2924,7 @@
       "nombre": "Envite Ígneo",
       "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
       "categorias": [
+        "jefe",
         "tm"
       ],
       "tipo": "fire",
