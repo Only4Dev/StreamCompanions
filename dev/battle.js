@@ -2542,11 +2542,11 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     target.hp += amount
     if (amount > 0) {
       const pressure = defenderPressure.get(target) ?? 0
-      if (armoredBoss?.raidArmorActive && pressure > 0 && source !== target && sameSquad(source, target)) {
+      if (armoredBoss?.raidArmorActive && pressure > 0 && raw >= target.maxHp * .20 && !periodic && source !== target && sameSquad(source, target)) {
         const recovered = Math.min(pressure, amount)
         defenderPressure.set(target, pressure - recovered)
         defenderRecovery += recovered / target.maxHp
-        if (defenderRecovery >= .65) {
+        if (defenderRecovery >= .50) {
           armoredBoss.raidArmorActive = false
           defenderPressure.clear()
           onCombatEvent?.({ kind: 'raid-armor-break', time, source: source.index, target: armoredBoss.index })

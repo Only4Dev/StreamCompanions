@@ -992,7 +992,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           width / 2, height * .22, 47, '#ffe7a6')
       }
       if (battle.raidArmorActive && !battle.over) {
-        label(context, state.bot?.language === 'en' ? 'Armor active · Heal defenders' : 'Armadura activa · Cura a los defensores',
+        label(context, state.bot?.language === 'en' ? 'Armor active · Use strong heals on defenders' : 'Armadura activa · Usa curaciones fuertes en defensores',
           width / 2, height * .28, 26, '#a9dfff')
       }
       if (battle.challengeTitle && battle.time < 3) {

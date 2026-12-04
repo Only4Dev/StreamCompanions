@@ -1573,8 +1573,8 @@ function tickBattleSchedule() {
     const difficulty = raidDifficulties[queuedRaid.difficulty][Number(english)]
     const mega = megaForms[queuedRaid.megaForm]
     const name = mega ? megaName(mega) : manifest.species.find(item => Number(item.id) === queuedRaid.species).name
-    message = english ? name + ' · ' + difficulty + ' · raid starts in 1 minute. Set your team for a 30-second fight.' :
-      name + ' · dificultad ' + difficulty + ' · incursión en 1 minuto. Prepara tu equipo para una pelea de 30 segundos.'
+    message = english ? name + ' · ' + difficulty + ' · raid starts in 1 minute. Set your team for a ' + game.config.raidDuration + '-second fight.' :
+      name + ' · dificultad ' + difficulty + ' · incursión en 1 minuto. Prepara tu equipo para una pelea de ' + game.config.raidDuration + ' segundos.'
   }
   queuedCycleEvent = due
   battleDueAt = now + 60_000
