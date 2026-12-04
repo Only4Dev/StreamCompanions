@@ -78,11 +78,11 @@ const categoryTabs = (en, items) => '<div class="portal-tabs" role="tablist" dat
   itemGroups(en).split('|').map(entry => entry.split(':')).filter(([id]) => items.some(item => itemGroup(item) === id))
     .map(([id, label], index) => '<button type="button" role="tab" data-filter="' + id + '" aria-selected="' + (index === 0) + '">' + label + '</button>').join('') +
   '</div>'
-function pokemonOption(name, sprite, selected = false, rules) {
+function pokemonOption(name, sprite, selected = false, xp) {
   const id = dexByName.get(name.replace(/ ✦$/, ''))
   return '<option value="' + escape(name) + '" data-species="' + (id ?? 0) + '" data-sprite="' + escape(sprite ?? (id ? encounterSprite(id, name.endsWith(' ✦')) : '')) +
-    '" data-portrait-fallback="' + portraitPath(id, false) + '" data-portrait="' + portraitPath(id, name.endsWith(' ✦')) + '" data-group="' + (id ? dexBattleRoles(id, tmOptions(id, rules?.tmlearn)).join(' ') : '') + '"' +
-    (selected ? ' selected' : '') + '>' + escape(name) + '</option>'
+    '" data-portrait-fallback="' + portraitPath(id, false) + '" data-portrait="' + portraitPath(id, name.endsWith(' ✦')) + '" data-group="' + (id ? dexBattleRoles(id, tmOptions(id)).join(' ') : '') + '"' +
+    (xp === undefined ? '' : ' data-level="' + level(xp) + '"') + (selected ? ' selected' : '') + '>' + escape(name) + '</option>'
 }
 
 const rarityLabels = {
@@ -396,7 +396,7 @@ async function renderLiveGame(request, db, url, language) {
     '<label class="live-ball"><input type="radio" name="ball" value="' + type + '" required' +
     (type === firstAvailable ? ' checked' : '') + (balls[type] > 0 ? '' : ' disabled') + '>' +
     itemIcon(icon) + '<span>' + name + '</span><strong data-ball-count>×' + escape(balls[type] ?? 0) + '</strong></label>').join('')
-  const creatures = Object.keys(collection).map(name => pokemonOption(name)).join('')
+  const creatures = Object.keys(collection).map(name => pokemonOption(name, undefined, false, collection[name])).join('')
   const noEncounter = en ? 'No Pokémon available to catch.' : 'No hay un Pokémon disponible para capturar.'
   return '<section class="sheet" id="play-web" data-web-game data-waiting="' + (en ? 'Sending action…' : 'Enviando acción…') +
     '" data-failed="' + (en ? 'Could not send the action. Try again.' : 'No se pudo enviar la acción. Intenta de nuevo.') +
@@ -550,9 +550,9 @@ function renderPage(body, status, language, theme, url, signedIn) {
   headers.append('Set-Cookie', cookie('sc_lang', language, 31_536_000))
   headers.append('Set-Cookie', cookie('sc_theme', theme, 31_536_000))
   return new Response('<!doctype html><html lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
-    '<title>Stream Companions</title><link rel="stylesheet" href="/assets/portal-v8.css"><link rel="preload" href="/assets/portal-controls.js?v=13" as="script">' +
+    '<title>Stream Companions</title><link rel="stylesheet" href="/assets/portal-v9.css"><link rel="preload" href="/assets/portal-controls.js?v=14" as="script">' +
     '<main>' + (signedIn ? '<header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
-    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' : '') + body + policyLinks(language === 'en') + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=13" defer></script></main></html>', { status, headers })
+    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' : '') + body + policyLinks(language === 'en') + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=14" defer></script></main></html>', { status, headers })
 }
 
 function redirect(location, cookies) {
@@ -650,7 +650,7 @@ export async function portal(request, url, env) {
     'Cache-Control': asset.immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
     'X-Content-Type-Options': 'nosniff'
   } })
-  if (request.method === 'GET' && ['/assets/portal-v1.css', '/assets/portal-v2.css', '/assets/portal-v3.css', '/assets/portal-v4.css', '/assets/portal-v5.css', '/assets/portal-v6.css', '/assets/portal-v7.css', '/assets/portal-v8.css'].includes(url.pathname)) {
+  if (request.method === 'GET' && ['/assets/portal-v1.css', '/assets/portal-v2.css', '/assets/portal-v3.css', '/assets/portal-v4.css', '/assets/portal-v5.css', '/assets/portal-v6.css', '/assets/portal-v7.css', '/assets/portal-v8.css', '/assets/portal-v9.css'].includes(url.pathname)) {
     return new Response(portalStyles + dexStyles + providerStyles + languageStyles + helpStyles + darkStyles + mobileStyles + liveReactionStyles + portalControlStyles + '.platform-beta{background:#2c5d46;color:#d0ffe1;border-radius:99px;padding:2px 6px}', { headers: {
       'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff'
     } })
@@ -735,7 +735,7 @@ export async function portal(request, url, env) {
         for (const link of links()) {
           const target = new URL(link.href);
           const dimension = link.dataset.dexControl || link.closest('[data-dex-control]').dataset.dexControl;
-          for (const key of ['region', 'role', 'caught', 'q']) {
+          for (const key of ['region', 'role', 'caught', 'q', 'minLevel', 'maxLevel']) {
             if (key === dimension) continue;
             if (current.has(key)) target.searchParams.set(key, current.get(key));
             else target.searchParams.delete(key);
@@ -759,16 +759,20 @@ export async function portal(request, url, env) {
         const terms = (current.get('q') || '').normalize('NFKD').replace(/\\p{M}/gu, '').toLowerCase().trim().split(/\\s+/).filter(Boolean);
         const region = current.get('region');
         const role = current.get('role');
+        const min = Number(current.get('minLevel')) || 1;
+        const max = Number(current.get('maxLevel')) || ${maxLevel};
+        const ranged = current.has('minLevel') || current.has('maxLevel');
         let matches = 0;
         highlight(null);
         for (const card of cards) {
           const visible = (terms.length ? terms.every(term => card.dataset.dexSearch.includes(term)) : region === 'all' || card.dataset.dexRegion === region) &&
             (!role || card.dataset.dexRoles.split(' ').includes(role)) &&
-            (!current.has('caught') || card.classList.contains('owned'));
+            (!current.has('caught') || card.classList.contains('owned')) &&
+            (!ranged || (card.dataset.dexLevels || '').split(' ').some(value => Number(value) >= min && Number(value) <= max));
           card.toggleAttribute('data-dex-hidden', !visible);
           if (visible) matches++;
         }
-        feedback.textContent = terms.length ? (matches ? matches + ' ' + feedback.dataset.results : feedback.dataset.empty) : '';
+        feedback.textContent = terms.length || ranged ? (matches ? matches + ' ' + feedback.dataset.results : feedback.dataset.empty) : '';
       }
       function schedule() {
         clearTimeout(timer);
@@ -776,6 +780,11 @@ export async function portal(request, url, env) {
         const query = form.elements.q.value.trim();
         if (query) url.searchParams.set('q', query);
         else url.searchParams.delete('q');
+        for (const key of ['minLevel', 'maxLevel']) {
+          const input = form.elements[key];
+          if (input.value && input.validity.valid) url.searchParams.set(key, input.value);
+          else url.searchParams.delete(key);
+        }
         desired = url;
         timer = setTimeout(() => update(url, false), 60);
       }
@@ -809,10 +818,10 @@ export async function portal(request, url, env) {
       window.addEventListener('popstate', () => {
         clearTimeout(timer);
         desired = dexUrl();
-        form.elements.q.value = desired.searchParams.get('q') || '';
+        for (const key of ['q', 'minLevel', 'maxLevel']) form.elements[key].value = desired.searchParams.get(key) || '';
         void update(desired, false);
       });
-      form.elements.q.addEventListener('input', schedule);
+      for (const key of ['q', 'minLevel', 'maxLevel']) form.elements[key].addEventListener('input', schedule);
       form.addEventListener('submit', event => { event.preventDefault(); schedule(); });
     `, { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } })
   }
@@ -2307,6 +2316,13 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     for (const row of eggs.results) eggAcquired.set(row.dex, row.acquired)
   }
   const compactDex = tab === 'dex' && getCookie(request, 'sc_dex_catalog') === '1' && !url.searchParams.has('dexFull')
+  const dexLevel = key => {
+    const value = Number(url.searchParams.get(key))
+    return Number.isInteger(value) && value >= 1 && value <= maxLevel ? value : undefined
+  }
+  const minDexLevel = dexLevel('minLevel')
+  const maxDexLevel = dexLevel('maxLevel')
+  const filterDexLevels = minDexLevel !== undefined || maxDexLevel !== undefined
   const dexQuery = (url.searchParams.get('q') ?? '').trim().slice(0, 80)
   const terms = dexSearchText(dexQuery).split(/\s+/).filter(Boolean)
   let dexMatches = 0
@@ -2332,8 +2348,11 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const owned = normal !== undefined || shiny !== undefined || regionalForms.some(form =>
       Object.hasOwn(collection, form.name) || Object.hasOwn(collection, form.name + ' ✦'))
     const dexRegion = blueprint.region
+    const ranks = [normal, shiny, ...regionalForms.flatMap(({ name }) => [collection[name], collection[name + ' ✦']])]
+      .filter(xp => xp !== undefined).map(level)
     const visible = (terms.length ? terms.every(term => search.includes(term)) : region[0] === 'all' || dexRegion === region[0]) &&
-      (role === 'all' || roles.split(' ').includes(role)) && (!caughtOnly || owned)
+      (role === 'all' || roles.split(' ').includes(role)) && (!caughtOnly || owned) &&
+      (!filterDexLevels || ranks.some(rank => rank >= (minDexLevel ?? 1) && rank <= (maxDexLevel ?? maxLevel)))
     if (visible) dexMatches++
     if (compactDex && !owned && !shinyCaptures[dex] && !regionalForms.some(form => shinyCaptures[form.id]) &&
       !familyLinks(dex).some(([id]) => Object.hasOwn(collection, speciesName(id)) || Object.hasOwn(collection, speciesName(id) + ' ✦'))) return ''
@@ -2363,6 +2382,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const memberAbility = owned ? activeAbility(memberId, selectedAbilities[member], abilityRoster) : null
     return '<li class="slot ' + (owned ? 'owned' : 'locked') + legendaryDexClass(dex) + '" data-dex-id="' + dex + '" data-family="' + familyRoot(dex) + '" data-group="' + blueprint.types + '"' +
       (' data-dex-region="' + dexRegion + '" data-dex-roles="' + roles + '" data-dex-search="' + escape(search) + '"' +
+        (ranks.length ? ' data-dex-levels="' + [...new Set(ranks)].join(' ') + '"' : '') +
         (visible ? '' : ' data-dex-hidden')) +
       (isNew ? ' data-dex-new="' + dex + '" data-acquired="' + acquired + '"><span class="dex-new">' + (en ? 'NEW' : 'NUEVO') + '</span>' : '>') + '<span class="dex-number">#' +
       String(regionalBase.get(dex) ?? dex).padStart(3, '0') + '</span>' +
@@ -2373,7 +2393,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       shinyProgress + (shinyProgress ? helpHint(countLabel, en ? 'Catch ' + shinyCaptureGoal + ' to unlock the shiny variant.' : 'Captura ' + shinyCaptureGoal + ' para desbloquear la variante shiny.') : '') +
       '<div class="variants">' + (details || '<span>' + t("Sin capturar") + '</span>') + '</div></li>'
   }).join('')) : ''
-  const dexStatus = terms.length ? dexMatches ? dexMatches + (en ? ' results' : ' resultados') : (en ? 'No matches' : 'Sin coincidencias') : ''
+  const dexStatus = terms.length || filterDexLevels ? dexMatches ? dexMatches + (en ? ' results' : ' resultados') : (en ? 'No matches' : 'Sin coincidencias') : ''
   const updated = new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'es-PE', {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima'
   }).format(selected.updated_at)
@@ -2397,7 +2417,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       const id = dexByName.get(name.replace(/ ✦$/, ''))
       return id ? [[name, encounterSprite(id, name.endsWith(' ✦'))]] : []
     }))
-    const teamOptions = [...teamSprites].map(([name, sprite]) => pokemonOption(name, sprite)).join('')
+    const teamOptions = [...teamSprites].map(([name, sprite]) => pokemonOption(name, sprite, false, collection[name])).join('')
     const slotNames = en ? ['Lead', 'Teammate', 'Third slot', 'Fourth slot'] : ['Líder', 'Compañero', 'Tercer puesto', 'Cuarto puesto']
     teamPage = '<section class="sheet"><h2>' + (en ? 'Battle team' : 'Equipo de batalla') + ' ' + helpHint('Battle team', en ? 'These Pokémon participate in battle events.' : 'Estos Pokémon participan en los eventos de batalla.') + '</h2><p>' +
       (en ? 'Choose up to four Pokémon from different evolution lines. If your team is empty, your summoned Pokémon leads.' : 'Elige hasta cuatro Pokémon de líneas evolutivas distintas. Si dejas el equipo vacío, tu Pokémon invocado ocupa el primer puesto.') +
@@ -2416,7 +2436,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
           (en ? 'Loading…' : 'Cargando…') + '" data-saved="' + (en ? 'Moves saved.' : 'Ataques guardados.') +
           '" data-save-failed="' + (en ? 'Could not save the moveset.' : 'No se pudieron guardar los ataques.') + '" data-failed="' + (en ? 'Could not load the moveset.' : 'No se pudieron cargar los ataques.') + '"></div></details>' +
           '<label>' + slot + '<select data-picker="pokemon" form="save-battle-team" name="pokemon' + index + '"><option value="">' + (en ? 'Choose Pokémon' : 'Elige un Pokémon') + '</option>' +
-          (sprite ? pokemonOption(name, sprite, true) : '') + '</select></label>' +
+          (sprite ? pokemonOption(name, sprite, true, collection[name]) : '') + '</select></label>' +
           '<label class="team-item"><span class="team-item-icon"><img data-team-item width="36" height="36" alt="" hidden></span>' + (en ? 'Held item' : 'Objeto equipable') + '<select data-picker="equipment" data-team-equipment form="save-battle-team" name="item' + index + '"><option value="">' +
           (en ? 'None' : 'Ninguno') + '</option>' + availableItems.map(item => '<option value="' + escape(item) + '" data-icon="' + escape(itemImage(item)) + '" data-group="' + itemGroup(item) + '"' +
             (Object.hasOwn(megaForms, item) ? ' data-requires-species="' + megaForms[item].id + '"' : '') +
@@ -2434,7 +2454,10 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     '<input type="hidden" name="community" value="' + escape(selected.community_id) + '"><input type="hidden" name="region" value="' + escape(region[0]) + '">' +
     (caughtOnly ? '<input type="hidden" name="caught" value="1">' : '') +
     '<label>' + (en ? 'Search all regions' : 'Buscar en todas las regiones') + '<input type="search" name="q" maxlength="80" autocomplete="off" placeholder="' +
-    (en ? 'Name or Pokédex number' : 'Nombre o número de Pokédex') + '" value="' + escape(dexQuery) + '"></label></form>' +
+    (en ? 'Name or Pokédex number' : 'Nombre o número de Pokédex') + '" value="' + escape(dexQuery) + '"></label><div class="level-range" role="group" aria-label="' + (en ? 'Level range' : 'Rango de nivel') + '">' +
+    [['minLevel', 'Lv. mín.', 'Lv. min', minDexLevel], ['maxLevel', 'Lv. máx.', 'Lv. max', maxDexLevel]].map(([name, es, english, value]) =>
+      '<label>' + (en ? english : es) + '<input type="number" name="' + name + '" min="1" max="' + maxLevel +
+      '" inputmode="numeric" value="' + (value ?? '') + '"></label>').join('') + '</div></form>' +
     '<p class="meta dex-search-status" data-dex-search-status role="status" data-results="' + (en ? 'results' : 'resultados') +
     '" data-empty="' + (en ? 'No matches' : 'Sin coincidencias') + '" data-error="' + (en ? 'Search unavailable' : 'No se pudo buscar') + '">' +
     dexStatus + '</p>'
@@ -2445,7 +2468,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       (compactDex ? '<template data-dex-patches data-dex-roles="' + escape(JSON.stringify(customDexRoles)) + '">' + slots +
         '</template><noscript><a href="?' + escape(new URLSearchParams({community: selected.community_id, tab: 'dex', region: region[0], dexFull: '1'})) +
         '">' + (en ? 'Open Pokédex' : 'Abrir Pokédex') + '</a></noscript>' : '') +
-      '</section><script src="/assets/dex-new.js" defer></script><script type="module" src="/assets/dex-search.js?v=7"></script>'
+      '</section><script src="/assets/dex-new.js" defer></script><script type="module" src="/assets/dex-search.js?v=8"></script>'
       : tab === 'team' ? teamPage : tab === 'overview' ? overview : tab === 'shop' ? shopPage : tab === 'craft' ? craftPage : inventoryPage) +
     '<div class="toolbar"><p class="meta">' + (updated ? t('Última sincronización · ') + escape(updated) + ' (Lima)' : t('Todavía no hay progreso sincronizado')) +
     '</p></div>')

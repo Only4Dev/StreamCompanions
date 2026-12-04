@@ -385,13 +385,19 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const savedPayload = db.prepare("SELECT payload FROM viewer_progress WHERE viewer_id = 'twitch:1'").get().payload
   const largeAlbum = JSON.parse(savedPayload)
   Object.assign(largeAlbum.collection, Object.fromEntries(dexEntries.map(([id]) => [speciesName(id), 0])))
+  largeAlbum.collection['Galarian Ponyta'] = 120 * 17 ** 2
   db.prepare("UPDATE viewer_progress SET payload = ? WHERE viewer_id = 'twitch:1'").run(JSON.stringify(largeAlbum))
+  const rangedDex = await worker.fetch(new Request(base + '/?community=stream&region=all&minLevel=18&maxLevel=18', { headers: cookie }), { DB: D1 })
+  const rangedHtml = await rangedDex.text()
+  assert.match(rangedHtml, /data-dex-id="10162"[^>]*data-dex-levels="18"(?![^>]*data-dex-hidden)/)
+  assert.match(rangedHtml, /data-dex-id="19"[^>]*data-dex-hidden/)
   const teamViews = await Promise.all(Array.from({ length: 12 }, authTeamPage))
   for (const response of teamViews) {
     assert.equal(response.status, 200)
     const html = await response.text()
     assert.equal((html.match(/id="team-pokemon-catalog"/g) ?? []).length, 1)
     assert.equal((html.match(/<option value="Galarian Ponyta"/g) ?? []).length, 1)
+    assert.match(html, /<option value="Galarian Ponyta"[^>]*data-level="18"/)
   }
   assert.match((await saveSlots({ pokemon0: 'Galarian Ponyta' })).headers.get('Location'), /team=saved/)
   assert.match(await (await authTeamPage()).text(), /value="Galarian Ponyta"[^>]* selected>/)

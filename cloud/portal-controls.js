@@ -1,3 +1,5 @@
+import { maxLevel } from '../ui/levels.js'
+
 export const portalControlStyles = `
 @keyframes portal-fallback-reveal{to{visibility:visible}}
 html:not([data-portal-ready]) :is(.move-options,[data-portal-page],select[data-picker]){visibility:hidden;animation:portal-fallback-reveal 0s 1s forwards}
@@ -6,6 +8,7 @@ html:not([data-portal-ready]) :is(.move-options,[data-portal-page],select[data-p
 [data-theme="dark"] .wallet-badge{color:#fff;background:#24483f}
 .egg-layout .egg-purchase-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;width:100%}.egg-layout .egg-purchase-options form{display:flex;min-width:0;margin:0}.egg-layout .egg-purchase-options button{min-height:48px;height:100%;padding-inline:5px}
 .shop-grid>li{grid-template-rows:auto auto auto 1fr;align-content:stretch}.shop-grid>li>form,.shop-grid>li>.egg-purchase-options{align-self:end}.shop-grid>li:has(>form){display:flex;flex-direction:column;align-items:center}.shop-grid>li:has(>form)>form{margin-top:auto}.shop-grid>li:has(>form)>small{order:-1}
+.dex-search{display:flex;flex-wrap:wrap;gap:.65rem 1rem;align-items:end}.dex-search>label{flex:1 1 18rem}.level-range{display:flex;flex-wrap:wrap;gap:.55rem;align-items:end}.level-range label{display:grid;gap:.35rem;font-size:.82rem;font-weight:600}.level-range input,.portal-picker .level-range input{width:5rem;box-sizing:border-box;padding:.55rem .6rem;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:.6rem}.portal-picker .level-range{margin:.65rem 0}.picker-caption{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:.15rem .35rem;line-height:1.1}.picker-level{color:var(--ink);font-size:.72em;font-variant-numeric:tabular-nums;opacity:.8}
 .portal-picker{box-sizing:border-box;inline-size:min(620px,calc(100vw - 24px));max-inline-size:none;overflow-y:auto;scrollbar-gutter:stable}.portal-picker .picker-grid{grid-template-rows:repeat(3,6.25rem);grid-auto-rows:6.25rem}.portal-picker .portal-pagination{margin-bottom:0}.portal-picker .portal-pagination[hidden]{display:grid!important;visibility:hidden}
 [data-initial-item-tabs]:has(button[data-filter="boost"][aria-selected="true"])+[data-groups]>:not([data-group="boost"]),[data-initial-item-tabs]:has(button[data-filter="battle"][aria-selected="true"])+[data-groups]>:not([data-group="battle"]),[data-initial-item-tabs]:has(button[data-filter="berry"][aria-selected="true"])+[data-groups]>:not([data-group="berry"]),[data-initial-item-tabs]:has(button[data-filter="mega"][aria-selected="true"])+[data-groups]>:not([data-group="mega"]){display:none!important}
 .portal-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.portal-tabs button{background:var(--paper);color:var(--ink);box-shadow:none;padding:6px 12px}.portal-tabs button[aria-selected="true"]{background:var(--mint);color:#19332d}[data-theme="dark"] .portal-tabs button[aria-selected="true"],[data-theme="dark"] .portal-filters button[aria-pressed="true"]{color:#fff}.live-companion{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);position:relative}.live-companion>form:nth-of-type(2){grid-column:1}.companion-display{grid-column:2;grid-row:1/3;margin:0;align-self:start;text-align:center;overflow-wrap:anywhere}.companion-portrait{display:block;margin:0 auto;width:80px;height:80px;object-fit:contain;image-rendering:pixelated}.portal-filters button[aria-pressed="false"]{background:var(--paper);color:var(--ink)}
@@ -207,6 +210,15 @@ export const portalControls = String.raw`(function mountPortalControls() {
           select.dispatchEvent(new Event('change', { bubbles: true }))
           dialog.close()
         })
+        if (isPokemon && option.dataset.level) {
+          const caption = document.createElement('span')
+          caption.className = 'picker-caption'
+          const rank = document.createElement('small')
+          rank.className = 'picker-level'
+          rank.textContent = 'Lv. ' + option.dataset.level
+          caption.append(rank, option.textContent)
+          choice.replaceChildren(caption)
+        }
         choice.dataset.group = option.dataset.group || ''
         choice.setAttribute('aria-pressed', String(option.selected))
         const source = option.dataset.portrait || option.dataset.sprite || option.dataset.icon
@@ -230,12 +242,37 @@ export const portalControls = String.raw`(function mountPortalControls() {
       dialog.append(header, search, grid)
       document.body.append(dialog)
       let active = []
+      const bounds = []
+      if (isPokemon) {
+        const range = document.createElement('div')
+        range.className = 'level-range'
+        range.setAttribute('role', 'group')
+        range.setAttribute('aria-label', l('Rango de nivel', 'Level range'))
+        for (const text of [l('Lv. mín.', 'Lv. min'), l('Lv. máx.', 'Lv. max')]) {
+          const label = document.createElement('label')
+          const input = document.createElement('input')
+          input.type = 'number'
+          input.min = '1'
+          input.max = String(${maxLevel})
+          input.inputMode = 'numeric'
+          label.append(text, input)
+          range.append(label)
+          bounds.push(input)
+        }
+        search.after(range)
+      }
       const refresh = pager(grid, 9, 'after', {
         card: makeChoice,
         rows: () => {
           const query = normalized(search.value.trim())
-          return rows.filter(option => normalized(option.textContent).includes(query) &&
-            (!active.length || option.dataset.group?.split(' ').some(group => active.includes(group))))
+          const [min, max] = bounds.map(input => input.validity.valid ? input.valueAsNumber : NaN)
+          const ranged = Number.isFinite(min) || Number.isFinite(max)
+          return rows.filter(option => {
+            const rank = Number(option.dataset.level)
+            return (!ranged || rank >= (min || 1) && rank <= (max || ${maxLevel})) &&
+              normalized(option.textContent).includes(query) &&
+              (!active.length || option.dataset.group?.split(' ').some(group => active.includes(group)))
+          })
         }
       })
       const update = () => refresh(true)
@@ -243,6 +280,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
         [['boost', l('Potenciadores', 'Boost items')], ['battle', l('Combate', 'Battle items')], ['berry', l('Bayas', 'Berries')], ['mega', l('Megapiedras', 'Mega Stones')]]
       filterBar(grid, [['', l('Todos', 'All')], ...groups.filter(([id]) => rows.some(option => option.dataset.group?.split(' ').includes(id)))], selected => { active = selected; update() }, 'tabs')
       search.addEventListener('input', update)
+      for (const input of bounds) input.addEventListener('input', update)
       dialog.addEventListener('close', () => { dialog.remove(); launch.focus() }, { once: true })
       dialog.showModal()
       search.focus()
