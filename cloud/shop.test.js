@@ -14,7 +14,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
   for (const migration of ['0001_sync', '0002_portal', '0003_viewer_login', '0004_accounts', '0005_movesets', '0006_kick',
-    '0007_held_items', '0008_community_owners', '0009_shop', '0010_shop_prices', '0011_unlink', '0012_account_erasure', '0013_dna_boosters', '0014_viewer_generations', '0015_stream_status', '0018_shop_quantity', '0019_web_game', '0020_portal_announcements', '0021_shiny_cue', '0022_shop_hatch', '0023_shop_expiry', '0024_dex_seen', '0025_admin', '0026_web_encounter_portrait', '0027_web_action_cooldown', '0028_battle_teams', '0029_ability_rosters', '0030_game_data', '0032_recent_stream_status']) {
+    '0007_held_items', '0008_community_owners', '0009_shop', '0010_shop_prices', '0011_unlink', '0012_account_erasure', '0013_dna_boosters', '0014_viewer_generations', '0015_stream_status', '0018_shop_quantity', '0019_web_game', '0020_portal_announcements', '0021_shiny_cue', '0022_shop_hatch', '0023_shop_expiry', '0024_dex_seen', '0025_admin', '0026_web_encounter_portrait', '0027_web_action_cooldown', '0028_battle_teams', '0029_ability_rosters', '0030_game_data', '0032_recent_stream_status', '0033_private_chat_diagnostics']) {
     db.exec(await readFile(new URL('./migrations/' + migration + '.sql', import.meta.url), 'utf8'))
   }
   const D1 = {
@@ -37,6 +37,19 @@ test('a signed-in viewer can submit one shop order while their device is online'
   db.prepare('INSERT INTO devices (key_hash, community_id) VALUES (?, ?)').run(hash, 'stream')
   db.prepare('INSERT INTO viewer_progress VALUES (?, ?, ?, ?, ?)').run('stream', 'twitch:1', 1, JSON.stringify({ collection: {}, balls: { normal: 5, great: 0, ultra: 0, master: 0 }, pokeDollars: 500 }), 0)
   const base = 'https://example.test'
+  const diagnosticUrl = base + '/api/chat-diagnostics'
+  const diagnosticAuth = { Authorization: 'Bearer ' + token }
+  const postDiagnostics = (events, headers) => worker.fetch(new Request(diagnosticUrl, {
+    method: 'POST', headers, body: JSON.stringify({ events })
+  }), { DB: D1 })
+  const sample = { platform: 'kick', kind: 'reply', result: 'failed', queueMs: 4400, sendMs: 12000, message: 'sensitive text' }
+  assert.equal((await postDiagnostics([sample], {})).status, 401)
+  assert.equal((await postDiagnostics([{ ...sample, sendMs: -1 }], diagnosticAuth)).status, 400)
+  assert.equal((await postDiagnostics([sample], diagnosticAuth)).status, 204)
+  assert.equal((await worker.fetch(new Request(diagnosticUrl, { headers: diagnosticAuth }), { DB: D1 })).status, 404)
+  const storedDiagnostic = db.prepare('SELECT community_id, events FROM private_chat_diagnostics').get()
+  assert.equal(storedDiagnostic.community_id, 'stream')
+  assert.deepEqual(JSON.parse(storedDiagnostic.events), [{ platform: 'kick', kind: 'reply', result: 'failed', queueMs: 4400, sendMs: 12000 }])
   const device = (method, body, prices, bulk = false) => worker.fetch(new Request(base + '/api/shop', {
     method, headers: { Authorization: 'Bearer ' + token, ...(prices && { 'X-Shop-Prices': JSON.stringify(prices) }), ...(bulk && { 'X-Shop-Quantity': bulk === 2 ? '2' : '1' }) }, body: body && JSON.stringify(body)
   }), { DB: D1 })

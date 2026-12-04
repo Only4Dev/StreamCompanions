@@ -61,7 +61,7 @@ async function registerDevice(request, db) {
   return device ? json({ community: device.community_id }) : json({ error: 'community already paired' }, 409)
 }
 
-async function readBatch(request, key = 'viewers') {
+async function readBatch(request, key = 'viewers', maxBytes = 1_600_000) {
   const reader = request.body?.getReader()
   if (!reader) return null
   const decoder = new TextDecoder()
@@ -71,7 +71,7 @@ async function readBatch(request, key = 'viewers') {
     const { value, done } = await reader.read()
     if (done) break
     bytes += value.byteLength
-    if (bytes > 1_600_000) {
+    if (bytes > maxBytes) {
       await reader.cancel()
       return null
     }
@@ -395,6 +395,29 @@ export default {
     if (request.method === 'GET' && path === '/api/health') {
       const migration = await env.DB.prepare('SELECT version FROM schema_version WHERE version = 1').first()
       return json({ status: migration ? 'ok' : 'unavailable' }, migration ? 200 : 503)
+    }
+    if (path === '/api/chat-diagnostics') {
+      if (request.method !== 'POST') return new Response(null, { status: 404 })
+      const device = await authorizedDevice(request, env.DB)
+      if (!device) return new Response(null, { status: 401 })
+      let input
+      try { input = await readBatch(request, 'events', 6144) } catch { return new Response(null, { status: 400 }) }
+      const kinds = ['ingress', 'reply']
+      const results = ['sent', 'failed', 'expired', 'queueFull', 'kickPermission', 'kickRateLimited', 'kickRejected', 'kickSameAccount', 'kickUnavailable']
+      const duration = value => value == null || Number.isSafeInteger(value) && value >= 0 && value <= 600_000
+      if (!Array.isArray(input) || !input.length || input.length > 24 || input.some(event => !event ||
+          !['kick', 'twitch'].includes(event.platform) || !kinds.includes(event.kind) || !results.includes(event.result) ||
+          !duration(event.queueMs) || !duration(event.sendMs) || !duration(event.receivedMs))) {
+        return new Response(null, { status: 400 })
+      }
+      const events = input.map(({platform, kind, result, queueMs, sendMs, receivedMs}) =>
+        ({ platform, kind, result, queueMs, sendMs, receivedMs }))
+      const bucket = Math.floor(Date.now() / 60_000)
+      await env.DB.batch([
+        env.DB.prepare('INSERT OR IGNORE INTO private_chat_diagnostics VALUES (?, ?, ?)').bind(device.community_id, bucket, JSON.stringify(events)),
+        env.DB.prepare('DELETE FROM private_chat_diagnostics WHERE bucket < ?').bind(bucket - 1440)
+      ])
+      return new Response(null, { status: 204 })
     }
     if (request.method === 'POST' && path === '/api/stream-status') {
       const device = await authorizedDevice(request, env.DB)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.5
+
+- Process incoming Kick and Twitch commands independently from slow bot replies.
+- Report slow and failed chat operations privately with timing and error codes.
+
 ## 1.3.4
 
 - Rotate all 50 raid bosses with individual stats, moves and viewer recommendations for Easy, Normal and Hard.

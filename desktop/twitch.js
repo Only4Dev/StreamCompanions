@@ -1,4 +1,5 @@
 import { normalizeCommand } from './commands.js'
+import { createChatReplyQueue } from './chat-replies.js'
 import { botCategory, chatBotEnabled, botResponse, botSignature, defaultBot, formatBotReply } from '../ui/bot-copy.js'
 
 const oauth = 'https://id.twitch.tv/oauth2/'
@@ -72,7 +73,7 @@ export function twitchChatHandler({ owner, follows, command, reply, webUrl, getB
   }
 }
 
-export function connectTwitch({ clientId, announceCode, onStatus, onAuthorized, command, webUrl, getBot, isRunning, savedToken, saveToken = () => {}, sendOnly = false, sendReply, botOnly = false, allowOwner = false, onChat, onBotMessage }) {
+export function connectTwitch({ clientId, announceCode, onStatus, onAuthorized, command, webUrl, getBot, isRunning, savedToken, saveToken = () => {}, sendOnly = false, sendReply, botOnly = false, allowOwner = false, onChat, onBotMessage, onReplyStatus }) {
   const requestedScopes = sendOnly ? 'user:write:chat' : scopes
   const stop = new AbortController()
   let socket
@@ -89,6 +90,7 @@ export function connectTwitch({ clientId, announceCode, onStatus, onAuthorized, 
   let chatConnected = false
   let incoming = Promise.resolve()
   const signal = stop.signal
+  const queueReply = createChatReplyQueue(sendChat, { signal, report: onReplyStatus })
   const requestSignal = () => AbortSignal.any([signal, AbortSignal.timeout(12_000)])
   const httpError = (message, status) => Object.assign(new Error(message + ' (HTTP ' + status + ')'), { status })
   const temporary = error => error instanceof TypeError || error.name === 'TimeoutError' ||
@@ -275,7 +277,7 @@ export function connectTwitch({ clientId, announceCode, onStatus, onAuthorized, 
       follows: async viewer => (await api('channels/followers?' + new URLSearchParams({
         broadcaster_id: identity.user_id, user_id: viewer
       }))).data.length > 0,
-      reply: sendChat
+      reply: queueReply
     })
     open()
   }

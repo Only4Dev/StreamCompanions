@@ -9,6 +9,7 @@ import { gzipSync } from 'node:zlib'
 import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { cueType, maxCueBytes } from '../ui/shiny-cue.js'
 import { normalizeCommand } from './commands.js'
+import { createChatReplyQueue } from './chat-replies.js'
 import { connectTwitch } from './twitch.js'
 import { startCloudSync } from './cloud-sync.js'
 import { openProgress } from './progress.js'
@@ -303,6 +304,47 @@ let twitchPaired = false
 const twitchAllowed = () => (!syncDevice?.community.startsWith('kick-') && !syncDevice?.community.startsWith('tiktok-')) || twitchPaired
 const lastKickLink = new Map()
 const kickAbort = new AbortController()
+const privateChatDiagnostics = []
+let diagnosticCommunity
+let chatDiagnosticTimer
+function queueChatDiagnostic(event) {
+  if (!syncDevice || syncDevice.url !== publicPortal || kickAbort.signal.aborted) return
+  if (diagnosticCommunity !== syncDevice.community) {
+    diagnosticCommunity = syncDevice.community
+    privateChatDiagnostics.length = 0
+  }
+  if (privateChatDiagnostics.length >= 48) privateChatDiagnostics.shift()
+  privateChatDiagnostics.push(event)
+  chatDiagnosticTimer ??= setTimeout(flushChatDiagnostics, 60_000)
+}
+async function flushChatDiagnostics() {
+  if (kickAbort.signal.aborted) return
+  if (!syncDevice || syncDevice.url !== publicPortal || syncDevice.community !== diagnosticCommunity) {
+    privateChatDiagnostics.length = 0
+  }
+  const community = diagnosticCommunity
+  const events = privateChatDiagnostics.splice(0, 24)
+  if (events.length) {
+    try {
+      const response = await deviceRequest('/api/chat-diagnostics', { events })
+      if (!response.ok) throw new Error('Diagnostic upload failed')
+    } catch {
+      if (syncDevice?.community === community && diagnosticCommunity === community && !kickAbort.signal.aborted) {
+        privateChatDiagnostics.unshift(...events)
+        if (privateChatDiagnostics.length > 48) privateChatDiagnostics.splice(0, privateChatDiagnostics.length - 48)
+      }
+    }
+  }
+  chatDiagnosticTimer = !kickAbort.signal.aborted && privateChatDiagnostics.length ?
+    setTimeout(flushChatDiagnostics, 60_000) : undefined
+}
+const reportChatReply = platform => (result, queueMs, sendMs) => {
+  if (result !== 'sent' || queueMs >= 2000 || sendMs >= 2000) {
+    logDiagnostic('chat_reply', { platform, result, queueMs, sendMs })
+    queueChatDiagnostic({ platform, kind: 'reply', result, queueMs, sendMs })
+  }
+}
+const queueKickReply = createChatReplyQueue(sendKickMessage, { signal: kickAbort.signal, report: reportChatReply('kick') })
 
 let shinyCue
 let fateCue
@@ -1158,7 +1200,12 @@ async function pollKick() {
           lastKickLink.set(help, Date.now())
         }
       } else {
-        const result = chatAction(viewer, event.display_name, text, 'kick')
+        if (linkCommand.startsWith('!') && Date.now() - event.received_at >= 7000) {
+          const receivedMs = Date.now() - event.received_at
+          logDiagnostic('chat_ingress_delay', { platform: 'kick', receivedMs })
+          queueChatDiagnostic({ platform: 'kick', kind: 'ingress', result: 'sent', receivedMs })
+        }
+        const result = chatAction(viewer, event.display_name, text, 'kick', false)
         if (text.startsWith('!') && result?.code) {
           const reply = formatBotReply(bot, result.code, result)
           if (result.code === 'catchSuccess' && reply) publishPortalMessage(botSignature(bot, reply))
@@ -1168,7 +1215,7 @@ async function pollKick() {
       kickCursor = event.sequence
     }
     if (data.events.length) persistGame()
-    for (const reply of replies.filter(Boolean)) await sendKickMessage(botSignature(bot, reply))
+    for (const reply of replies) queueKickReply(botSignature(bot, reply))
   } catch {
     kickConnected = false
     if (!kickAbort.signal.aborted) kickStatus = 'Kick · reconectando'
@@ -2399,6 +2446,7 @@ app.whenReady().then(() => {
       onChat: (name, message) => rememberChat('twitch', name, message),
       onBotMessage: publishPortalMessage,
       botOnly: true,
+      onReplyStatus: reportChatReply('twitch'),
       async sendReply(_broadcaster, message) {
         if (!syncDevice || syncDevice.url !== publicPortal) return false
         return deviceRequest('/api/twitch/bot-reply', { message: message.slice(0, 500) })
@@ -2497,6 +2545,7 @@ app.on('before-quit', () => {
   stopTikTok?.()
   clearTimeout(kickRegistrationTimer)
   clearTimeout(kickTimer)
+  clearTimeout(chatDiagnosticTimer)
   clearTimeout(shopTimer)
   disconnectTwitch?.()
   stopSync?.()
