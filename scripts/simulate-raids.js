@@ -1,3 +1,4 @@
+import { maxLevel } from '../ui/levels.js'
 import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs'
 import { once } from 'node:events'
 import { join, resolve } from 'node:path'
@@ -28,7 +29,7 @@ const scenarios = [
   { name: '12 con apoyo', count: 12, utilitySlots: 3, useSupport: true }
 ]
 function entry(id, selectedMoves) {
-  return { ...simEntry(id, 60, 2), name: learnsets.species[id].name, team: 'raid-party', selectedMoves }
+  return { ...simEntry(id, maxLevel, 2), name: learnsets.species[id].name, team: 'raid-party', selectedMoves }
 }
 const average = (rows, field) => Math.round(rows.reduce((sum, row) => sum + row[field], 0) / rows.length)
 const results = []

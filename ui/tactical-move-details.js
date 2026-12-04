@@ -30,7 +30,6 @@ const effects = {
   antiHealZone: ["Crea una zona que reduce la curación recibida por rivales","Creates a zone that reduces enemy healing","pct"],
   accuracy: ["Aumenta la probabilidad de fallar ataques normales","Increases the miss chance of standard attacks","pct"],
   seal: ["Interrumpe o bloquea temporalmente un solo movimiento del rival","Interrupts or temporarily disables one opposing move"],
-  dragonRally: ['Aumenta un nivel de Ataque de los compañeros, hasta +5', 'Raises teammates’ Attack by one stage, up to +5'],
   guardianswap: ['Intercambia posiciones con el tanque cuando el usuario está en peligro', 'Swaps positions with the tank when the caster is in danger'],
   swap: ["Intercambia posiciones con un aliado en peligro","Swaps positions with a teammate in danger"],
   rescue: ["Acerca un aliado en peligro al usuario","Pulls an endangered teammate toward the caster"],

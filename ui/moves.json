@@ -1,6 +1,6 @@
 {
   "notas": "Los índices usan IDs de ataques. Una entrada puede pertenecer a varias categorías. Los datos salen del motor y de los JSON incluidos en el repositorio. Regenera con npm run moves:generate.",
-  "total": 366,
+  "total": 365,
   "categorias": {
     "normal": [
       "acid",
@@ -45,7 +45,6 @@
       "dracojavelin",
       "dracometeor",
       "dragon",
-      "dragonaura",
       "dragonclaw",
       "dragondance",
       "dragondarts",
@@ -629,7 +628,6 @@
       "aromatherapy",
       "auroraveil",
       "divineprotection",
-      "dragonaura",
       "energyrecycle",
       "followme",
       "fortress",
@@ -2131,36 +2129,6 @@
       "duracionEstado": 6,
       "etiquetas": [],
       "animacion": "bolt"
-    },
-    "dragonaura": {
-      "nombre": "Aura Dracónica",
-      "descripcion": "Actúa sobre Pokémon del equipo del mismo viewer. · Aumenta un nivel de Ataque de los compañeros, hasta +5. · Equipo del mismo viewer dentro del alcance",
-      "categorias": [
-        "normal",
-        "apoyo"
-      ],
-      "tipo": "dragon",
-      "clase": "status",
-      "potenciaBase": 0,
-      "pp": 2,
-      "ppJugadorIncursion": 2,
-      "alcance": 480,
-      "claseAlcance": null,
-      "recargaSegundos": 17,
-      "estado": null,
-      "probabilidadEstado": 0,
-      "etiquetas": [
-        "status",
-        "support",
-        "buff"
-      ],
-      "animacion": "tactic-dragonRally",
-      "duracionSegundos": 6,
-      "tactica": {
-        "target": "team",
-        "effect": "dragonRally",
-        "amount": 1
-      }
     },
     "dragonburst": {
       "nombre": "Estallido Dragón",

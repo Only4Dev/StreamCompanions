@@ -1,10 +1,11 @@
 import { setImmediate } from 'node:timers/promises'
 import { battleSpecies, battleStatsAtLevel, createBattle } from '../dev/battle.js'
+import { maxLevel } from '../ui/levels.js'
 import { megaForms } from '../ui/megas.js'
 
 export function simEntry(id, level, dna) {
   const entry = battleSpecies(id)
-  if (!entry || !Number.isInteger(level) || level < 1 || level > 100 || !Number.isInteger(dna) || dna < 0 || dna > 10) throw new Error('Invalid simulation fighter')
+  if (!entry || !Number.isInteger(level) || level < 1 || level > maxLevel || !Number.isInteger(dna) || dna < 0 || dna > 10) throw new Error('Invalid simulation fighter')
   const [, stats, types, final] = entry
   return { id, stats, types, final, level, dna }
 }

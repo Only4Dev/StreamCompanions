@@ -53,6 +53,37 @@ test('a raid includes all viewers in one round and rewards each once', () => {
   assert.equal(series.over, true)
 })
 
+test('raid bosses receive a single HP bonus within the spawn range', () => {
+  const players = [{ ...example(25, 50), team: 'party', viewerId: 'a' }]
+  const boss = { ...example(9, 50), boss: true, team: 'boss',
+    raidStats: { maxHp: 100000, chipHp: 1000, damageReceivedScale: 1 } }
+  for (const [roll, expected] of [[0, 3938], [.5, 4219], [1, 4500]]) {
+    const series = createBatchedBattle(players, { auto: false, random: () => roll }, { boss })
+    const actor = series.battle.actors.at(-1)
+    assert.equal(actor.hp, expected)
+    assert.equal(actor.maxHp, expected)
+    assert.equal(actor.raidBaseHp, 1000)
+    series.step(1 / 60)
+    assert.equal(actor.maxHp, expected)
+  }
+  assert.equal(boss.raidStats.maxHp, 100000)
+})
+
+test('older learnsets drop Dragon Rally while keeping the four elemental auras', () => {
+  const data = activeLearnsets()
+  const legacy = { ...data, moves: { ...data.moves, dragonaura: { name: 'Aura Dracónica' } },
+    species: { ...data.species, 885: { ...data.species[885], moves: [...data.species[885].moves, ['dragonaura', 16]] } } }
+  withBattleData({ learnsets: legacy }, () => {
+    const options = moveOptions(885, ['dragon', 'ghost'], false, 50)
+    assert.deepEqual(options.filter(id => /aura$/.test(id)), [
+      'dragonfireaura', 'dragonwateraura', 'dragonearthaura', 'dragonwindaura'
+    ])
+    assert.equal(Object.hasOwn(moves, 'dragonaura'), false)
+    assert.equal(Object.hasOwn(activeLearnsets().moves, 'dragonaura'), false)
+  })
+  assert.ok(legacy.species[885].moves.some(([id]) => id === 'dragonaura'))
+})
+
 test('two royale pools of ten send their winners into one final duel', () => {
   const players = Array.from({ length: 20 }, (_, i) =>
     [25, 19, 122, 6].map(id => ({ ...example(id), team: i + 1, viewerId: i + 1 }))).flat()
@@ -2209,7 +2240,7 @@ test('every move can emit a typed animation cue through the shared combat engine
       if (move.tactical.effect === 'grip') target.x = 1000
       if (move.tactical.effect === 'areaReduce') target.x = 805
     }
-    if (move.dragonAura || id === 'dragonaura') caster.types = ['dragon']
+    if (move.dragonAura) caster.types = ['dragon']
     if (id === 'stonewall') caster.types = ['rock']
     if (id === 'guardianswap') {
       ally.behaviour = 'defender'

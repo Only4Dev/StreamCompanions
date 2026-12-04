@@ -220,9 +220,27 @@ function upgradeStockLearnsets(data) {
   return result
 }
 
+function withoutDragonRally(data) {
+  if (!data?.species || !data.moves) return data
+  const { dragonaura, ...metadata } = data.moves
+  const retired = 'dragonaura'
+  let changed = Object.hasOwn(data.moves, retired)
+  const species = { ...data.species }
+  for (const [id, entry] of Object.entries(species)) {
+    if (!entry?.moves?.some?.(record => record?.[0] === retired) &&
+        entry?.signature?.[0] !== retired && !entry?.progression?.includes?.(retired)) continue
+    changed = true
+    const updated = { ...entry, moves: entry.moves.filter(record => record?.[0] !== retired) }
+    if (updated.signature?.[0] === retired) delete updated.signature
+    if (updated.progression?.includes(retired)) delete updated.progression
+    species[id] = updated
+  }
+  return changed ? { ...data, species, moves: metadata } : data
+}
+
 export function addNewMovesToLegacyLearnsets(data) {
   if (!data?.moves || !data.species) return data
-  data = upgradeStockLearnsets(data)
+  data = withoutDragonRally(upgradeStockLearnsets(data))
   const missing = new Set(Object.keys(originalMoves).filter(id => (originalMoves[id].stages || originalMoves[id].tactical ||
     ['toxic', 'populationbomb', 'confuseray', 'icefanfare', 'dracojavelin', 'spectraldart', 'furyswipes'].includes(id) ||
     originalMoves[id].visual === 'pollen') && !Object.hasOwn(data.moves, id)))
@@ -247,6 +265,7 @@ export function addNewMovesToLegacyLearnsets(data) {
 }
 
 export function applyLearnsets(data) {
+  data = withoutDragonRally(data)
   validateLearnsets(data)
   const adjusted = {}
   for (const [key, move] of Object.entries(originalMoves)) {
@@ -626,9 +645,8 @@ export function moveOptions(id, types, final, level) {
     }))]
     catalog.set(cacheKey, shared)
   }
-  const available = shared.filter(key => moveMatchesAnatomy(id, key) && (key !== 'stonewall' || wallSpecies(id, types)) &&
-    (key !== 'dragonaura' || types.includes('dragon')))
-  if (types.includes('dragon') && level >= 16) available.push('dragonaura', ...dragonAuras)
+  const available = shared.filter(key => moveMatchesAnatomy(id, key) && (key !== 'stonewall' || wallSpecies(id, types)))
+  if (types.includes('dragon') && level >= 16) available.push(...dragonAuras)
   if (wallSpecies(id, types) && level >= 15) available.push('stonewall')
   return [...new Set([...available, ...ultimateOptions(types, level, id)])]
 }
@@ -1093,7 +1111,6 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   const effects = []
   const hazards = []
   const dragonFields = new Map()
-  const dragonRallyReady = new Map()
   const aura = (actor, type) => dragonFields.get(viewerTeamOf(actor))?.get(type)
   const auraCasting = (actor, type) => actors.some(ally => ally !== actor && sameSquad(actor, ally) && ally.cast?.move.dragonAura === type)
   const auraActive = (actor, type) => actor.synergies?.has('dragon') || (aura(actor, type)?.until ?? 0) > time
@@ -1122,7 +1139,11 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const stats = profile ? { ...profile } : battleStatsAtLevel(entry.id, entry.stats, entry.level, entry.dna, entry.training)
     const raidBaseHp = entry.boss ? profile?.chipHp ?? stats.maxHp : undefined
     if (!profile) stats.maxHp = Math.round(stats.maxHp * (entry.boss ? entry.hpBoost ?? 1 : hpMultiplier * (entry.hpBoost ?? 1)))
-    if (raid && entry.boss) stats.maxHp = clamp(Math.round(stats.maxHp * raidBossBaseHpMultiplier * (stagedRaid ? 1 + (raidHpPerViewer - 1) * additionalViewers : raidHpPerViewer ** additionalViewers)), 1, Number.MAX_SAFE_INTEGER)
+    if (raid && entry.boss) {
+      const viewerScale = stagedRaid ? 1 + (raidHpPerViewer - 1) * additionalViewers : raidHpPerViewer ** additionalViewers
+      const spawnBonus = stagedRaid ? 1.05 + random() * .15 : 1
+      stats.maxHp = clamp(Math.round(stats.maxHp * raidBossBaseHpMultiplier * viewerScale * spawnBonus), 1, Number.MAX_SAFE_INTEGER)
+    }
     if (!profile && entry.boss && entry.statBoost !== undefined) {
       for (const key of ['attack', 'defense', 'specialAttack', 'specialDefense', 'speed']) stats[key] *= entry.statBoost
     }
@@ -1434,7 +1455,6 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       case 'restorePp': return offensive(target, null, true).length > 0
       case 'shield': case 'endure': return !hasShield(target) && danger(target) && health(target) < .8
       case 'defenses': return danger(target) && health(target) < .8
-      case 'dragonRally': return (target.stages.attack ?? 0) < stageRules.max
       case 'outgoing': case 'critical': case 'aura': case 'tempo': return planning ? attackSoon(target, move.duration) : offensive(target).length > 0
       case 'movement': return !planning || !immobilized(target) && !value(target, 'root') &&
         (target.supportIntent !== undefined || enemiesNear(target, 620).some(enemy =>
@@ -1518,7 +1538,6 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   }
   function tacticalTargets(actor, move, preferred, planning = auto) {
     const { target, effect, cost } = move.tactical
-    if (effect === 'dragonRally' && (dragonRallyReady.get(viewerTeamOf(actor)) ?? 0) > time) return []
     if (cost && actor.hp <= Math.ceil(actor.maxHp * cost)) return []
     if (['healZone', 'safeZone', 'antiHealZone'].includes(effect) && zones.some(zone =>
       zone.effect === effect && zone.until > time && sameSquad(actor, zone.source))) return []
@@ -1528,7 +1547,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const forced = target === 'enemy' && provoker(actor)
     const eligible = (target.startsWith('enem') ? enemiesNear(actor, move.reach) :
       target === 'self' ? [actor] : squadNear(actor, move.reach).filter(ally => ally !== actor || effect === 'heal' && !cost || target === 'team' &&
-        !['dragonRally', 'outgoing', 'attack', 'specialAttack', 'critical', 'tempo', 'defenses', 'defense', 'specialDefense', 'reduce', 'movement'].includes(effect)))
+        !['outgoing', 'attack', 'specialAttack', 'critical', 'tempo', 'defenses', 'defense', 'specialDefense', 'reduce', 'movement'].includes(effect)))
       .filter(member => (!forced || forced === member) && candidate(actor, member, move, planning))
       .filter(member => !planning || !cost || health(actor) - cost >= .30 || !danger(actor) && health(member) < .35)
     if (target === 'team' && effect === 'heal' &&
@@ -1583,7 +1602,6 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         target.boosts = {}
         teamBoosts.delete(viewerTeamOf(target))
         return
-      case 'dragonRally': changeStages(target, { attack: 1 }, move.name); return
       case 'guardianswap': case 'swap': [actor.x, target.x] = [bound(target.x, actor), bound(actor.x, target)]; return
       case 'rescue': target.x = bound(actor.x, target); return
       case 'grip': {
@@ -2159,7 +2177,6 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       species === typedSignatures[moveId] && actor.equipmentForm ? { ...moves[moveId], type: actor.equipmentForm } : moves[moveId]
     if (baseMove?.field && solarSquad()) return false
     if (!baseMove || baseMove.dragonAura && (!actor.types.includes('dragon') || (aura(actor, baseMove.dragonAura)?.ready ?? 0) > time || auraCasting(actor, baseMove.dragonAura)) ||
-        moveId === 'dragonaura' && !actor.types.includes('dragon') ||
         moveId === 'stonewall' && (!wallSpecies(actor.id, actor.types) || actor.cooldowns.stonewall > time)) return false
     const reach = moveReach(actor, baseMove)
     const status = !baseMove.ultimate ? moveStatusRule(moveId, baseMove) : {}
@@ -2273,7 +2290,6 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       const wishTarget = move.tactical.effect === 'heal' && move.channel && cast.target.hp &&
         sameSquad(actor, cast.target) && distanceTo(actor, cast.target) <= move.reach ? [cast.target] : undefined
       const targets = wishTarget ?? tacticalTargets(actor, move, cast.target, false)
-      if (targets.length && move.tactical.effect === 'dragonRally') dragonRallyReady.set(viewerTeamOf(actor), time + moveCooldown(move))
       for (const target of targets) {
         applyTactic(actor, target, move)
         effects.push({ ...cast.cue, x: target.x, target: target.index, origin: actor.x, stage: 'release', at: time, expires: time + .65 })
@@ -3681,7 +3697,6 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         projectiles.length = queuedMelee.length = 0
         zones.length = walls.length = 0
         dragonFields.clear()
-        dragonRallyReady.clear()
         queuedShots.length = 0
         effects.length = 0
         hazards.length = 0

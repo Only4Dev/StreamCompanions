@@ -64,8 +64,8 @@ function validateRaidBosses(data) {
       defaultRaidBosses.bosses.find(entry => entry.species === boss.species) ?? reference
     const previousLopunnyMoves = boss.moves?.join(',') === 'quick,punch,focus'
     const supplied = raidBossKey(boss) === 'mega-428' && previousLopunnyMoves ? defaults.moves : boss.moves ?? defaults.moves
-    if (!Array.isArray(supplied) || supplied.some(id => !battleRules.moves[id] || battleRules.moves[id].ultimate)) throw new Error('Invalid boss moveset')
-    const moves = [...new Set([...supplied, ...defaults.moves])].slice(0, 6)
+    if (!Array.isArray(supplied) || supplied.some(id => id !== 'dragonaura' && (!battleRules.moves[id] || battleRules.moves[id].ultimate))) throw new Error('Invalid boss moveset')
+    const moves = [...new Set([...supplied.filter(id => id !== 'dragonaura'), ...defaults.moves])].slice(0, 6)
     const isArea = id => ['area', 'pierce'].includes(battleRules.moves[id]?.kind) && battleRules.moves[id].power > 0
     if (!moves.some(isArea)) moves[5] = defaults.moves.find(isArea)
     const stats = { ...defaults.stats, ...boss.stats, maxHp: 100_000, damageScale: reference.stats.damageScale }
