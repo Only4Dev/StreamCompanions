@@ -377,6 +377,23 @@ test('raid reward odds roll independently for each distinct viewer and default t
   assert.throws(() => game.setRaidRewards([{ kind: 'candy', amount: 1, chance: 101 }]), /Invalid raid rewards/)
 })
 
+test('difficulty scales configured drops and rolls one Mega Stone at the fixed odds', () => {
+  for (const [difficulty, chance, money, candy] of [['easy', .10, 50, 1], ['medium', .20, 100, 2], ['hard', .50, 200, 4]]) {
+    for (const [draw, stones] of [[chance - .001, 1], [chance + .001, 0]]) {
+      const oldStoneDrop = { kind: 'material', item: 'raw-mega-stone', amount: 99, chance: 100 }
+      const game = createGame({ random: () => draw, progress: {
+        config: { raidTmChance: 0, raidRewards: [oldStoneDrop] }, viewers: { A: { collection: {} } }
+      } })
+      game.setRaidRewards([{ kind: 'money', amount: 100 }, { kind: 'candy', amount: 2 }, oldStoneDrop])
+      game.grantRaidRewards(['A', 'A'], [oldStoneDrop], false, difficulty)
+      const { A } = game.progress().viewers
+      assert.equal(A.pokeDollars, money)
+      assert.equal(A.rareCandies, candy)
+      assert.equal(A.materials?.['raw-mega-stone'] ?? 0, stones)
+    }
+  }
+})
+
 test('streamer grants persist with inventory and reject invalid changes', () => {
   const catalog = [{ id: 19, name: 'Rattata', shiny: true }]
   const game = createGame({ catalog, progress: { viewers: { A: { collection: {} } } } })
@@ -990,13 +1007,13 @@ test('a repeat catch gives exactly one level per encounter', () => {
 })
 
 test('Mega materials craft an equipable stone once and persist alongside the bracelet', () => {
-  const game = createGame({ progress: { viewers: {
+  const game = createGame({ random: () => .1, progress: { viewers: {
     a: { collection: {}, balls: { normal: 5 }, pokeDollars: 200_000 }
   } } })
   const order = (id, item, price) => game.fulfillOrder({ id, viewerId: 'a', item, price })
   assert.equal(order('invalid-recipe', 'mega-stone-282', 0), 'unavailable')
   assert.equal(order('stone-purchase', 'raw-mega-stone', 50_000), 'unavailable')
-  game.grantRaidRewards(['a', 'a'], [{kind:'material', item:'raw-mega-stone', amount:1, chance:100}], true)
+  game.grantRaidRewards(['a', 'a'], [], true, 'medium')
   for (const item of ['gem-fairy', 'gem-psychic']) assert.equal(order(item, item, 50_000), 'purchased')
   assert.equal(order('bracelet', 'mega-bracelet', 100_000), 'purchased')
   assert.equal(order('duplicate-bracelet', 'mega-bracelet', 100_000), 'owned')

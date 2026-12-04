@@ -7,7 +7,7 @@ import { evolutionChildren, evolutionParent, familyDnaCount, familyRoot, isFirst
 import { defaultSummonXpPerSecond, level, maxLevel, maxXp, xpAtLevel } from '../ui/levels.js'
 import { captureCategories, catchChance, catchDifficulty, normalizeCapturePercentages, shinyCaptureGoal, specialEncounterTag } from '../ui/capture-rates.js'
 import { heldItems } from '../ui/held-items.js'
-import { canCraftMega, materialIds, megaBracelet, megaRecipes } from '../ui/megas.js'
+import { canCraftMega, materialIds, megaBracelet, megaRecipes, rawMegaStone } from '../ui/megas.js'
 import { eggPool, eggProbabilities, eggRarities, eggShinyOdds, nextEggPity, parseEggPool } from '../ui/egg-rules.js'
 import { normalizeShopPrices, shopItems, validShopPrice, validShopQuantity } from '../ui/shop.js'
 import { ancestralFragmentCost, tmCost } from '../ui/tm.js'
@@ -15,6 +15,8 @@ import { ancestralFragmentCost, tmCost } from '../ui/tm.js'
 export const creatures = ['Brasa', 'Musgo', 'Gota']
 
 export { catchChance }
+export const raidMegaStoneChance = { easy: 10, medium: 20, hard: 50, expert: 50 }
+export const isRaidMegaStone = reward => reward?.kind === 'material' && reward.item === rawMegaStone
 export const validRaidRewards = rewards => Array.isArray(rewards) && rewards.length <= 10 &&
   rewards.every(reward => reward && typeof reward === 'object') && rewards.every(({kind, item, amount, chance = 100}) =>
     Number.isFinite(chance) && chance >= 0 && chance <= 100 &&
@@ -131,6 +133,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     Object.fromEntries(captureCategories.map(({ id, defaults }) => [id, [...defaults]]))
   config.shopPrices = normalizeShopPrices(config.shopPrices ?? {}) ?? normalizeShopPrices({})
   config.raidTmChance ??= .5
+  config.raidRewards = (Array.isArray(config.raidRewards) ? config.raidRewards : []).filter(reward => !isRaidMegaStone(reward))
   if (!Number.isSafeInteger(config.interval) || config.interval < 1 || config.interval > 1440) config.interval = 30
   if (!Number.isSafeInteger(config.duration) || config.duration < 1 || config.duration > 1440) config.duration = 3
   let encounter = null
@@ -566,18 +569,32 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     setEggPool: input => updateEggPool(input, true),
     setRaidRewards(rewards) {
       if (!validRaidRewards(rewards)) throw new Error('Invalid raid rewards')
-      config.raidRewards = rewards.map(reward => ({ ...reward, chance: reward.chance ?? 100 }))
+      config.raidRewards = rewards.filter(reward => !isRaidMegaStone(reward)).map(reward => ({ ...reward, chance: reward.chance ?? 100 }))
     },
-    grantRaidRewards(viewerIds, bossDrops = [], replaceGlobalDrops = false) {
-      const rewards = [...(replaceGlobalDrops ? [] : config.raidRewards), ...bossDrops]
-      for (const viewerId of new Set(viewerIds)) for (const reward of rewards) {
-        const chance = reward.chance ?? 100
-        if (chance === 100 || chance > 0 && random() * 100 < chance) this.grantAdmin({ ...reward, viewerId })
-      }
+    grantRaidRewards(viewerIds, bossDrops = [], replaceGlobalDrops = false, difficulty) {
+      const multiplier = difficulty === 'easy' ? .5 : ['hard', 'expert'].includes(difficulty) ? 2 : 1
+      const rewards = [...(replaceGlobalDrops ? [] : config.raidRewards), ...bossDrops].filter(reward => !isRaidMegaStone(reward))
+      const awardQuantity = amount => Math.floor(amount) + Number(amount % 1 > 0 && random() < amount % 1)
+      const roll = chance => chance >= 100 || chance > 0 && random() * 100 < chance
       for (const viewerId of new Set(viewerIds)) {
+        for (const reward of rewards) {
+          const chance = reward.chance ?? 100
+          if (reward.kind === 'held') {
+            if (roll(chance * multiplier)) this.grantAdmin({ ...reward, viewerId })
+          } else if (roll(chance)) {
+            const amount = awardQuantity(reward.amount * multiplier)
+            const limit = reward.kind === 'money' ? 1_000_000 : 999
+            for (let given = 0; given < amount; given += limit) {
+              this.grantAdmin({ ...reward, viewerId, amount: Math.min(limit, amount - given) })
+            }
+          }
+        }
         const viewer = viewers.get(viewerId)
+        if (viewer && roll(raidMegaStoneChance[difficulty] ?? 0)) {
+          this.grantAdmin({ viewerId, kind: 'material', item: rawMegaStone, amount: 1 })
+        }
         if (viewer && config.raidTmChance > 0 && random() * 100 < config.raidTmChance) {
-          viewer.tmFragments = (viewer.tmFragments ?? 0) + 1
+          viewer.tmFragments = (viewer.tmFragments ?? 0) + awardQuantity(multiplier)
         }
       }
     },

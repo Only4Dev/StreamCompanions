@@ -1182,6 +1182,11 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
   })
 
+  const armoredBoss = stagedRaid ? actors.find(actor => actor.boss && actor.raidArmor) : undefined
+  const defenderPressure = new Map()
+  let defenderRecovery = 0
+  if (armoredBoss) armoredBoss.raidArmorActive = true
+
   const introDuration = 1.55
   const introReveal = .95
   function advanceMegaIntro(dt) {
@@ -2536,6 +2541,17 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const amount = Math.min(target.maxHp - target.hp, raw * (1 - penalty))
     target.hp += amount
     if (amount > 0) {
+      const pressure = defenderPressure.get(target) ?? 0
+      if (armoredBoss?.raidArmorActive && pressure > 0 && source !== target && sameSquad(source, target)) {
+        const recovered = Math.min(pressure, amount)
+        defenderPressure.set(target, pressure - recovered)
+        defenderRecovery += recovered / target.maxHp
+        if (defenderRecovery >= .65) {
+          armoredBoss.raidArmorActive = false
+          defenderPressure.clear()
+          onCombatEvent?.({ kind: 'raid-armor-break', time, source: source.index, target: armoredBoss.index })
+        }
+      }
       onCombatEvent?.({ kind: 'heal', time, source: source.index, target: target.index, amount, move })
       if (amount >= 1) effects.push({ kind: 'heal-feedback', target: target.index, amount, periodic, at: time, expires: time + .9 })
     }
@@ -2813,7 +2829,14 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     actor.knockback *= Math.exp(-8 * dt)
   }
 
+  function raidArmorDamage(target, damage) {
+    return target.raidArmorActive && damage > 0 ? Math.max(1, Math.round(damage * .08)) : damage
+  }
+
   function creditDamage(source, target, amount, move) {
+    if (armoredBoss?.raidArmorActive && source === armoredBoss && target.behaviour === 'defender' && amount > 0) {
+      defenderPressure.set(target, (defenderPressure.get(target) ?? 0) + amount)
+    }
     if (amount > 0) onCombatEvent?.({ kind: 'damage', time, source: source?.index ?? null, target: target.index, amount, move })
     if (!source || !rivals(source, target) || amount <= 0) return
     source.damageFraction = (source.damageFraction ?? 0) + amount / target.maxHp
@@ -2850,6 +2873,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   }
 
   function preventLethal(target, damage) {
+    damage = raidArmorDamage(target, damage)
     if (damage < target.hp) return damage
     if (value(target, 'endure')) {
       delete target.tactics['endure+']

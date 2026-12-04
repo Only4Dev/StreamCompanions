@@ -987,6 +987,14 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         }
       }
       particles.paint(context, width, height)
+      if (battle.raidDifficulty && battle.time < 4 && !battle.over) {
+        label(context, (state.bot?.language === 'en' ? 'Raid · ' : 'Incursión · ') + battle.raidDifficulty,
+          width / 2, height * .22, 47, '#ffe7a6')
+      }
+      if (battle.raidArmorActive && !battle.over) {
+        label(context, state.bot?.language === 'en' ? 'Armor active · Heal defenders' : 'Armadura activa · Cura a los defensores',
+          width / 2, height * .28, 26, '#a9dfff')
+      }
       if (battle.challengeTitle && battle.time < 3) {
         label(context, battle.challengeTitle, width / 2, height * .22, 47, '#ffe7a6')
       }

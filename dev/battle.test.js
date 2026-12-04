@@ -3,6 +3,7 @@ import { activeMegaBalance, battleLevelFactor, megaStats } from '../ui/megas.js'
 import raidRoster from '../ui/raid-bosses.json' with { type: 'json' }
 import test from 'node:test'
 import { activeLearnsets, addNewMovesToLegacyLearnsets, battleMovePp, battleSpecies, arenaBaseStats, createBattle, createBatchedBattle, createTeamDuelSeries, raidRoundSeconds, formAtLevel, moveOptions, movePp, moves, movesFor, hpColor, ultimateOptions, validBattleBehaviour, withBattleData } from './battle.js'
+import { randomRaidBoss } from '../desktop/balance-sim.js'
 import { nationalStats } from './national-stats.js'
 import { activeStatusMoves, applyStatusMoves } from './battle.js'
 
@@ -82,6 +83,14 @@ test('older learnsets drop Dragon Rally while keeping the four elemental auras',
     assert.equal(Object.hasOwn(activeLearnsets().moves, 'dragonaura'), false)
   })
   assert.ok(legacy.species[885].moves.some(([id]) => id === 'dragonaura'))
+})
+
+test('automatic raids select one of the three tuned bosses with equal slots', () => {
+  const available = () => true
+  for (const [roll, id] of [[0, 'raid-easy'], [.5, 'raid-normal'], [.99, 'raid-hard']]) {
+    assert.equal(randomRaidBoss(raidRoster.bosses, available, () => roll)?.id, id)
+  }
+  assert.equal(randomRaidBoss(raidRoster.bosses, boss => boss.species === 9, () => 0)?.id, 'raid-hard')
 })
 
 test('two royale pools of ten send their winners into one final duel', () => {

@@ -1,6 +1,87 @@
 {
-  "notes": "Bosses use a 100000 HP reference, level 50 and independent combat stats. The 30-second raid applies a smaller HP and damage-received scale; stageHpFactor can tune a boss individually. damageScale moderates outgoing damage; damageReceivedScale tunes hit damage taken, without changing HP. All bosses use the same AI and enrage at 20% HP. Moves and ultimate refer to learnsets.json IDs. A boss can add independent per-viewer drops under dropTable. Set replaceGlobalDrops to true to use only that table. Material: raw-mega-stone.",
+  "notes": "Bosses use a 100000 HP reference, level 50 and independent combat stats. The 30-second raid applies a smaller HP and damage-received scale; stageHpFactor can tune a boss individually. damageScale moderates outgoing damage; damageReceivedScale tunes hit damage taken, without changing HP. All bosses use the same AI and enrage at 20% HP. Moves and ultimate refer to learnsets.json IDs. A boss can add independent per-viewer drops under dropTable. Set replaceGlobalDrops to true to use only that table. Raw Mega Stone has fixed difficulty odds outside the drop table.",
   "bosses": [
+    {
+      "species": 1,
+      "name": "Bulbasaur",
+      "difficulty": "easy",
+      "moves": [
+        "raidvinewave",
+        "solar",
+        "giga",
+        "leaf",
+        "petaldance",
+        "sludgewave"
+      ],
+      "ultimate": "ultimate-grass",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 125,
+        "defense": 160,
+        "specialAttack": 135,
+        "specialDefense": 170,
+        "speed": 145,
+        "damageScale": 0.6,
+        "damageReceivedScale": 4.9,
+        "chipHp": 1300
+      },
+      "id": "raid-easy",
+      "stageHpFactor": 0.93
+    },
+    {
+      "species": 25,
+      "name": "Pikachu",
+      "difficulty": "medium",
+      "moves": [
+        "raidthunder",
+        "discharge",
+        "thunderpunch",
+        "lightning",
+        "voltswitch",
+        "thunderfang"
+      ],
+      "ultimate": "ultimate-electric",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 145,
+        "defense": 161,
+        "specialAttack": 169,
+        "specialDefense": 171,
+        "speed": 177,
+        "damageScale": 0.86,
+        "damageReceivedScale": 4.9,
+        "chipHp": 1300
+      },
+      "id": "raid-normal",
+      "stageHpFactor": 0.92
+    },
+    {
+      "species": 9,
+      "name": "Blastoise",
+      "difficulty": "hard",
+      "moves": [
+        "raidcannons",
+        "raidgeysers",
+        "raidshellslam",
+        "surf",
+        "aquatail",
+        "aurorafountain"
+      ],
+      "ultimate": "ultimate-water",
+      "stats": {
+        "maxHp": 100000,
+        "attack": 190,
+        "defense": 155,
+        "specialAttack": 205,
+        "specialDefense": 160,
+        "speed": 185,
+        "damageScale": 1.05,
+        "damageReceivedScale": 5.5,
+        "chipHp": 1300
+      },
+      "id": "raid-hard",
+      "stageHpFactor": 0.57
+    },
     {
       "species": 1,
       "name": "Bulbasaur",
@@ -230,15 +311,7 @@
         "chipHp": 1300
       },
       "id": "mega-charizard-x",
-      "megaForm": "mega-stone-6-x",
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      "megaForm": "mega-stone-6-x"
     },
     {
       "id": "mega-65",
@@ -265,15 +338,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-80",
@@ -300,15 +365,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-94",
@@ -335,15 +392,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-115",
@@ -370,15 +419,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-142",
@@ -405,15 +446,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-150-y",
@@ -440,15 +473,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-208",
@@ -475,15 +500,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-227",
@@ -510,15 +527,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-229",
@@ -545,15 +554,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-248",
@@ -580,15 +581,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-254",
@@ -615,15 +608,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-282",
@@ -650,15 +635,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-302",
@@ -685,15 +662,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-303",
@@ -720,15 +689,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-308",
@@ -755,15 +716,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-310",
@@ -790,15 +743,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-319",
@@ -825,15 +770,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-323",
@@ -860,15 +797,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-334",
@@ -895,15 +824,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-354",
@@ -930,15 +851,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-359",
@@ -965,15 +878,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-362",
@@ -1000,15 +905,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-380",
@@ -1035,15 +932,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-381",
@@ -1070,15 +959,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-384",
@@ -1105,15 +986,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-428",
@@ -1140,15 +1013,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-448",
@@ -1175,15 +1040,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-475",
@@ -1210,15 +1067,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-491",
@@ -1245,15 +1094,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-530",
@@ -1280,15 +1121,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-560",
@@ -1315,15 +1148,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-604",
@@ -1350,15 +1175,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-670",
@@ -1385,15 +1202,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-691",
@@ -1420,15 +1229,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-701",
@@ -1455,15 +1256,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-718",
@@ -1490,15 +1283,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-719",
@@ -1525,15 +1310,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-780",
@@ -1560,15 +1337,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-807",
@@ -1595,15 +1364,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-978",
@@ -1630,15 +1391,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     },
     {
       "id": "mega-358",
@@ -1665,15 +1418,7 @@
         "damageScale": 0.67,
         "damageReceivedScale": 3.9,
         "chipHp": 1300
-      },
-      "dropTable": [
-        {
-          "kind": "material",
-          "item": "raw-mega-stone",
-          "amount": 1,
-          "chance": 5
-        }
-      ]
+      }
     }
   ]
 }
