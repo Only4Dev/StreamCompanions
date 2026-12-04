@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.4
+
+- Rotate all 50 raid bosses with individual stats, moves and viewer recommendations for Easy, Normal and Hard.
+- Roll a hidden +5–20% starting HP bonus. Hard armor opens when allies strongly heal damage dealt to defenders.
+- Show raid difficulty in OBS and scale configured rewards to half, base or double. Raw Mega Stone rolls independently at 10%, 20% or 50%.
+- Use combat mechanics for web move descriptions and keep the four elemental Dragon Auras.
+
 ## 1.3.3
 
 - Restored all 57 regional forms in the Windows catalog so owned forms can be summoned, including Galarian Ponyta.
