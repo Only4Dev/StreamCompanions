@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import worker from './worker.js'
+import { dexEntries, speciesName } from './movesets.js'
 import { signIn } from './auth.js'
 import { abilitiesData } from '../ui/abilities.js'
 import defaultLearnsets from '../ui/learnsets.json' with { type: 'json' }
@@ -13,7 +14,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
   for (const migration of ['0001_sync', '0002_portal', '0003_viewer_login', '0004_accounts', '0005_movesets', '0006_kick',
-    '0007_held_items', '0008_community_owners', '0009_shop', '0010_shop_prices', '0011_unlink', '0012_account_erasure', '0013_dna_boosters', '0014_viewer_generations', '0015_stream_status', '0018_shop_quantity', '0019_web_game', '0020_portal_announcements', '0021_shiny_cue', '0022_shop_hatch', '0023_shop_expiry', '0024_dex_seen', '0025_admin', '0026_web_encounter_portrait', '0027_web_action_cooldown', '0028_battle_teams', '0029_ability_rosters', '0030_game_data']) {
+    '0007_held_items', '0008_community_owners', '0009_shop', '0010_shop_prices', '0011_unlink', '0012_account_erasure', '0013_dna_boosters', '0014_viewer_generations', '0015_stream_status', '0018_shop_quantity', '0019_web_game', '0020_portal_announcements', '0021_shiny_cue', '0022_shop_hatch', '0023_shop_expiry', '0024_dex_seen', '0025_admin', '0026_web_encounter_portrait', '0027_web_action_cooldown', '0028_battle_teams', '0029_ability_rosters', '0030_game_data', '0032_recent_stream_status']) {
     db.exec(await readFile(new URL('./migrations/' + migration + '.sql', import.meta.url), 'utf8'))
   }
   const D1 = {
@@ -381,6 +382,23 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.deepEqual((await fetchSlots())['twitch:1'], [
     { pokemon: 'Mewtwo', heldItem: 'leftovers' }, { pokemon: '' }, { pokemon: 'Rattata', heldItem: '' }
   ])
+  const savedPayload = db.prepare("SELECT payload FROM viewer_progress WHERE viewer_id = 'twitch:1'").get().payload
+  const largeAlbum = JSON.parse(savedPayload)
+  Object.assign(largeAlbum.collection, Object.fromEntries(dexEntries.map(([id]) => [speciesName(id), 0])))
+  db.prepare("UPDATE viewer_progress SET payload = ? WHERE viewer_id = 'twitch:1'").run(JSON.stringify(largeAlbum))
+  const teamViews = await Promise.all(Array.from({ length: 12 }, authTeamPage))
+  for (const response of teamViews) {
+    assert.equal(response.status, 200)
+    const html = await response.text()
+    assert.equal((html.match(/id="team-pokemon-catalog"/g) ?? []).length, 1)
+    assert.equal((html.match(/<option value="Galarian Ponyta"/g) ?? []).length, 1)
+  }
+  assert.match((await saveSlots({ pokemon0: 'Galarian Ponyta' })).headers.get('Location'), /team=saved/)
+  assert.match(await (await authTeamPage()).text(), /value="Galarian Ponyta"[^>]* selected>/)
+  assert.match((await saveSlots({ pokemon0: 'Mewtwo', item0: 'leftovers', pokemon2: 'Rattata', item2: '' })).headers.get('Location'), /team=saved/)
+  db.prepare("UPDATE viewer_progress SET payload = ? WHERE viewer_id = 'twitch:1'").run(savedPayload)
+  const livePlan = db.prepare('EXPLAIN QUERY PLAN SELECT community_id, seen_at, platforms FROM community_stream_status ORDER BY seen_at DESC LIMIT 100').all()
+  assert.ok(livePlan.some(row => row.detail.includes('USING INDEX community_stream_status_recent')))
   const creature = await worker.fetch(new Request(base + '/?community=stream&pokemon=Mewtwo', { headers: cookie }), { DB: D1 })
   const creatureHtml = await creature.text()
   assert.doesNotMatch(creatureHtml, /choose-held|\/held-item\?/)

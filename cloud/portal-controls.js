@@ -54,7 +54,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
     element.addEventListener('click', action)
     return element
   }
-  function pager(grid, size, placement = 'before') {
+  function pager(grid, size, placement = 'before', renderPage) {
     const nav = document.createElement('nav')
     nav.className = 'portal-pagination'
     nav.setAttribute('aria-label', l('Páginas', 'Pages'))
@@ -70,11 +70,14 @@ export const portalControls = String.raw`(function mountPortalControls() {
     else grid.after(nav)
     function refresh(reset = false) {
       if (reset) current = 0
-      const shown = Array.from(grid.children).filter(card => !card.hidden && !card.hasAttribute('data-type-hidden'))
+      const shown = renderPage ? renderPage.rows() : Array.from(grid.children).filter(card => !card.hidden && !card.hasAttribute('data-type-hidden'))
       const pages = Math.max(1, Math.ceil(shown.length / size))
       current = Math.max(0, Math.min(pages - 1, current))
-      for (const card of grid.children) card.removeAttribute('data-page-hidden')
-      for (const [index, card] of shown.entries()) card.toggleAttribute('data-page-hidden', Math.floor(index / size) !== current)
+      if (renderPage) grid.replaceChildren(...shown.slice(current * size, (current + 1) * size).map(renderPage.card))
+      else {
+        for (const card of grid.children) card.removeAttribute('data-page-hidden')
+        for (const [index, card] of shown.entries()) card.toggleAttribute('data-page-hidden', Math.floor(index / size) !== current)
+      }
       counter.textContent = (current + 1) + ' / ' + pages
       nav.hidden = pages === 1
       previous.disabled = current === 0
@@ -198,7 +201,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
       grid.className = 'picker-grid'
       const rows = Array.from(select.options).filter(option => !option.disabled && !option.hidden)
       if (isPokemon) rows.sort((a, b) => Number(a.dataset.species || 0) - Number(b.dataset.species || 0))
-      for (const option of rows) {
+      const makeChoice = option => {
         const choice = button(option.textContent, () => {
           select.value = option.value
           select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -222,17 +225,20 @@ export const portalControls = String.raw`(function mountPortalControls() {
           image.width = image.height = isPokemon ? 52 : 32
           choice.prepend(image)
         }
-        grid.append(choice)
+        return choice
       }
       dialog.append(header, search, grid)
       document.body.append(dialog)
-      const refresh = pager(grid, 9, 'after')
       let active = []
-      const update = () => {
-        for (const card of grid.children) card.hidden = !normalized(card.textContent).includes(normalized(search.value.trim())) ||
-          Boolean(active.length && !card.dataset.group.split(' ').some(group => active.includes(group)))
-        refresh(true)
-      }
+      const refresh = pager(grid, 9, 'after', {
+        card: makeChoice,
+        rows: () => {
+          const query = normalized(search.value.trim())
+          return rows.filter(option => normalized(option.textContent).includes(query) &&
+            (!active.length || option.dataset.group?.split(' ').some(group => active.includes(group))))
+        }
+      })
+      const update = () => refresh(true)
       const groups = isPokemon ? [['dps', 'DPS'], ['support', l('Apoyo', 'Support')], ['bulky', l('Tanque', 'Tank')], ['control', 'Control']] :
         [['boost', l('Potenciadores', 'Boost items')], ['battle', l('Combate', 'Battle items')], ['berry', l('Bayas', 'Berries')], ['mega', l('Megapiedras', 'Mega Stones')]]
       filterBar(grid, [['', l('Todos', 'All')], ...groups.filter(([id]) => rows.some(option => option.dataset.group?.split(' ').includes(id)))], selected => { active = selected; update() }, 'tabs')
