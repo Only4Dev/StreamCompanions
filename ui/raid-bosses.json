@@ -1001,8 +1001,8 @@
         "damageReceivedScale": 8.25,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.59,
-      "viewerTarget": 7
+      "stageHpFactor": 0.48,
+      "viewerTarget": 8
     },
     {
       "id": "mega-448",
