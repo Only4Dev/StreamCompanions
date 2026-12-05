@@ -5,10 +5,19 @@ const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;
 
 export function luckyBallPanel({ community, price, skin, inventory, balance, enabled, en }) {
   const eggs = inventory?.eggs ?? {}
-  const sectors = prizes.map((prize, index) => '<div class="lucky-sector" style="--angle:' + (index * 360 / prizes.length) +
-    'deg" data-name="' + escape(prize.name) + '" data-tier="' + prize.tier + '">' +
-    (prize.icon ? '<img src="' + escape(iconFor(prize.icon)) + '" alt="" width="24" height="24">' : '<span>×</span>') +
+  const step = 360 / prizes.length
+  const gradient = 'conic-gradient(from ' + (-step / 2) + 'deg,' + prizes.map(({tier}, i) =>
+    'var(--sector-' + tier + ') ' + i * step + 'deg ' + ((i + 1) * step - .6) + 'deg,var(--sector-divider) ' +
+    ((i + 1) * step - .6) + 'deg ' + (i + 1) * step + 'deg').join(',') + ')'
+  const position = (index, count, radius) => {
+    const angle = index * Math.PI * 2 / count
+    return 'left:' + (50 + Math.sin(angle) * radius) + '%;top:' + (50 - Math.cos(angle) * radius) + '%'
+  }
+  const sectors = prizes.map((prize, index) => '<div class="lucky-sector" style="' + position(index, prizes.length, 40) +
+    '" data-name="' + escape(prize.name) + '" data-tier="' + prize.tier + '">' +
+    (prize.icon ? '<img src="' + escape(iconFor(prize.icon)) + '" alt="">' : '<span>×</span>') +
     '<small>' + escape(prize.credits ? '+' + prize.credits : prize.name.match(/^\d[\d.]*/)?.[0] ?? '') + '</small></div>').join('')
+  const lights = Array.from({length: 32}, (_, i) => '<i style="' + position(i, 32, 43.8) + ';--phase:' + (-i * .09) + 's"></i>').join('')
   const forms = (quantities, egg) => quantities.map(quantity => {
     const action = '/shop/buy?' + new URLSearchParams({ community, item: 'lucky-ball', order: crypto.randomUUID(), price, ...(egg ? { egg } : {}) })
     const disabled = !enabled || (egg ? (eggs[egg] ?? 0) < quantity : balance < price * quantity)
@@ -20,15 +29,15 @@ export function luckyBallPanel({ community, price, skin, inventory, balance, ena
   }).join('')
   const stones = Object.entries(megaForms).map(([id, form]) => '<span data-stone="' + escape(id) + '" data-name="' +
     escape(megaName(form)) + '" data-icon="' + escape(iconFor(id)) + '"></span>').join('')
-  return '<div data-local-panel="lucky" data-lucky-ball lang="' + (en ? 'en' : 'es') + '"><link rel="stylesheet" href="/assets/lucky-ball-v1.css">' +
-    '<div class="lucky-wheel" data-skin="' + escape(skin) + '"><div class="lucky-frame"></div><div class="lucky-rotor">' + sectors +
-    '</div><div class="lucky-hub"></div><div class="lucky-pointer"></div></div>' +
-    '<label><input type="checkbox" data-lucky-sound checked> ' + (en ? 'Sound' : 'Sonido') + '</label>' +
+  return '<div data-local-panel="lucky" data-lucky-ball lang="' + (en ? 'en' : 'es') + '"><link rel="stylesheet" href="/assets/lucky-ball-v2.css">' +
+    '<div class="lucky-wheel-column"><div class="lucky-wheel" aria-hidden="true" data-skin="' + escape(skin) + '"><div class="lucky-frame"></div><div class="lucky-rotor" style="background:' + gradient + '">' + sectors +
+    '</div><div class="lucky-lights">' + lights + '</div><div class="lucky-hub"></div><div class="lucky-pointer"></div></div></div>' +
+    '<div class="lucky-controls"><h2>Lucky Ball</h2><label><input type="checkbox" data-lucky-sound checked> ' + (en ? 'Sound' : 'Sonido') + '</label>' +
     '<div class="lucky-actions">' + forms([1, 5, 10]) + '</div><p data-lucky-credits>' +
     (inventory?.credits ? (en ? 'Extra spins saved: ' : 'Tiradas extra guardadas: ') + inventory.credits : '') + '</p>' +
-    '<h3>Poké Eggs · <span data-lucky-count="normal">' + (eggs.normal ?? 0) + '</span></h3><div class="lucky-actions">' + forms([1, 5, 10], 'normal') +
+    '<section class="lucky-eggs"><h3>Poké Eggs · <span data-lucky-count="normal">' + (eggs.normal ?? 0) + '</span></h3><div class="lucky-actions">' + forms([1, 5, 10], 'normal') +
     '</div><h3>Legendary Eggs · <span data-lucky-count="legendary">' + (eggs.legendary ?? 0) + '</span></h3><div class="lucky-actions">' +
-    forms([1], 'legendary') + '</div><div hidden>' + stones + '</div>' +
+    forms([1], 'legendary') + '</div></section></div><div hidden>' + stones + '</div>' +
     '<dialog class="lucky-result"><div data-lucky-result></div><button type="button">' + (en ? 'Next' : 'Siguiente') + '</button></dialog></div>'
 }
 
@@ -70,6 +79,7 @@ export async function playLuckyBallReceipt(receipt) {
   }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   const names = []
+  rotor.style.setProperty('--counter-turn', '0deg')
   let angle = 0
   panel.dataset.playing = '1'
   try {
@@ -84,7 +94,9 @@ export async function playLuckyBallReceipt(receipt) {
         const tickFrame = () => {
           if (motion.playState !== 'running') return
           const phase = motion.effect.getComputedTiming().progress ?? 0
-          const mark = Math.floor((angle + (end - angle) * phase) / (360 / sectors.length))
+          const rotation = angle + (end - angle) * phase
+          rotor.style.setProperty('--counter-turn', -rotation + 'deg')
+          const mark = Math.floor(rotation / (360 / sectors.length))
           if (previous >= 0 && mark !== previous) tick()
           previous = mark
           requestAnimationFrame(tickFrame)
@@ -94,6 +106,7 @@ export async function playLuckyBallReceipt(receipt) {
       await motion.finished
       rotor.style.transform = 'rotate(' + end + 'deg)'
       motion.cancel()
+      rotor.style.setProperty('--counter-turn', -end + 'deg')
       angle = end
       const stoneArt = stone && panel.querySelector('[data-stone="' + CSS.escape(stone) + '"]')
       const icon = stoneArt?.dataset.icon ?? sector.querySelector('img')?.src

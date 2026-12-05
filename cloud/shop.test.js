@@ -573,7 +573,11 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.deepEqual(lucky.luckyBall, { spins: [{ index: 1 }], credits: 0 })
   const luckyPage = await worker.fetch(new Request(base + '/?community=stream&tab=shop&section=lucky',
     { headers: { Cookie: 'sc_session=' + session } }), { DB: D1 })
-  assert.match(await luckyPage.text(), /class="lucky-wheel" data-skin="classic"/)
+  const luckyHtml = await luckyPage.text()
+  assert.match(luckyHtml, /class="lucky-wheel" aria-hidden="true" data-skin="classic"/)
+  assert.match(luckyHtml, /lucky-ball-v2\.css/)
+  assert.match(luckyHtml, /class="lucky-sector" style="left:50%;top:10%"/)
+  assert.equal((luckyHtml.match(/--phase:/g) ?? []).length, 32)
 
   const confirmPage = await worker.fetch(new Request(base + '/auth/delete', { headers: { Cookie: 'sc_session=' + session } }), { DB: D1 })
   const confirmationCookie = confirmPage.headers.getSetCookie().find(item => item.startsWith('sc_delete=')).split(';')[0]
