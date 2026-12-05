@@ -10,6 +10,7 @@ import { heldItems } from '../ui/held-items.js'
 import { canCraftMega, materialIds, megaBracelet, megaRecipes, rawMegaStone } from '../ui/megas.js'
 import { eggPool, eggProbabilities, eggRarities, eggShinyOdds, nextEggPity, parseEggPool } from '../ui/egg-rules.js'
 import { normalizeShopPrices, shopItems, validShopPrice, validShopQuantity } from '../ui/shop.js'
+import { nextMisses, roll } from '../ui/lucky-ball.js'
 import { ancestralFragmentCost, tmCost } from '../ui/tm.js'
 
 export const creatures = ['Brasa', 'Musgo', 'Gota']
@@ -132,6 +133,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   config.teamBattleFormat = config.teamBattleFormat === 'duels' ? 'duels' : 'royale'
   config.capturePercentages = normalizeCapturePercentages(config.capturePercentages) ??
     Object.fromEntries(captureCategories.map(({ id, defaults }) => [id, [...defaults]]))
+  config.luckyBallSkin = config.luckyBallSkin === 'classic' ? 'classic' : 'cyan-dragon'
   config.shopPrices = normalizeShopPrices(config.shopPrices ?? {}) ?? normalizeShopPrices({})
   config.raidTmChance ??= .5
   config.raidRewards = (Array.isArray(config.raidRewards) ? config.raidRewards : []).filter(reward => !isRaidMegaStone(reward))
@@ -519,6 +521,30 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     return 'ignored'
   }
 
+  function hatchEgg(viewer, legendary = false) {
+    let roll = random()
+    const chances = eggProbabilities(eggWeights, viewer.eggPity)
+    const { rarity, pool } = legendary ? eggChoices.find(choice => choice.rarity === 'legendary') :
+      eggChoices.find(choice => (roll -= chances[choice.rarity]) < 0) ??
+      eggChoices.findLast(choice => chances[choice.rarity] > 0)
+    const pokemon = pool[Math.floor(random() * pool.length)]
+    const shiny = random() < 1 / eggShinyOdds
+    const key = pokemon.name + (shiny ? ' ✦' : '')
+    const duplicate = Object.hasOwn(viewer.collection, key)
+    const xp = familyXp(viewer, key)
+    const rank = level(xp)
+    const bonus = duplicate && rank < maxLevel ? xpAtLevel(rank + 1) - xp : 0
+    const earned = Math.min(bonus, maxXp - xp)
+    if (!duplicate) {
+      viewer.collection[key] = xp
+      ;(viewer.dexAcquired ??= {})[key] = now()
+    }
+    shareFamily(viewer, key, xp + earned)
+    if (!legendary) viewer.eggPity = nextEggPity(viewer.eggPity, rarity)
+    return { id: pokemon.id, name: pokemon.name, rarity, duplicate, xp: earned, rules: 5,
+      ...(shiny ? { shiny: true } : {}), ...(duplicate && earned > 0 ? { levelUp: true } : {}) }
+  }
+
   function grantHeldItem(viewer, roaming = false) {
     viewer.heldItems ??= []
     const available = Object.keys(heldItems).filter(item => !Object.hasOwn(megaRecipes, item) && (roaming || !viewer.heldItems.includes(item)))
@@ -599,10 +625,79 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         }
       }
     },
-    setShopPrices(values) {
+    setShopPrices(values, luckyBallSkin = config.luckyBallSkin) {
       const prices = normalizeShopPrices(values)
-      if (!prices) throw new Error('Invalid shop prices')
+      if (!prices || !['classic', 'cyan-dragon'].includes(luckyBallSkin)) throw new Error('Invalid shop settings')
       config.shopPrices = prices
+      config.luckyBallSkin = luckyBallSkin
+    },
+    openLuckyBallEggs({ id, viewerId, type, quantity = 1 }) {
+      if (shopReceipts.has(id)) return shopReceipts.get(id)
+      const viewer = viewers.get(viewerId)
+      const eggs = viewer?.luckyBall?.eggs
+      const legendary = type === 'legendary'
+      let receipt = { result: 'unavailable' }
+      if (battleActive) receipt = { result: 'battleLocked' }
+      else if ((type === 'normal' || legendary) && [1, 5, 10].includes(quantity) &&
+          (!legendary || quantity === 1) && (eggs?.[type] ?? 0) >= quantity &&
+          eggChoices.some(choice => !legendary || choice.rarity === 'legendary')) {
+        eggs[type] -= quantity
+        const hatches = Array.from({ length: quantity }, () => hatchEgg(viewer, legendary))
+        receipt = { result: 'purchased', hatch: quantity === 1 ? hatches[0] : hatches }
+      }
+      shopReceipts.set(id, receipt)
+      return receipt
+    },
+    fulfillLuckyBall({ id, viewerId, price, quantity = 1 }) {
+      if (shopReceipts.has(id)) return shopReceipts.get(id)
+      const viewer = viewers.get(viewerId)
+      const unitPrice = config.shopPrices['lucky-ball']
+      const cost = unitPrice * quantity
+      let result = 'unavailable'
+      if (battleActive) result = 'battleLocked'
+      else if (viewer && [1, 5, 10].includes(quantity) && Number.isSafeInteger(cost)) {
+        if (price !== unitPrice) result = 'repriced'
+        else if ((viewer.pokeDollars ?? 0) < cost) result = 'funds'
+        else {
+          const lucky = structuredClone(viewer.luckyBall ?? { misses: 0, credits: 0, eggs: {} })
+          const next = structuredClone(viewer)
+          next.balls ??= {}
+          next.pokeDollars -= cost
+          let remaining = quantity + lucky.credits
+          const spins = []
+          const counters = { 'ability-capsule': 'abilityCapsules', 'challenge-ticket': 'challengeTickets',
+            'vitamin-complex': 'vitamins', 'legendary-tracker': 'legendaryTrackers', 'shiny-dust': 'shinyDust' }
+          while (remaining > 0 && spins.length < 40) {
+            const prize = roll(random, lucky.misses)
+            lucky.misses = nextMisses(lucky.misses, prize)
+            remaining += prize.credits - 1
+            if (prize.money) next.pokeDollars += prize.money
+            else if (prize.eggs) {
+              const { type, count } = prize.eggs
+              lucky.eggs[type] = (lucky.eggs[type] ?? 0) + count
+            } else if (prize.stone) {
+              next.heldItems = [...new Set([...(next.heldItems ?? []), prize.stone])]
+            } else if (prize.icon === 'mega-bracelet') next.megaBracelet = true
+            else if (shopItems[prize.icon]?.ball) {
+              const ball = shopItems[prize.icon].ball
+              next.balls[ball] = (next.balls[ball] ?? 0) + prize.quantity
+            } else if (Object.hasOwn(counters, prize.icon)) {
+              const key = counters[prize.icon]
+              next[key] = (next[key] ?? 0) + prize.quantity
+            }
+            spins.push(prize.stone ? { index: prize.index, stone: prize.stone } : { index: prize.index })
+          }
+          lucky.credits = remaining
+          next.luckyBall = lucky
+          viewers.set(viewerId, next)
+          const receipt = { result: 'purchased', spins, credits: remaining }
+          shopReceipts.set(id, receipt)
+          return receipt
+        }
+      }
+      const receipt = { result }
+      shopReceipts.set(id, receipt)
+      return receipt
     },
     fulfillOrder({ id, viewerId, item, price, speciesKey, quantity = 1 }) {
       if (shopReceipts.has(id)) return shopReceipts.get(id)?.result ?? shopReceipts.get(id)
@@ -610,7 +705,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         shopReceipts.set(id, 'battleLocked')
         return 'battleLocked'
       }
-      const product = item !== 'move-unlock' && Object.hasOwn(shopItems, item) ? shopItems[item] : null
+      const product = Object.hasOwn(shopItems, item) && !shopItems[item].priceOnly ? shopItems[item] : null
       const viewer = viewers.get(viewerId)
       if (Object.hasOwn(megaRecipes, item)) {
         let result = 'unavailable'
@@ -659,28 +754,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
           else if (item === 'shiny-dust') viewer.shinyDust = (viewer.shinyDust ?? 0) + 1
           else if (item === 'legendary-tracker') viewer.legendaryTrackers = (viewer.legendaryTrackers ?? 0) + 1
           else if (item === 'poke-egg') {
-            const hatches = Array.from({ length: quantity }, () => {
-              let roll = random()
-              const chances = eggProbabilities(eggWeights, viewer.eggPity)
-              const { rarity, pool } = eggChoices.find(choice => (roll -= chances[choice.rarity]) < 0) ??
-                eggChoices.findLast(choice => chances[choice.rarity] > 0)
-              const pokemon = pool[Math.floor(random() * pool.length)]
-              const shiny = random() < 1 / eggShinyOdds
-              const key = pokemon.name + (shiny ? ' ✦' : '')
-              const duplicate = Object.hasOwn(viewer.collection, key)
-              const xp = familyXp(viewer, key)
-              const rank = level(xp)
-              const bonus = duplicate && rank < maxLevel ? xpAtLevel(rank + 1) - xp : 0
-              const earned = Math.min(bonus, maxXp - xp)
-              if (!duplicate) {
-                viewer.collection[key] = xp
-                ;(viewer.dexAcquired ??= {})[key] = now()
-              }
-              shareFamily(viewer, key, xp + earned)
-              viewer.eggPity = nextEggPity(viewer.eggPity, rarity)
-              return { id: pokemon.id, name: pokemon.name, rarity, duplicate, xp: earned, rules: 5,
-                ...(shiny ? { shiny: true } : {}), ...(duplicate && earned > 0 ? { levelUp: true } : {}) }
-            })
+            const hatches = Array.from({ length: quantity }, () => hatchEgg(viewer))
             hatch = quantity === 1 ? hatches[0] : hatches
           } else (viewer.heldItems ??= []).push(item)
           result = 'purchased'
@@ -1035,6 +1109,14 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         for (const root of target.shinyFamilies) syncShinyUnlocks(target, root)
         target.vitamins = Math.max(target.vitamins ?? 0, source.vitamins ?? 0)
         target.eggPity ??= source.eggPity
+        if (source.luckyBall) {
+          const lucky = target.luckyBall ??= { misses: 0, credits: 0, eggs: {} }
+          lucky.misses = Math.max(lucky.misses, source.luckyBall.misses)
+          lucky.credits = Math.max(lucky.credits, source.luckyBall.credits)
+          for (const [type, count] of Object.entries(source.luckyBall.eggs)) {
+            lucky.eggs[type] = Math.max(lucky.eggs[type] ?? 0, count)
+          }
+        }
         target.tmDisks = Math.max(target.tmDisks ?? 0, source.tmDisks ?? 0)
         target.abilityCapsules = Math.max(target.abilityCapsules ?? 0, source.abilityCapsules ?? 0)
         target.challengeTickets = Math.max(target.challengeTickets ?? 0, source.challengeTickets ?? 0)
@@ -1101,8 +1183,8 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         erasedViewers: [...erasedViewers],
         viewerGenerations: Object.fromEntries(viewerGenerations),
         shopReceipts: Object.fromEntries(shopReceipts),
-        viewers: Object.fromEntries([...viewers].map(([id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials, challengeTickets }]) =>
-          [id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials, challengeTickets }]))
+        viewers: Object.fromEntries([...viewers].map(([id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, luckyBall, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials, challengeTickets }]) =>
+          [id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, luckyBall, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials, challengeTickets }]))
       }
     },
     recordBattle(participants, winner, speciesKey, performances = []) {

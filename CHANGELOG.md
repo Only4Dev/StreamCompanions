@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.6
+
+- Added Lucky Ball to the community shop with single spins and batches of five or ten.
+- Streamers can set the price and choose the Cyan Dragon or Golden Classic skin in Shop settings.
+- Lucky Ball rewards include items, Pokédollars, extra spins, and eggs that can be opened later in the shop.
+- Orders keep the same outcome on retry. The app limits the number of spins processed per order and carries over unused free spins.
+
 ## 1.3.5
 
 - Process incoming Kick and Twitch commands independently from slow bot replies.

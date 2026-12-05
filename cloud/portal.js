@@ -31,6 +31,7 @@ import { attackRangeClass, rangeLabels } from './move-range.js'
 import { tacticalTags } from '../ui/tactical-move-details.js'
 import { browserModule, hatchAsset } from '../ui/hatch-assets.js'
 import { bindCryToggle, createPokemonCry } from '../ui/pokemon-cry.js'
+import { luckyBallPanel, playLuckyBallReceipt } from './lucky-ball.js'
 import { hatchDialog } from '../ui/hatch-ui.js'
 import { ancestralFragmentCost, learnedTmMoves, tmLearn, tmOptions } from '../ui/tm.js'
 import { familyDnaCount, familyRoot, maxDnaBoosters, sharesRegionalBase } from '../ui/evolution.js'
@@ -655,6 +656,9 @@ export async function portal(request, url, env) {
   if (platformIcon) return new Response(Uint8Array.from(atob(platformPng[platformIcon[1]]), byte => byte.charCodeAt(0)), {
     headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' }
   })
+  if (request.method === 'GET' && url.pathname === '/assets/lucky-ball-player.js') {
+    return new Response(browserModule(playLuckyBallReceipt), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' } })
+  }
   const asset = request.method === 'GET' && hatchAsset(url.pathname)
   if (asset) return new Response(asset.source, { headers: {
     'Content-Type': asset.type ?? 'text/javascript; charset=utf-8',
@@ -876,6 +880,16 @@ export async function portal(request, url, env) {
             event.preventDefault();
             return;
           }
+          const lucky = form.closest('[data-lucky-ball]');
+          if (lucky?.dataset.playing) { event.preventDefault(); return; }
+          if (lucky?.querySelector('[data-lucky-sound]')?.checked && window.AudioContext) {
+            try {
+              const audio = lucky.luckyAudio ??= new AudioContext();
+              void audio.resume().catch(() => {});
+              lucky.luckyReward ??= fetch('/assets/lucky-reward-v1.mp3')
+                .then(response => response.arrayBuffer()).then(bytes => audio.decodeAudioData(bytes)).catch(() => null);
+            } catch {}
+          }
           submitted = true;
           for (const button of document.querySelectorAll('[data-shop-buy] button')) button.disabled = true;
           for (const input of document.querySelectorAll('[data-shop-quantity]')) input.readOnly = true;
@@ -976,6 +990,20 @@ export async function portal(request, url, env) {
                 availability.textContent = state.online ? availability.dataset.upgrade : availability.dataset.offline;
               }
               for (const form of controls) updateControl(form, state);
+            }
+            if (state.luckyBall && purchase && lastHatch !== purchase) {
+              lastHatch = purchase;
+              import('/assets/lucky-ball-player.js').then(module => module.playLuckyBallReceipt(state.luckyBall));
+            }
+            if (state.luckyInventory) {
+              const luckyPanel = document.querySelector('[data-lucky-ball]');
+              for (const count of luckyPanel?.querySelectorAll('[data-lucky-count]') || []) {
+                count.textContent = state.luckyInventory.eggs[count.dataset.luckyCount] ?? 0;
+              }
+              for (const form of luckyPanel?.querySelectorAll('[data-lucky-egg]') || []) {
+                form.querySelector('button').disabled = state.pending || !state.online ||
+                  (state.luckyInventory.eggs[form.dataset.luckyEgg] ?? 0) < Number(form.dataset.luckyQuantity);
+              }
             }
             if (state.hatch) revealHatch(state.hatch);
             if (receipt && purchase && (state.message || !state.pending)) {
@@ -1477,7 +1505,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     }
     const pending = Boolean(viewer.order_id && viewer.result === null)
     const online = viewer.seen_at > Date.now() - 70_000
-    const { pokeDollars: balance = 0, balls = {}, heldItems = [], megaBracelet: ownsMegaBracelet = false, dnaBoosters = {}, collection = {} } = JSON.parse(viewer.payload)
+    const { pokeDollars: balance = 0, balls = {}, heldItems = [], megaBracelet: ownsMegaBracelet = false, dnaBoosters = {}, collection = {}, luckyBall: luckyInventory } = JSON.parse(viewer.payload)
     const species = url.searchParams.get('pokemon')
     const dnaCount = species && Object.hasOwn(collection, species) ? sharedDna(dnaBoosters, species) : undefined
     const messages = {
@@ -1498,7 +1526,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const master = Object.hasOwn(prices, 'master-ball')
     const featured = featuredShopItems.filter(id => Object.hasOwn(prices, id))
     const hatch = viewer.hatch ? JSON.parse(viewer.hatch) : null
-    return json({ balance, balls, heldItems: ownsMegaBracelet ? [...heldItems, megaBracelet] : heldItems, pending, online, ...(master ? { master: true } : {}), ...(featured.length ? { featured } : {}), ...(hatch ? { hatch } : {}), bulk: Boolean(viewer.supports_quantity), ...(viewer.supports_quantity >= 3 ? { keyBulk: true } : {}), ...(viewer.supports_quantity >= 2 ? { eggBulk: true } : {}), dnaCount, ...(dnaCount !== undefined ? { dna: viewer.supports_dna >= 3 } : {}), message })
+    return json({ balance, balls, heldItems: ownsMegaBracelet ? [...heldItems, megaBracelet] : heldItems, pending, online, ...(master ? { master: true } : {}), ...(featured.length ? { featured } : {}), ...(hatch?.spins ? { luckyBall: hatch } : hatch ? { hatch } : {}), ...(luckyInventory ? { luckyInventory: { eggs: luckyInventory.eggs, credits: luckyInventory.credits } } : {}), bulk: Boolean(viewer.supports_quantity), ...(viewer.supports_quantity >= 3 ? { keyBulk: true } : {}), ...(viewer.supports_quantity >= 2 ? { eggBulk: true } : {}), dnaCount, ...(dnaCount !== undefined ? { dna: viewer.supports_dna >= 3 } : {}), message })
   }
 
   if (url.pathname === '/live/shiny-cue' && request.method === 'GET') {
@@ -1750,7 +1778,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
         '<p class="empty">' + t("Aún no tienes comunidades sincronizadas. Usa !poke join en el chat de un streamer participante.") + '</p>') +
       '</section>')
   }
-  const { displayName, balls, collection, metrics = {}, heldItems: ownedItems = [], rareCandies = 0, legendaryTrackers = 0, shinyDust = 0, vitamins = 0, training = {}, pokeDollars = 0, dnaBoosters = {}, log = [], dexAcquired = {}, shinyCaptures = {}, tmDisks = 0, tmFragments = 0, tmMoves = {}, abilityCapsules = 0, challengeTickets = 0, selectedAbilities = {}, materials = {}, megaBracelet: ownsMegaBracelet = false } = JSON.parse(selected.payload)
+  const { displayName, balls, collection, metrics = {}, heldItems: ownedItems = [], rareCandies = 0, legendaryTrackers = 0, shinyDust = 0, vitamins = 0, training = {}, pokeDollars = 0, dnaBoosters = {}, log = [], dexAcquired = {}, shinyCaptures = {}, tmDisks = 0, tmFragments = 0, tmMoves = {}, abilityCapsules = 0, challengeTickets = 0, selectedAbilities = {}, materials = {}, megaBracelet: ownsMegaBracelet = false, luckyBall: luckyInventory } = JSON.parse(selected.payload)
   const teamUrl = '/?' + new URLSearchParams({ community: selected.community_id, tab: 'team' })
   if (editingTeam) {
     const body = await request.text()
@@ -1839,7 +1867,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const item = url.searchParams.get('item')
     const orderId = url.searchParams.get('order')
     const craft = Object.hasOwn(megaRecipes, item ?? '')
-    if (item === 'tm-disk' || shopItems[item]?.priceOnly) return new Response(null, { status: 400 })
+    if (item === 'tm-disk' || shopItems[item]?.priceOnly && item !== 'lucky-ball') return new Response(null, { status: 400 })
     if ((!craft && !Object.hasOwn(shopItems, item ?? '')) || !/^[a-f0-9-]{36}$/.test(orderId ?? '')) return new Response(null, { status: 400 })
     const product = craft ? { price: 0 } : shopItems[item]
     let form
@@ -1859,27 +1887,32 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     }
     const quantity = Number(form?.get('quantity') ?? 1)
     if (!validShopQuantity(product, quantity)) return new Response(null, { status: 400 })
-    const target = product.dna ? url.searchParams.get('pokemon') : null
+    const lucky = item === 'lucky-ball'
+    const eggType = lucky ? url.searchParams.get('egg') : null
+    if (eggType !== null && (!['normal', 'legendary'].includes(eggType) ||
+        eggType === 'legendary' && quantity !== 1)) return new Response(null, { status: 400 })
+    const target = product.dna ? url.searchParams.get('pokemon') : eggType
     if (product.dna && (!Object.hasOwn(collection, target ?? '') || sharedDna(dnaBoosters, target) + quantity > maxDnaBoosters)) {
       return new Response(null, { status: 409 })
     }
     const destination = craft ? { tab: 'craft', section: 'keystones' } :
-      target ? { pokemon: target } : { tab: 'shop', ...(product.held || product.section ? { section: product.section ?? 'held' } : {}) }
+      lucky ? { tab: 'shop', section: 'lucky' } : target ? { pokemon: target } : { tab: 'shop', ...(product.held || product.section ? { section: product.section ?? 'held' } : {}) }
     const existingOrder = await env.DB.prepare('SELECT item FROM shop_orders WHERE id = ? AND community_id = ? AND viewer_id = ?')
       .bind(orderId, selected.community_id, selected.viewer_id).first()
     if (existingOrder?.item === item) return redirect('/?' + new URLSearchParams({ community: selected.community_id, ...destination, purchase: orderId }), [])
     const blocked = !shopOpen ? 'offline' : product.dna && !(online?.supports_dna >= 3) ? 'upgrade' : null
     const returnBlocked = reason => redirect('/?' + new URLSearchParams({ community: selected.community_id, ...destination, reason }), [])
-    const quantitySupport = quantity === 1 ? 0 : product.quantities ? 2 : stackableKeyItems.includes(item) ? 3 : 1
+    const quantitySupport = lucky ? 3 : quantity === 1 ? 0 : product.quantities ? 2 : stackableKeyItems.includes(item) ? 3 : 1
     if (blocked || (online?.supports_quantity ?? 0) < quantitySupport) return returnBlocked(blocked ?? 'quantity')
     if ((craft || product.material || item === megaBracelet) && !Object.hasOwn(published ?? {}, megaBracelet)) return returnBlocked('feature')
     if (craft && !canCraftMega(item, materials, ownedItems) || item === megaBracelet && ownsMegaBracelet) return new Response(null, { status: 409 })
     if (item === 'master-ball' && !Object.hasOwn(published ?? {}, item)) return returnBlocked('master')
     if ((arenaShopItems.includes(item) || featuredShopItems.includes(item)) && !Object.hasOwn(published ?? {}, item)) return returnBlocked('feature')
     const price = published?.[item] ?? product.price
+    if (lucky && !published?.luckyBallSkin) return returnBlocked('feature')
     const quote = url.searchParams.get('price')
     if ((!published && quote === null) || quote === String(price)) {
-      if (!Number.isSafeInteger(price * quantity) || pokeDollars < price * quantity) return returnBlocked('funds')
+      if (!Number.isSafeInteger(price * quantity) || (!eggType && pokeDollars < price * quantity)) return returnBlocked('funds')
       if (product.held && ownedItems.includes(item)) return new Response(null, { status: 409 })
     } else return redirect('/?' + new URLSearchParams({ community: selected.community_id, ...destination, repriced: '1' }), [])
     const findExistingOrder = () => env.DB.prepare('SELECT id FROM shop_orders WHERE id = ? AND community_id = ? AND viewer_id = ?')
@@ -2153,9 +2186,10 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const en = language === 'en'
     const available = shopOpen
     const requestedSection = url.searchParams.get('section')
-    const section = ['held', 'eggs', 'keys', 'materials'].includes(requestedSection) ? requestedSection : 'balls'
+    const shopSections = ['balls', 'held', 'eggs', ...(published?.luckyBallSkin ? ['lucky'] : []), 'keys', 'materials']
+    const section = shopSections.includes(requestedSection) ? requestedSection : 'balls'
     const shopTabs = '<nav data-local-nav="section" data-default-panel="balls" class="tabs shop-sections" aria-label="' + shopLabel + '">' +
-      [['balls', 'Poké Balls'], ['held', en ? 'Held items' : 'Objetos equipables'], ['eggs', 'Poké Egg'], ['keys', en ? 'Key Items' : 'Objetos clave'], ['materials', en ? 'Materials' : 'Materiales']].map(([id, label]) =>
+      [['balls', 'Poké Balls'], ['held', en ? 'Held items' : 'Objetos equipables'], ['eggs', 'Poké Egg'], ...(published?.luckyBallSkin ? [['lucky', 'Lucky Ball']] : []), ['keys', en ? 'Key Items' : 'Objetos clave'], ['materials', en ? 'Materials' : 'Materiales']].map(([id, label]) =>
         '<a data-panel="' + id + '" href="/?' + escape(new URLSearchParams({ community: selected.community_id, tab: 'shop', section: id })) + '"' +
         (section === id ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>'
     const purchase = url.searchParams.get('purchase')
@@ -2172,7 +2206,9 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const eggOdds = '<p class="meta">' + (en
       ? 'First-stage Pokémon only. Base legendary chance: ' + legendaryOdds + '. Increases after 100 misses and is guaranteed on egg 200.'
       : 'Solo Pokémon en primera etapa. Probabilidad legendaria base: ' + legendaryOdds + '. Aumenta tras 100 intentos sin legendario y se garantiza en el huevo 200.') + '</p>'
-    const shopGroup = section => '<div data-local-panel="' + section + '">' +
+    const shopGroup = section => section === 'lucky' ? luckyBallPanel({ community: selected.community_id,
+      price: published['lucky-ball'], skin: published.luckyBallSkin, inventory: luckyInventory, balance: pokeDollars,
+      enabled: available && !pending, en }) : '<div data-local-panel="' + section + '">' +
       (section === 'eggs' ? '<div data-egg-cry>' + cryToggleHtml(en) + '</div>' + eggOdds : '') +
       (section === 'held' ? categoryTabs(en, Object.keys(shopItems).filter(id => shopItems[id].held &&
         (!arenaShopItems.includes(id) || Object.hasOwn(published ?? {}, id)))) : '') +
@@ -2222,7 +2258,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       submittingPurchase(en) + (pending ? '<p role="status" data-order-receipt' + pendingPurchase(en) + '>' + (en ? 'Order sent. Waiting for the streamer’s app to confirm…' : 'Pedido enviado. Esperando confirmación de la app del streamer…') + '</p>' :
         order && status[order.result] ? '<p role="status" data-order-receipt>' + status[order.result] + '</p>' :
         '<p role="status" data-order-receipt' + pendingPurchase(en).replace(' data-order-pending', '') + ' hidden></p>') +
-      ['balls', 'held', 'eggs', 'keys', 'materials'].map(id =>
+      shopSections.map(id =>
         '<div data-panel-slot="' + id + '"' + (id === section ? '' : ' hidden') + '>' + shopGroup(id) + '</div>').join('') +
       eggDialog + '</section><script type="module" src="/assets/shop-status.js?v=10"></script>'
   }

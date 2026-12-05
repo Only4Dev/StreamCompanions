@@ -94,8 +94,8 @@ Object.assign(labels.es, { captureTab: 'Captura', captureDifficulty: 'Dificultad
 Object.assign(labels.en, { captureTab: 'Capture', captureDifficulty: 'Difficulty', captureGreatBall: 'Great Ball',
   captureHelp: 'Set the percentage per throw for your community. The Master Ball always catches.',
   captureDefaults: 'Load defaults', captureSaved: 'Capture rates saved.' })
-Object.assign(labels.es, { shopTab: 'Tienda', shopPricesHelp: 'Edita los precios en Pokédólares. Se publican en la siguiente conexión de la tienda con el juego activo.', publishShopPrices: 'Guardar y publicar precios', shopPricesSaved: 'Precios guardados. Se publicarán en la próxima sincronización de la tienda.' })
-Object.assign(labels.en, { shopTab: 'Shop', shopPricesHelp: 'Edit prices in Pokédollars. They go live on the next shop sync while the game is running.', publishShopPrices: 'Save and publish prices', shopPricesSaved: 'Prices saved. They will go live on the next shop sync.' })
+Object.assign(labels.es, { luckyBallSkin: 'Skin de Lucky Ball en la web', luckyBallCyan: 'Dragón celeste', luckyBallClassic: 'Clásica dorada', shopTab: 'Tienda', shopPricesHelp: 'Edita los precios en Pokédólares. Se publican en la siguiente conexión de la tienda con el juego activo.', publishShopPrices: 'Guardar y publicar precios', shopPricesSaved: 'Precios guardados. Se publicarán en la próxima sincronización de la tienda.' })
+Object.assign(labels.en, { luckyBallSkin: 'Web Lucky Ball skin', luckyBallCyan: 'Cyan Dragon', luckyBallClassic: 'Golden Classic', shopTab: 'Shop', shopPricesHelp: 'Edit prices in Pokédollars. They go live on the next shop sync while the game is running.', publishShopPrices: 'Save and publish prices', shopPricesSaved: 'Prices saved. They will go live on the next shop sync.' })
 labels.es.raidTmChance = 'Fragmento de TM ancestral por jugador (%)'
 labels.en.raidTmChance = 'Ancestral TM Fragment per player (%)'
 
@@ -691,6 +691,7 @@ async function refresh() {
   if (!settingsLoaded) {
     for (const reward of state.config.raidRewards ?? []) addRaidReward(reward)
     loadCapturePercentages(state.config.capturePercentages)
+    $('lucky-ball-skin').value = state.config.luckyBallSkin ?? 'cyan-dragon'
     for (const [id, price] of Object.entries(state.config.shopPrices ?? {})) {
       const input = $('shop-prices').elements.namedItem(id)
       if (input) input.value = price
@@ -1026,7 +1027,7 @@ if (panel) {
       return
     }
     try {
-      const response = await fetch('/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shopPrices: prices }) })
+      const response = await fetch('/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ shopPrices: prices, luckyBallSkin: $('lucky-ball-skin').value }) })
       $('shop-price-status').textContent = response.ok ? copy.shopPricesSaved : copy.invalidSettings
     } catch { $('shop-price-status').textContent = copy.invalidSettings }
   })

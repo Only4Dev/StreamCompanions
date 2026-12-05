@@ -704,7 +704,7 @@ async function pollShop() {
     const request = body => fetch(endpoint, {
       method: body ? 'POST' : 'GET', redirect: 'error',
       headers: { Authorization: 'Bearer ' + syncDevice.token, 'Content-Type': 'application/json',
-        ...(!body ? { 'X-Shop-Prices': JSON.stringify(game.config.shopPrices), 'X-Shop-Family-Dna': '4', 'X-Shop-Quantity': '3', 'X-Web-Game': 'v2:' + Buffer.from(JSON.stringify(webGame)).toString('base64url'), 'X-Identity-Orders': '1', ...(publishedEncounter !== encounterSignal ? { 'X-Encounter-Changed': '1' } : {}), ...(fetchAdmin ? { 'X-Admin-Actions': '1' } : {}), ...(fetchLinks ? { 'X-Identity-Links': '1' } : {}) } : {}) },
+        ...(!body ? { 'X-Shop-Prices': JSON.stringify(game.config.shopPrices), 'X-Lucky-Ball-Skin': game.config.luckyBallSkin, 'X-Shop-Family-Dna': '4', 'X-Shop-Quantity': '3', 'X-Web-Game': 'v2:' + Buffer.from(JSON.stringify(webGame)).toString('base64url'), 'X-Identity-Orders': '1', ...(publishedEncounter !== encounterSignal ? { 'X-Encounter-Changed': '1' } : {}), ...(fetchAdmin ? { 'X-Admin-Actions': '1' } : {}), ...(fetchLinks ? { 'X-Identity-Links': '1' } : {}) } : {}) },
       body: body && JSON.stringify({ viewers: body }),
       signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(8000)])
     })
@@ -732,7 +732,13 @@ async function pollShop() {
       const order = orders.find(candidate => candidate.id === id)
       return { ...order, viewerId: tiktokLinks.get(order.viewerId) ?? linkedKickAccounts.get(order.viewerId) ?? order.viewerId }
     })
-    const receipts = uniqueOrders.map(order => ({ id: order.id, result: game.fulfillOrder(order), hatch: game.shopHatch(order.id) }))
+    const receipts = uniqueOrders.map(order => {
+      if (order.item !== 'lucky-ball') return { id: order.id, result: game.fulfillOrder(order), hatch: game.shopHatch(order.id) }
+      const receipt = order.speciesKey
+        ? game.openLuckyBallEggs({ ...order, type: order.speciesKey })
+        : game.fulfillLuckyBall(order)
+      return { id: order.id, ...receipt }
+    })
     receipts.forEach(({ id, result }, index) => logDiagnostic('shop_order_result', {
       requestId: id, result, item: uniqueOrders[index].item, quantity: uniqueOrders[index].quantity ?? 1
     }))
@@ -2272,7 +2278,7 @@ const server = createServer(async (req, res) => {
         return
       }
       else if (action.capturePercentages) game.setCapturePercentages(action.capturePercentages)
-      else if (action.shopPrices) game.setShopPrices(action.shopPrices)
+      else if (action.shopPrices) game.setShopPrices(action.shopPrices, action.luckyBallSkin)
       else if (action.config) {
         if (action.raidRewards !== undefined && !validRaidRewards(action.raidRewards)) return res.writeHead(400).end()
         game.configure({ ...game.config, ...action.config })

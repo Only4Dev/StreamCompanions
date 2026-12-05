@@ -8,6 +8,7 @@ import { portal } from './portal.js'
 import { readBattleTeams, readMovesets } from './movesets.js'
 import { tiktokDesktopOAuth, tiktokDevice, validTikTokLogin } from './tiktok.js'
 import { completeKickLink, kickDevice, kickWebhook, seal, startKickLink } from './kick.js'
+import { prizes } from '../ui/lucky-ball.js'
 import { arenaShopItems, heldItems } from '../ui/held-items.js'
 import { isFirstStage } from '../ui/evolution.js'
 import { battleSpecies, moves } from '../dev/battle.js'
@@ -18,7 +19,7 @@ import { validTraining } from '../ui/training.js'
 import { validTmMoves } from '../ui/tm.js'
 import { abilitiesData, validAbilityRoster } from '../ui/abilities.js'
 import { featuredShopItems, stackableKeyItems, normalizeShopPrices, shopItems, validShopQuantity } from '../ui/shop.js'
-import { materialIds } from '../ui/megas.js'
+import { materialIds, megaRecipes } from '../ui/megas.js'
 
 const json = (data, status = 200) => Response.json(data, {
   status, headers: { 'Cache-Control': 'no-store' }
@@ -132,6 +133,13 @@ function viewerWrites(db, device, viewers) {
           !Object.hasOwn(viewer.collection, pokemon) || typeof ability !== 'string' || !Object.hasOwn(abilitiesData.definitions, ability))) {
       return json({ error: 'invalid selected abilities' }, 400)
     }
+    const luckyBall = viewer.luckyBall
+    const validCount = value => Number.isSafeInteger(value) && value >= 0
+    if (luckyBall !== undefined && (!luckyBall || !validCount(luckyBall.misses) || luckyBall.misses > 55 ||
+        !validCount(luckyBall.credits) || !luckyBall.eggs || Object.keys(luckyBall.eggs).some(type =>
+          !['normal', 'legendary'].includes(type) || !validCount(luckyBall.eggs[type])))) {
+      return json({ error: 'invalid Lucky Ball inventory' }, 400)
+    }
     const eggPity = viewer.eggPity
     if (eggPity !== undefined && (!eggPity || Array.isArray(eggPity) || Object.keys(eggPity).length !== 3 ||
         !['rare', 'epic', 'legendary'].every(tier => Number.isSafeInteger(eggPity[tier]) && eggPity[tier] >= 0))) {
@@ -186,7 +194,7 @@ function viewerWrites(db, device, viewers) {
           ...(tmDisks ? { tmDisks } : {}), ...(tmFragments ? { tmFragments } : {}), ...(Object.keys(tmMoves).length ? { tmMoves } : {}),
           ...(abilityCapsules ? { abilityCapsules } : {}), ...(challengeTickets ? { challengeTickets } : {}), ...(Object.keys(selectedAbilities).length ? { selectedAbilities } : {}),
           ...(megaBracelet ? { megaBracelet } : {}), ...(Object.keys(materials).length ? { materials } : {}),
-          ...(eggPity ? { eggPity } : {}), ...(Object.keys(dexAcquired).length ? { dexAcquired } : {}),
+          ...(luckyBall ? { luckyBall } : {}), ...(eggPity ? { eggPity } : {}), ...(Object.keys(dexAcquired).length ? { dexAcquired } : {}),
           ...(Object.keys(shinyCaptures).length ? { shinyCaptures } : {}), log: log.slice(-8).map(({ at, platform, action, result, capture }) => ({
             at, platform, action, result, ...(capture ? { capture: { ball: capture.ball, remaining: capture.remaining, pokemon: capture.pokemon } } : {})
           })), metrics: { wins: metrics.wins, losses: metrics.losses, summonMinutes: metrics.summonMinutes } }), Date.now(), viewer.id, generation, generation, viewer.id, device.key_hash))
@@ -241,6 +249,10 @@ async function deviceShop(request, db, events) {
       } catch { /* invalid header */ }
       if (!prices) return json({ error: 'invalid prices' }, 400)
     }
+    const luckyBallSkin = request.headers.get('X-Lucky-Ball-Skin')
+    if (prices?.['lucky-ball'] && ['cyan-dragon', 'classic'].includes(luckyBallSkin)) {
+      prices.luckyBallSkin = luckyBallSkin
+    }
     const packed = prices ? JSON.stringify(prices) : null
     const familyDna = request.headers.get('X-Shop-Family-Dna')
     const quantityVersion = request.headers.get('X-Shop-Quantity')
@@ -294,7 +306,7 @@ async function deviceShop(request, db, events) {
     if (seenReceipts.has(receipt?.id) || !/^[a-f0-9-]{36}$/.test(receipt?.id ?? '') ||
         !['unavailable', 'owned', 'funds', 'purchased', 'maxed', 'repriced', 'battleLocked'].includes(receipt?.result)) continue
     seenReceipts.add(receipt.id)
-    const order = await db.prepare('SELECT viewer_id, result, item, quantity FROM shop_orders WHERE community_id = ? AND id = ?')
+    const order = await db.prepare('SELECT viewer_id, result, item, quantity, species_key FROM shop_orders WHERE community_id = ? AND id = ?')
       .bind(community, receipt.id).first()
     const submittedViewer = receipt.viewer?.id
     const linkedOwner = order && submittedViewer && submittedViewer !== order.viewer_id &&
@@ -306,7 +318,16 @@ async function deviceShop(request, db, events) {
     if (order.result !== null && order.result !== 'review') { received.push(receipt.id); continue }
     const hatch = receipt.hatch
     const hatches = Array.isArray(hatch) ? hatch : hatch ? [hatch] : []
-    const expectedCount = receipt.result === 'purchased' && order.item === 'poke-egg' ? Number(order.quantity ?? 1) : 0
+    const luckySpin = receipt.result === 'purchased' && order.item === 'lucky-ball' && !order.species_key
+    if (luckySpin && (!Array.isArray(receipt.spins) || receipt.spins.length < order.quantity || receipt.spins.length > 40 ||
+        receipt.spins.some(spin => !Number.isInteger(spin?.index) || !prizes[spin.index] ||
+          (prizes[spin.index].icon === 'mega-stone' ? !Object.hasOwn(megaRecipes, spin.stone ?? '') : spin.stone !== undefined)) ||
+        !Number.isSafeInteger(receipt.credits) || receipt.credits < 0 || receipt.viewer?.luckyBall?.credits !== receipt.credits)) {
+      reject(receipt, 'Lucky Ball outcome')
+      continue
+    }
+    const expectedCount = receipt.result === 'purchased' && (order.item === 'poke-egg' ||
+      order.item === 'lucky-ball' && order.species_key) ? Number(order.quantity ?? 1) : 0
     if (expectedCount !== hatches.length ||
         (Array.isArray(hatch) && (hatches.length < 2 || !validShopQuantity(shopItems['poke-egg'], hatches.length)))) {
       reject(receipt, 'hatch quantity')
@@ -341,7 +362,7 @@ async function deviceShop(request, db, events) {
     await db.batch([...writes, db.prepare(
       "UPDATE shop_orders SET result = ?, hatch = ? WHERE community_id = ? AND id = ? AND (result IS NULL OR result = 'review') AND " +
       'EXISTS (SELECT 1 FROM devices WHERE key_hash = ? AND revoked_at IS NULL)'
-    ).bind(result, results.length ? JSON.stringify(results.length === 1 ? results[0] : results) : null, community, id, device.key_hash)])
+    ).bind(result, luckySpin ? JSON.stringify({ spins: receipt.spins, credits: receipt.credits }) : results.length ? JSON.stringify(results.length === 1 ? results[0] : results) : null, community, id, device.key_hash)])
     received.push(id)
   }
   return received.length ? json({ received }) : json({ error: 'no valid shop receipts' }, 400)

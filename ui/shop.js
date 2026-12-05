@@ -7,7 +7,7 @@ export const shopIconUrl = item => item === 'challenge-ticket' ?
   'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/' +
   (item === 'poke-egg' ? 'pokemon/egg.png' : 'items/' + (shopItems[item]?.icon ?? item) + '.png')
 
-export const featuredShopItems = ['poke-egg', 'legendary-tracker', 'shiny-dust', 'vitamin-complex', 'tm-disk',
+export const featuredShopItems = ['lucky-ball', 'poke-egg', 'legendary-tracker', 'shiny-dust', 'vitamin-complex', 'tm-disk',
   'ability-capsule', 'challenge-ticket', megaBracelet, ...Object.keys(elementalGems).map(gemId)]
 export const eggShopQuantities = [1, 5, 10]
 export { legendaryEggChance } from './egg-rules.js'
@@ -20,6 +20,7 @@ export const shopItems = {
   ...Object.fromEntries(Object.entries(elementalGems).map(([type, label]) => [gemId(type),
     { price: 50_000, names: ['Gema de tipo ' + label, type[0].toUpperCase() + type.slice(1) + ' Gem'], section: 'materials', icon: type + '-gem', material: true, bulk: true }])),
   'tm-disk': { bulk: true, price: 20_000, names: ['Disco TM', 'TM Disk'], section: 'keys', icon: 'tm-normal' },
+  'lucky-ball': { price: 7500, names: ['Lucky Ball', 'Lucky Ball'], section: 'eggs', icon: 'premier-ball', priceOnly: true, quantities: [1, 5, 10] },
   'move-unlock': { price: 2000, names: ['Desbloquear ataque', 'Move unlock'], icon: 'tm-normal', priceOnly: true },
   'ability-capsule': { bulk: true, price: 10_000, names: ['Cápsula Habilidad', 'Ability Capsule'], section: 'keys' },
   'vitamin-complex': {price:2500,names:['Complejo de Vitaminas','Vitamin Complex'],section:'keys',icon:'protein',bulk:true},

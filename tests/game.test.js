@@ -1142,3 +1142,32 @@ test('raid fragment drops roll independently once per participant', () => {
   assert.equal(A.tmFragments, 1)
   assert.equal(B.tmFragments, undefined)
 })
+
+test('Lucky Ball debits and awards a retried order only once, including after restart', () => {
+  const viewerId = 'kick:42'
+  const order = { id: 'lucky-order', viewerId, quantity: 5, price: 7500 }
+  const game = createGame({ random: () => .1, progress: { viewers: {
+    [viewerId]: { collection: {}, pokeDollars: 40_000, balls: {} }
+  } } })
+  const receipt = game.fulfillLuckyBall(order)
+  assert.equal(receipt.result, 'purchased')
+  assert.equal(receipt.spins.length, 5)
+  assert.deepEqual(game.fulfillLuckyBall(order), receipt)
+  const saved = JSON.parse(JSON.stringify(game.progress()))
+  const restored = createGame({ random: () => { throw Error('Retry must not reroll') }, progress: saved })
+  assert.deepEqual(restored.fulfillLuckyBall(order), receipt)
+  assert.equal(restored.progress().viewers[viewerId].pokeDollars, 2500)
+  assert.equal(restored.progress().viewers[viewerId].balls.normal, 25)
+  assert.equal(restored.fulfillLuckyBall({ ...order, id: 'other-order' }).result, 'funds')
+})
+
+test('Lucky Ball bounds a long free-spin chain and preserves the remaining credits', () => {
+  const viewerId = 'kick:42'
+  const game = createGame({ random: () => .37, progress: { viewers: {
+    [viewerId]: { collection: {}, pokeDollars: 7500, luckyBall: { misses: 0, credits: 50, eggs: {} } }
+  } } })
+  const receipt = game.fulfillLuckyBall({ id: 'lucky-order', viewerId, quantity: 1, price: 7500 })
+  assert.equal(receipt.spins.length, 40)
+  assert.ok(receipt.credits >= 11)
+  assert.equal(game.progress().viewers[viewerId].luckyBall.credits, receipt.credits)
+})

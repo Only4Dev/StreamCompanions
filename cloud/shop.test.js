@@ -548,6 +548,33 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.match((await rulesRequest({ ...cookie, Origin: base })).headers.get('Location'), /status=queued/)
   assert.deepEqual(await pollAdmin(), [{ id: rulesId, type: 'speciesRules', kind: 'catch', rules: { species: { 19: { rate: 120, percentages: [40, 60, 90] } } } }])
   db.prepare('DELETE FROM community_owners WHERE community_id = ?').run('stream')
+  const luckyHeaders = { Authorization: 'Bearer ' + token, 'X-Shop-Prices': JSON.stringify({ 'lucky-ball': 7500 }),
+    'X-Shop-Quantity': '3', 'X-Lucky-Ball-Skin': 'classic' }
+  const luckyDevice = () => worker.fetch(new Request(base + '/api/shop', { headers: luckyHeaders }), { DB: D1 })
+  db.prepare("DELETE FROM shop_orders WHERE community_id = 'stream'").run()
+  const luckyViewer = { ...JSON.parse(db.prepare("SELECT payload FROM viewer_progress WHERE viewer_id = 'twitch:1'").get().payload), pokeDollars: 50_000 }
+  db.prepare("UPDATE viewer_progress SET payload = ? WHERE viewer_id = 'twitch:1'").run(JSON.stringify(luckyViewer))
+  await luckyDevice()
+  const luckyId = crypto.randomUUID()
+  assert.match((await order(luckyId, 7500, 1, 'lucky-ball')).headers.get('Location'), new RegExp(luckyId))
+  assert.match((await order(luckyId, 7500, 1, 'lucky-ball')).headers.get('Location'), new RegExp(luckyId))
+  const luckyOrders = (await (await luckyDevice()).json()).orders
+  assert.equal(luckyOrders.length, 1)
+  assert.equal(luckyOrders[0].id, luckyId)
+  const luckyReceipt = { id: luckyId, result: 'purchased', spins: [{ index: 1 }], credits: 0,
+    viewer: { ...luckyViewer, id: 'twitch:1', revision: 1000, pokeDollars: 42_500,
+      balls: { ...luckyViewer.balls, normal: luckyViewer.balls.normal + 5 }, luckyBall: { credits: 0, misses: 1, eggs: {} } } }
+  assert.equal((await device('POST', { viewers: [luckyReceipt] })).status, 200)
+  assert.equal((await device('POST', { viewers: [luckyReceipt] })).status, 200)
+  const luckyStatus = await worker.fetch(new Request(base + '/shop/status?community=stream&purchase=' + luckyId,
+    { headers: { Cookie: 'sc_session=' + session } }), { DB: D1 })
+  const lucky = await luckyStatus.json()
+  assert.equal(lucky.balance, 42_500)
+  assert.deepEqual(lucky.luckyBall, { spins: [{ index: 1 }], credits: 0 })
+  const luckyPage = await worker.fetch(new Request(base + '/?community=stream&tab=shop&section=lucky',
+    { headers: { Cookie: 'sc_session=' + session } }), { DB: D1 })
+  assert.match(await luckyPage.text(), /class="lucky-wheel" data-skin="classic"/)
+
   const confirmPage = await worker.fetch(new Request(base + '/auth/delete', { headers: { Cookie: 'sc_session=' + session } }), { DB: D1 })
   const confirmationCookie = confirmPage.headers.getSetCookie().find(item => item.startsWith('sc_delete=')).split(';')[0]
   const nonce = confirmationCookie.slice('sc_delete='.length).split('.')[0]
