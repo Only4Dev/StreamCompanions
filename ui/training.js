@@ -3,8 +3,8 @@ import { familyRoot } from './evolution.js'
 export { trainingRules }
 export const trainingKey = id => String(familyRoot(id))
 
-export function normalizeTraining(row, dna = 0) {
-  if (row) return { points: row.points, stats: { ...row.stats } }
+export function normalizeTraining(row, dna = 0, id) {
+  if (row) return { points: row.points, stats: { ...(row.allocations?.[id] ?? row.stats) } }
   return { points: dna * trainingRules.dnaPointsPerBooster,
     stats: Object.fromEntries(trainingRules.stats.slice(0, -1).map(stat => [stat, dna])) }
 }
@@ -12,6 +12,9 @@ export function normalizeTraining(row, dna = 0) {
 export function validTraining(row) {
   if (!Number.isSafeInteger(row?.points) || row.points < 0 || row.points > trainingRules.maxPoints ||
       !row.stats || typeof row.stats !== 'object' || Array.isArray(row.stats)) return false
+  if (row.allocations !== undefined && (!row.allocations || typeof row.allocations !== 'object' ||
+      Array.isArray(row.allocations) || Object.entries(row.allocations).some(([id, stats]) =>
+        !/^\d{1,5}$/.test(id) || !validTraining({ points: row.points, stats })))) return false
   let spent = 0
   for (const [stat, value] of Object.entries(row.stats)) {
     if (!trainingRules.stats.includes(stat) || !Number.isInteger(value) || value < 0 || value > trainingRules.maxPerStat) return false

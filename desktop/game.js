@@ -842,7 +842,8 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       if (battleActive) return 'battleLocked'
       const key = trainingKey(id)
       const legacy = familyDnaCount(viewer.dnaBoosters, dnaKeys(viewer, pokemon))
-      const row = normalizeTraining(viewer.training?.[key], legacy)
+      const family = viewer.training?.[key] ?? normalizeTraining(undefined, legacy)
+      const row = normalizeTraining(family, legacy, id)
       const spent = Object.values(row.stats).reduce((a,b)=>a+b,0)
       if (operation === 'apply') {
         const quantity = stat === '-' || stat === undefined ? 1 : Number(stat)
@@ -859,10 +860,14 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       else if (operation === 'plus' && trainingRules.stats.includes(stat) && row.points > spent && (row.stats[stat] ?? 0) < trainingRules.maxPerStat) row.stats[stat] = (row.stats[stat] ?? 0) + 1
       else if (operation === 'minus' && trainingRules.stats.includes(stat) && row.stats[stat] > 0) row.stats[stat]--
       else return 'trainingUnavailable'
-      ;(viewer.training ??= {})[key] = row
+      ;(viewer.training ??= {})[key] = {
+        ...family,
+        points: row.points,
+        ...(operation !== 'apply' && { allocations: { ...family.allocations, [id]: row.stats } })
+      }
       return 'trainingUpdated'
     },
-    battleTraining: (viewer, pokemon, id) => normalizeTraining(viewer.training?.[trainingKey(id)], familyDnaCount(viewer.dnaBoosters, dnaKeys(viewer, pokemon))).stats,
+    battleTraining: (viewer, pokemon, id) => normalizeTraining(viewer.training?.[trainingKey(id)], familyDnaCount(viewer.dnaBoosters, dnaKeys(viewer, pokemon)), id).stats,
     shopHatch: id => shopReceipts.get(id)?.hatch,
     dnaCount: (viewer, key) => familyDnaCount(viewer.dnaBoosters, dnaKeys(viewer, key)),
     acknowledgeOrders(ids) {

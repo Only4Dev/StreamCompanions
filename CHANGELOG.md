@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.7
+
+- Vitamin points are shared by an evolution line. Each evolution can save its own battle stat allocation.
+- Existing allocations remain the default for each evolution until the player saves or resets it.
+
 ## 1.3.6
 
 - Added Lucky Ball to the community shop with single spins and batches of five or ten.

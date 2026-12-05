@@ -266,10 +266,11 @@ test('vitamins persist, release allocations on reset and preserve legacy DNA tra
   assert.equal(game.fulfillOrder({id:'vitamin',viewerId:'a',item:'vitamin-complex',price:2500}),'purchased')
   assert.equal(game.train('a','Rattata','apply','-'),'trainingUpdated')
   assert.equal(game.train('a','Rattata','plus','attack'),'trainingUpdated')
-  assert.equal(game.progress().viewers.a.training['19'].stats.attack,3)
+  assert.equal(game.progress().viewers.a.training['19'].allocations['19'].attack,3)
   assert.equal(game.train('a','Rattata','reset','-'),'trainingUpdated')
   const row=game.progress().viewers.a
-  assert.deepEqual(row.training['19'],{points:13,stats:{}})
+  assert.equal(row.training['19'].points,13)
+  assert.deepEqual(row.training['19'].allocations['19'],{})
   assert.equal(row.vitamins,0)
 })
 
@@ -287,7 +288,8 @@ test('training applies several vitamins and saves a complete allocation atomical
   assert.equal(game.train('a','Rattata','save','0,26,0,0,0,0'),'trainingUnavailable')
   const viewer = game.progress().viewers.a
   assert.equal(viewer.vitamins,6)
-  assert.deepEqual(viewer.training['19'],{points:4,stats:{hp:2,attack:1,defense:1,specialAttack:0,specialDefense:0,speed:0}})
+  assert.equal(viewer.training['19'].points,4)
+  assert.deepEqual(viewer.training['19'].allocations['19'],{hp:2,attack:1,defense:1,specialAttack:0,specialDefense:0,speed:0})
 })
 
 test('vitamin allocations can train and retain Support within the existing budget', () => {
@@ -302,7 +304,7 @@ test('vitamin allocations can train and retain Support within the existing budge
   assert.equal(game.train('a', 'Rattata', 'save', '25,25,1,0,0,0,25'), 'trainingUnavailable')
   assert.equal(game.train('a', 'Rattata', 'save', '0,0,0,0,0,0,26'), 'trainingUnavailable')
   assert.equal(game.train('a', 'Rattata', 'save', '25,0,0,0,0,0'), 'trainingUpdated')
-  assert.equal(game.progress().viewers.a.training['19'].stats.supportPower, 25)
+  assert.equal(game.progress().viewers.a.training['19'].allocations['19'].supportPower, 25)
 })
 
 test('Shiny Dust upgrades the active companion once, preserving XP and its normal dex entry', () => {
@@ -1170,4 +1172,27 @@ test('Lucky Ball bounds a long free-spin chain and preserves the remaining credi
   assert.equal(receipt.spins.length, 40)
   assert.ok(receipt.credits >= 11)
   assert.equal(game.progress().viewers[viewerId].luckyBall.credits, receipt.credits)
+})
+
+test('evolutions share applied vitamins and keep separate battle allocations across restarts', () => {
+  const catalog = [{ id: 19, name: 'Rattata' }, { id: 20, name: 'Raticate' }]
+  const game = createGame({ catalog, progress: { viewers: { a: {
+    collection: { Rattata: 0, Raticate: 0, 'Rattata ✦': 0 }, vitamins: 50,
+    training: { 19: { points: 25, stats: { speed: 25 } } }
+  } } } })
+  let viewer = game.progress().viewers.a
+  assert.deepEqual(game.battleTraining(viewer, 'Raticate', 20), { speed: 25 })
+  assert.equal(game.train('a', 'Raticate', 'apply', '50'), 'trainingUpdated')
+  assert.equal(game.train('a', 'Raticate', 'save', '25,0,25,0,25,0,0'), 'trainingUpdated')
+  assert.equal(game.train('a', 'Rattata ✦', 'save', '25,25,0,0,0,25,0'), 'trainingUpdated')
+  const restored = createGame({ catalog, progress: JSON.parse(JSON.stringify(game.progress())) })
+  viewer = restored.progress().viewers.a
+  assert.equal(viewer.vitamins, 0)
+  assert.equal(viewer.training['19'].points, 75)
+  assert.equal(restored.battleTraining(viewer, 'Raticate', 20).defense, 25)
+  assert.equal(restored.battleTraining(viewer, 'Rattata', 19).speed, 25)
+  assert.equal(restored.train('a', 'Raticate', 'reset', '-'), 'trainingUpdated')
+  viewer = restored.progress().viewers.a
+  assert.deepEqual(restored.battleTraining(viewer, 'Raticate', 20), {})
+  assert.equal(restored.battleTraining(viewer, 'Rattata', 19).attack, 25)
 })

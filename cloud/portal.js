@@ -1584,7 +1584,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     if (trainingPokemon && row?.result === 'trainingUpdated' && Object.hasOwn(progress.collection, trainingPokemon)) {
       const id = dexByName.get(trainingPokemon.replace(/ ✦$/, ''))
       if (id) {
-        const learned = normalizeTraining(progress.training?.[trainingKey(id)], sharedDna(progress.dnaBoosters, trainingPokemon))
+        const learned = normalizeTraining(progress.training?.[trainingKey(id)], sharedDna(progress.dnaBoosters, trainingPokemon), id)
         const rules = await readCommunityGameData(env.DB, community)
         const detail = withBattleData(rules, () => creatureMoves(trainingPokemon, progress.collection[trainingPokemon], 0, learned.stats))
         return Response.json({ ...webGameState(null, row, language), training: {
@@ -1935,7 +1935,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   const locationParams = { community: selected.community_id, ...(regionQuery ? { region: regionQuery } : {}) }
   const dna = speciesKey ? sharedDna(dnaBoosters, speciesKey) : 0
   const speciesId = speciesKey && dexByName.get(speciesKey.replace(/ ✦$/, ''))
-  const learned = speciesId ? normalizeTraining(training[trainingKey(speciesId)], dna) : null
+  const learned = speciesId ? normalizeTraining(training[trainingKey(speciesId)], dna, speciesId) : null
   const supportsVitamins = Object.hasOwn(published ?? {}, 'vitamin-complex')
   const detail = speciesKey && Object.hasOwn(collection, speciesKey) ? withBattleData(gameData, () =>
     creatureMoves(speciesKey, collection[speciesKey], dna, supportsVitamins ? learned?.stats : undefined, tmMoves)) : null
