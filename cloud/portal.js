@@ -562,7 +562,7 @@ function renderPage(body, status, language, theme, url, signedIn) {
   headers.append('Set-Cookie', cookie('sc_lang', language, 31_536_000))
   headers.append('Set-Cookie', cookie('sc_theme', theme, 31_536_000))
   return new Response('<!doctype html><html lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
-    '<title>Stream Companions</title><link rel="stylesheet" href="/assets/portal-v10.css"><link rel="preload" href="/assets/portal-controls.js?v=14" as="script">' +
+    '<title>Stream Companions</title><link rel="stylesheet" href="/assets/portal-v11.css"><link rel="preload" href="/assets/portal-controls.js?v=14" as="script">' +
     '<main>' + (signedIn ? '<header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
     (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' : '') + body + policyLinks(language === 'en') + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=14" defer></script></main></html>', { status, headers })
 }
@@ -665,7 +665,7 @@ export async function portal(request, url, env) {
     'Cache-Control': asset.immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
     'X-Content-Type-Options': 'nosniff'
   } })
-  if (request.method === 'GET' && ['/assets/portal-v1.css', '/assets/portal-v2.css', '/assets/portal-v3.css', '/assets/portal-v4.css', '/assets/portal-v5.css', '/assets/portal-v6.css', '/assets/portal-v7.css', '/assets/portal-v8.css', '/assets/portal-v9.css', '/assets/portal-v10.css'].includes(url.pathname)) {
+  if (request.method === 'GET' && ['/assets/portal-v1.css', '/assets/portal-v2.css', '/assets/portal-v3.css', '/assets/portal-v4.css', '/assets/portal-v5.css', '/assets/portal-v6.css', '/assets/portal-v7.css', '/assets/portal-v8.css', '/assets/portal-v9.css', '/assets/portal-v10.css', '/assets/portal-v11.css'].includes(url.pathname)) {
     return new Response(portalStyles + dexStyles + providerStyles + languageStyles + helpStyles + darkStyles + mobileStyles + liveReactionStyles + portalControlStyles + '.platform-beta{background:#2c5d46;color:#d0ffe1;border-radius:99px;padding:2px 6px}', { headers: {
       'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff'
     } })
@@ -2373,6 +2373,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   const dexQuery = (url.searchParams.get('q') ?? '').trim().slice(0, 80)
   const terms = dexSearchText(dexQuery).split(/\s+/).filter(Boolean)
   let dexMatches = 0
+  let collectedSpecies = 0
   const customDexRoles = {}
   if (tab === 'dex') for (const [dex, generation, label] of portalDexSpecies) dexBlueprint(dex, generation, label)
   let cachedRoles
@@ -2394,6 +2395,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     if (compactDex && roles !== blueprint.roles) customDexRoles[dex] = roles
     const owned = normal !== undefined || shiny !== undefined || regionalForms.some(form =>
       Object.hasOwn(collection, form.name) || Object.hasOwn(collection, form.name + ' ✦'))
+    if (owned && dex <= nationalDex.length) collectedSpecies++
     const dexRegion = blueprint.region
     const ranks = [normal, shiny, ...regionalForms.flatMap(({ name }) => [collection[name], collection[name + ' ✦']])]
       .filter(xp => xp !== undefined).map(level)
@@ -2510,7 +2512,9 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     dexStatus + '</p>'
   const response = page('<div class="toolbar"><div><p class="meta">Viewer · ' + escape(displayName) + '</p><h1>' + t("Tu álbum") + '</h1></div>' +
     actions + '</div><p class="meta community-label">' + t('Comunidad · ') + escape(selected.community_name ?? selected.community_id) + '</p>' + nav +
-    (tab === 'dex' ? '<section class="sheet"><div class="dex-heading"><h2>Pokédex</h2><a class="button" data-dex-control="caught"' + (caughtOnly ? ' aria-current="true"' : '') + ' href="' + escape(href('dex', region[0], !caughtOnly)) + '">' +
+    (tab === 'dex' ? '<section class="sheet"><div class="dex-heading"><div class="dex-title"><h2>Pokédex</h2>' +
+      '<p class="dex-progress"><strong>' + collectedSpecies + '/<span>' + nationalDex.length + '</span></strong> ' +
+      (en ? 'Species collected' : 'Especies conseguidas') + '</p></div><a class="button" data-dex-control="caught"' + (caughtOnly ? ' aria-current="true"' : '') + ' href="' + escape(href('dex', region[0], !caughtOnly)) + '">' +
       (en ? 'Unlocked' : 'Desbloqueados') + '</a></div>' + '<nav class="tabs generations" data-dex-control="role" aria-label="'+(en ? 'Battle role' : 'Rol de combate')+'">'+ roleNav + '</nav>' + dexSearch + '<nav class="tabs generations" data-dex-control="region" aria-label="' + t('Región') + '">' + regionNav + '</nav>' + dexTypeFilters(en) + '<ol class="dex-grid" data-type-selector data-dex-community="' + escape(selected.community_id) + '">' + (compactDex ? '' : slots) + '</ol>' +
       (compactDex ? '<template data-dex-patches data-dex-roles="' + escape(JSON.stringify(customDexRoles)) + '">' + slots +
         '</template><noscript><a href="?' + escape(new URLSearchParams({community: selected.community_id, tab: 'dex', region: region[0], dexFull: '1'})) +
