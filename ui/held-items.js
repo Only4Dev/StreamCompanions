@@ -13,7 +13,7 @@ const effects = {
   'sitrus-berry': ['Recupera PS al bajar al 20%.', 'Restores HP at 20% HP or below.'],
   'toxic-orb': ['Envenena al portador mientras lo lleve equipado.', 'Poisons the holder while equipped.'],
   'flame-orb': ['Quema al portador mientras lo lleve equipado.', 'Burns the holder while equipped.'],
-  'pocket-stomach': ['Aumenta los PS máximos un 50% y reduce el daño directo un 80%. El daño de estado se mantiene.', 'Increases max HP by 50% and reduces direct damage by 80%. Status damage is unaffected.'],
+  'pocket-stomach': ['Aumenta los PS máximos un 50% y reduce el daño directo un 80%.', 'Increases max HP by 50% and reduces direct damage by 80%.'],
   'quick-claw': ['18% de probabilidad de reducir la espera tras atacar.', '18% chance to shorten the delay after an attack.'],
   'damp-rock': ['La lluvia dura 5 segundos más.', 'Rain lasts 5 seconds longer.'],
   'heat-rock': ['El sol dura 5 segundos más.', 'Sun lasts 5 seconds longer.'],
