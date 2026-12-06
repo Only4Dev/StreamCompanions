@@ -100,7 +100,7 @@ test('a signed-in viewer can save unlocked moves for an owned variant only', asy
     return { bind(...args) {
       if (sql.startsWith('SELECT s.viewer_id')) return { first: async () => ({ viewer_id: 'twitch:123', account_id: 'owner' }) }
       if (sql.includes('community_game_data')) return { all: async () => ({ results: [] }) }
-      if (sql.includes('shop_online') || sql.includes('community_ability_rosters')) return { first: async () => null }
+      if (sql.startsWith('SELECT seen_at, prices') || sql.includes('community_ability_rosters')) return { first: async () => null }
       if (sql.startsWith('SELECT p.community_id, p.viewer_id, p.payload')) return { first: async () => ({
         community_id: 'channel', viewer_id: 'twitch:123',
         payload: JSON.stringify({ collection: { Rattata: 0, Charmander: 30 ** 2 * 120, Charizard: 30 ** 2 * 120,
@@ -327,11 +327,11 @@ test('the sign-in chooser displays Twitch and a pending Kick option', async () =
 test('the portal displays English and persists the language choice', async () => {
   const url = new URL('https://example.test/?lang=en')
   const response = await portal(new Request(url), url, {})
-  assert.match(await response.text(), /<html lang="en" data-theme="dark">.*Your companion album/s)
+  assert.match(await response.text(), /<html(?: data-season="winter")? lang="en" data-theme="dark">.*Your companion album/s)
   assert.match(response.headers.get('Set-Cookie'), /sc_lang=en/)
   const home = new URL('https://example.test/')
   const saved = await portal(new Request(home, { headers: { Cookie: 'sc_lang=en; sc_theme=light' } }), home, {})
-  assert.match(await saved.text(), /<html lang="en" data-theme="light">.*Your companion album/s)
+  assert.match(await saved.text(), /<html(?: data-season="winter")? lang="en" data-theme="light">.*Your companion album/s)
 })
 
 test('help is public, localized, and opens without a community', async () => {

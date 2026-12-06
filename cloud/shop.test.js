@@ -14,7 +14,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
   for (const migration of ['0001_sync', '0002_portal', '0003_viewer_login', '0004_accounts', '0005_movesets', '0006_kick',
-    '0007_held_items', '0008_community_owners', '0009_shop', '0010_shop_prices', '0011_unlink', '0012_account_erasure', '0013_dna_boosters', '0014_viewer_generations', '0015_stream_status', '0018_shop_quantity', '0019_web_game', '0020_portal_announcements', '0021_shiny_cue', '0022_shop_hatch', '0023_shop_expiry', '0024_dex_seen', '0025_admin', '0026_web_encounter_portrait', '0027_web_action_cooldown', '0028_battle_teams', '0029_ability_rosters', '0030_game_data', '0032_recent_stream_status', '0033_private_chat_diagnostics']) {
+    '0007_held_items', '0008_community_owners', '0009_shop', '0010_shop_prices', '0011_unlink', '0012_account_erasure', '0013_dna_boosters', '0014_viewer_generations', '0015_stream_status', '0018_shop_quantity', '0019_web_game', '0020_portal_announcements', '0021_shiny_cue', '0022_shop_hatch', '0023_shop_expiry', '0024_dex_seen', '0025_admin', '0026_web_encounter_portrait', '0027_web_action_cooldown', '0028_battle_teams', '0029_ability_rosters', '0030_game_data', '0032_recent_stream_status', '0033_private_chat_diagnostics', '0036_portal_winter']) {
     db.exec(await readFile(new URL('./migrations/' + migration + '.sql', import.meta.url), 'utf8'))
   }
   const D1 = {
@@ -73,6 +73,19 @@ test('a signed-in viewer can submit one shop order while their device is online'
     method: 'POST', headers: { Origin: base, Cookie: 'sc_session=' + session },
     body: quantity === undefined ? null : new URLSearchParams({ quantity })
   }), { DB: D1, ENCOUNTER_EVENTS: events })
+
+  const publishWinter = until => worker.fetch(new Request(base + '/api/shop', {
+    headers: { Authorization: 'Bearer ' + token, 'X-Portal-Winter-Until': String(until), 'X-Shop-Prices': '{"poke-ball":100}' }
+  }), { DB: D1 })
+  assert.equal((await publishWinter(Date.now() + 86_400_000)).status, 200)
+  const readWinter = async tab => (await worker.fetch(new Request(base + '/?community=stream&tab=' + tab, {
+    headers: { Cookie: 'sc_session=' + session }
+  }), { DB: D1 })).text()
+  assert.match(await readWinter('dex'), /data-season="winter"/)
+  assert.match(await readWinter('wiki'), /data-season="winter"/)
+  assert.equal((await publishWinter(0)).status, 200)
+  assert.doesNotMatch(await readWinter('dex'), /data-season="winter"/)
+  db.prepare('DELETE FROM shop_online WHERE community_id = ?').run('stream')
   const first = crypto.randomUUID()
   const second = crypto.randomUUID()
   const offlineShop = await worker.fetch(new Request(base + '/?community=stream&tab=shop', {

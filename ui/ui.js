@@ -441,6 +441,11 @@ Object.assign(labels.en, { reloadGameData: 'Reload JSON from DATA', restoreGameD
 Object.assign(labels.es, { adminTab: 'Administración', adminGrantType: 'Recompensa', adminCandy: 'Caramelo Raro', adminHeld: 'Objeto equipable', adminItem: 'Objeto o Pokémon', adminAmount: 'Cantidad', adminGrant: 'Entregar', adminGame: 'Controles del juego', adminGranted: 'Recompensa entregada.', adminRejected: 'No se pudo entregar. Revisa el jugador, la cantidad y su inventario.', adminSpawned: 'Encuentro iniciado.' })
 Object.assign(labels.en, { adminTab: 'Administration', adminGrantType: 'Reward', adminCandy: 'Rare Candy', adminHeld: 'Held item', adminItem: 'Item or Pokémon', adminAmount: 'Quantity', adminGrant: 'Grant reward', adminGame: 'Game controls', adminGranted: 'Reward granted.', adminRejected: 'Could not grant the reward. Check the viewer, quantity and inventory.', adminSpawned: 'Encounter started.' })
 
+labels.es.portalHolidays = 'Navidad en el portal · Del 5 al 31 de diciembre'
+labels.en.portalHolidays = 'Christmas on the portal · December 5–31'
+labels.es.obsRewards = 'Recompensas legendarias'
+labels.en.obsRewards = 'Legendary rewards'
+
 let lastEncounter
 let cryWasEnabled
 let cryAudio, cryRequest
@@ -691,6 +696,7 @@ async function refresh() {
   if (!settingsLoaded) {
     for (const reward of state.config.raidRewards ?? []) addRaidReward(reward)
     loadCapturePercentages(state.config.capturePercentages)
+    $('portal-holidays').checked = state.config.holidaysEnabled !== false
     $('lucky-ball-skin').value = state.config.luckyBallSkin ?? 'cyan-dragon'
     for (const [id, price] of Object.entries(state.config.shopPrices ?? {})) {
       const input = $('shop-prices').elements.namedItem(id)
@@ -872,6 +878,16 @@ if (panel) {
         body: JSON.stringify(action) }).catch(() => {})
     })
   }
+  $('portal-holidays').addEventListener('change', async ({ currentTarget: input }) => {
+    input.disabled = true
+    try {
+      if (!(await testAction({ holidaysEnabled: input.checked })).ok) input.checked = !input.checked
+    } catch {
+      input.checked = !input.checked
+    } finally {
+      input.disabled = false
+    }
+  })
   $('check-updates').addEventListener('click', async () => {
     try {
       const response = await fetch('/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ checkUpdates: true }) })
@@ -1078,7 +1094,7 @@ if (panel) {
   })
   const strip = [companionWidth, companionStripHeight]
   for (const [path, name, size] of [['/encounter', 'obsEncounter', [420, 320]], ['/companions?layout=strip', 'obsCompanions', strip],
-    ['/knockouts', 'obsKnockouts'], ['/tiktok-notices', 'obsTikTok', [1080, 76]],
+    ['/legendary-rewards', 'obsRewards', [640, 155]], ['/knockouts', 'obsKnockouts'], ['/tiktok-notices', 'obsTikTok', [1080, 76]],
     ]) {
     const row = document.createElement('section')
     const label = document.createElement('label')
@@ -1110,13 +1126,29 @@ if (panel) {
       }
     })
     row.append(label, button)
-    const tests = { obsEncounter: ['wild'], obsCompanions: ['summon', 'battle'], obsKnockouts: ['knockouts'], obsTikTok: ['tiktok'] }
+    if (name === 'obsRewards') {
+      const en = $('language').value === 'en'
+      const direction = document.createElement('select')
+      direction.setAttribute('aria-label', en ? 'Slide direction' : 'Lado de entrada')
+      direction.add(new Option(en ? 'Left' : 'Izquierda', 'left'))
+      direction.add(new Option(en ? 'Right' : 'Derecha', 'right'))
+      direction.value = localStorage.getItem('sc-rewards-side') === 'right' ? 'right' : 'left'
+      const updateAddress = () => {
+        localStorage.setItem('sc-rewards-side', direction.value)
+        address.value = location.origin + path + '?' + new URLSearchParams({ side: direction.value, lang: $('language').value })
+      }
+      direction.addEventListener('change', updateAddress)
+      $('language').addEventListener('change', updateAddress)
+      updateAddress()
+      row.append(direction)
+    }
+    const tests = { obsEncounter: ['wild'], obsCompanions: ['summon', 'battle'], obsKnockouts: ['knockouts'], obsTikTok: ['tiktok'], obsRewards: ['rewards'] }
     for (const kind of tests[name] ?? []) {
       const test = document.createElement('button')
       test.type = 'button'
       test.dataset.copy = kind === 'battle' ? 'sourceTestBattle' : 'sourceTest'
       test.onclick = async () => {
-        const response = await testAction({ sourcePreview: kind })
+        const response = kind === 'rewards' ? { ok: true } : await testAction({ sourcePreview: kind })
         const copy = labels[$('language').value]
         $('obs-status').textContent = response.ok ? copy.sourceTesting : copy.eventUnavailable
         if (!response.ok) return
@@ -1144,7 +1176,7 @@ if (panel) {
             if (!controller.signal.aborted) setTimeout(updateSource, 300)
           }
           void updateSource()
-        } else surface.src = address.value
+        } else surface.src = address.value + (kind === 'rewards' ? '&preview=1' : '')
         previewCloseTimer = setTimeout(closeSourcePreview, kind === 'battle' ? 45_500 : ['wild', 'summon'].includes(kind) ? 30_500 : 12_800)
       }
       row.append(test)

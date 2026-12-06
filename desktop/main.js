@@ -25,6 +25,7 @@ import { spriteScale } from '../ui/sprites.js'
 import { specialEncounterTag } from '../ui/capture-rates.js'
 import { projectLinks } from '../ui/about.js'
 import { hasAppArchive, stageUpdate } from './install-update.js'
+import { legendaryRewardAlerts } from './legendary-rewards.js'
 import { checkForUpdate } from './update-check.js'
 import { evolutionParent, isFirstStage } from '../ui/evolution.js'
 
@@ -583,6 +584,7 @@ let progress
 let checkpoint
 let stopSync
 let shopTimer
+const rewardSourceClients = new Set()
 let shopDue = Infinity
 let shopBusy = false
 let shopSocket
@@ -638,11 +640,16 @@ function connectShopEvents() {
   })
 }
 
+function portalWinterUntil(now = new Date()) {
+  return game.config.holidaysEnabled && now.getMonth() === 11 && now.getDate() >= 5
+    ? new Date(now.getFullYear() + 1, 0, 1).getTime() : 0
+}
+
 let shopLocalSignature
 function checkShopState() {
   if (!stopSync || !syncDevice) return
   const active = game.config.running !== false
-  const signature = JSON.stringify([active, active ? game.encounterId() : null, game.config.shopPrices, game.config.luckyBallSkin])
+  const signature = JSON.stringify([active, active ? game.encounterId() : null, game.config.shopPrices, game.config.luckyBallSkin, portalWinterUntil()])
   if (shopLocalSignature !== signature) {
     shopLocalSignature = signature
     scheduleShop(0)
@@ -792,7 +799,7 @@ async function pollShop() {
     const request = body => fetch(endpoint, {
       method: body ? 'POST' : 'GET', redirect: 'error',
       headers: { Authorization: 'Bearer ' + syncDevice.token, 'Content-Type': 'application/json',
-        ...(!body ? { 'X-Shop-Prices': JSON.stringify(game.config.shopPrices), 'X-Lucky-Ball-Skin': game.config.luckyBallSkin, 'X-Shop-Family-Dna': '4', 'X-Shop-Quantity': '3', 'X-Web-Game': 'v2:' + Buffer.from(JSON.stringify(webGame)).toString('base64url'), 'X-Identity-Orders': '1', ...(publishedEncounter !== encounterSignal ? { 'X-Encounter-Changed': '1' } : {}), ...(fetchAdmin ? { 'X-Admin-Actions': '1' } : {}), ...(fetchLinks ? { 'X-Identity-Links': '1' } : {}) } : {}) },
+        ...(!body ? { 'X-Shop-Prices': JSON.stringify(game.config.shopPrices), 'X-Lucky-Ball-Skin': game.config.luckyBallSkin, 'X-Portal-Winter-Until': String(portalWinterUntil()), 'X-Shop-Family-Dna': '4', 'X-Shop-Quantity': '3', 'X-Web-Game': 'v2:' + Buffer.from(JSON.stringify(webGame)).toString('base64url'), 'X-Identity-Orders': '1', ...(publishedEncounter !== encounterSignal ? { 'X-Encounter-Changed': '1' } : {}), ...(fetchAdmin ? { 'X-Admin-Actions': '1' } : {}), ...(fetchLinks ? { 'X-Identity-Links': '1' } : {}) } : {}) },
       body: body && JSON.stringify({ viewers: body }),
       signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(8000)])
     })
@@ -846,8 +853,17 @@ async function pollShop() {
     drain ||= orders.length === 10 && Array.isArray(received) && received.length === orders.length
     if (Array.isArray(received) && received.some(id => receipts.some(receipt => receipt.id === id))) {
       logDiagnostic('shop_ack', { requestIds: received })
+      const alerts = receipts.flatMap((receipt, index) => received.includes(receipt.id)
+        ? legendaryRewardAlerts(receipt, progress.viewer(uniqueOrders[index].viewerId)?.displayName) : [])
       game.acknowledgeOrders(receipts.filter(receipt => received.includes(receipt.id)).map(({ id }) => id))
       persistGame()
+      for (const alert of alerts) {
+        const event = 'data: ' + JSON.stringify(alert) + '\n\n'
+        for (const client of rewardSourceClients) {
+          if (client.writableLength < 65_536) client.write(event)
+          else client.destroy()
+        }
+      }
     }
   } catch (error) {
     if (!kickAbort.signal.aborted) console.warn('Could not sync shop:', error.message)
@@ -1929,6 +1945,9 @@ const routes = new Map([
   ['/style.css', ['style.css', 'text/css']],
   ['/encounter', ['index.html', 'text/html']],
   ['/companions', ['index.html', 'text/html']],
+  ['/legendary-rewards', ['legendary-rewards.html', 'text/html']],
+  ['/legendary-rewards.js', ['legendary-rewards.js', 'text/javascript']],
+  ['/legendary-rewards.css', ['legendary-rewards.css', 'text/css']],
   ['/tiktok-notices', ['tiktok-notices.html', 'text/html']],
   ['/tiktok-notices.js', ['tiktok-notices.js', 'text/javascript']],
   ['/tiktok-notices.css', ['tiktok-notices.css', 'text/css']],
@@ -1943,6 +1962,14 @@ const server = createServer(async (req, res) => {
   try {
     if (req.headers.host !== new URL(localOrigin).host) { res.writeHead(403).end(); return }
     const { pathname, searchParams } = new URL(req.url, 'http://localhost')
+    if (req.method === 'GET' && pathname === '/legendary-rewards/events') {
+      if (rewardSourceClients.size >= 12) return res.writeHead(503).end()
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' })
+      res.write(': ready\n\n')
+      rewardSourceClients.add(res)
+      res.once('close', () => rewardSourceClients.delete(res))
+      return
+    }
     if (req.method === 'GET' && pathname === '/ui/pokemon-abilities.json') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
       res.end(JSON.stringify(activeAbilityData()))
@@ -2504,6 +2531,7 @@ const server = createServer(async (req, res) => {
         return
       }
       else if (action.capturePercentages) game.setCapturePercentages(action.capturePercentages)
+      else if (typeof action.holidaysEnabled === 'boolean') game.config.holidaysEnabled = action.holidaysEnabled
       else if (action.shopPrices) game.setShopPrices(action.shopPrices, action.luckyBallSkin)
       else if (action.config) {
         if (action.raidRewards !== undefined && !validRaidRewards(action.raidRewards)) return res.writeHead(400).end()
@@ -2829,6 +2857,7 @@ app.on('before-quit', () => {
   stopSync?.()
   clearInterval(checkpoint)
   clearInterval(noticeTimer)
+  for (const client of rewardSourceClients) client.end()
   server.close()
   server.closeAllConnections()
   if (progress) {

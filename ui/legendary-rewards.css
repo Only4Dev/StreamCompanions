@@ -1,0 +1,23 @@
+* { box-sizing: border-box; }
+body { margin: 0; overflow: hidden; background: transparent; font: 800 clamp(15px, 4vw, 23px)/1.3 system-ui, sans-serif; }
+.reward {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  left: 8px;
+  display: flex;
+  gap: .7em;
+  align-items: center;
+  max-width: calc(100vw - 16px);
+  color: #fff5de;
+  border: 1px solid #e6b96d;
+  border-radius: 15px;
+  padding: .55em .85em;
+  background: radial-gradient(ellipse at 0 0, #59410a80, transparent 65%), linear-gradient(112deg, #281f3c, #181425 75%);
+  box-shadow: inset 0 0 18px #d2a15330, 0 5px 14px #090714bb;
+}
+.reward[hidden] { display: none; }
+[data-side="right"] .reward { left: auto; right: 8px; }
+.sparkle { color: #ffd889; font-size: 1.65em; text-shadow: 0 0 14px #f8bc65; }
+.player { color: #ffd889; }
+.message { font-weight: 650; overflow-wrap: anywhere; }

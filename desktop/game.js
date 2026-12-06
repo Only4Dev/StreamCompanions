@@ -133,6 +133,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   config.teamBattleFormat = config.teamBattleFormat === 'duels' ? 'duels' : 'royale'
   config.capturePercentages = normalizeCapturePercentages(config.capturePercentages) ??
     Object.fromEntries(captureCategories.map(({ id, defaults }) => [id, [...defaults]]))
+  config.holidaysEnabled = config.holidaysEnabled !== false
   config.luckyBallSkin = config.luckyBallSkin === 'classic' ? 'classic' : 'cyan-dragon'
   config.shopPrices = normalizeShopPrices(config.shopPrices ?? {}) ?? normalizeShopPrices({})
   config.raidTmChance ??= .5

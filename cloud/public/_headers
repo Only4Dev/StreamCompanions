@@ -3,3 +3,11 @@
   X-Content-Type-Options: nosniff
 /assets/portal-static-v1/dex-*.html
   Content-Security-Policy: default-src 'none'; sandbox
+
+/assets/winter-v1.css
+  Cache-Control: public, max-age=31536000, immutable
+/assets/winter-delibird-v1.png
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/winter-delibird-hop-v1.png
+  Cache-Control: public, max-age=31536000, immutable

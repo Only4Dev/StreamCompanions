@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.15
+
+- Adds a local Legendary Rewards browser source for confirmed egg hatches and Lucky Ball prizes, with a direction selector and queued preview.
+- Publishes each community's December 5–31 holiday preference using the existing shop connection. Decorations are served as static assets and animated by the browser.
+
+
 ## 1.3.14
 
 - After matching direct and webhook delivery of a Kick command, the updated app removes only that broadcaster's chat webhook using the Kick API.

@@ -33,6 +33,7 @@ import { tacticalTags } from '../ui/tactical-move-details.js'
 import { browserModule, hatchAsset } from '../ui/hatch-assets.js'
 import { bindCryToggle, createPokemonCry } from '../ui/pokemon-cry.js'
 import { staticPortalUrls } from './static-portal.js'
+import { christmasSeason, lights, snow } from './winter.js'
 import { luckyBallPanel, playLuckyBallReceipt } from './lucky-ball.js'
 import { hatchDialog } from '../ui/hatch-ui.js'
 import { ancestralFragmentCost, learnedTmMoves, tmLearn, tmOptions } from '../ui/tm.js'
@@ -543,7 +544,7 @@ const randomId = () => crypto.randomUUID().replaceAll('-', '') + crypto.randomUU
 const escape = value => String(value).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
 
-function renderPage(body, status, language, theme, url, signedIn) {
+function renderPage(body, status, language, theme, url, signedIn, winter) {
   const wikiRoute = ['/wiki', '/wiki/movimientos'].includes(url.pathname)
   const viewQuery = url.pathname === '/' || wikiRoute ? new URLSearchParams(url.search) : new URLSearchParams()
   if (wikiRoute) viewQuery.set('tab', 'wiki')
@@ -565,10 +566,11 @@ function renderPage(body, status, language, theme, url, signedIn) {
     'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; media-src 'self'; frame-src https://player.twitch.tv https://player.kick.com; img-src 'self' https://raw.githubusercontent.com https://play.pokemonshowdown.com https://static-cdn.jtvnw.net https://*.kick.com; style-src 'self' 'unsafe-inline'; form-action 'self' https://id.kick.com https://id.twitch.tv https://www.tiktok.com; frame-ancestors 'none'" })
   headers.append('Set-Cookie', cookie('sc_lang', language, 31_536_000))
   headers.append('Set-Cookie', cookie('sc_theme', theme, 31_536_000))
-  return new Response(staticPortalUrls('<!doctype html><html lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
-    '<title>Stream Companions</title><link rel="stylesheet" href="/assets/portal-v11.css"><link rel="preload" href="/assets/portal-controls.js?v=14" as="script">' +
+  return new Response(staticPortalUrls('<!doctype html><html' + (winter ? ' data-season="winter"' : '') + ' lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+    '<title>Stream Companions</title>' + (winter ? '<link rel="stylesheet" href="/assets/winter-v1.css">' : '') +
+    '<link rel="stylesheet" href="/assets/portal-v11.css"><link rel="preload" href="/assets/portal-controls.js?v=14" as="script">' +
     '<main>' + (signedIn ? '<header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
-    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' : '') + body + policyLinks(language === 'en') + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=14" defer></script></main></html>'), { status, headers })
+    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav>' + (winter ? lights : '') + '</header>' : '') + body + policyLinks(language === 'en') + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=14" defer></script></main>' + (winter ? snow : '') + '</html>'), { status, headers })
 }
 
 function redirect(location, cookies) {
@@ -1389,14 +1391,17 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   const t = text => language === 'en' ? webEnglish[text] ?? text : text
   const theme = (url.searchParams.get('theme') ?? getCookie(request, 'sc_theme_preference') ?? getCookie(request, 'sc_theme')) === 'light' ? 'light' : 'dark'
   const { session, key, identity } = await viewerSession(request, env.DB)
-  const page = (body, status = 200) => renderPage(body, status, language, theme, url, Boolean(identity))
+  const communityTheme = url.searchParams.get('community')
+  let winter = !communityTheme && christmasSeason() && url.searchParams.get('tab') !== 'about'
+  const applyWinter = until => { winter = Number(until) > Date.now() && url.searchParams.get('tab') !== 'about' }
+  const page = (body, status = 200) => renderPage(body, status, language, theme, url, Boolean(identity), winter)
   if (request.method === 'GET' && (['/wiki', '/wiki/movimientos'].includes(url.pathname) ||
       url.pathname === '/' && url.searchParams.get('tab') === 'wiki')) {
     const community = url.searchParams.get('community')
     const region = url.searchParams.get('region') ?? 'kanto'
     if (!community) return redirect('/?tab=help', [])
     if (!identity) return redirect('/', [])
-    const rules = await readCommunityGameData(env.DB, community)
+    const rules = await readCommunityGameData(env.DB, community, applyWinter)
     const wikiUrl = '/wiki?community=' + encodeURIComponent(community) + '&lang=' + language
     const synergies = url.searchParams.get('guide') === 'synergies'
     const wikiTabs = '<nav class="actions"><a class="button" href="' + escape(wikiUrl) + '">' + t('Movimientos') +
@@ -1410,8 +1415,11 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   }
   if (request.method === 'GET' && url.pathname === '/' && url.searchParams.get('tab') === 'live') {
     if (!identity) return redirect('/', [])
-    const { results } = await env.DB.prepare('SELECT community_id, seen_at, platforms FROM community_stream_status ORDER BY seen_at DESC LIMIT 100').all()
     const community = url.searchParams.get('community')
+    const { results } = await (community
+      ? env.DB.prepare("SELECT r.community_id, r.seen_at, r.platforms, s.winter_until FROM community_stream_status r LEFT JOIN shop_online s ON s.community_id = r.community_id AND s.community_id = ? ORDER BY r.seen_at DESC LIMIT 100").bind(community)
+      : env.DB.prepare('SELECT community_id, seen_at, platforms FROM community_stream_status ORDER BY seen_at DESC LIMIT 100')).all()
+    if (community) applyWinter(results.find(row => row.community_id === community)?.winter_until)
     const title = community ? (language === 'en' ? 'Play on the web' : 'Jugar en web')
       : (language === 'en' ? 'Streaming communities' : 'Comunidades de streaming')
     const selectedStream = results.find(row => row.community_id === url.searchParams.get('community'))
@@ -1728,7 +1736,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     '<section class="hero"><div><h1>' + t("Tu álbum de compañeros") + '</h1><p>' + t("Consulta tus capturas, sus variantes y las Poké Balls de cada comunidad.") + '</p>' +
     '<div class="providers">' + platformButton('twitch', providerConfig(env, 'twitch'), t, language) + platformButton('kick', providerConfig(env, 'kick'), t, language) + platformButton('tiktok', providerConfig(env, 'tiktok'), t, language) +
     '</div><p class="provider-hint">' + (language === 'en' ? 'Use your existing login. You can link the other platform later to keep your progress together.' : 'Entra con la cuenta que ya usas. Puedes vincular la otra plataforma después para compartir tu progreso.') + '</p>' +
-    '<a class="guest-help" href="/?tab=help">' + (en ? 'How to play' : 'Cómo jugar') + '</a></div><div class="art" aria-hidden="true"><div class="stars"><span>✦</span><span>✧</span></div><div class="mascot">••</div></div></section>'
+    '<a class="guest-help" href="/?tab=help">' + (en ? 'How to play' : 'Cómo jugar') + '</a></div><div class="art" aria-hidden="true"><div class="stars"><span>✦</span><span>✧</span></div><div class="mascot">••' + (winter ? '<span class="winter-hat"></span>' : '') + '</div></div></section>'
   )
 
   if (url.searchParams.has('account')) {
@@ -1771,9 +1779,10 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   }
   const communityId = url.searchParams.get('community')
   const selected = communityId ? await env.DB.prepare(
-    'SELECT p.community_id, p.viewer_id, p.payload, p.updated_at, COALESCE(k.login, p.community_id) AS community_name ' +
+    "SELECT p.community_id, p.viewer_id, p.payload, p.updated_at, COALESCE(k.login, p.community_id) AS community_name, s.winter_until " +
     'FROM viewer_progress p JOIN account_identities i ON p.viewer_id = i.viewer_id ' +
     "LEFT JOIN kick_channels k ON k.community_id = p.community_id AND p.community_id LIKE 'kick-%' " +
+    'LEFT JOIN shop_online s ON s.community_id = p.community_id ' +
     'WHERE i.account_id = ? AND p.community_id = ? ' +
     "ORDER BY CASE WHEN p.viewer_id LIKE 'twitch:%' THEN 0 ELSE 1 END, p.updated_at DESC, p.viewer_id LIMIT 1"
   ).bind(identity.account_id, communityId).first() : null
@@ -1794,6 +1803,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
         '<p class="empty">' + t("Aún no tienes comunidades sincronizadas. Usa !poke join en el chat de un streamer participante.") + '</p>') +
       '</section>')
   }
+  applyWinter(selected.winter_until)
   const { displayName, balls, collection, metrics = {}, heldItems: ownedItems = [], rareCandies = 0, legendaryTrackers = 0, shinyDust = 0, vitamins = 0, training = {}, pokeDollars = 0, dnaBoosters = {}, log = [], dexAcquired = {}, shinyCaptures = {}, tmDisks = 0, tmFragments = 0, tmMoves = {}, abilityCapsules = 0, challengeTickets = 0, selectedAbilities = {}, materials = {}, megaBracelet: ownsMegaBracelet = false, luckyBall: luckyInventory } = JSON.parse(selected.payload)
   const teamUrl = '/?' + new URLSearchParams({ community: selected.community_id, tab: 'team' })
   if (editingTeam) {

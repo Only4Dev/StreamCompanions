@@ -1,0 +1,1 @@
+ALTER TABLE shop_online ADD COLUMN winter_until INTEGER NOT NULL DEFAULT 0;

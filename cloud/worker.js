@@ -254,6 +254,9 @@ async function deviceShop(request, db, events) {
     if (prices?.['lucky-ball'] && ['cyan-dragon', 'classic'].includes(luckyBallSkin)) {
       prices.luckyBallSkin = luckyBallSkin
     }
+    const winterHeader = request.headers.get('X-Portal-Winter-Until')
+    const winterUntil = /^(?:0|[0-9]{13})$/.test(winterHeader ?? '') &&
+      Number(winterHeader) <= Date.now() + 32 * 86_400_000 ? Number(winterHeader) : null
     const packed = prices ? JSON.stringify(prices) : null
     const familyDna = request.headers.get('X-Shop-Family-Dna')
     const quantityVersion = request.headers.get('X-Shop-Quantity')
@@ -269,11 +272,11 @@ async function deviceShop(request, db, events) {
     const [, , , pending] = await db.batch([
       expireShopOrders(db, community, now),
       db.prepare('UPDATE shop_orders SET dispatched_at = COALESCE(dispatched_at, ?) WHERE id IN (SELECT id ' + eligible + ') AND dispatched_at IS NULL').bind(now, ...queue),
-      db.prepare('INSERT INTO shop_online (community_id, seen_at, prices, supports_dna, supports_quantity) VALUES (?, ?, ?, ?, ?) ' +
-        'ON CONFLICT (community_id) DO UPDATE SET seen_at = excluded.seen_at, prices = excluded.prices, supports_dna = excluded.supports_dna, supports_quantity = excluded.supports_quantity ' +
+      db.prepare('INSERT INTO shop_online (community_id, seen_at, prices, supports_dna, supports_quantity, winter_until) VALUES (?, ?, ?, ?, ?, COALESCE(?, 0)) ' +
+        'ON CONFLICT (community_id) DO UPDATE SET seen_at = excluded.seen_at, prices = excluded.prices, supports_dna = excluded.supports_dna, supports_quantity = excluded.supports_quantity, winter_until = COALESCE(?, shop_online.winter_until) ' +
         'WHERE (excluded.prices IS NOT NULL OR shop_online.prices IS NULL) AND ' +
         '(shop_online.seen_at <= excluded.seen_at - 15000 OR shop_online.prices IS NOT excluded.prices OR ' +
-        'shop_online.supports_dna != excluded.supports_dna OR shop_online.supports_quantity != excluded.supports_quantity)').bind(community, Date.now(), packed, dnaLevel, supportsQuantity),
+        'shop_online.supports_dna != excluded.supports_dna OR shop_online.supports_quantity != excluded.supports_quantity OR (? IS NOT NULL AND shop_online.winter_until != ?))').bind(community, Date.now(), packed, dnaLevel, supportsQuantity, winterUntil, winterUntil, winterUntil, winterUntil),
       db.prepare('SELECT id, viewer_id AS viewerId, item, price, species_key AS speciesKey, quantity ' + eligible).bind(...queue)
     ])
     const state = request.headers.get('X-Web-Game')
