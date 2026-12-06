@@ -90,6 +90,25 @@ test('manual wilds replace active encounters and still respect game pauses', () 
   assert.equal(game.forceWildEncounter(), 409)
 })
 
+test('manual wild replacements leave the automatic schedule and event cycle intact', () => {
+  let time = 0
+  const game = createGame({ now: () => time, random: () => .5, catalog: [{ id: 19, name: 'Rattata' }],
+    progress: { config: { battleEnabled: 1, raidEveryRoyales: 3, battleEveryEncounters: 3 } } })
+  const next = game.schedule()
+  for (let index = 0; index < 5; index++) assert.equal(game.forceWildEncounter(), 204)
+  assert.equal(game.schedule(), next)
+  assert.equal(game.snapshot().eventCycle.wilds, 0)
+  for (let index = 1; index <= 3; index++) {
+    time = game.schedule()
+    const wild = game.currentEncounter()
+    assert.ok(wild)
+    assert.equal(game.snapshot().eventCycle.wilds, index)
+    assert.equal(game.forceWildEncounter(), 204)
+    assert.equal(game.snapshot().eventCycle.wilds, index)
+  }
+  assert.equal(game.nextCycleEvent(), 'royale')
+})
+
 test('pausing keeps the encounter, summon and next event without accruing idle XP', () => {
   let time = 0
   const game = createGame({ now: () => time, random: () => .5, catalog: [{ id: 19, name: 'Rattata' }],

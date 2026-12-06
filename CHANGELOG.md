@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.10
+
+- Manual wild spawns neither advance the automatic event cycle nor reset its wild encounter timer.
+
 ## 1.3.9
 
 - Streamers can grant Pokédollars to a viewer from Administration.

@@ -289,7 +289,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     for (const key of Object.keys(viewer.collection)) shareFamily(viewer, key, familyXp(viewer, key), false)
   }
 
-  function spawn(name, eligible) {
+  function spawn(name, eligible, { manual = false } = {}) {
     if (wildPaused || challenge || fate) throw new Error("Wild encounters are paused for an active event")
     const entry = byName.get(name)
     const rarity = entry && rarityOf(entry)
@@ -302,10 +302,10 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     encounter = { id: time + ':' + ++encounterCount, name, level: 1, legendary, specialTag, rarity,
       ...(eligible ? { eligible } : {}), shiny: shinySpecies.has(name) && ((!eligible && forceShiny) || random() < 1 / config.shiny), endsAt, catchUntil }
     if (!eligible && encounter.shiny) forceShiny = false
-    if (!eligible && config.battleEnabled && config.battleEveryEncounters) {
+    if (!manual && !eligible && config.battleEnabled && config.battleEveryEncounters) {
       cycleWilds = Math.min(config.battleEveryEncounters, cycleWilds + 1)
     }
-    nextAt = Math.max(trackerAt ?? time + config.interval * 60_000, catchUntil)
+    if (!manual) nextAt = Math.max(trackerAt ?? time + config.interval * 60_000, catchUntil)
     if (config.encounterCryEnabled && config.encounterCryVolume > 0) {
       onEncounter({ species: Number(entry.id), volume: config.encounterCryVolume / 100 })
     }
@@ -343,14 +343,14 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     onFateStart()
   }
 
-  function spawnWeightedWild() {
+  function spawnWeightedWild(options) {
     const shinyWild = forceShiny ? wildSpecies.filter(item => shinySpecies.has(item.name)) : []
     const pool = shinyWild.length ? shinyWild : specialSpecies.length && random() < config.legendaryChancePercent / 100 ?
       specialSpecies.map(name => ({ name })) : null
     const roll = pool || !wildWeight ? 0 : random() * wildWeight
     const selected = pool ? pool[Math.floor(random() * pool.length)] : wildSpecies.find(item => roll < item.upper)
     if (!selected) return false
-    spawn(selected.name)
+    spawn(selected.name, undefined, options)
     return true
   }
 
@@ -920,7 +920,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     },
     forceWildEncounter() {
       if (config.running === false || battleActive || wildPaused || challenge || fate || trackerAt) return 409
-      return spawnWeightedWild() ? 204 : 422
+      return spawnWeightedWild({ manual: true }) ? 204 : 422
     },
     startFateWheel() {
       const time = now()
