@@ -87,6 +87,8 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.match(seasonalWiki, /data-season="winter"/)
   assert.equal((seasonalWiki.match(/data-local-nav="topic"/g) ?? []).length, 1)
   assert.match(seasonalWiki, /data-panel-slot="intro"><h2>Qué es Stream Companions/)
+  assert.match(seasonalWiki, /<\/a><a data-panel="companion"[^>]*>Compañero invocado<\/a><a data-panel="moves"/)
+  assert.match(seasonalWiki, /data-panel-slot="companion" hidden><h2>Compañero invocado<\/h2>.*<strong>Recogida<\/strong>/s)
   assert.match(seasonalWiki, /data-panel="synergies"/)
   assert.match(seasonalWiki, /Completa los cuatro puestos/)
   assert.doesNotMatch(seasonalWiki, /Catálogo de jefes|guide=synergies/)
