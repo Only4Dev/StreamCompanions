@@ -1578,9 +1578,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
         if (body.length > 2048) return new Response(null, { status: 400 })
         form = new URLSearchParams(body)
       } catch { return new Response(null, { status: 400 }) }
-      const result = await enqueueWebGame(env.DB, identity.account_id, community, platform, form)
+      const result = await enqueueWebGame(env.DB, identity.account_id, community, platform, form, notifyDevice)
       if (!result) return new Response(null, { status: 400 })
-      if (/^[a-f0-9-]{36}$/.test(result)) notifyDevice(community)
       if (request.headers.get('Accept') === 'application/json') {
         const id = /^[a-f0-9-]{36}$/.test(result) ? result : null
         const state = webGameState(null, id ? { created_at: Date.now() } : { result }, language)
