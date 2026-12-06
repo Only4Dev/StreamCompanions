@@ -919,7 +919,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       return encounter
     },
     forceWildEncounter() {
-      if (config.running === false || battleActive || wildPaused || challenge || fate || trackerAt || encounter?.catchUntil > now()) return 409
+      if (config.running === false || battleActive || wildPaused || challenge || fate || trackerAt) return 409
       return spawnWeightedWild() ? 204 : 422
     },
     startFateWheel() {

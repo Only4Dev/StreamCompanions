@@ -75,10 +75,18 @@ test('the configured wheel follows a raid, affects only active viewers and resol
   assert.equal(game.nextCycleEvent(), null)
 })
 
-test('a manual wild follows the weighted pool and cannot replace an active encounter', () => {
+test('manual wilds replace active encounters and still respect game pauses', () => {
   const game = createGame({ random: () => .5, catalog: [{ id: 19, name: 'Rattata' }] })
   assert.equal(game.forceWildEncounter(), 204)
-  assert.equal(game.currentEncounter().name, 'Rattata')
+  let previous = game.currentEncounter()
+  for (let index = 1; index < 5; index++) {
+    assert.equal(game.forceWildEncounter(), 204)
+    const current = game.currentEncounter()
+    assert.equal(current.name, 'Rattata')
+    assert.notEqual(current.id, previous.id)
+    previous = current
+  }
+  game.setPaused(true)
   assert.equal(game.forceWildEncounter(), 409)
 })
 
@@ -1195,4 +1203,19 @@ test('evolutions share applied vitamins and keep separate battle allocations acr
   viewer = restored.progress().viewers.a
   assert.deepEqual(restored.battleTraining(viewer, 'Raticate', 20), {})
   assert.equal(restored.battleTraining(viewer, 'Rattata', 19).attack, 25)
+})
+
+test('admin Pokédollar gifts update only the chosen viewer and reject invalid amounts', () => {
+  const game = createGame({ progress: { viewers: {
+    'twitch:1': { collection: {}, pokeDollars: 1000 },
+    'twitch:2': { collection: {}, pokeDollars: 250 }
+  } } })
+  const grant = { viewerId: 'twitch:1', kind: 'money' }
+  assert.equal(game.grantAdmin({ ...grant, amount: 5000 }), true)
+  for (const amount of [0, -1, 1.5, 1_000_001]) {
+    assert.equal(game.grantAdmin({ ...grant, amount }), false)
+  }
+  const restored = createGame({ progress: game.progress() }).progress().viewers
+  assert.equal(restored['twitch:1'].pokeDollars, 6000)
+  assert.equal(restored['twitch:2'].pokeDollars, 250)
 })

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.9
+
+- Streamers can grant Pokédollars to a viewer from Administration.
+- The manual wild spawn button replaces the current encounter with a new weighted roll.
+
 ## 1.3.8
 
 - Added Flame Orb and Pocket Stomach to supported community shops. Flame Orb and Toxic Orb sustain their respective statuses while equipped.
