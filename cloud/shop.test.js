@@ -208,6 +208,28 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.match(liveHtml, /player\.twitch\.tv\/\?channel=streamer&amp;parent=example\.test/)
   assert.match(liveHtml, /data-capture-form/)
   assert.match(liveHtml, /data-fit-player/)
+  const readLive = platform => worker.fetch(new Request(base + '/?tab=live&community=stream&platform=' + platform, {
+    headers: { Cookie: 'sc_session=' + session }
+  }), { DB: D1 })
+  const configuredChannels = db.prepare("SELECT platforms FROM community_stream_status WHERE community_id = 'stream'").get().platforms
+  const setPlatforms = platforms => db.prepare("UPDATE community_stream_status SET platforms = ? WHERE community_id = 'stream'").run(platforms)
+  setPlatforms(JSON.stringify([{ provider: 'kick', login: 'streamer', live: true }]))
+  assert.match((await readLive('twitch')).headers.get('Location'), /platform=kick/)
+  const kickOnly = await (await readLive('kick')).text()
+  const kickTabs = kickOnly.match(/class="tabs live-platforms".*?<\/nav>/s)?.[0]
+  assert.match(kickTabs, />Kick<\/a>/)
+  assert.doesNotMatch(kickTabs, /Twitch|TikTok/)
+  assert.match(kickOnly, /player\.kick\.com/)
+  assert.match(kickOnly, /data-capture-form/)
+  setPlatforms(JSON.stringify([{ provider: 'tiktok', login: 'streamer', live: true }]))
+  const tikTokOnly = await (await readLive('tiktok')).text()
+  const tikTokTabs = tikTokOnly.match(/class="tabs live-platforms".*?<\/nav>/s)?.[0]
+  assert.match(tikTokTabs, />TikTok<\/a>/)
+  assert.doesNotMatch(tikTokTabs, /Twitch|Kick/)
+  assert.match(tikTokOnly, /tiktok\.com\/@streamer\/live/)
+  assert.match(tikTokOnly, /chat del LIVE de TikTok.*!catch.*!summon/)
+  assert.doesNotMatch(tikTokOnly, /<iframe|data-capture-form/)
+  setPlatforms(configuredChannels)
   assert.match(liveHtml, /button[^>]+data-cry-toggle/)
   assert.match(liveHtml, /class="capture-heading"[^]*class="capture-portrait-frame"/)
   assert.match(liveHtml, /data-encounter-portrait[^>]+shiny\/10114\.png/)

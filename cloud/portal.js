@@ -1416,58 +1416,57 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     if (!identity) return redirect('/', [])
     const community = url.searchParams.get('community')
     const { results } = await (community
-      ? env.DB.prepare("SELECT r.community_id, r.seen_at, r.platforms, s.winter_until FROM community_stream_status r LEFT JOIN shop_online s ON s.community_id = r.community_id AND s.community_id = ? ORDER BY r.seen_at DESC LIMIT 100").bind(community)
+      ? env.DB.prepare("SELECT r.community_id, r.seen_at, r.platforms, s.winter_until FROM community_stream_status r LEFT JOIN shop_online s ON s.community_id = r.community_id WHERE r.community_id = ?").bind(community)
       : env.DB.prepare('SELECT community_id, seen_at, platforms FROM community_stream_status ORDER BY seen_at DESC LIMIT 100')).all()
-    if (community) applyWinter(results.find(row => row.community_id === community)?.winter_until)
-    const title = community ? (language === 'en' ? 'Play on the web' : 'Jugar en web')
-      : (language === 'en' ? 'Streaming communities' : 'Comunidades de streaming')
-    const selectedStream = results.find(row => row.community_id === url.searchParams.get('community'))
+    const selectedStream = community ? results[0] : null
+    if (community) applyWinter(selectedStream?.winter_until)
+    const en = language === 'en'
+    const title = community ? (en ? 'Play on the web' : 'Jugar en web')
+      : (en ? 'Streaming communities' : 'Comunidades de streaming')
     const platform = url.searchParams.get('platform')
-    const channels = selectedStream ? JSON.parse(selectedStream.platforms) : []
-    if (selectedStream && !platform) {
-      const available = channels.find(item => item.live && selectedStream.seen_at > Date.now() - 90_000) ?? channels[0]
-      if (available) {
-        url.searchParams.set('platform', available.provider)
-        return redirect(url.pathname + url.search, [])
-      }
+    const validChannel = channel => Object.hasOwn(providers, channel.provider) && /^[a-z0-9_.-]{1,30}$/i.test(channel.login)
+    const channels = selectedStream ? JSON.parse(selectedStream.platforms).filter(validChannel) : []
+    const active = selectedStream?.seen_at > Date.now() - 90_000
+    if (channels.length && !channels.some(channel => channel.provider === platform)) {
+      const available = channels.find(channel => active && channel.live) ?? channels[0]
+      url.searchParams.set('platform', available.provider)
+      return redirect(url.pathname + url.search, [])
     }
-    const stream = selectedStream?.seen_at > Date.now() - 90_000 && JSON.parse(selectedStream.platforms).find(channel =>
-      channel.provider === platform && Object.hasOwn(providers, platform) && channel.live && /^[a-z0-9_.-]{1,30}$/i.test(channel.login))
+    const stream = active && channels.find(channel => channel.provider === platform && channel.live)
     const player = stream && platform !== 'tiktok' && url.protocol === 'https:' && (platform === 'twitch'
       ? 'https://player.twitch.tv/?' + new URLSearchParams({ channel: stream.login, parent: url.hostname, autoplay: 'false' })
       : 'https://player.kick.com/' + encodeURIComponent(stream.login) + '?autoplay=false')
-    const en = language === 'en'
     const liveUrl = (community, provider) => '/?' + new URLSearchParams({ tab: 'live', community, platform: provider })
-    const validChannel = channel => Object.hasOwn(providers, channel.provider) && /^[a-z0-9_.-]{1,30}$/i.test(channel.login)
     const liveChannels = row => row.seen_at > Date.now() - 90_000
       ? JSON.parse(row.platforms).filter(channel => channel.live && validChannel(channel)) : []
-    const communities = results.map(row => ({ row, channels: liveChannels(row) })).filter(({ channels }) => channels.length)
-    const channelTabs = selectedStream ? '<nav class="tabs live-platforms" aria-label="' + (en ? 'Streaming platform' : 'Plataforma de streaming') + '">' +
-      Object.keys(providers).map(provider => {
-        const name = providers[provider]
-        const channel = channels.find(item => item.provider === provider && validChannel(item))
-        return channel ? '<a href="' + escape(liveUrl(selectedStream.community_id, provider)) + '"' +
-          (provider === platform ? ' aria-current="page"' : '') + '>' + name + '</a>' :
-          '<span aria-disabled="true">' + name + '</span>'
-      }).join('') + '</nav>' : ''
+    const communities = community ? [] : results.map(row => ({ row, channels: liveChannels(row) })).filter(({ channels }) => channels.length)
+    const channelTabs = channels.length ? '<nav class="tabs live-platforms" aria-label="' + (en ? 'Streaming platform' : 'Plataforma de streaming') + '">' +
+      channels.map(({ provider }) => '<a href="' + escape(liveUrl(community, provider)) + '"' +
+        (provider === platform ? ' aria-current="page"' : '') + '>' + providers[provider] + '</a>').join('') + '</nav>' : ''
+    const tikTokSelected = platform === 'tiktok' && channels.some(channel => channel.provider === 'tiktok')
+    const tikTokInstructions = '<p>' + (en ? 'Play in the TikTok LIVE chat with <code>!catch</code> and <code>!summon Pokémon</code>.' :
+      'Juega en el chat del LIVE de TikTok con <code>!catch</code> y <code>!summon Pokémon</code>.') + '</p><p class="meta">' +
+      (en ? 'Use the portal tabs to manage your team and shop.' : 'Usa las pestañas del portal para preparar tu equipo y comprar en la tienda.') + '</p>'
     const cards = communities.map(({ row, channels }) =>
       '<li><a class="button" href="' + escape(liveUrl(row.community_id, channels[0].provider)) + '">' +
       escape(channels[0].login) + '</a>' + channels.filter(channel => channel.provider === 'tiktok').map(channel => '<a class="button" href="' + escape(tikTokLiveUrl(channel.login)) + '" target="_blank" rel="noopener">' + (en ? 'Watch on TikTok' : 'Ver en TikTok') + '</a>').join('') + '</li>').join('')
     const channelUrl = stream && (platform === 'twitch' ? 'https://www.twitch.tv/' : 'https://kick.com/') + encodeURIComponent(stream.login)
     const watch = '<section class="sheet live-watch" id="watch-live"><h1>' + title + '</h1>' + channelTabs +
-      (stream ? '<div class="live-reaction" data-live-reaction aria-hidden="true"></div>' : '') +
+      (stream && !tikTokSelected ? '<div class="live-reaction" data-live-reaction aria-hidden="true"></div>' : '') +
       (stream && platform === 'tiktok' ? '<p><a class="button" href="' + escape(tikTokLiveUrl(stream.login)) +
         '" target="_blank" rel="noopener">' + (en ? 'Watch LIVE on TikTok' : 'Ver LIVE en TikTok') + '</a></p>' :
         player ? '<div class="live-player"' + (platform === 'twitch' ? ' data-fit-player' : '') + '><iframe title="' + escape(stream.login) + '" src="' + escape(player) +
         '" width="960" height="540" allow="fullscreen; picture-in-picture" allowfullscreen></iframe></div><script src="/assets/live-player.js" defer></script>' +
         '<a class="live-mobile-channel" href="' + escape(channelUrl) + '">' +
         (en ? 'Open on ' : 'Abrir en ') + (platform === 'twitch' ? 'Twitch' : 'Kick') + '</a>' :
-        '<p class="meta">' + (community ? (en ? 'This channel is offline.' : 'Este canal está fuera de directo.') : communities.length
+        '<p class="meta">' + (community ? channels.length ? (en ? 'This channel is offline.' : 'Este canal está fuera de directo.') :
+          (en ? 'No streaming platform is available for this community yet.' : 'Esta comunidad aún no tiene una plataforma de streaming disponible.') : communities.length
           ? (en ? 'Choose a live channel to watch and play here.' : 'Elige un canal en directo para ver el stream y jugar aquí.')
           : (en ? 'No channels are live right now.' : 'No hay canales en directo en este momento.')) + '</p>') +
+      (tikTokSelected ? tikTokInstructions : '') +
       (community ? '' : '<ul class="community-list live-communities">' + cards + '</ul>') + '</section>'
-    if (community && !platform) url.searchParams.set('platform', 'twitch')
-    const game = community && platform !== 'tiktok' ? await renderLiveGame(request, env.DB, url, language) : ''
+    const game = channels.some(channel => channel.provider === platform) && !tikTokSelected
+      ? await renderLiveGame(request, env.DB, url, language) : ''
     return page((community ? communityTabs(community, language, 'live', url.searchParams.get('region') ?? 'kanto') : '') +
       (game ? '<div class="live-layout">' + watch + game + '</div>' : watch) )
   }
