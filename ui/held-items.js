@@ -1,6 +1,6 @@
 import { megaForms } from './megas.js'
 
-export const arenaShopItems = ['toxic-orb', 'quick-claw', 'damp-rock', 'heat-rock', 'grip-claw', 'wise-glasses', 'shell-bell', 'leppa-berry', 'leftovers', 'rusted-sword', 'rusted-shield', 'douse-drive', 'shock-drive', 'burn-drive', 'chill-drive']
+export const arenaShopItems = ['toxic-orb', 'flame-orb', 'pocket-stomach', 'quick-claw', 'damp-rock', 'heat-rock', 'grip-claw', 'wise-glasses', 'shell-bell', 'leppa-berry', 'leftovers', 'rusted-sword', 'rusted-shield', 'douse-drive', 'shock-drive', 'burn-drive', 'chill-drive']
 
 const effects = {
   'ability-capsule': ['Cambia la habilidad activa desde la ficha de un Pokémon.', 'Changes the active ability from a Pokémon’s card.'],
@@ -11,7 +11,9 @@ const effects = {
   'ultra-ball': ['Mejora la probabilidad de captura de una Super Ball.', 'Has a higher catch chance than a Great Ball.'],
   'master-ball': ['Garantiza la captura si el encuentro sigue activo.', 'Guarantees a catch while the encounter is active.'],
   'sitrus-berry': ['Recupera PS al bajar al 20%.', 'Restores HP at 20% HP or below.'],
-  'toxic-orb': ['Envenena al portador.', 'Poisons the holder.'],
+  'toxic-orb': ['Envenena al portador mientras lo lleve equipado.', 'Poisons the holder while equipped.'],
+  'flame-orb': ['Quema al portador mientras lo lleve equipado.', 'Burns the holder while equipped.'],
+  'pocket-stomach': ['Aumenta los PS máximos un 50% y reduce el daño directo un 80%. El daño de estado se mantiene.', 'Increases max HP by 50% and reduces direct damage by 80%. Status damage is unaffected.'],
   'quick-claw': ['18% de probabilidad de reducir la espera tras atacar.', '18% chance to shorten the delay after an attack.'],
   'damp-rock': ['La lluvia dura 5 segundos más.', 'Rain lasts 5 seconds longer.'],
   'heat-rock': ['El sol dura 5 segundos más.', 'Sun lasts 5 seconds longer.'],
@@ -43,6 +45,8 @@ export function itemEffect(item, english) {
 export const heldItems = {
   'sitrus-berry': ['Baya Zidra', 'Sitrus Berry'],
   'toxic-orb': ['Toxisfera', 'Toxic Orb'],
+  'flame-orb': ['Llamasfera', 'Flame Orb'],
+  'pocket-stomach': ['Estómago de bolsillo', 'Pocket Stomach'],
   'quick-claw': ['Garra Rápida', 'Quick Claw'],
   'damp-rock': ['Roca Lluvia', 'Damp Rock'],
   'heat-rock': ['Roca Calor', 'Heat Rock'],

@@ -2453,7 +2453,7 @@ test('Alud and Avalancha fall over their target without making the attacker char
   }
 })
 
-test('automatic status moves pick a healthy alternative and Teleport preserves ranged space', () => {
+test('sleep can target a paralyzed foe and Teleport preserves ranged space', () => {
   const statuses = createBattle([example(65, 45), example(143, 60), example(35, 55)], {random: () => .5})
   const [caster, afflicted, healthy] = statuses.actors
   caster.x = 600
@@ -2465,7 +2465,7 @@ test('automatic status moves pick a healthy alternative and Teleport preserves r
   afflicted.next = healthy.next = 99
   afflicted.status = {kind:'paralysis', ends:10, tick:10}
   statuses.step(1/60)
-  assert.equal(caster.cast?.target, healthy)
+  assert.equal(caster.cast?.target, afflicted)
 
   const escape = createBattle([example(65, 45), example(143, 60)], {random: () => .5})
   const [ranged, melee] = escape.actors
@@ -2604,4 +2604,53 @@ test('the Ghost trio takes Gengar base stats without changing its fourth teammat
   assert.equal(ghost.actors[0].maxHp, ghost.actors[2].maxHp)
   assert.equal(ghost.actors[1].specialAttack, ghost.actors[2].specialAttack)
   assert.deepEqual(ghost.synergyIcons(ghost.actors[3]), [])
+})
+
+test('Flame Orb and Toxic Orb maintain their effects beyond ordinary status duration', () => {
+  const battle = createBattle([{ ...example(19), heldItem: 'flame-orb' }, { ...example(25), heldItem: 'toxic-orb' }],
+    { auto: false, random: () => .5 })
+  run(battle, 18)
+  const [burned, poisoned] = battle.actors
+  assert.equal(burned.status.kind, 'burn')
+  assert.equal(poisoned.status.kind, 'poison')
+  assert.equal(burned.status.ends, Infinity)
+  assert.equal(poisoned.status.ends, Infinity)
+  assert.ok(burned.hp < burned.maxHp)
+  assert.ok(poisoned.hp < poisoned.maxHp)
+})
+
+test('Pocket Stomach adds half max HP and reduces physical and special direct damage by 80 percent', () => {
+  function attack(move, heldItem) {
+    const battle = createBattle([{ ...example(25, 50), heldItem }, example(143, 50)],
+      { auto: false, random: () => .5 })
+    const [source, target] = battle.actors
+    source.x = 600
+    target.x = 660
+    assert.ok(battle.manual(0, move))
+    run(battle, 2)
+    return { maxHp: source.maxHp, damage: target.maxHp - target.hp }
+  }
+  for (const move of ['tackle', 'swift']) {
+    const baseline = attack(move)
+    const equipped = attack(move, 'pocket-stomach')
+    assert.equal(equipped.maxHp, Math.round(baseline.maxHp * 1.5))
+    assert.ok(baseline.damage > 5)
+    assert.equal(equipped.damage, Math.round(baseline.damage * .2))
+  }
+})
+
+test('Trickster lands dedicated status and sleep coexists with paralysis and burn', () => {
+  const battle = createBattle([{ ...example(302, 50), selectedAbility: 'trickster' },
+    { ...example(19, 50), heldItem: 'flame-orb' }], { auto: false, random: () => .99 })
+  const [caster, target] = battle.actors
+  caster.x = 600
+  target.x = 680
+  run(battle, 2.1)
+  assert.ok(battle.manual(0, 'thunderwave'))
+  run(battle, 1)
+  assert.ok(battle.manual(0, 'hypnosis'))
+  run(battle, 1)
+  assert.equal(target.status?.kind, 'sleep')
+  assert.ok(target.damageStatuses?.paralysis)
+  assert.ok(target.damageStatuses?.burn)
 })

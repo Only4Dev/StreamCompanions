@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.8
+
+- Added Flame Orb and Pocket Stomach to supported community shops. Flame Orb and Toxic Orb sustain their respective statuses while equipped.
+- Added Trickster as an ability option for selected Dark-type evolution lines, with existing status moves added to their learnsets.
+- Paralysis can coexist with sleep or freeze, poison and burn. Hard control retains its shared resistance and recovery window.
+
 ## 1.3.7
 
 - Vitamin points are shared by an evolution line. Each evolution can save its own battle stat allocation.

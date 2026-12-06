@@ -492,19 +492,20 @@ function restoreBundledGameData() {
 
 function refreshStockCombatJson(profile) {
   const previous = {
-    learnsets: '21e7c9c7571f793bf01b392dd8f98ffa66797771b42bb889a3c7442a561857b5',
+    learnsets: ['21e7c9c7571f793bf01b392dd8f98ffa66797771b42bb889a3c7442a561857b5', '847944b8ef838797a62d1d1442a38a26875f065a82b2213a52d17898fb72345d'],
+    'pokemon-abilities': 'a818a98110b10a10938a4d3895cb640f03f582de783c16c19ecd4925af1d312a',
     tmlearn: '9493047fb66b299560d6c95f0fabccd3bfcb14524bca4461c8b2aabbbf754b76'
   }
-  for (const [name, digest] of Object.entries(previous)) {
+  for (const [name, digests] of Object.entries(previous)) {
     const filename = name + '.json'
     for (const directory of new Set([configDirectory(), profile])) {
       const file = join(directory, filename)
       const info = statSync(file, { throwIfNoEntry: false })
       if (!info?.isFile()) continue
       const stock = parseConfig(name, readFileSync(file))
-      if (createHash('sha256').update(JSON.stringify(stock)).digest('hex') !== digest) continue
+      if (![].concat(digests).includes(createHash('sha256').update(JSON.stringify(stock)).digest('hex'))) continue
       const defaults = readFileSync(new URL('../ui/' + filename, import.meta.url))
-      if (createHash('sha256').update(JSON.stringify(parseConfig(name, defaults))).digest('hex') === digest) continue
+      if (JSON.stringify(parseConfig(name, defaults)) === JSON.stringify(stock)) continue
       const temporary = file + '.refresh-' + randomBytes(6).toString('hex')
       try {
         writeFileSync(temporary, defaults, { flag: 'wx' })

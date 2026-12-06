@@ -33,7 +33,7 @@ export const shopItems = {
   'master-ball': { price: 500_000, names: ['Master Ball', 'Master Ball'], ball: 'master' },
   'dna-booster': { price: 10000, names: ['DNA Booster', 'DNA Booster'], dna: true, icon: 'protein' },
   ...Object.fromEntries(Object.entries(heldItems).filter(([id]) => !Object.hasOwn(megaForms, id)).map(([id, names]) =>
-    [id, { price: id === 'sitrus-berry' ? 2500 : 5000, names: names.slice(0, 2), held: true }]))
+    [id, { price: id === 'sitrus-berry' ? 2500 : 5000, names: names.slice(0, 2), held: true, ...(id === 'pocket-stomach' && { icon: 'leftovers' }) }]))
 }
 
 export const validShopPrice = value => Number.isSafeInteger(value) && value >= 1
