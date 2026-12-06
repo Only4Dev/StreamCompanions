@@ -1,6 +1,7 @@
 import { describeMove } from './move-description.js'
 import { adminPortal } from './admin.js'
 import { expireShopOrders } from './shop-queue.js'
+import { wakeDevice } from './encounter-events.js'
 import { encounterPokemon, enqueueWebGame, webActionLock, webGameStatus, webGameViewer } from './web-game.js'
 import learnsetData from '../ui/learnsets.json' with { type: 'json' }
 import moveCatalog from '../ui/moves.json' with { type: 'json' }
@@ -648,7 +649,11 @@ const staticDexHtml = new Map()
 const communityDexRoles = new WeakMap()
 const dexSearchText = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
 
-export async function portal(request, url, env) {
+export async function portal(request, url, env, ctx) {
+  function notifyDevice(community) {
+    const notification = wakeDevice(env.ENCOUNTER_EVENTS, community).catch(() => {})
+    ctx?.waitUntil(notification)
+  }
   if (['GET', 'HEAD'].includes(request.method) && url.pathname === '/tiktokTw1LnP0qX3GoqbHSN1um37eIS23CrMUy.txt') {
     const bytes = Uint8Array.from(atob('dGlrdG9rLWRldmVsb3BlcnMtc2l0ZS12ZXJpZmljYXRpb249VHcxTG5QMHFYM0dvcWJIU04xdW0zN2VJUzIzQ3JNVXk='), char => char.charCodeAt(0))
     return new Response(request.method === 'HEAD' ? null : bytes, { headers: {
@@ -1476,7 +1481,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     return page(helpPage(language, nav))
   }
   const route = url.pathname.match(/^\/auth\/(twitch|kick|tiktok)(?:\/(callback|link))?$/)
-  if (url.pathname === '/admin') return adminPortal(request, url, env.DB, identity, language === 'en', escape, page)
+  if (url.pathname === '/admin') return adminPortal(request, url, env.DB, identity, language === 'en', escape, page, notifyDevice)
 
   if (request.method === 'POST' && url.pathname === '/dex/seen') {
     if (!identity || request.headers.get('Origin') !== url.origin) return new Response(null, { status: 403 })
@@ -1575,6 +1580,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       } catch { return new Response(null, { status: 400 }) }
       const result = await enqueueWebGame(env.DB, identity.account_id, community, platform, form)
       if (!result) return new Response(null, { status: 400 })
+      if (/^[a-f0-9-]{36}$/.test(result)) notifyDevice(community)
       if (request.headers.get('Accept') === 'application/json') {
         const id = /^[a-f0-9-]{36}$/.test(result) ? result : null
         const state = webGameState(null, id ? { created_at: Date.now() } : { result }, language)
@@ -1938,6 +1944,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       .bind(orderId, selected.community_id, selected.viewer_id, item, now, published ? price : null, target, quantity,
         selected.community_id, now - 70_000, online?.prices ?? null, target, quantitySupport, selected.viewer_id, identity.account_id, session, key, now, selected.community_id, identity.account_id, selected.community_id, identity.account_id, now - 30_000,
         selected.community_id, identity.account_id, item, published ? price : null, target, quantity, now - 3000)])
+    if (queued.meta.changes) notifyDevice(selected.community_id)
     return redirect('/?' + new URLSearchParams({ community: selected.community_id, ...destination, ...(queued.meta.changes || await findExistingOrder() ? { purchase: orderId } : { retry: '1' }) }), [])
   }
   const availableItems = [...new Set(ownedItems)].filter(item => Object.hasOwn(heldItems, item))

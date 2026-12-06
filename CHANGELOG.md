@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.11
+
+- The portal wakes the streamer app when a purchase or game command enters its queue. Full batches drain immediately and reconnects catch up on pending work.
+- Verified Kick command webhooks wake the app. Ordinary chat activity is collected in the background, with periodic recovery if the connection drops.
+- Existing hosts without the event channel continue to use the compatible HTTP fallback.
+
+
 ## 1.3.10
 
 - Manual wild spawns neither advance the automatic event cycle nor reset its wild encounter timer.

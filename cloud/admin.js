@@ -41,7 +41,7 @@ export async function finishAdminActions(db, device, receipts) {
   return receipts.map(row => row.id)
 }
 
-export async function adminPortal(request, url, db, identity, en, escape, page) {
+export async function adminPortal(request, url, db, identity, en, escape, page, notifyDevice) {
   if (!identity) return new Response(null, { status: 401 })
   const communities = await adminCommunities(db, identity.account_id)
   if (!communities.length) return new Response(null, { status: 403 })
@@ -108,6 +108,7 @@ export async function adminPortal(request, url, db, identity, en, escape, page) 
       'AND (SELECT COUNT(*) FROM community_admin_actions WHERE community_id = ? AND created_at > ?) < 12')
       .bind(id, community, identity.account_id, JSON.stringify(action), time, community, identity.account_id, identity.account_id,
         community, time - 25_000, community, time - 60_000).run()
+    if (result.meta.changes) notifyDevice?.(community)
     const resultCode = result.meta.changes ? 'queued' : 'unavailable'
     return new Response(null, { status: 303, headers: { Location: destination + '&status=' + resultCode, 'Cache-Control': 'no-store' } })
   }

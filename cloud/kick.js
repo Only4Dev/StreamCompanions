@@ -44,7 +44,7 @@ async function unseal(env, channel) {
   return JSON.parse(decode.decode(data))
 }
 
-export async function kickWebhook(request, db) {
+export async function kickWebhook(request, db, notifyDevice) {
   const id = request.headers.get('Kick-Event-Message-Id')
   const stamp = request.headers.get('Kick-Event-Message-Timestamp')
   const signature = request.headers.get('Kick-Event-Signature')
@@ -74,10 +74,11 @@ export async function kickWebhook(request, db) {
   if (!content.startsWith('!')) {
     content = 'activity:' + base64(await crypto.subtle.digest('SHA-256', text.encode(content.toLowerCase())))
   }
-  await db.prepare('INSERT OR IGNORE INTO kick_messages (message_id, community_id, viewer_id, display_name, content, received_at, display_text) ' +
+  const inserted = await db.prepare('INSERT OR IGNORE INTO kick_messages (message_id, community_id, viewer_id, display_name, content, received_at, display_text) ' +
     'SELECT ?, k.community_id, ?, ?, ?, ?, CASE WHEN EXISTS (SELECT 1 FROM community_stream_status s WHERE s.community_id = k.community_id AND s.seen_at > ?) THEN ? ELSE NULL END FROM kick_channels k WHERE broadcaster_id = ? ' +
-    'AND (NOT EXISTS (SELECT 1 FROM erased_viewers WHERE viewer_id = ?) OR EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ?))')
-    .bind(id, 'kick:' + sender, String(event.sender.username ?? 'Viewer').slice(0, 100), content, Date.now(), Date.now() - 90_000, displayText, broadcaster, 'kick:' + sender, 'kick:' + sender).run()
+    'AND (NOT EXISTS (SELECT 1 FROM erased_viewers WHERE viewer_id = ?) OR EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ?)) RETURNING community_id')
+    .bind(id, 'kick:' + sender, String(event.sender.username ?? 'Viewer').slice(0, 100), content, Date.now(), Date.now() - 90_000, displayText, broadcaster, 'kick:' + sender, 'kick:' + sender).first()
+  if (inserted && content.startsWith('!')) notifyDevice?.(inserted.community_id)
   await db.prepare('UPDATE kick_messages SET display_text = NULL WHERE display_text IS NOT NULL AND received_at < ?').bind(Date.now() - 90_000).run()
   return new Response(null, { status: 204 })
 }

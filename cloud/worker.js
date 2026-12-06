@@ -1,3 +1,4 @@
+import { wakeDevice } from './encounter-events.js'
 export { EncounterEvents } from './encounter-events.js'
 import { completeProjectBot, projectBotAuthorization, twitchProjectReply } from './project-bots.js'
 import { cueType, maxCueBytes } from '../ui/shiny-cue.js'
@@ -369,7 +370,7 @@ async function deviceShop(request, db, events) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url)
     const path = url.pathname
     const setupProvider = /^\/api\/project-bot\/(kick|twitch)$/.exec(path)?.[1]
@@ -379,7 +380,10 @@ export default {
       return completeProjectBot(url, env, callbackProvider, seal)
     }
     if (path === '/api/twitch/bot-reply' && request.method === 'POST') return twitchProjectReply(request, env, await authorizedDevice(request, env.DB))
-    if (path === '/webhooks/kick' && request.method === 'POST') return kickWebhook(request, env.DB)
+    if (path === '/webhooks/kick' && request.method === 'POST') return kickWebhook(request, env.DB, community => {
+      const notification = wakeDevice(env.ENCOUNTER_EVENTS, community, 'kick').catch(() => {})
+      ctx?.waitUntil(notification)
+    })
     if (path === '/webhooks/kick' && request.method === 'GET') return json({ status: 'ready' })
     if (path === '/auth/kick/callback' && request.method === 'GET' && url.searchParams.get('state')?.startsWith('sc-kick-')) {
       return completeKickLink(url, env)
@@ -554,8 +558,18 @@ export default {
       const received = await finishAdminActions(env.DB, device, receipts)
       return received ? json({ received }) : json({ error: 'invalid admin receipts' }, 400)
     }
+    if (path === '/api/shop/events' && request.method === 'GET') {
+      if (!env.ENCOUNTER_EVENTS || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response(null, { status: 426 })
+      const protocols = request.headers.get('Sec-WebSocket-Protocol')?.split(',').map(value => value.trim()) ?? []
+      const token = protocols.find(protocol => /^auth\.[a-f0-9]{64}$/.test(protocol))?.slice(5)
+      const device = protocols.includes('sc-wake-v1') && token && await authorizedDevice(request, env.DB, 'Bearer ' + token)
+      if (!device) return new Response(null, { status: 401 })
+      const events = env.ENCOUNTER_EVENTS
+      return events.get(events.idFromName('orders:' + device.community_id))
+        .fetch('https://events.internal/device', { headers: { Upgrade: 'websocket' } })
+    }
     if (path === '/api/shop') return deviceShop(request, env.DB, env.ENCOUNTER_EVENTS)
     if (request.method === 'GET' && path === '/api/privacy') return deviceErasure(request, env.DB)
-    return await portal(request, new URL(request.url), env) ?? json({ error: 'not found' }, 404)
+    return await portal(request, new URL(request.url), env, ctx) ?? json({ error: 'not found' }, 404)
   }
 }

@@ -53,10 +53,26 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const device = (method, body, prices, bulk = false) => worker.fetch(new Request(base + '/api/shop', {
     method, headers: { Authorization: 'Bearer ' + token, ...(prices && { 'X-Shop-Prices': JSON.stringify(prices) }), ...(bulk && { 'X-Shop-Quantity': bulk === 2 ? '2' : '1' }) }, body: body && JSON.stringify(body)
   }), { DB: D1 })
+  const notifications = []
+  const events = {
+    idFromName: name => name,
+    get: name => ({ async fetch(url, options) {
+      notifications.push({ name, url, options })
+      return new Response(null, { status: 204 })
+    } })
+  }
+  const eventRequest = (credential, headers = {}) => worker.fetch(new Request(base + '/api/shop/events', {
+    headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': 'sc-wake-v1, auth.' + credential, ...headers }
+  }), { DB: D1, ENCOUNTER_EVENTS: events })
+  assert.equal((await eventRequest('c'.repeat(64))).status, 401)
+  assert.equal((await eventRequest(token)).status, 204)
+  assert.deepEqual(notifications.splice(0), [{
+    name: 'orders:stream', url: 'https://events.internal/device', options: { headers: { Upgrade: 'websocket' } }
+  }])
   const order = (id, price, quantity, item = 'poke-ball') => worker.fetch(new Request(base + '/shop/buy?community=stream&item=' + item + '&order=' + id + (price ? '&price=' + price : ''), {
     method: 'POST', headers: { Origin: base, Cookie: 'sc_session=' + session },
     body: quantity === undefined ? null : new URLSearchParams({ quantity })
-  }), { DB: D1 })
+  }), { DB: D1, ENCOUNTER_EVENTS: events })
   const first = crypto.randomUUID()
   const second = crypto.randomUUID()
   const offlineShop = await worker.fetch(new Request(base + '/?community=stream&tab=shop', {
@@ -70,6 +86,10 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.deepEqual(await (await device('GET')).json(), { orders: [] })
   assert.equal((await order(first)).status, 303)
   assert.match((await order(second)).headers.get('Location'), /retry=1/)
+  assert.match((await order(first)).headers.get('Location'), new RegExp('purchase=' + first))
+  assert.deepEqual(notifications.splice(0), [{
+    name: 'orders:stream', url: 'https://events.internal/wake', options: { method: 'POST', body: 'wake' }
+  }])
   assert.deepEqual(await (await device('GET')).json(), { orders: [{ id: first, viewerId: 'twitch:1', item: 'poke-ball' }] })
   assert.equal((await device('POST', { viewers: [{ id: first, result: 'purchased' }] })).status, 200)
   assert.deepEqual(await (await device('GET')).json(), { orders: [] })

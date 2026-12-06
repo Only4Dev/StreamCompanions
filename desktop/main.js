@@ -570,6 +570,71 @@ let progress
 let checkpoint
 let stopSync
 let shopTimer
+let shopDue = Infinity
+let shopBusy = false
+let shopSocket
+let shopSocketDevice
+let nextShopConnect = 0
+let shopRetryMs = 1000
+
+function scheduleShop(delay) {
+  const due = Date.now() + delay
+  if (kickAbort.signal.aborted || due >= shopDue) return
+  shopDue = due
+  if (shopBusy) return
+  clearTimeout(shopTimer)
+  shopTimer = setTimeout(pollShop, delay)
+}
+
+function connectShopEvents() {
+  if (shopSocketDevice !== syncDevice) {
+    const previous = shopSocket
+    shopSocket = undefined
+    previous?.close()
+    shopSocketDevice = syncDevice
+    nextShopConnect = 0
+    shopRetryMs = 1000
+  }
+  if (!syncDevice || shopSocket || Date.now() < nextShopConnect) return
+  const endpoint = new URL('/api/shop/events', syncDevice.url)
+  endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:'
+  nextShopConnect = Date.now() + shopRetryMs
+  shopRetryMs = Math.min(60_000, shopRetryMs * 2)
+  const socket = new WebSocket(endpoint, ['sc-wake-v1', 'auth.' + syncDevice.token])
+  shopSocket = socket
+  const timeout = setTimeout(() => { if (socket.readyState === WebSocket.CONNECTING) socket.close() }, 8000)
+  socket.addEventListener('open', () => {
+    clearTimeout(timeout)
+    if (shopSocket !== socket) return
+    shopRetryMs = 1000
+    scheduleShop(0)
+    scheduleKick(0)
+  })
+  socket.addEventListener('message', event => {
+    if (shopSocket !== socket) return
+    if (event.data === 'wake') scheduleShop(40)
+    if (event.data === 'kick') scheduleKick(40)
+  })
+  socket.addEventListener('close', () => {
+    clearTimeout(timeout)
+    if (shopSocket !== socket) return
+    shopSocket = undefined
+    nextShopConnect = Math.max(nextShopConnect, Date.now() + 1000)
+    scheduleShop(0)
+    scheduleKick(0)
+  })
+}
+
+let shopLocalSignature
+function checkShopState() {
+  if (!stopSync || !syncDevice) return
+  const active = game.config.running !== false
+  const signature = JSON.stringify([active, active ? game.encounterId() : null, game.config.shopPrices, game.config.luckyBallSkin])
+  if (shopLocalSignature !== signature) {
+    shopLocalSignature = signature
+    scheduleShop(0)
+  }
+}
 let nextShopMaintenance = 0
 let publishedEncounter
 let nextIdentitySync = 0
@@ -675,7 +740,11 @@ async function refreshLiveChannels() {
 }
 
 async function pollShop() {
+  shopDue = Infinity
+  shopBusy = true
+  let drain = false
   try {
+    if (stopSync) connectShopEvents()
     if (pendingReset) { await finishCommunityReset(); return }
     if (Date.now() >= nextShopMaintenance) {
       nextShopMaintenance = Date.now() + 30_000
@@ -726,7 +795,10 @@ async function pollShop() {
       nextAdminPoll = Date.now() + 3000
       if (adminActions.length) await processAdminActions(adminActions)
     }
-    if (Array.isArray(webActions) && webActions.length) await processWebGame(webActions)
+    if (Array.isArray(webActions) && webActions.length) {
+      const acknowledged = await processWebGame(webActions)
+      drain = webActions.length === 10 && acknowledged
+    }
     if (!Array.isArray(orders) || !orders.length || orders.length > 10 || orders.some(order =>
       !/^[a-f0-9-]{36}$/.test(order?.id ?? '') || !/^(twitch|kick|tiktok-chat):\d{1,24}$/.test(order?.viewerId ?? ''))) return
     const uniqueOrders = [...new Set(orders.map(order => order.id))].map(id => {
@@ -751,6 +823,7 @@ async function pollShop() {
     if (!acknowledgement.ok || kickAbort.signal.aborted) return
     const { received } = await acknowledgement.json()
     if (kickAbort.signal.aborted) return
+    drain ||= orders.length === 10 && Array.isArray(received) && received.length === orders.length
     if (Array.isArray(received) && received.some(id => receipts.some(receipt => receipt.id === id))) {
       logDiagnostic('shop_ack', { requestIds: received })
       game.acknowledgeOrders(receipts.filter(receipt => received.includes(receipt.id)).map(({ id }) => id))
@@ -759,7 +832,11 @@ async function pollShop() {
   } catch (error) {
     if (!kickAbort.signal.aborted) console.warn('Could not sync shop:', error.message)
   } finally {
-    if (!kickAbort.signal.aborted) shopTimer = setTimeout(pollShop, 1_000)
+    shopBusy = false
+    const pendingDelay = shopDue - Date.now()
+    shopDue = Infinity
+    const interval = shopSocket?.readyState === WebSocket.OPEN ? 10_000 : 1000
+    scheduleShop(Math.max(0, Math.min(pendingDelay, drain ? 25 : interval)))
   }
 }
 
@@ -892,7 +969,9 @@ async function processWebGame(actions) {
     logDiagnostic('web_game_ack', { requestIds: received })
     game.acknowledgeOrders(receipts.filter(receipt => received.includes(receipt.id)).map(receipt => 'web:' + receipt.id))
     persistGame()
+    return received.length === receipts.length
   }
+  return false
 }
 
 async function pairNewCommunity(profile, identity, accessToken) {
@@ -931,7 +1010,7 @@ async function pairNewCommunity(profile, identity, accessToken) {
   saveCloudDevice(profile, device)
   twitchPaired = true
   ensureCloudSync()
-  if (!existing) kickTimer = setTimeout(pollKick, 100)
+  if (!existing) scheduleKick(100)
 }
 
 function finishCommunityReset() {
@@ -1173,7 +1252,21 @@ async function sendKickMessage(message, test = false) {
   return response.headers.get('X-Chat-Identity') || 'bot'
 }
 
+let kickDue = Infinity
+let kickBusy = false
+
+function scheduleKick(delay) {
+  const due = Date.now() + delay
+  if (kickAbort.signal.aborted || due >= kickDue) return
+  kickDue = due
+  if (kickBusy) return
+  clearTimeout(kickTimer)
+  kickTimer = setTimeout(pollKick, delay)
+}
+
 async function pollKick() {
+  kickDue = Infinity
+  kickBusy = true
   let next = 15_000
   try {
     if (pendingReset) return
@@ -1185,7 +1278,7 @@ async function pollKick() {
     if (!kickConnected) { kickStatus = ''; return }
     ensureCloudSync()
     kickStatus = 'Kick · ' + data.login
-    next = 4000
+    next = data.events.length === 50 ? 25 : shopSocket?.readyState === WebSocket.OPEN ? 30_000 : 4000
     const replies = []
     if (Array.isArray(data.erasures)) applyPrivacy(data.erasures)
     for (const event of data.events) {
@@ -1228,7 +1321,10 @@ async function pollKick() {
     kickConnected = false
     if (!kickAbort.signal.aborted) kickStatus = 'Kick · reconectando'
   } finally {
-    if (!kickAbort.signal.aborted) kickTimer = setTimeout(pollKick, next)
+    kickBusy = false
+    const pendingDelay = kickDue - Date.now()
+    kickDue = Infinity
+    scheduleKick(Math.max(0, Math.min(next, pendingDelay)))
   }
 }
 function battleTicker(battle, onFrame, { runWhilePaused = false } = {}) {
@@ -2452,7 +2548,7 @@ app.whenReady().then(() => {
       if (reset.community === syncDevice.community && /^[0-9a-f]{64}$/.test(reset.previous) && /^[0-9a-f]{64}$/.test(reset.token)) pendingReset = reset
     } catch { /* no pending reset */ }
   }
-  if (syncDevice) kickTimer = setTimeout(pollKick, 1500)
+  if (syncDevice) scheduleKick(1500)
   if (twitchClientId) {
     twitchStatus = 'Twitch: esperando autorización…'
     const sessionFile = join(profile, 'twitch-session.enc')
@@ -2550,7 +2646,9 @@ app.whenReady().then(() => {
     }
   }).catch(() => {})
   checkpoint = setInterval(persistGame, 5_000)
-  shopTimer = setTimeout(pollShop, 1000)
+  scheduleShop(1000)
+  const shopStateTimer = setInterval(checkShopState, 250)
+  kickAbort.signal.addEventListener('abort', () => clearInterval(shopStateTimer), { once: true })
   server.once('error', error => {
     console.error(error.code === 'EADDRINUSE' ? 'El puerto ' + localPort + ' está ocupado. Cierra la otra instancia de Stream Companions.' : error.message)
     app.quit()
@@ -2588,6 +2686,7 @@ app.on('before-quit', () => {
   clearTimeout(kickTimer)
   clearTimeout(chatDiagnosticTimer)
   clearTimeout(shopTimer)
+  shopSocket?.close()
   disconnectTwitch?.()
   stopSync?.()
   clearInterval(checkpoint)

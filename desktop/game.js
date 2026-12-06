@@ -914,6 +914,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     },
     webReceipt: id => shopReceipts.get('web:' + id),
     rememberWebReceipt: (id, result) => shopReceipts.set('web:' + id, result),
+    encounterId: () => encounter?.catchUntil > now() ? encounter.id : null,
     currentEncounter() {
       tick()
       return encounter
