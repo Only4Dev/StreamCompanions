@@ -1,7 +1,4 @@
-import raidRoster from '../ui/raid-bosses.json' with { type: 'json' }
-import { megaForms } from '../ui/megas.js'
-import { typeChart } from '../dev/national-stats.js'
-import { battleMovePp, battleSpecies, moveBaseReach, moveCooldown, moveDamageClass, moveElement, movePp, moves } from '../dev/battle.js'
+import { battleMovePp, moveBaseReach, moveCooldown, moveDamageClass, moveElement, movePp, moves } from '../dev/battle.js'
 import { categories, describeMove, get, languagePair } from './move-description.js'
 import { tacticalTags } from '../ui/tactical-move-details.js'
 import { attackRangeClass, rangeLabels } from './move-range.js'
@@ -68,22 +65,30 @@ export function renderMovesWiki(url, language, escape) {
   filters.set('lang', language)
   const context = [...filters].map(([key, value]) => '<input type="hidden" name="' + key + '" value="' + escape(value) + '">').join('')
   const topics = {
-    moves: l('Movimientos', 'Moves'), battle: l('Batalla', 'Battle'), raids: l('Incursiones', 'Raids')
+    intro: l('Qué es Stream Companions', 'What is Stream Companions'),
+    moves: l('Movimientos', 'Moves'), battle: l('Batalla', 'Battle'), raids: l('Incursiones', 'Raids'), synergies: l('Sinergias', 'Synergies')
   }
-  const topic = Object.hasOwn(topics, url.searchParams.get('topic')) ? url.searchParams.get('topic') : 'moves'
-  const nav = '<nav data-local-nav="topic" data-default-panel="moves" class="tabs" aria-label="Wiki">' + Object.entries(topics).map(([id, title]) =>
+  const defaultsToMoves = url.pathname === '/wiki/movimientos' ||
+    ['q', 'tipo', 'categoria', 'funcion', 'alcance'].some(key => url.searchParams.has(key))
+  const defaultTopic = url.searchParams.get('guide') === 'synergies' ? 'synergies' : defaultsToMoves ? 'moves' : 'intro'
+  const requestedTopic = url.searchParams.get('topic') ?? defaultTopic
+  const topic = Object.hasOwn(topics, requestedTopic) ? requestedTopic : 'intro'
+  const nav = '<nav data-local-nav="topic" data-default-panel="intro" class="tabs" aria-label="Wiki">' + Object.entries(topics).map(([id, title]) =>
     '<a data-panel="' + id + '" href="/wiki?' + escape(new URLSearchParams([...filters, ['topic', id]])) + '"' +
       (id === topic ? ' aria-current="page"' : '') + '>' + title + '</a>').join('') + '</nav>'
   const prefix = '<section class="sheet wiki"><h1>Wiki</h1>' + nav
   const guide = {
     battle: [
-      [l('Arma tu equipo', 'Build your team'), l('Elige hasta cuatro Pokémon de líneas distintas en Equipo. Si lo dejas vacío, tu compañero invocado ocupa el primer puesto.', 'Pick up to four Pokémon from different evolution lines in Team. If it is empty, your summoned companion takes the lead.')],
-      [l('Ataques y comportamiento', 'Moves and behaviour'), l('Equipa ataques de daño, apoyo o control y elige un comportamiento compatible. Decide si prefieres acercarte, atacar de lejos o apoyar al equipo.', 'Equip damage, support or control moves and choose a compatible behaviour. Decide whether to fight up close, keep your distance or support the team.')],
-      [l('Objetos y vitaminas', 'Items and vitamins'), l('Equipa un objeto para reforzar el papel de cada Pokémon. Usa vitaminas en su ficha y asigna los puntos a las estadísticas que más aprovecha.', 'Equip an item that complements each Pokémon’s role. Use vitamins on its profile and spend training points on the stats it uses most.')]],
+      [l('1. Completa los cuatro puestos', '1. Fill all four slots'), l('Abre Equipo, elige cuatro Pokémon de líneas evolutivas distintas y guarda. Puedes participar con menos, pero un equipo completo te da más opciones. Si lo dejas vacío, entra tu compañero invocado.', 'Open Team, pick four Pokémon from distinct evolution lines and save. You can enter with fewer, but a full team gives you more options. If the team is empty, your summoned companion joins.')],
+      [l('2. Combina roles y ataques', '2. Combine roles and moves'), l('Prueba un tanque que aguante delante, un Pokémon de daño, uno de apoyo que cure o proteja y uno de control que aplique estados. Equipa ataques adecuados y elige un comportamiento compatible con su alcance.', 'Try a tank to hold the front line, a damage dealer, a support that heals or protects, and a controller that inflicts status. Equip suitable moves and choose a behaviour that fits their range.')],
+      [l('3. Equipa un objeto', '3. Equip a held item'), l('Elige un objeto por Pokémon desde Equipo. Restos ayuda a un defensor a aguantar más, y unas Gafas Especiales favorecen a quien usa ataques especiales. Revisa la descripción y los movimientos equipados antes de decidir.', 'Choose one held item per Pokémon in Team. Leftovers helps a defender stay up longer, and Wise Glasses suit a Pokémon using special attacks. Check the description and equipped moves before deciding.')],
+      [l('4. Distribuye las vitaminas', '4. Allocate vitamin points'), l('Abre la ficha del Pokémon, usa Complejos de Vitaminas para desbloquear hasta 75 puntos en su línea evolutiva y guarda el reparto. Cada evolución puede tener su propio reparto, con un máximo de 25 por estadística. Por ejemplo, un tanque puede invertir en PS y defensas y un atacante en la estadística de sus movimientos.', 'On the Pokémon profile, use Vitamin Complexes to unlock up to 75 points for its evolution line and save the allocation. Each evolution can have its own allocation, up to 25 per stat. For example, a tank can invest in HP and defences, while an attacker can train the stat its moves use.')]],
     raids: [
-      [l('Enfrenta al jefe', 'Fight the boss'), l('Las incursiones enfrentan a la comunidad contra un jefe. Prepara tu equipo antes de que comience el evento anunciado por el canal.', 'Raids pit the community against a boss. Prepare your team before the announced event starts.')],
-      [l('Coordina tu equipo', 'Coordinate your team'), l('En Difícil, la armadura del jefe cede cuando los aliados usan curaciones fuertes para recuperar suficiente daño del jefe recibido por los defensores de su equipo.', 'On Hard, the boss’s armor breaks when allies use strong heals to restore enough boss damage taken by their team’s defenders.')],
-      [l('Dificultades y recompensas', 'Difficulties and rewards'), l('La rotación elige al azar entre todos los jefes disponibles. Los premios configurados se entregan a la mitad, al valor base o al doble, respectivamente. La Mega Piedra en bruto se sortea aparte por ganador con un 10%, 20% o 50%.', 'The rotation randomly picks from all available bosses. Configured rewards pay half, the base amount or double, respectively. Raw Mega Stone rolls separately for each winner at 10%, 20% or 50%.')]]
+      [l('Fácil', 'Easy'), l('Una entrada para equipos en formación. Los premios base se reducen a la mitad y cada participante premiado tiene un 10% de probabilidad de obtener una Mega Piedra en bruto.', 'An entry point for developing teams. Base rewards are halved, and each rewarded participant has a 10% chance at a Raw Mega Stone.')],
+      ['Normal', l('Entrega los premios base y un 20% de probabilidad de Mega Piedra en bruto por participante premiado.', 'Awards base rewards and a 20% Raw Mega Stone chance per rewarded participant.')],
+      [l('Difícil', 'Hard'), l('Lleva al menos un defensor y un curador. El defensor aguanta los golpes del jefe y el curador lo mantiene en pie con curaciones fuertes. Al recuperar suficiente daño del jefe sobre los defensores, su armadura se rompe y el equipo puede infligir más daño. Al vencerlo, los premios base se duplican y cada participante premiado tiene un 50% de probabilidad de obtener una Mega Piedra en bruto.', 'Bring at least one defender and one healer. The defender takes the boss’s hits and the healer keeps them alive with strong heals. Restoring enough boss damage taken by defenders breaks its armour, allowing the team to deal more damage. Victory doubles base rewards and gives each rewarded participant a 50% chance at a Raw Mega Stone.')]],
+    synergies: [
+      [l('Sinergias secretas', 'Secret synergies'), l('Algunas combinaciones desbloquean efectos especiales en combate. Fíjate en el aviso y los símbolos sobre tus Pokémon para descubrir qué equipos funcionan.', 'Some combinations unlock special battle effects. Look for the announcement and symbols above your Pokémon to discover which teams work.')]]
   }
   const panel = (id, body) => '<div data-panel-slot="' + id + '"' + (id === topic ? '' : ' hidden') + '><h2>' + topics[id] + '</h2>' + body + '</div>'
   const movesPanel = '<p class="meta">' +
@@ -93,25 +98,12 @@ export function renderMovesWiki(url, language, escape) {
     '<label>' + l('Buscar movimiento', 'Search moves') + '<input type="search" name="q" maxlength="80" value="' + escape(query) + '"></label>' +
     '<label>' + l('Alcance', 'Range') + '<select name="alcance">' + options(rangeLabels, reachClass) + '</select></label>' +
     '<button>' + l('Filtrar', 'Filter') + '</button></form><div class="wiki-grid" data-type-selector data-wiki-categories data-portal-page="8">' + cards.join('') + '</div>'
-  const tierLabels = { easy: l('Fácil', 'Easy'), medium: 'Normal', hard: l('Difícil', 'Hard') }
-  const typesLabel = types => types.map(type => get(languagePair, type, index)).join(' · ')
-  const rows = raidRoster.bosses.map(boss => {
-    const types = megaForms[boss.megaForm]?.types ?? battleSpecies(boss.species)[2]
-    const multiplier = attack => types.reduce((total, type) => total * (typeChart[attack + ':' + type] ?? 1), 1)
-    const strengths = Object.keys(languagePair).filter(type => multiplier(type) < 1)
-    const weaknesses = Object.keys(languagePair).filter(type => multiplier(type) > 1)
-    const offense = boss.stats.attack >= boss.stats.specialAttack ? l('Físico', 'Physical') : l('Especial', 'Special')
-    const statLine = [boss.stats.attack, boss.stats.specialAttack, boss.stats.defense, boss.stats.specialDefense, boss.stats.speed].join(' / ')
-    const attacks = boss.moves.map(key => moves[key]?.name).filter(Boolean).join(' · ')
-    return '<tr>' + [boss.name, tierLabels[boss.difficulty], String(boss.viewerTarget), typesLabel(types), offense, statLine,
-      typesLabel(strengths), typesLabel(weaknesses), attacks].map(value => '<td>' + escape(value) + '</td>').join('') + '</tr>'
-  })
-  const rosterTable = '<h3>' + l('Catálogo de jefes', 'Boss roster') + '</h3><div class="table-wrap"><table><thead><tr>' +
-    [l('Jefe', 'Boss'), l('Dificultad', 'Difficulty'), l('Viewers recomendados', 'Recommended viewers'), l('Tipos', 'Types'), l('Ataque más alto', 'Highest attack'),
-      l('Atq / Atq Esp / Def / Def Esp / Vel', 'Atk / SpA / Def / SpD / Spe'), l('Resiste o es inmune', 'Resists or is immune to'),
-      l('Débil a', 'Weak to'), l('Movimientos', 'Moves')].map(value => '<th scope="col">' + value + '</th>').join('') +
-    '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>'
-  return prefix + panel('moves', movesPanel) + Object.entries(guide).map(([id, lessons]) =>
+  const introduction = '<p>' + l(
+    'Stream Companions es un juego de colección y combate entre viewers. Disfruta tu directo favorito mientras aparecen Pokémon salvajes para capturar. Completa tu Pokédex, entrena a tus favoritos y arma un equipo para combatir con otros viewers o enfrentarte a jefes en incursiones.',
+    'Stream Companions is a collection and battle game for stream viewers. Enjoy your favourite stream while wild Pokémon appear for you to catch. Fill your Pokédex, train your favourites, and build a team to battle other viewers or take on raid bosses.') + '</p><p>' + l(
+    'Para empezar, escribe <code>!poke join</code> en el chat de un streamer que use la app. Después puedes jugar desde el chat o abrir la sección Jugar en web de su comunidad.',
+    'To get started, type <code>!poke join</code> in the chat of a streamer using the app. Then play from chat or open the community’s Play on the web tab.') + '</p>'
+  return prefix + panel('intro', introduction) + panel('moves', movesPanel) + Object.entries(guide).map(([id, lessons]) =>
     panel(id, '<div class="wiki-grid">' + lessons.map(([title, body]) =>
-      '<article class="wiki-move portal-card"><h3>' + title + '</h3><p>' + body + '</p></article>').join('') + '</div>' + (id === 'raids' ? rosterTable : ''))).join('') + '</section>'
+      '<article class="wiki-move portal-card"><h3>' + title + '</h3><p>' + body + '</p></article>').join('') + '</div>')).join('') + '</section>'
 }

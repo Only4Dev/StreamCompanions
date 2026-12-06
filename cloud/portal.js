@@ -548,6 +548,10 @@ function renderPage(body, status, language, theme, url, signedIn, winter) {
   const wikiRoute = ['/wiki', '/wiki/movimientos'].includes(url.pathname)
   const viewQuery = url.pathname === '/' || wikiRoute ? new URLSearchParams(url.search) : new URLSearchParams()
   if (wikiRoute) viewQuery.set('tab', 'wiki')
+  if (viewQuery.get('tab') === 'wiki' && !viewQuery.has('topic')) {
+    if (viewQuery.get('guide') === 'synergies') viewQuery.set('topic', 'synergies')
+    else if (url.pathname === '/wiki/movimientos') viewQuery.set('topic', 'moves')
+  }
   for (const key of [...viewQuery.keys()]) {
     if (!['community', 'tab', 'region', 'pokemon', 'account', 'lang', 'theme', 'pocket', 'section', 'platform', 'controls'].includes(key) &&
         !(viewQuery.get('tab') === 'wiki' && ['q', 'tipo', 'categoria', 'funcion', 'alcance', 'topic'].includes(key))) viewQuery.delete(key)
@@ -1405,16 +1409,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     if (!community) return redirect('/?tab=help', [])
     if (!identity) return redirect('/', [])
     const rules = await readCommunityGameData(env.DB, community, applyWinter)
-    const wikiUrl = '/wiki?community=' + encodeURIComponent(community) + '&lang=' + language
-    const synergies = url.searchParams.get('guide') === 'synergies'
-    const wikiTabs = '<nav class="actions"><a class="button" href="' + escape(wikiUrl) + '">' + t('Movimientos') +
-      '</a><a class="button" href="' + escape(wikiUrl + '&guide=synergies') + '">' +
-      (language === 'en' ? 'Synergies' : 'Sinergias') + '</a></nav>'
-    return page(communityTabs(community, language, 'wiki', region) + wikiTabs +
-      (synergies ? '<section class="portal-card"><h2>' + (language === 'en' ? 'Secret synergies' : 'Sinergias secretas') +
-        '</h2><p>' + (language === 'en' ? 'Some teams unlock special effects in battle. Watch for the message and the symbols above your Pokémon to discover which combinations work.' :
-          'Algunos equipos desbloquean efectos especiales en combate. Fíjate en el aviso y los símbolos sobre tus Pokémon para descubrir qué combinaciones funcionan.') +
-        '</p></section>' : withBattleData(rules, () => renderMovesWiki(url, language, escape))))
+    return page(communityTabs(community, language, 'wiki', region) +
+      withBattleData(rules, () => renderMovesWiki(url, language, escape)))
   }
   if (request.method === 'GET' && url.pathname === '/' && url.searchParams.get('tab') === 'live') {
     if (!identity) return redirect('/', [])

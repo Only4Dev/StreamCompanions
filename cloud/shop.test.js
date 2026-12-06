@@ -82,7 +82,13 @@ test('a signed-in viewer can submit one shop order while their device is online'
     headers: { Cookie: 'sc_session=' + session }
   }), { DB: D1 })).text()
   assert.match(await readWinter('dex'), /data-season="winter"/)
-  assert.match(await readWinter('wiki'), /data-season="winter"/)
+  const seasonalWiki = await readWinter('wiki')
+  assert.match(seasonalWiki, /data-season="winter"/)
+  assert.equal((seasonalWiki.match(/data-local-nav="topic"/g) ?? []).length, 1)
+  assert.match(seasonalWiki, /data-panel-slot="intro"><h2>Qué es Stream Companions/)
+  assert.match(seasonalWiki, /data-panel="synergies"/)
+  assert.match(seasonalWiki, /Completa los cuatro puestos/)
+  assert.doesNotMatch(seasonalWiki, /Catálogo de jefes|guide=synergies/)
   assert.equal((await publishWinter(0)).status, 200)
   assert.doesNotMatch(await readWinter('dex'), /data-season="winter"/)
   db.prepare('DELETE FROM shop_online WHERE community_id = ?').run('stream')
@@ -96,6 +102,15 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.equal(db.prepare("SELECT seen_at FROM shop_online WHERE community_id = 'stream'").get().seen_at, 0)
   assert.equal((await setSeason(-1)).status, 204)
   assert.doesNotMatch(await readWinter('dex'), /data-season="winter"/)
+  const regularWiki = await readWinter('wiki')
+  assert.doesNotMatch(regularWiki, /data-season="winter"/)
+  const wikiContent = page => page.match(/<section class="sheet wiki">.*?<\/section>/s)?.[0]
+  assert.ok(wikiContent(regularWiki))
+  assert.equal(wikiContent(regularWiki), wikiContent(seasonalWiki))
+  const legacySynergies = await worker.fetch(new Request(base + '/wiki?community=stream&guide=synergies', {
+    headers: { Cookie: 'sc_session=' + session }
+  }), { DB: D1 })
+  assert.match(await legacySynergies.text(), /data-panel-slot="synergies"><h2>Sinergias/)
   db.prepare('DELETE FROM shop_online WHERE community_id = ?').run('stream')
   const first = crypto.randomUUID()
   const second = crypto.randomUUID()
