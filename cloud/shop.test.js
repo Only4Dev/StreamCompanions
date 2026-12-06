@@ -86,6 +86,17 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.equal((await publishWinter(0)).status, 200)
   assert.doesNotMatch(await readWinter('dex'), /data-season="winter"/)
   db.prepare('DELETE FROM shop_online WHERE community_id = ?').run('stream')
+  const setSeason = (until, auth = token) => worker.fetch(new Request(base + '/api/portal-season', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + auth }, body: JSON.stringify({ until })
+  }), { DB: D1 })
+  assert.equal((await setSeason(-1, 'c'.repeat(64))).status, 401)
+  assert.equal((await setSeason(10)).status, 400)
+  assert.equal((await setSeason(Date.now() + 86_400_000)).status, 204)
+  assert.match(await readWinter('dex'), /data-season="winter"/)
+  assert.equal(db.prepare("SELECT seen_at FROM shop_online WHERE community_id = 'stream'").get().seen_at, 0)
+  assert.equal((await setSeason(-1)).status, 204)
+  assert.doesNotMatch(await readWinter('dex'), /data-season="winter"/)
+  db.prepare('DELETE FROM shop_online WHERE community_id = ?').run('stream')
   const first = crypto.randomUUID()
   const second = crypto.randomUUID()
   const offlineShop = await worker.fetch(new Request(base + '/?community=stream&tab=shop', {

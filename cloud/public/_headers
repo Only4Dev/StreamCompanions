@@ -6,6 +6,8 @@
 
 /assets/winter-v1.css
   Cache-Control: public, max-age=31536000, immutable
+/assets/winter-v2.css
+  Cache-Control: public, max-age=31536000, immutable
 /assets/winter-delibird-v1.png
   Cache-Control: public, max-age=31536000, immutable
 

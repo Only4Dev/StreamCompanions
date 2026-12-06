@@ -642,14 +642,40 @@ function connectShopEvents() {
 
 function portalWinterUntil(now = new Date()) {
   return game.config.holidaysEnabled && now.getMonth() === 11 && now.getDate() >= 5
-    ? new Date(now.getFullYear() + 1, 0, 1).getTime() : 0
+    ? new Date(now.getFullYear() + 1, 0, 1).getTime() : -1
+}
+
+let publishedPortalSeason
+let portalSeasonRequest
+let portalSeasonRetryAt = 0
+function syncPortalSeason() {
+  if (!syncDevice || pendingReset || kickAbort.signal.aborted || portalSeasonRequest) return
+  const device = syncDevice
+  const until = portalWinterUntil()
+  if (publishedPortalSeason?.device === device && publishedPortalSeason.until === until) return
+  if (Date.now() < portalSeasonRetryAt) return
+  portalSeasonRequest = deviceRequest('/api/portal-season', { until })
+    .then(response => {
+      if (!response.ok) throw new Error('HTTP ' + response.status)
+      publishedPortalSeason = { device, until }
+      portalSeasonRetryAt = 0
+    })
+    .catch(error => {
+      portalSeasonRetryAt = Date.now() + 60_000
+      if (!kickAbort.signal.aborted) console.warn('Could not sync portal season:', error.message)
+    })
+    .finally(() => {
+      portalSeasonRequest = undefined
+      syncPortalSeason()
+    })
 }
 
 let shopLocalSignature
 function checkShopState() {
+  syncPortalSeason()
   if (!stopSync || !syncDevice) return
   const active = game.config.running !== false
-  const signature = JSON.stringify([active, active ? game.encounterId() : null, game.config.shopPrices, game.config.luckyBallSkin, portalWinterUntil()])
+  const signature = JSON.stringify([active, active ? game.encounterId() : null, game.config.shopPrices, game.config.luckyBallSkin])
   if (shopLocalSignature !== signature) {
     shopLocalSignature = signature
     scheduleShop(0)
@@ -799,7 +825,7 @@ async function pollShop() {
     const request = body => fetch(endpoint, {
       method: body ? 'POST' : 'GET', redirect: 'error',
       headers: { Authorization: 'Bearer ' + syncDevice.token, 'Content-Type': 'application/json',
-        ...(!body ? { 'X-Shop-Prices': JSON.stringify(game.config.shopPrices), 'X-Lucky-Ball-Skin': game.config.luckyBallSkin, 'X-Portal-Winter-Until': String(portalWinterUntil()), 'X-Shop-Family-Dna': '4', 'X-Shop-Quantity': '3', 'X-Web-Game': 'v2:' + Buffer.from(JSON.stringify(webGame)).toString('base64url'), 'X-Identity-Orders': '1', ...(publishedEncounter !== encounterSignal ? { 'X-Encounter-Changed': '1' } : {}), ...(fetchAdmin ? { 'X-Admin-Actions': '1' } : {}), ...(fetchLinks ? { 'X-Identity-Links': '1' } : {}) } : {}) },
+        ...(!body ? { 'X-Shop-Prices': JSON.stringify(game.config.shopPrices), 'X-Lucky-Ball-Skin': game.config.luckyBallSkin, 'X-Shop-Family-Dna': '4', 'X-Shop-Quantity': '3', 'X-Web-Game': 'v2:' + Buffer.from(JSON.stringify(webGame)).toString('base64url'), 'X-Identity-Orders': '1', ...(publishedEncounter !== encounterSignal ? { 'X-Encounter-Changed': '1' } : {}), ...(fetchAdmin ? { 'X-Admin-Actions': '1' } : {}), ...(fetchLinks ? { 'X-Identity-Links': '1' } : {}) } : {}) },
       body: body && JSON.stringify({ viewers: body }),
       signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(8000)])
     })
@@ -2531,10 +2557,16 @@ const server = createServer(async (req, res) => {
         return
       }
       else if (action.capturePercentages) game.setCapturePercentages(action.capturePercentages)
-      else if (typeof action.holidaysEnabled === 'boolean') game.config.holidaysEnabled = action.holidaysEnabled
+      else if (typeof action.holidaysEnabled === 'boolean') {
+        if (!game.isPaused()) return res.writeHead(409).end()
+        game.config.holidaysEnabled = action.holidaysEnabled
+        portalSeasonRetryAt = 0
+        syncPortalSeason()
+      }
       else if (action.shopPrices) game.setShopPrices(action.shopPrices, action.luckyBallSkin)
       else if (action.config) {
         if (action.raidRewards !== undefined && !validRaidRewards(action.raidRewards)) return res.writeHead(400).end()
+        if (Object.hasOwn(action.config, 'holidaysEnabled')) return res.writeHead(400).end()
         game.configure({ ...game.config, ...action.config })
         if (action.raidRewards !== undefined) game.setRaidRewards(action.raidRewards)
       }

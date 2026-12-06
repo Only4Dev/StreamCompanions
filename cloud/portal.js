@@ -567,10 +567,13 @@ function renderPage(body, status, language, theme, url, signedIn, winter) {
   headers.append('Set-Cookie', cookie('sc_lang', language, 31_536_000))
   headers.append('Set-Cookie', cookie('sc_theme', theme, 31_536_000))
   return new Response(staticPortalUrls('<!doctype html><html' + (winter ? ' data-season="winter"' : '') + ' lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
-    '<title>Stream Companions</title>' + (winter ? '<link rel="stylesheet" href="/assets/winter-v1.css">' : '') +
+    '<title>Stream Companions</title>' + (winter ? '<link rel="stylesheet" href="/assets/winter-v2.css">' : '') +
     '<link rel="stylesheet" href="/assets/portal-v11.css"><link rel="preload" href="/assets/portal-controls.js?v=14" as="script">' +
     '<main>' + (signedIn ? '<header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
-    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav>' + (winter ? lights : '') + '</header>' : '') + body + policyLinks(language === 'en') + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=14" defer></script></main>' + (winter ? snow : '') + '</html>'), { status, headers })
+    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' :
+      url.pathname === '/' && !url.searchParams.get('tab') ?
+        '<nav class="tabs guest-language" aria-label="' + (language === 'en' ? 'Language' : 'Idioma') + '" style="justify-content:flex-end">' + languageLinks + '</nav>' : '') +
+    (winter ? '<div class="winter-lane" aria-hidden="true">' + lights + '</div>' : '') + body + policyLinks(language === 'en') + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=14" defer></script></main>' + (winter ? snow : '') + '</html>'), { status, headers })
 }
 
 function redirect(location, cookies) {
@@ -1391,9 +1394,9 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   const t = text => language === 'en' ? webEnglish[text] ?? text : text
   const theme = (url.searchParams.get('theme') ?? getCookie(request, 'sc_theme_preference') ?? getCookie(request, 'sc_theme')) === 'light' ? 'light' : 'dark'
   const { session, key, identity } = await viewerSession(request, env.DB)
-  const communityTheme = url.searchParams.get('community')
-  let winter = !communityTheme && christmasSeason() && url.searchParams.get('tab') !== 'about'
-  const applyWinter = until => { winter = Number(until) > Date.now() && url.searchParams.get('tab') !== 'about' }
+  const holidayAllowed = url.searchParams.get('tab') !== 'about'
+  let winter = holidayAllowed && christmasSeason()
+  const applyWinter = until => { winter = holidayAllowed && (!Number(until) ? christmasSeason() : Number(until) > Date.now()) }
   const page = (body, status = 200) => renderPage(body, status, language, theme, url, Boolean(identity), winter)
   if (request.method === 'GET' && (['/wiki', '/wiki/movimientos'].includes(url.pathname) ||
       url.pathname === '/' && url.searchParams.get('tab') === 'wiki')) {

@@ -443,6 +443,9 @@ Object.assign(labels.en, { adminTab: 'Administration', adminGrantType: 'Reward',
 
 labels.es.portalHolidays = 'Navidad en el portal · Del 5 al 31 de diciembre'
 labels.en.portalHolidays = 'Christmas on the portal · December 5–31'
+labels.es.portalHolidaysPaused = 'Pausa el juego para cambiar esta opción.'
+labels.en.portalHolidaysPaused = 'Pause the game to change this setting.'
+let updatingPortalHolidays = false
 labels.es.obsRewards = 'Recompensas legendarias'
 labels.en.obsRewards = 'Legendary rewards'
 
@@ -693,10 +696,14 @@ async function refresh() {
     }
     translate()
   }
+  const holidays = $('portal-holidays')
+  if (!updatingPortalHolidays) {
+    holidays.checked = state.config.holidaysEnabled !== false
+    holidays.disabled = state.config.running !== false && !state.paused
+  }
   if (!settingsLoaded) {
     for (const reward of state.config.raidRewards ?? []) addRaidReward(reward)
     loadCapturePercentages(state.config.capturePercentages)
-    $('portal-holidays').checked = state.config.holidaysEnabled !== false
     $('lucky-ball-skin').value = state.config.luckyBallSkin ?? 'cyan-dragon'
     for (const [id, price] of Object.entries(state.config.shopPrices ?? {})) {
       const input = $('shop-prices').elements.namedItem(id)
@@ -879,13 +886,15 @@ if (panel) {
     })
   }
   $('portal-holidays').addEventListener('change', async ({ currentTarget: input }) => {
+    updatingPortalHolidays = true
     input.disabled = true
     try {
       if (!(await testAction({ holidaysEnabled: input.checked })).ok) input.checked = !input.checked
     } catch {
       input.checked = !input.checked
     } finally {
-      input.disabled = false
+      updatingPortalHolidays = false
+      await refresh()
     }
   })
   $('check-updates').addEventListener('click', async () => {

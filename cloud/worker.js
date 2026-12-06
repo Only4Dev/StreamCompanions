@@ -256,7 +256,7 @@ async function deviceShop(request, db, events) {
     }
     const winterHeader = request.headers.get('X-Portal-Winter-Until')
     const winterUntil = /^(?:0|[0-9]{13})$/.test(winterHeader ?? '') &&
-      Number(winterHeader) <= Date.now() + 32 * 86_400_000 ? Number(winterHeader) : null
+      Number(winterHeader) <= Date.now() + 32 * 86_400_000 ? Number(winterHeader) || -1 : null
     const packed = prices ? JSON.stringify(prices) : null
     const familyDna = request.headers.get('X-Shop-Family-Dna')
     const quantityVersion = request.headers.get('X-Shop-Quantity')
@@ -445,6 +445,18 @@ export default {
         env.DB.prepare('INSERT OR IGNORE INTO private_chat_diagnostics VALUES (?, ?, ?)').bind(device.community_id, bucket, JSON.stringify(events)),
         env.DB.prepare('DELETE FROM private_chat_diagnostics WHERE bucket < ?').bind(bucket - 1440)
       ])
+      return new Response(null, { status: 204 })
+    }
+    if (request.method === 'POST' && path === '/api/portal-season') {
+      const device = await authorizedDevice(request, env.DB)
+      if (!device) return json({ error: 'unauthorized' }, 401)
+      let until
+      try { until = await readBatch(request, 'until', 128) } catch { return json({ error: 'invalid season' }, 400) }
+      if (!Number.isSafeInteger(until) || (until !== -1 && (until < 1_000_000_000_000 ||
+          until > Date.now() + 32 * 86_400_000))) return json({ error: 'invalid season' }, 400)
+      await env.DB.prepare('INSERT INTO shop_online (community_id, seen_at, winter_until) VALUES (?, 0, ?) ' +
+        'ON CONFLICT(community_id) DO UPDATE SET winter_until = excluded.winter_until ' +
+        'WHERE shop_online.winter_until != excluded.winter_until').bind(device.community_id, until).run()
       return new Response(null, { status: 204 })
     }
     if (request.method === 'POST' && path === '/api/stream-status') {

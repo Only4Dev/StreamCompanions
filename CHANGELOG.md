@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.16
+
+- Christmas defaults to December 5–31 on the public portal and in communities without a saved preference.
+- The app publishes the community's holiday preference on startup, including while paused, and only allows edits while the game is paused or stopped.
+- Adds the guest language switcher, separates the Delibird lane from navigation, and fixes the winter background and help spacing.
+
+
 ## 1.3.15
 
 - Adds a local Legendary Rewards browser source for confirmed egg hatches and Lucky Ball prizes, with a direction selector and queued preview.
