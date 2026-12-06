@@ -36,6 +36,7 @@ The standard Windows archive on release 1.3.1 includes the TikTok Beta connectio
 
 - Identify the affected route and compare Worker CPU, memory errors and D1 rows read before and after a change.
 - Keep personal data private. Cache versioned shared assets and load heavy controls only when they are used.
+- Run `node scripts/build-portal-assets.js` before deploying the Worker. Bump the asset directory version in `cloud/static-portal.js`, the generator, the dex loader and `cloud/public/_headers` when changing generated assets, so browsers refresh immutable URLs.
 - Use `EXPLAIN QUERY PLAN` before adding an index. Check that the query uses it with the same filters and sort order as production.
 - Run the unit and integration suite, then exercise the relevant browser flow with a large collection. Verify changes still persist after reloading.
 - Deploy compatible indexes before the Worker. Smoke-test public routes and check the authenticated workflow and Worker metrics after publishing.

@@ -1,0 +1,5 @@
+/assets/portal-static-v1/*
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff
+/assets/portal-static-v1/dex-*.html
+  Content-Security-Policy: default-src 'none'; sandbox

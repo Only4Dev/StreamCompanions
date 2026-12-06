@@ -31,6 +31,7 @@ import { attackRangeClass, rangeLabels } from './move-range.js'
 import { tacticalTags } from '../ui/tactical-move-details.js'
 import { browserModule, hatchAsset } from '../ui/hatch-assets.js'
 import { bindCryToggle, createPokemonCry } from '../ui/pokemon-cry.js'
+import { staticPortalUrls } from './static-portal.js'
 import { luckyBallPanel, playLuckyBallReceipt } from './lucky-ball.js'
 import { hatchDialog } from '../ui/hatch-ui.js'
 import { ancestralFragmentCost, learnedTmMoves, tmLearn, tmOptions } from '../ui/tm.js'
@@ -200,12 +201,12 @@ function connect() {
     renderEncounter({ ...state, difficulty: state[language], rarity: (${JSON.stringify(rarityLabels)})[state.rarity]?.[Number(language === 'en')] });
     capture.querySelector('button').disabled = submitting || locked || endpoint.searchParams.has('game') || !state.encounter ||
       !capture.querySelector('input[name="ball"]:checked:not(:disabled)');
-    if (!submitting) schedule(changed || endpoint.searchParams.has('game') ? 0 : locked ? 500 : 60000);
+    if (!submitting && (changed || endpoint.searchParams.has('game') || locked)) schedule(0);
   });
   socket.addEventListener('close', () => {
     socket = undefined;
     clearTimeout(reconnect);
-    if (!document.hidden) reconnect = setTimeout(connect, 15000);
+    if (!document.hidden) { reconnect = setTimeout(connect, 15000); if (!submitting) schedule(15000); }
   });
 }
 document.addEventListener('visibilitychange', () => {
@@ -296,7 +297,9 @@ async function refresh() {
     else if (!state.online) status.textContent = root.dataset.offline;
     else if (status.textContent === root.dataset.offline) status.textContent = '';
     if (!state.pending) endpoint.searchParams.delete('game');
-    schedule(state.pending || state.locked ? 500 : state.cooldown > 0 ? state.cooldown : socket?.readyState === WebSocket.OPEN ? 60000 : 15000);
+    if (state.pending || state.locked || state.cooldown > 0 || socket?.readyState !== WebSocket.OPEN) {
+      schedule(state.pending ? 500 : state.cooldown > 0 ? state.cooldown : 15000);
+    }
   } catch (error) {
     console.warn('Could not refresh live game status', error);
     if (current === version) schedule(15000);
@@ -561,10 +564,10 @@ function renderPage(body, status, language, theme, url, signedIn) {
     'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; media-src 'self'; frame-src https://player.twitch.tv https://player.kick.com; img-src 'self' https://raw.githubusercontent.com https://play.pokemonshowdown.com https://static-cdn.jtvnw.net https://*.kick.com; style-src 'self' 'unsafe-inline'; form-action 'self' https://id.kick.com https://id.twitch.tv https://www.tiktok.com; frame-ancestors 'none'" })
   headers.append('Set-Cookie', cookie('sc_lang', language, 31_536_000))
   headers.append('Set-Cookie', cookie('sc_theme', theme, 31_536_000))
-  return new Response('<!doctype html><html lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+  return new Response(staticPortalUrls('<!doctype html><html lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
     '<title>Stream Companions</title><link rel="stylesheet" href="/assets/portal-v11.css"><link rel="preload" href="/assets/portal-controls.js?v=14" as="script">' +
     '<main>' + (signedIn ? '<header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
-    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' : '') + body + policyLinks(language === 'en') + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=14" defer></script></main></html>', { status, headers })
+    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' : '') + body + policyLinks(language === 'en') + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=14" defer></script></main></html>'), { status, headers })
 }
 
 function redirect(location, cookies) {
@@ -700,7 +703,7 @@ export async function portal(request, url, env) {
       let cards = Array.from(grid.children);
       const patches = document.querySelector('[data-dex-patches]');
       const language = document.documentElement.lang === 'en' ? 'en' : 'es';
-      const asset = '/assets/dex-catalog-v3.html?lang=' + language;
+      const asset = '/assets/portal-static-v1/dex-' + language + '.html';
       const remember = () => {
         document.cookie = 'sc_dex_catalog=1; Path=/; Max-Age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
       };
@@ -871,7 +874,7 @@ export async function portal(request, url, env) {
       status.searchParams.set('community', query.get('community'));
       if (query.has('purchase')) status.searchParams.set('purchase', query.get('purchase'));
       if (query.has('pokemon')) status.searchParams.set('pokemon', query.get('pokemon'));
-      let refresh, refreshTimer;
+      let refresh, refreshTimer, checks = 0;
       const schedule = delay => { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, delay); };
       let submitted = false;
       for (const form of document.querySelectorAll('[data-shop-buy]')) {
@@ -906,6 +909,7 @@ export async function portal(request, url, env) {
             if (!purchase) { location.assign(destination); return; }
             history.replaceState(null, '', destination);
             status.searchParams.set('purchase', purchase);
+            checks = 0;
             receipt.hidden = false;
             receipt.setAttribute('data-order-pending', '');
             receipt.textContent = submitting?.textContent.trim() || '';
@@ -967,8 +971,13 @@ export async function portal(request, url, env) {
         let balance = wallet ? Number(wallet.dataset.shopWallet) : null;
         let attempts = 0;
         refresh = async function () {
+          if (!status.searchParams.has('purchase')) return;
           try {
-            if (document.hidden) return void schedule(5000);
+            if (document.hidden) return;
+            if (++checks > 120) {
+              if (receipt) receipt.textContent = receipt.dataset.waiting;
+              return;
+            }
             const purchase = status.searchParams.get('purchase');
             const response = await fetch(status, {cache: 'no-store'});
             if (response.status === 401 || response.status === 404) return;
@@ -1023,10 +1032,12 @@ export async function portal(request, url, env) {
               receipt.textContent = receipt.dataset.waiting;
             }
           }
-          schedule(receipt?.hasAttribute('data-order-pending') || latestState?.pending ? 500 : 5000);
+          if (status.searchParams.has('purchase')) schedule(checks < 10 ? 500 : 1500);
         };
         if (status.searchParams.has('purchase')) refresh();
-        else schedule(1000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && status.searchParams.has('purchase')) schedule(0);
+        });
       }`, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=300' } })
   }
   if (request.method === 'GET' && url.pathname === '/assets/moveset.js') {
