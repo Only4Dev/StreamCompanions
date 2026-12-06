@@ -1286,7 +1286,7 @@ function runKickCommand({ id, viewer, name, content, receivedAt, encounterId }) 
   if (!isLive('kick') || game.config.running === false || pendingReset) return
   if (encounterId && game.encounterId() !== encounterId) return
   let reply
-  if (id) {
+  if (id && kickDirectPilot) {
     kickChatReceipts.set(id, Date.now())
     for (const [messageId, at] of kickChatReceipts) {
       if (kickChatReceipts.size <= 1000 && Date.now() - at <= 600_000) break
@@ -1313,7 +1313,7 @@ function runKickCommand({ id, viewer, name, content, receivedAt, encounterId }) 
       if (chatBotEnabled(bot, botCategory(result.code, text))) reply = message
     }
   }
-  persistGame()
+  if (kickDirectPilot) persistGame()
   if (reply) queueKickReply(botSignature(bot, reply))
 }
 
