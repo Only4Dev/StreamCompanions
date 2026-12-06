@@ -1,5 +1,7 @@
 import { authorizeUrl, platformIdentity, providerConfig } from './auth.js'
 
+import { recognizedChatCommand } from '../desktop/commands.js'
+
 const api = 'https://api.kick.com/public/v1/'
 const chatEvent = 'chat.message.sent'
 const text = new TextEncoder()
@@ -68,18 +70,14 @@ export async function kickWebhook(request, db, notifyDevice) {
   const sender = String(event.sender?.user_id ?? '')
   if (!/^\d{1,24}$/.test(broadcaster) || !/^\d{1,24}$/.test(sender) || event.sender?.is_bot ||
       event.sender?.is_anonymous || typeof event.content !== 'string') return new Response(null, { status: 204 })
-  let content = event.content.trim().slice(0, 500)
+  const displayText = event.content.trim().slice(0, 500)
+  const content = recognizedChatCommand(displayText)
   if (!content) return new Response(null, { status: 204 })
-  const displayText = content
-  if (!content.startsWith('!')) {
-    content = 'activity:' + base64(await crypto.subtle.digest('SHA-256', text.encode(content.toLowerCase())))
-  }
-  const inserted = await db.prepare('INSERT OR IGNORE INTO kick_messages (message_id, community_id, viewer_id, display_name, content, received_at, display_text) ' +
-    'SELECT ?, k.community_id, ?, ?, ?, ?, CASE WHEN EXISTS (SELECT 1 FROM community_stream_status s WHERE s.community_id = k.community_id AND s.seen_at > ?) THEN ? ELSE NULL END FROM kick_channels k WHERE broadcaster_id = ? ' +
+  const inserted = await db.prepare('INSERT OR IGNORE INTO kick_messages (message_id, community_id, viewer_id, display_name, content, received_at) ' +
+    'SELECT ?, k.community_id, ?, ?, ?, ? FROM kick_channels k WHERE broadcaster_id = ? ' +
     'AND (NOT EXISTS (SELECT 1 FROM erased_viewers WHERE viewer_id = ?) OR EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ?)) RETURNING community_id')
-    .bind(id, 'kick:' + sender, String(event.sender.username ?? 'Viewer').slice(0, 100), content, Date.now(), Date.now() - 90_000, displayText, broadcaster, 'kick:' + sender, 'kick:' + sender).first()
-  if (inserted && content.startsWith('!')) notifyDevice?.(inserted.community_id)
-  await db.prepare('UPDATE kick_messages SET display_text = NULL WHERE display_text IS NOT NULL AND received_at < ?').bind(Date.now() - 90_000).run()
+    .bind(id, 'kick:' + sender, String(event.sender.username ?? 'Viewer').slice(0, 100), content, Date.now(), broadcaster, 'kick:' + sender, 'kick:' + sender).first()
+  if (inserted) notifyDevice?.(inserted.community_id)
   return new Response(null, { status: 204 })
 }
 
@@ -223,13 +221,13 @@ export async function kickDevice(request, url, env, device) {
     if (!Number.isSafeInteger(cursor) || cursor < 0) return json({ error: 'invalid cursor' }, 400)
     const modern = url.searchParams.get('privacy') === '2'
     const { results } = await env.DB.prepare(
-      "WITH messages AS (SELECT m.sequence, m.viewer_id, m.display_name, m.content, m.display_text, m.received_at, (SELECT i.viewer_id FROM account_identities k JOIN account_identities i ON i.account_id = k.account_id WHERE k.viewer_id = m.viewer_id AND k.detached_at IS NULL AND i.viewer_id LIKE 'twitch:%' AND i.detached_at IS NULL ORDER BY i.viewer_id LIMIT 1) AS twitch_id " +
+      "WITH messages AS (SELECT m.sequence, m.viewer_id, m.display_name, m.content, CASE WHEN m.received_at > ? THEN m.display_text END AS display_text, m.received_at, (SELECT i.viewer_id FROM account_identities k JOIN account_identities i ON i.account_id = k.account_id WHERE k.viewer_id = m.viewer_id AND k.detached_at IS NULL AND i.viewer_id LIKE 'twitch:%' AND i.detached_at IS NULL ORDER BY i.viewer_id LIMIT 1) AS twitch_id " +
       'FROM kick_messages m WHERE m.community_id = ? AND m.sequence > ? AND m.received_at > ?) ' +
       'SELECT m.*, COALESCE(k.generation, 0) AS kick_generation, COALESCE(t.generation, 0) AS twitch_generation ' +
       'FROM messages m LEFT JOIN erased_viewers k ON k.viewer_id = m.viewer_id LEFT JOIN erased_viewers t ON t.viewer_id = m.twitch_id ' +
       'WHERE (? = 1 OR (k.generation IS NULL AND t.generation IS NULL)) ' +
       'AND (k.generation IS NULL OR EXISTS (SELECT 1 FROM account_identities i WHERE i.viewer_id = m.viewer_id)) ORDER BY sequence LIMIT 50'
-    ).bind(community, cursor, Date.now() - 90_000, Number(modern)).all()
+    ).bind(Date.now() - 90_000, community, cursor, Date.now() - 90_000, Number(modern)).all()
     const erasures = new Map()
     for (const event of results) {
       if (event.kick_generation) erasures.set(event.viewer_id, { viewer_id: event.viewer_id, generation: event.kick_generation, active: 1 })

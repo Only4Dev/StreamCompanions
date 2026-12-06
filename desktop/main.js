@@ -8,13 +8,14 @@ import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { cueType, maxCueBytes } from '../ui/shiny-cue.js'
-import { normalizeCommand } from './commands.js'
+import { normalizeCommand, recognizedChatCommand } from './commands.js'
 import { createChatReplyQueue } from './chat-replies.js'
 import { connectTwitch } from './twitch.js'
 import { startCloudSync } from './cloud-sync.js'
 import { openProgress } from './progress.js'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
+import { openKickChatProbe } from './kick-chat-probe.js'
 import { readTikTokChat } from './tiktok.js'
 import { botCategory, chatBotEnabled, botCopy, botResponse, botSignature, defaultBot, formatBotReply, validateBot } from '../ui/bot-copy.js'
 import { createEncounterNotices } from './notices.js'
@@ -1289,7 +1290,8 @@ async function pollKick() {
           (event.twitch_id && game.viewerGeneration(event.twitch_id) !== event.twitch_generation)) continue
       if (event.twitch_id) mergeLinkedViewers(event.viewer_id, event.twitch_id)
       const viewer = event.twitch_id || event.viewer_id
-      const text = event.content
+      const text = recognizedChatCommand(event.content)
+      if (!text) continue
       rememberChat('kick', event.display_name, event.display_text ?? text)
       if (!isLive('kick') || game.config.running === false) continue
       const linkCommand = text.trim().toLowerCase().replace(/\s+/g, ' ')
@@ -2646,6 +2648,11 @@ app.whenReady().then(() => {
     }
   }).catch(() => {})
   checkpoint = setInterval(persistGame, 5_000)
+  const probeChannel = app.commandLine.getSwitchValue('sc-kick-chat-test')
+  if (/^[a-z0-9_-]{1,50}$/i.test(probeChannel)) {
+    openKickChatProbe(probeChannel, join(app.getPath('userData'), 'kick-chat-probe.jsonl'))
+      .catch(error => console.warn('Kick chat probe unavailable:', error.message))
+  }
   scheduleShop(1000)
   const shopStateTimer = setInterval(checkShopState, 250)
   kickAbort.signal.addEventListener('abort', () => clearInterval(shopStateTimer), { once: true })

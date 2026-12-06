@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.12
+
+- The app processes recognized Twitch and Kick game commands and ignores conversational chat.
+- The Kick webhook drops ordinary chat before storing messages or notifying the app.
+- An opt-in local Kick popout diagnostic compares received commands without executing them.
+
 ## 1.3.11
 
 - The portal wakes the streamer app when a purchase or game command enters its queue. Full batches drain immediately and reconnects catch up on pending work.

@@ -25,3 +25,15 @@ export function normalizeCommand(raw) {
   if (name === '!catch' && Object.hasOwn(ballAliases, argument)) argument = ballAliases[argument]
   return argument ? name + ' ' + argument : name
 }
+
+const gameCommands = new Set(['!catch', '!summon', '!summonshiny', '!evolve', '!candy', '!balls',
+  '!legendaryticket', '!shiny', '!challenge', '!accept', '!decline', '!web'])
+
+export function recognizedChatCommand(raw) {
+  if (typeof raw !== 'string' || !raw.trimStart().startsWith('!')) return null
+  const text = normalizeCommand(raw)
+  const [command, ...args] = text.split(' ')
+  if (gameCommands.has(command)) return text
+  if (command === '!poke' && ['join', 'web', 'help'].includes(args.join(' '))) return text
+  return null
+}

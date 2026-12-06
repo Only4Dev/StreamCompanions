@@ -1,4 +1,4 @@
-import { normalizeCommand } from './commands.js'
+import { recognizedChatCommand } from './commands.js'
 import { createChatReplyQueue } from './chat-replies.js'
 import { botCategory, chatBotEnabled, botResponse, botSignature, defaultBot, formatBotReply } from '../ui/bot-copy.js'
 
@@ -14,13 +14,14 @@ export function twitchChatHandler({ owner, follows, command, reply, webUrl, getB
   return async event => {
     if ((!allowOwner && event.chatter_user_id === owner) || event.broadcaster_user_id !== owner ||
         !event.message_id || seen.has(event.message_id)) return
+    const text = recognizedChatCommand(event.message?.text)
+    if (!text) return
     const time = now()
     seen.set(event.message_id, time)
     for (const [id, received] of seen) {
       if (time - received < 600_000 && seen.size <= 10_000) break
       seen.delete(id)
     }
-    const text = normalizeCommand(event.message.text)
     onChat(event.chatter_user_name, event.message.text)
     const viewer = 'twitch:' + event.chatter_user_id
     if (allowOwner && !isRunning()) return
