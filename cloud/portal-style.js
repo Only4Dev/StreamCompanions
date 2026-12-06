@@ -230,3 +230,14 @@ ${hatchStyles}
 .wiki-move-stats{display:flex;flex-wrap:wrap;gap:.6rem 1rem}.wiki-move-stats dt{color:var(--muted)}.wiki-move-stats dd{margin:0;font-weight:750}
 
 `
+
+export const sharedBackgroundStyles = `
+html:not([data-season]) body {
+  min-height: 100vh;
+  background-color: #171424;
+  background-image: radial-gradient(#37304b 1px, transparent 1px);
+}
+[data-theme="light"] main > :is(.mast, .toolbar, .help-title, h2) { color: #f3eefb; }
+[data-theme="light"] main > .meta, [data-theme="light"] main > .toolbar .meta { color: #ded5ef; }
+[data-theme="light"] .mast .mark { color: #222840; }
+`

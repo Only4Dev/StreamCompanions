@@ -13,3 +13,6 @@
 
 /assets/winter-delibird-hop-v1.png
   Cache-Control: public, max-age=31536000, immutable
+
+/assets/winter-v3.css
+  Cache-Control: public, max-age=31536000, immutable

@@ -1,5 +1,5 @@
 export const staticPortalPaths = [
-  'portal-v11.css', 'portal-controls.js', 'dex-search.js', 'dex-new.js', 'shop-status.js',
+  'portal-v11.css', 'portal-v12.css', 'portal-controls.js', 'dex-search.js', 'dex-new.js', 'shop-status.js',
   'moveset.js', 'web-game.js', 'live-player.js', 'training.js', 'descriptions.js', 'battle-team.js',
   'lucky-ball-player.js', 'hatch-player.js', 'hatch-space.js', 'pokemon-cry.js', 'three-hatch-r187.js', 'hatch.css'
 ]
