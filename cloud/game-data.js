@@ -44,9 +44,9 @@ let cachedGameData
 export async function readCommunityGameData(db, community, applyWinter) {
   if (!community) return undefined
   const { results } = await db.prepare(applyWinter
-    ? "SELECT d.data, s.winter_until FROM (SELECT ? AS id) c LEFT JOIN community_game_data d ON d.community_id = c.id LEFT JOIN shop_online s ON s.community_id = c.id ORDER BY d.part"
+    ? "SELECT d.data, s.winter_until, k.login AS community_name FROM (SELECT ? AS id) c LEFT JOIN community_game_data d ON d.community_id = c.id LEFT JOIN shop_online s ON s.community_id = c.id LEFT JOIN kick_channels k ON k.community_id = c.id AND c.id LIKE 'kick-%' ORDER BY d.part"
     : 'SELECT data FROM community_game_data WHERE community_id = ? ORDER BY part').bind(community).all()
-  if (applyWinter) applyWinter(results[0]?.winter_until)
+  if (applyWinter) applyWinter(results[0]?.winter_until, results[0]?.community_name)
   if (!results[0]?.data) return undefined
   const packed = results.map(row => row.data).join('')
   if (cachedGameData?.packed === packed) return cachedGameData.data

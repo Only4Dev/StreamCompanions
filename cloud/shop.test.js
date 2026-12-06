@@ -83,6 +83,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   }), { DB: D1 })).text()
   assert.match(await readWinter('dex'), /data-season="winter"/)
   const seasonalWiki = await readWinter('wiki')
+  assert.match(seasonalWiki, /Viewer · viewer.*Tu álbum.*Cuentas vinculadas.*Cambiar streamer.*Cerrar sesión.*Comunidad · stream/s)
   assert.match(seasonalWiki, /data-season="winter"/)
   assert.equal((seasonalWiki.match(/data-local-nav="topic"/g) ?? []).length, 1)
   assert.match(seasonalWiki, /data-panel-slot="intro"><h2>Qué es Stream Companions/)
@@ -208,6 +209,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.match(liveHtml, /player\.twitch\.tv\/\?channel=streamer&amp;parent=example\.test/)
   assert.match(liveHtml, /data-capture-form/)
   assert.match(liveHtml, /data-fit-player/)
+  assert.match(liveHtml, /Viewer · viewer.*Tu álbum.*Cuentas vinculadas.*Cambiar streamer.*Cerrar sesión.*Comunidad · stream/s)
   const readLive = platform => worker.fetch(new Request(base + '/?tab=live&community=stream&platform=' + platform, {
     headers: { Cookie: 'sc_session=' + session }
   }), { DB: D1 })

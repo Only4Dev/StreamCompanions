@@ -47,6 +47,17 @@ import { arenaShopItems, heldItems, itemEffect } from '../ui/held-items.js'
 import { featuredShopItems, legendaryEggChance, maxShopQuantity, shopIconUrl, shopItems, stackableKeyItems, validShopQuantity } from '../ui/shop.js'
 import { activeMegaBalance, canCraftMega, megaBracelet, megaForms, megaName, megaRecipes, megaStats, rawMegaStone, rawMegaStoneInfo, validateMegaBalance } from '../ui/megas.js'
 
+function communityHeader(language, viewer, communityName) {
+  const en = language === 'en'
+  return '<div class="toolbar"><div><p class="meta">Viewer · ' + escape(viewer || 'Viewer') + '</p><h1>' +
+    (en ? 'Your album' : 'Tu álbum') + '</h1></div><div class="album-actions">' +
+    '<a class="button" href="/?account=1">' + (en ? 'Linked accounts' : 'Cuentas vinculadas') + '</a>' +
+    '<a class="button" href="/">' + (en ? 'Switch streamer' : 'Cambiar streamer') + '</a>' +
+    '<form class="logout" method="post" action="/auth/logout"><button>' + (en ? 'Sign out' : 'Cerrar sesión') +
+    '</button></form></div></div><p class="meta community-label">' + (en ? 'Community · ' : 'Comunidad · ') +
+    escape(communityName) + '</p>'
+}
+
 function communityTabs(community, language, current, region = 'kanto') {
   const en = language === 'en'
   const tabs = [['dex', 'Pokédex'], ['inventory', en ? 'Inventory' : 'Inventario'], ['shop', en ? 'Shop' : 'Tienda'],
@@ -1408,15 +1419,19 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     const region = url.searchParams.get('region') ?? 'kanto'
     if (!community) return redirect('/?tab=help', [])
     if (!identity) return redirect('/', [])
-    const rules = await readCommunityGameData(env.DB, community, applyWinter)
-    return page(communityTabs(community, language, 'wiki', region) +
+    let communityName = community
+    const rules = await readCommunityGameData(env.DB, community, (until, name) => {
+      applyWinter(until)
+      communityName = name ?? community
+    })
+    return page(communityHeader(language, identity.login, communityName) + communityTabs(community, language, 'wiki', region) +
       withBattleData(rules, () => renderMovesWiki(url, language, escape)))
   }
   if (request.method === 'GET' && url.pathname === '/' && url.searchParams.get('tab') === 'live') {
     if (!identity) return redirect('/', [])
     const community = url.searchParams.get('community')
     const { results } = await (community
-      ? env.DB.prepare("SELECT r.community_id, r.seen_at, r.platforms, s.winter_until FROM community_stream_status r LEFT JOIN shop_online s ON s.community_id = r.community_id WHERE r.community_id = ?").bind(community)
+      ? env.DB.prepare("SELECT r.community_id, r.seen_at, r.platforms, s.winter_until, k.login AS community_name FROM community_stream_status r LEFT JOIN shop_online s ON s.community_id = r.community_id LEFT JOIN kick_channels k ON k.community_id = r.community_id AND r.community_id LIKE 'kick-%' WHERE r.community_id = ?").bind(community)
       : env.DB.prepare('SELECT community_id, seen_at, platforms FROM community_stream_status ORDER BY seen_at DESC LIMIT 100')).all()
     const selectedStream = community ? results[0] : null
     if (community) applyWinter(selectedStream?.winter_until)
@@ -1467,7 +1482,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       (community ? '' : '<ul class="community-list live-communities">' + cards + '</ul>') + '</section>'
     const game = channels.some(channel => channel.provider === platform) && !tikTokSelected
       ? await renderLiveGame(request, env.DB, url, language) : ''
-    return page((community ? communityTabs(community, language, 'live', url.searchParams.get('region') ?? 'kanto') : '') +
+    return page((community ? communityHeader(language, identity.login, selectedStream?.community_name ?? community) + communityTabs(community, language, 'live', url.searchParams.get('region') ?? 'kanto') : '') +
       (game ? '<div class="live-layout">' + watch + game + '</div>' : watch) )
   }
   if (request.method === 'GET' && ['/privacy', '/terms'].includes(url.pathname)) {
@@ -2187,7 +2202,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
             Math.round(effective[key]) + '</dd></div>').join('') + '</dl><p><strong>' +
           escape(ability.names[Number(en)]) + '</strong> · ' + escape(ability.effects[Number(en)]) + '</p>'
       }).join('') + '</details>'
-    return page(communityTabs(selected.community_id, language, 'dex', url.searchParams.get('region') ?? 'kanto') + '<section class="sheet creature-summary"><p><a href="' + escape(returnToDex) + '">' +
+    return page(communityHeader(language, identity.login || displayName, selected.community_name ?? selected.community_id) + communityTabs(selected.community_id, language, 'dex', url.searchParams.get('region') ?? 'kanto') + '<section class="sheet creature-summary"><p><a href="' + escape(returnToDex) + '">' +
       (en ? 'Back to Pokédex' : 'Volver a la Pokédex') + '</a></p>' + familyNav + '<div class="summary-profile"><img alt="" width="120" height="120" src="' + sprite +
       '"><div><h1>' + escape(speciesKey) + '</h1><p class="summary-meta">#' + String(regionalBase.get(detail.id) ?? detail.id).padStart(3, '0') + ' · Lv. ' + detail.rank +
       detail.types.map(type => typeIcon(type, en)).join('') + '</p>' +
@@ -2474,7 +2489,6 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
   const updated = new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'es-PE', {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima'
   }).format(selected.updated_at)
-  const actions = '<div class="album-actions"><a class="button" href="/?account=1">' + t("Cuentas vinculadas") + '</a><a class="button" href="/">' + t("Cambiar streamer") + '</a>' + logout + '</div>'
   const regionNav = regions.map(([id, label]) => '<a href="' + escape(href('dex', id)) + '"' +
     (id === region[0] ? ' aria-current="page"' : '') + '>' + label + '</a>').join('')
   const roleNav = Object.entries(roleTabs).map(([id, label]) => '<a href="' + escape(href('dex', region[0], caughtOnly, id) +
@@ -2538,8 +2552,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
     '<p class="meta dex-search-status" data-dex-search-status role="status" data-results="' + (en ? 'results' : 'resultados') +
     '" data-empty="' + (en ? 'No matches' : 'Sin coincidencias') + '" data-error="' + (en ? 'Search unavailable' : 'No se pudo buscar') + '">' +
     dexStatus + '</p>'
-  const response = page('<div class="toolbar"><div><p class="meta">Viewer · ' + escape(displayName) + '</p><h1>' + t("Tu álbum") + '</h1></div>' +
-    actions + '</div><p class="meta community-label">' + t('Comunidad · ') + escape(selected.community_name ?? selected.community_id) + '</p>' + nav +
+  const response = page(communityHeader(language, identity.login || displayName, selected.community_name ?? selected.community_id) + nav +
     (tab === 'dex' ? '<section class="sheet"><div class="dex-heading"><div class="dex-title"><h2>Pokédex</h2>' +
       '<p class="dex-progress"><strong>' + collectedSpecies + '/<span>' + nationalDex.length + '</span></strong> ' +
       (en ? 'Species collected' : 'Especies conseguidas') + '</p></div><a class="button" data-dex-control="caught"' + (caughtOnly ? ' aria-current="true"' : '') + ' href="' + escape(href('dex', region[0], !caughtOnly)) + '">' +
