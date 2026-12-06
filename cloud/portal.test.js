@@ -321,7 +321,8 @@ test('the sign-in chooser displays Twitch and a pending Kick option', async () =
   assert.match(html, /href="\/auth\/twitch"/)
   assert.match(html, /Kick <small>Próximamente/)
   assert.match(html, /Continuar con Twitch/)
-  assert.match(html, /Puedes vincular la otra plataforma/)
+  assert.match(html, /Primero escribe.*!poke join.*misma cuenta/)
+  assert.match(html, /vincula tu otra cuenta para jugar en ambos chats con el mismo progreso/)
 })
 
 test('the portal displays English and persists the language choice', async () => {
