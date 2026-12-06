@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.14
+
+- After matching direct and webhook delivery of a Kick command, the updated app removes only that broadcaster's chat webhook using the Kick API.
+- The app remembers direct delivery on restart, skips the Kick events polling loop, and records migration and connection failures locally.
+- Running with --sc-kick-webhook-only restores that channel's chat webhook if a streamer needs to switch back.
+
+
 ## 1.3.13
 
 - Opens the popout of the linked Kick channel automatically when the game is active and verifies direct delivery against the webhook before processing commands.

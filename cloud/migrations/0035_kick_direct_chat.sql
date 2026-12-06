@@ -1,0 +1,1 @@
+ALTER TABLE kick_channels ADD COLUMN direct_chat INTEGER NOT NULL DEFAULT 0;

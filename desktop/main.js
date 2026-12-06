@@ -127,6 +127,10 @@ let kickDirectWindow
 let kickDirectStarting = false
 let kickDirectConnected = false
 let kickDirectVerified = false
+let kickDirectMode = false
+let kickDirectProof
+let kickDeliveryChange
+let kickDirectLogin
 const kickDirectObserved = new Set()
 let tiktokStatus = ''
 let tiktokLogin = ''
@@ -739,6 +743,11 @@ async function refreshLiveChannels() {
     if (result.status === 'fulfilled' && result.value) liveChannels.set(provider, { provider, ...result.value })
     else liveChannels.delete(provider)
   }
+  if (kickDirectEnabled && isLive('kick') && game.config.running !== false && kickDirectLogin) {
+    startKickDirect(kickDirectLogin)
+  } else {
+    kickDirectWindow?.close()
+  }
   if (!syncDevice) return
   await fetch(new URL('/api/stream-status', syncDevice.url), {
     method: 'POST', redirect: 'error',
@@ -1060,6 +1069,9 @@ function finishCommunityReset() {
       kickIdentityLinks.clear()
       kickDirectObserved.clear()
       kickDirectVerified = false
+      kickDirectMode = false
+      kickDirectProof = undefined
+      kickDirectLogin = undefined
       progress.save({ ...game.progress(), kickCursor, activityLog, lastTeamWinner }, { clearQueue: true })
       saveCloudDevice(profile, { ...syncDevice, token: reset.token })
       rmSync(join(profile, 'community-reset.enc'), { force: true })
@@ -1238,7 +1250,7 @@ function deviceRequest(path, body) {
     method: body ? 'POST' : 'GET', redirect: 'error',
     headers: { Authorization: 'Bearer ' + syncDevice.token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(path === '/api/kick/reply' ? 15_000 : 6500)])
+    signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(['/api/kick/reply', '/api/kick/chat-delivery'].includes(path) ? 22_000 : 6500)])
   })
 }
 
@@ -1271,6 +1283,7 @@ let kickDue = Infinity
 let kickBusy = false
 
 function scheduleKick(delay) {
+  if (kickDirectMode && kickDirectEnabled) return
   const due = Date.now() + delay
   if (kickAbort.signal.aborted || due >= kickDue) return
   kickDue = due
@@ -1317,6 +1330,26 @@ function runKickCommand({ id, viewer, name, content, receivedAt, encounterId }) 
   if (reply) queueKickReply(botSignature(bot, reply))
 }
 
+function enableKickDirectDelivery() {
+  if (!kickDirectEnabled || !kickDirectConnected || kickDirectMode || !kickDirectProof || kickDeliveryChange) return
+  const device = syncDevice
+  kickDeliveryChange = kickRequest('chat-delivery', { mode: 'direct', messageId: kickDirectProof })
+    .then(async response => {
+      if (syncDevice !== device || !response.ok) {
+        logDiagnostic('kick_direct_migration', { status: response.status })
+        return
+      }
+      const result = await response.json()
+      if (syncDevice !== device || !result.direct) return
+      kickDirectMode = true
+      clearTimeout(kickTimer)
+      kickDue = Infinity
+      logDiagnostic('kick_direct_migration', { status: 'direct' })
+    })
+    .catch(() => logDiagnostic('kick_direct_migration', { status: 'network-error' }))
+    .finally(() => { kickDeliveryChange = undefined })
+}
+
 function startKickDirect(login) {
   if (kickDirectStarting || kickDirectWindow || !syncDevice || !/^[a-z0-9_-]{1,50}$/i.test(login)) return
   kickDirectStarting = true
@@ -1324,7 +1357,12 @@ function startKickDirect(login) {
   void openKickChatProbe(login, join(app.getPath('userData'), 'kick-direct-test.jsonl'), undefined, {
     onStatus(connected) {
       kickDirectConnected = connected
-      if (connected && kickDirectVerified) kickStatus = 'Kick directo · ' + login
+      if (connected) {
+        if (kickDirectVerified) kickStatus = 'Kick directo · ' + login
+        enableKickDirectDelivery()
+      } else if (kickDirectMode) {
+        kickStatus = 'Kick · reconectando chat directo'
+      }
     },
     receivedIds: () => kickChatReceipts.keys(),
     encounter() {
@@ -1333,21 +1371,21 @@ function startKickDirect(login) {
     },
     onCommand(command) {
       if (syncDevice !== device || command.sentAt < openedAt - 1000 || Date.now() - command.sentAt > 60_000) return
-      if (!kickDirectVerified) {
+      if (!kickDirectMode) {
         kickDirectObserved.add(command.id)
         if (kickDirectObserved.size > 100) kickDirectObserved.delete(kickDirectObserved.values().next().value)
-        return
       }
+      if (!kickDirectVerified) return
       const kickId = 'kick:' + command.userId
       const viewer = kickIdentityLinks.get(kickId) ?? kickId
       // Let the verified webhook handle new identities and account registrations during the pilot.
-      if (command.command === '!poke join' || !game.ballInventory(viewer) ||
+      if ((!kickDirectMode && (command.command === '!poke join' || !game.ballInventory(viewer))) ||
           game.viewerGeneration(kickId) % 2 || game.viewerGeneration(viewer) % 2) return
       const [action] = command.command.split(' ')
       if (action === '!catch') {
         const current = game.currentEncounter()
         const opened = Number(current?.id.split(':', 1)[0])
-        if (!current || !Number.isFinite(opened) || command.sentAt + 999 < opened ||
+        if (!current || !Number.isFinite(opened) || command.sentAt < opened ||
             command.sentAt >= current.catchUntil || (command.encounterId && command.encounterId !== current.id)) return
       }
       runKickCommand({ id: command.id, viewer, name: command.displayName, content: command.command,
@@ -1358,7 +1396,7 @@ function startKickDirect(login) {
     window.once('closed', () => {
       kickDirectWindow = undefined
       kickDirectObserved.clear()
-      kickDirectVerified = false
+      kickDirectVerified = kickDirectMode
     })
   }).catch(error => console.warn('Kick direct pilot unavailable:', error.message))
     .finally(() => { kickDirectStarting = false })
@@ -1377,6 +1415,13 @@ async function pollKick() {
     kickConnected = data.connected === true
     if (!kickConnected) { kickStatus = ''; return }
     ensureCloudSync()
+    kickDirectLogin = data.login
+    if (data.direct && !kickDirectEnabled) {
+      const restored = await kickRequest('chat-delivery', { mode: 'webhook' })
+      if (!restored.ok) throw Error('Could not restore Kick webhook')
+    }
+    kickDirectMode = Boolean(data.direct && kickDirectEnabled)
+    if (kickDirectMode) kickDirectVerified = true
     kickStatus = kickDirectConnected && kickDirectVerified ? 'Kick directo · ' + data.login : 'Kick · ' + data.login
     next = data.events.length === 50 ? 25 : shopSocket?.readyState === WebSocket.OPEN ? 30_000 : 4000
     if (Array.isArray(data.erasures)) applyPrivacy(data.erasures)
@@ -1390,6 +1435,7 @@ async function pollKick() {
           (event.twitch_id && game.viewerGeneration(event.twitch_id) !== event.twitch_generation)) continue
       if (kickDirectObserved.has(event.kick_chat_id)) {
         kickDirectVerified = true
+        kickDirectProof = event.kick_chat_id
         kickDirectObserved.clear()
       }
       if (event.twitch_id) mergeLinkedViewers(event.viewer_id, event.twitch_id)
@@ -1399,6 +1445,7 @@ async function pollKick() {
       })
     }
     if (data.events.length) persistGame()
+    enableKickDirectDelivery()
   } catch {
     kickConnected = false
     if (!kickAbort.signal.aborted) kickStatus = 'Kick · reconectando'

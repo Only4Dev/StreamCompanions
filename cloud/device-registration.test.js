@@ -38,7 +38,7 @@ test('a verified Twitch owner can retry their device registration without replac
 test('Kick can create a community and Twitch can join it with the same device', async t => {
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
-  for (const name of ['0001_sync', '0006_kick', '0008_community_owners', '0016_kick_bots', '0017_project_bots']) {
+  for (const name of ['0001_sync', '0006_kick', '0008_community_owners', '0016_kick_bots', '0017_project_bots', '0034_kick_chat_id', '0035_kick_direct_chat']) {
     db.exec(await readFile(new URL('./migrations/' + name + '.sql', import.meta.url), 'utf8'))
   }
   const env = {
@@ -53,6 +53,8 @@ test('Kick can create a community and Twitch can join it with the same device', 
   }
   let kickIdentity = { user_id: 55, name: 'host-kick' }
   const sent = []
+  const deletedSubscriptions = []
+  let webhookEnabled = true
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url === 'https://api.kick.com/public/v1/chat') {
       sent.push({ token: options.headers.Authorization, body: JSON.parse(options.body) })
@@ -60,7 +62,24 @@ test('Kick can create a community and Twitch can join it with the same device', 
     }
     if (url === 'https://id.kick.com/oauth/token') return Response.json({ access_token: 'access-' + kickIdentity.user_id, refresh_token: 'refresh', expires_in: 3600 })
     if (url === 'https://api.kick.com/public/v1/users') return Response.json({ data: [kickIdentity] })
-    if (url === 'https://api.kick.com/public/v1/events/subscriptions') return Response.json({ data: [{ name: 'chat.message.sent' }] })
+    const provider = new URL(url)
+    if (provider.pathname === '/public/v1/events/subscriptions') {
+      if (options.method === 'DELETE') {
+        deletedSubscriptions.push(provider.searchParams.getAll('id'))
+        webhookEnabled = false
+        return new Response(null, { status: 204 })
+      }
+      if (options.method === 'POST') {
+        webhookEnabled = true
+        return Response.json({ data: [{ name: 'chat.message.sent' }] })
+      }
+      assert.equal(provider.searchParams.get('broadcaster_user_id'), '55')
+      return Response.json({ data: [
+        ...(webhookEnabled ? [{ id: 'own-chat', broadcaster_user_id: 55, event: 'chat.message.sent', method: 'webhook' }] : []),
+        { id: 'other-channel', broadcaster_user_id: 99, event: 'chat.message.sent', method: 'webhook' },
+        { id: 'own-follow', broadcaster_user_id: 55, event: 'channel.followed', method: 'webhook' }
+      ] })
+    }
     if (url === 'https://id.twitch.tv/oauth2/validate') return Response.json({ client_id: 'm2vfvdba9flbjxhbq3nndyqx4tsdar', user_id: '12', login: 'host_twitch' })
     throw new Error('Unexpected provider URL')
   })
@@ -79,6 +98,20 @@ test('Kick can create a community and Twitch can join it with the same device', 
   assert.equal((await request(callback)).status, 400)
   assert.deepEqual(await (await status()).json(), { community: 'kick-55' })
   assert.equal((await request(await pairing('b'.repeat(64)))).status, 409)
+  const delivery = (mode, messageId, deviceToken = token) => request('/api/kick/chat-delivery', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + deviceToken },
+    body: JSON.stringify({ mode, messageId })
+  })
+  assert.equal((await delivery('direct', 'proof', 'c'.repeat(64))).status, 401)
+  assert.equal((await delivery('direct', 'proof')).status, 409)
+  db.prepare('INSERT INTO kick_messages (message_id, community_id, viewer_id, display_name, content, received_at, kick_chat_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run('delivery-id', 'kick-55', 'kick:12', 'Viewer', '!balls', Date.now(), 'proof')
+  assert.deepEqual(await (await delivery('direct', 'proof')).json(), { direct: true })
+  assert.deepEqual(await (await delivery('direct', 'proof')).json(), { direct: true })
+  assert.deepEqual(deletedSubscriptions, [['own-chat']])
+  assert.equal(webhookEnabled, false)
+  assert.deepEqual(await (await delivery('webhook')).json(), { direct: false })
+  assert.equal(webhookEnabled, true)
   const twitch = device => request('/api/devices/register', { method: 'POST', headers: {
     Authorization: 'OAuth ' + 't'.repeat(30), 'X-Device-Fingerprint': hash, ...(device ? { 'X-Community-Device': device } : {})
   } })

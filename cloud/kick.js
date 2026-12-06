@@ -150,10 +150,10 @@ export async function completeKickLink(url, env) {
   if (!pairing.community_id) statements.push(env.DB.prepare(
     'INSERT OR IGNORE INTO devices (key_hash, community_id) SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM devices WHERE community_id = ?) ' +
     'AND NOT EXISTS (SELECT 1 FROM kick_channels WHERE broadcaster_id = ?)').bind(pairing.device_hash, community, community, broadcaster))
-  statements.push(env.DB.prepare('INSERT INTO kick_channels SELECT ?, ?, ?, ? WHERE EXISTS ' +
+  statements.push(env.DB.prepare('INSERT INTO kick_channels (community_id, broadcaster_id, login, encrypted_tokens) SELECT ?, ?, ?, ? WHERE EXISTS ' +
     '(SELECT 1 FROM devices WHERE key_hash = ? AND community_id = ? AND revoked_at IS NULL) ' +
     'AND NOT EXISTS (SELECT 1 FROM kick_channels WHERE broadcaster_id = ? AND community_id != ?) ' +
-    'ON CONFLICT(community_id) DO UPDATE SET broadcaster_id = excluded.broadcaster_id, login = excluded.login, encrypted_tokens = excluded.encrypted_tokens')
+    'ON CONFLICT(community_id) DO UPDATE SET broadcaster_id = excluded.broadcaster_id, login = excluded.login, encrypted_tokens = excluded.encrypted_tokens, direct_chat = 0')
     .bind(community, broadcaster, identity.login, await seal(env, community, identity.token), pairing.device_hash, community, broadcaster, community))
   const results = await env.DB.batch(statements)
   if (!results.at(-1).meta.changes) return callbackPage('Este canal ya está vinculado a otra comunidad.', 409)
@@ -201,6 +201,52 @@ async function channelAccess(env, channel, bot = false, shared = false) {
   return renewed.access_token
 }
 
+export async function changeKickChatDelivery(request, env, channel) {
+  const body = await request.json().catch(() => null)
+  if (!['direct', 'webhook'].includes(body?.mode)) return json({ error: 'invalid mode' }, 400)
+  const direct = body.mode === 'direct'
+  if (direct === Boolean(channel.direct_chat)) return json({ direct })
+  if (direct) {
+    if (typeof body.messageId !== 'string' || !/^[a-z0-9_-]{1,80}$/i.test(body.messageId)) return json({ error: 'invalid proof' }, 400)
+    const verified = await env.DB.prepare('SELECT 1 AS received FROM kick_messages WHERE community_id = ? AND kick_chat_id = ? AND received_at > ?')
+      .bind(channel.community_id, body.messageId, Date.now() - 90_000).first()
+    if (!verified) return json({ error: 'message not verified' }, 409)
+  }
+  try {
+    const headers = { Authorization: 'Bearer ' + await channelAccess(env, channel), 'Content-Type': 'application/json' }
+    const endpoint = new URL('events/subscriptions', api)
+    const list = new URL(endpoint)
+    list.searchParams.set('broadcaster_user_id', channel.broadcaster_id)
+    const response = await fetch(list, { headers, signal: AbortSignal.timeout(5000) })
+    const { data } = await response.json().catch(() => ({}))
+    if (!response.ok || !Array.isArray(data)) return json({ error: 'Kick subscription list unavailable' }, 502)
+    const subscriptions = data.filter(item => String(item.broadcaster_user_id) === channel.broadcaster_id &&
+      item.event === chatEvent && item.method === 'webhook')
+    if (direct && subscriptions.length) {
+      if (!subscriptions.every(item => typeof item.id === 'string' && /^[a-z0-9_-]{1,80}$/i.test(item.id))) {
+        return json({ error: 'invalid Kick subscription' }, 502)
+      }
+      for (const item of subscriptions) endpoint.searchParams.append('id', item.id)
+      const stopped = await fetch(endpoint, { method: 'DELETE', headers, signal: AbortSignal.timeout(5000) })
+      if (!stopped.ok) return json({ error: 'Kick subscription still active' }, 502)
+    } else if (!direct && !subscriptions.length) {
+      const started = await fetch(endpoint, {
+        method: 'POST', headers, signal: AbortSignal.timeout(5000),
+        body: JSON.stringify({ broadcaster_user_id: Number(channel.broadcaster_id), events: [{ name: chatEvent, version: 1 }], method: 'webhook' })
+      })
+      const result = await started.json().catch(() => null)
+      if (!started.ok || !result?.data?.some(item => item.name === chatEvent && !item.error)) {
+        return json({ error: 'Kick subscription could not be restored' }, 502)
+      }
+    }
+    await env.DB.prepare('UPDATE kick_channels SET direct_chat = ? WHERE community_id = ? AND broadcaster_id = ?')
+      .bind(Number(direct), channel.community_id, channel.broadcaster_id).run()
+    return json({ direct })
+  } catch {
+    return json({ error: 'Kick delivery change unavailable' }, 502)
+  }
+}
+
 export async function kickDevice(request, url, env, device) {
   if (!device) return json({ error: 'unauthorized' }, 401)
   const { community_id: community, key_hash: hash } = device
@@ -211,6 +257,9 @@ export async function kickDevice(request, url, env, device) {
   if (!channel) return request.method === 'GET' ? json({ connected: false, events: [] }) : json({ error: 'channel not connected' }, 409)
   if (request.method === 'POST' && url.pathname === '/api/kick/connect-bot') {
     return startKickLink(url, env, hash, community, true)
+  }
+  if (request.method === 'POST' && url.pathname === '/api/kick/chat-delivery') {
+    return changeKickChatDelivery(request, env, channel)
   }
   const ownBot = () => env.DB.prepare('SELECT * FROM kick_bots WHERE community_id = ? AND broadcaster_id = ?')
     .bind(community, channel.broadcaster_id).first()
@@ -235,7 +284,7 @@ export async function kickDevice(request, url, env, device) {
       if (event.twitch_generation) erasures.set(event.twitch_id, { viewer_id: event.twitch_id, generation: event.twitch_generation, active: 1 })
     }
     if (cursor || results.length) await env.DB.prepare('DELETE FROM kick_messages WHERE received_at < ?').bind(Date.now() - 600_000).run()
-    return json({ connected: true, login: channel.login, botLogin: url.searchParams.has('bot') ? (await ownBot())?.login ?? null : undefined, events: results, erasures: [...erasures.values()] })
+    return json({ connected: true, login: channel.login, direct: Boolean(channel.direct_chat), botLogin: url.searchParams.has('bot') ? (await ownBot())?.login ?? null : undefined, events: results, erasures: [...erasures.values()] })
   }
   if (request.method === 'POST' && url.pathname === '/api/kick/reply') {
     const data = await request.json().catch(() => null)
