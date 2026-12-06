@@ -120,6 +120,14 @@ let syncDevice
 let pendingReset
 let resetRequest
 let kickStatus = ''
+const kickDirectPilot = app.commandLine.hasSwitch('sc-kick-direct-only4g')
+const kickChatReceipts = new Map()
+const kickIdentityLinks = new Map()
+let kickDirectWindow
+let kickDirectStarting = false
+let kickDirectConnected = false
+let kickDirectVerified = false
+const kickDirectObserved = new Set()
 let tiktokStatus = ''
 let tiktokLogin = ''
 let stopTikTok
@@ -698,7 +706,7 @@ let setupComplete = false
 let noticeTimer
 
 function persistGame() {
-  progress.save({ ...game.progress(), kickCursor, activityLog, lastTeamWinner })
+  progress.save({ ...game.progress(), kickCursor, kickChatReceipts: [...kickChatReceipts], activityLog, lastTeamWinner })
 }
 
 function applyPrivacy(erasures) {
@@ -787,6 +795,8 @@ async function pollShop() {
     const linkedKickAccounts = new Map()
     if (Array.isArray(links)) {
       for (const link of links.filter(link => /^kick:\d{1,24}$/.test(link?.kickId ?? '') && /^twitch:\d{1,24}$/.test(link?.twitchId ?? ''))) linkedKickAccounts.set(link.kickId, link.twitchId)
+      kickIdentityLinks.clear()
+      for (const [kickId, twitchId] of linkedKickAccounts) kickIdentityLinks.set(kickId, twitchId)
       nextIdentitySync = Date.now() + 10_000
       let changed = false
       for (const [kickId, twitchId] of linkedKickAccounts) changed = mergeLinkedViewers(kickId, twitchId) || changed
@@ -1046,6 +1056,10 @@ function finishCommunityReset() {
       challengeOffer = pendingChallengeStart = undefined
       lastTeamWinner = undefined
       activityLog.length = 0
+      kickChatReceipts.clear()
+      kickIdentityLinks.clear()
+      kickDirectObserved.clear()
+      kickDirectVerified = false
       progress.save({ ...game.progress(), kickCursor, activityLog, lastTeamWinner }, { clearQueue: true })
       saveCloudDevice(profile, { ...syncDevice, token: reset.token })
       rmSync(join(profile, 'community-reset.enc'), { force: true })
@@ -1265,6 +1279,87 @@ function scheduleKick(delay) {
   kickTimer = setTimeout(pollKick, delay)
 }
 
+function runKickCommand({ id, viewer, name, content, receivedAt, encounterId }) {
+  const text = recognizedChatCommand(content)
+  if (!text || id && kickChatReceipts.has(id)) return
+  rememberChat('kick', name, text)
+  if (!isLive('kick') || game.config.running === false || pendingReset) return
+  if (encounterId && game.encounterId() !== encounterId) return
+  let reply
+  if (id) {
+    kickChatReceipts.set(id, Date.now())
+    for (const [messageId, at] of kickChatReceipts) {
+      if (kickChatReceipts.size <= 1000 && Date.now() - at <= 600_000) break
+      kickChatReceipts.delete(messageId)
+    }
+  }
+  if (['!web', '!poke web', '!poke help'].includes(text)) {
+    const help = text === '!poke help'
+    if (Date.now() - (lastKickLink.get(help) ?? -Infinity) >= 60_000) {
+      const url = publicCommunityLink()
+      reply = formatBotReply(bot, 'web', { url: help ? new URL('/?tab=help', url).href : url })
+      lastKickLink.set(help, Date.now())
+    }
+  } else {
+    if (Date.now() - receivedAt >= 7000) {
+      const receivedMs = Date.now() - receivedAt
+      logDiagnostic('chat_ingress_delay', { platform: 'kick', receivedMs })
+      queueChatDiagnostic({ platform: 'kick', kind: 'ingress', result: 'sent', receivedMs })
+    }
+    const result = chatAction(viewer, name, text, 'kick', false)
+    if (result?.code) {
+      const message = formatBotReply(bot, result.code, result)
+      if (result.code === 'catchSuccess' && message) publishPortalMessage(botSignature(bot, message))
+      if (chatBotEnabled(bot, botCategory(result.code, text))) reply = message
+    }
+  }
+  persistGame()
+  if (reply) queueKickReply(botSignature(bot, reply))
+}
+
+function startKickDirectPilot() {
+  if (kickDirectStarting || kickDirectWindow || !syncDevice) return
+  kickDirectStarting = true
+  const device = syncDevice
+  void openKickChatProbe('only4g', join(app.getPath('userData'), 'kick-direct-test.jsonl'), undefined, {
+    onStatus(connected) {
+      kickDirectConnected = connected
+      if (connected && kickDirectVerified) kickStatus = 'Kick directo · Only4G'
+    },
+    receivedIds: () => kickChatReceipts.keys(),
+    encounter() {
+      const current = game.currentEncounter()
+      return current && { id: current.id, openedAt: Number(current.id.split(':', 1)[0]), catchUntil: current.catchUntil }
+    },
+    onCommand(command) {
+      if (syncDevice !== device || command.sentAt < openedAt - 1000 || Date.now() - command.sentAt > 60_000) return
+      if (!kickDirectVerified) {
+        kickDirectObserved.add(command.id)
+        if (kickDirectObserved.size > 100) kickDirectObserved.delete(kickDirectObserved.values().next().value)
+        return
+      }
+      const kickId = 'kick:' + command.userId
+      const viewer = kickIdentityLinks.get(kickId) ?? kickId
+      // Let the verified webhook handle new identities and account registrations during the pilot.
+      if (command.command === '!poke join' || !game.ballInventory(viewer) ||
+          game.viewerGeneration(kickId) % 2 || game.viewerGeneration(viewer) % 2) return
+      const [action] = command.command.split(' ')
+      if (action === '!catch') {
+        const current = game.currentEncounter()
+        const opened = Number(current?.id.split(':', 1)[0])
+        if (!current || !Number.isFinite(opened) || command.sentAt + 999 < opened ||
+            command.sentAt >= current.catchUntil || (command.encounterId && command.encounterId !== current.id)) return
+      }
+      runKickCommand({ id: command.id, viewer, name: command.displayName, content: command.command,
+        receivedAt: command.sentAt, encounterId: command.encounterId })
+    }
+  }).then(window => {
+    kickDirectWindow = window
+    window.once('closed', () => { kickDirectWindow = undefined })
+  }).catch(error => console.warn('Kick direct pilot unavailable:', error.message))
+    .finally(() => { kickDirectStarting = false })
+}
+
 async function pollKick() {
   kickDue = Infinity
   kickBusy = true
@@ -1278,47 +1373,27 @@ async function pollKick() {
     kickConnected = data.connected === true
     if (!kickConnected) { kickStatus = ''; return }
     ensureCloudSync()
-    kickStatus = 'Kick · ' + data.login
+    kickStatus = kickDirectConnected && kickDirectVerified ? 'Kick directo · Only4G' : 'Kick · ' + data.login
     next = data.events.length === 50 ? 25 : shopSocket?.readyState === WebSocket.OPEN ? 30_000 : 4000
-    const replies = []
     if (Array.isArray(data.erasures)) applyPrivacy(data.erasures)
+    if (kickDirectPilot && data.login?.toLowerCase() === 'only4g') startKickDirectPilot()
     for (const event of data.events) {
       if (!Number.isSafeInteger(event.sequence) || event.sequence <= kickCursor) continue
       kickCursor = event.sequence
       if (!(event.received_at >= openedAt)) continue
       if (game.viewerGeneration(event.viewer_id) !== event.kick_generation ||
           (event.twitch_id && game.viewerGeneration(event.twitch_id) !== event.twitch_generation)) continue
-      if (event.twitch_id) mergeLinkedViewers(event.viewer_id, event.twitch_id)
-      const viewer = event.twitch_id || event.viewer_id
-      const text = recognizedChatCommand(event.content)
-      if (!text) continue
-      rememberChat('kick', event.display_name, event.display_text ?? text)
-      if (!isLive('kick') || game.config.running === false) continue
-      const linkCommand = text.trim().toLowerCase().replace(/\s+/g, ' ')
-      if (['!web', '!poke web', '!poke help'].includes(linkCommand)) {
-        const help = linkCommand === '!poke help'
-        if (Date.now() - (lastKickLink.get(help) ?? -Infinity) >= 60_000) {
-          const url = publicCommunityLink()
-          replies.push(formatBotReply(bot, 'web', { url: help ? new URL('/?tab=help', url).href : url }))
-          lastKickLink.set(help, Date.now())
-        }
-      } else {
-        if (linkCommand.startsWith('!') && Date.now() - event.received_at >= 7000) {
-          const receivedMs = Date.now() - event.received_at
-          logDiagnostic('chat_ingress_delay', { platform: 'kick', receivedMs })
-          queueChatDiagnostic({ platform: 'kick', kind: 'ingress', result: 'sent', receivedMs })
-        }
-        const result = chatAction(viewer, event.display_name, text, 'kick', false)
-        if (text.startsWith('!') && result?.code) {
-          const reply = formatBotReply(bot, result.code, result)
-          if (result.code === 'catchSuccess' && reply) publishPortalMessage(botSignature(bot, reply))
-          if (chatBotEnabled(bot, botCategory(result.code, normalizeCommand(text)))) replies.push(reply)
-        }
+      if (kickDirectObserved.has(event.kick_chat_id)) {
+        kickDirectVerified = true
+        kickDirectObserved.clear()
       }
-      kickCursor = event.sequence
+      if (event.twitch_id) mergeLinkedViewers(event.viewer_id, event.twitch_id)
+      runKickCommand({
+        id: event.kick_chat_id, viewer: event.twitch_id || event.viewer_id,
+        name: event.display_name, content: event.content, receivedAt: event.received_at
+      })
     }
     if (data.events.length) persistGame()
-    for (const reply of replies) queueKickReply(botSignature(bot, reply))
   } catch {
     kickConnected = false
     if (!kickAbort.signal.aborted) kickStatus = 'Kick · reconectando'
@@ -2471,6 +2546,9 @@ app.whenReady().then(() => {
     if (savedGameConfig.summonMoneyPerMinute === 50) savedGameConfig.summonMoneyPerMinute = 200
     if (savedGameConfig.battleMoneyPerWin === 0) savedGameConfig.battleMoneyPerWin = 5000
   }
+  for (const [id, at] of (savedProgress?.kickChatReceipts ?? []).slice(-1000)) {
+    if (typeof id === 'string' && Number.isFinite(at) && Date.now() - at <= 600_000) kickChatReceipts.set(id, at)
+  }
   activityLog.push(...(savedProgress?.activityLog ?? []).slice(-100))
   kickCursor = savedProgress?.kickCursor ?? 0
   lastTeamWinner = savedProgress?.lastTeamWinner
@@ -2691,6 +2769,7 @@ app.on('before-quit', () => {
   stopTikTok?.()
   clearTimeout(kickRegistrationTimer)
   clearTimeout(kickTimer)
+  kickDirectWindow?.close()
   clearTimeout(chatDiagnosticTimer)
   clearTimeout(shopTimer)
   shopSocket?.close()

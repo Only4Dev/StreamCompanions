@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.13
+
+- Adds an opt-in Kick direct delivery pilot for Only4G. The existing webhook remains available during the pilot.
+- Matches a Kick message across both delivery paths and saves processed IDs with game progress.
+- Checks a bounded chat history after a reconnect and limits recovered captures to the active encounter.
+
+
 ## 1.3.12
 
 - The app processes recognized Twitch and Kick game commands and ignores conversational chat.

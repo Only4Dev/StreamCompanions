@@ -73,10 +73,11 @@ export async function kickWebhook(request, db, notifyDevice) {
   const displayText = event.content.trim().slice(0, 500)
   const content = recognizedChatCommand(displayText)
   if (!content) return new Response(null, { status: 204 })
-  const inserted = await db.prepare('INSERT OR IGNORE INTO kick_messages (message_id, community_id, viewer_id, display_name, content, received_at) ' +
-    'SELECT ?, k.community_id, ?, ?, ?, ? FROM kick_channels k WHERE broadcaster_id = ? ' +
+  const chatId = typeof event.message_id === 'string' && /^[a-z0-9_-]{1,80}$/i.test(event.message_id) ? event.message_id : null
+  const inserted = await db.prepare('INSERT OR IGNORE INTO kick_messages (message_id, community_id, viewer_id, display_name, content, received_at, kick_chat_id) ' +
+    'SELECT ?, k.community_id, ?, ?, ?, ?, ? FROM kick_channels k WHERE broadcaster_id = ? ' +
     'AND (NOT EXISTS (SELECT 1 FROM erased_viewers WHERE viewer_id = ?) OR EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ?)) RETURNING community_id')
-    .bind(id, 'kick:' + sender, String(event.sender.username ?? 'Viewer').slice(0, 100), content, Date.now(), broadcaster, 'kick:' + sender, 'kick:' + sender).first()
+    .bind(id, 'kick:' + sender, String(event.sender.username ?? 'Viewer').slice(0, 100), content, Date.now(), chatId, broadcaster, 'kick:' + sender, 'kick:' + sender).first()
   if (inserted) notifyDevice?.(inserted.community_id)
   return new Response(null, { status: 204 })
 }
@@ -221,7 +222,7 @@ export async function kickDevice(request, url, env, device) {
     if (!Number.isSafeInteger(cursor) || cursor < 0) return json({ error: 'invalid cursor' }, 400)
     const modern = url.searchParams.get('privacy') === '2'
     const { results } = await env.DB.prepare(
-      "WITH messages AS (SELECT m.sequence, m.viewer_id, m.display_name, m.content, CASE WHEN m.received_at > ? THEN m.display_text END AS display_text, m.received_at, (SELECT i.viewer_id FROM account_identities k JOIN account_identities i ON i.account_id = k.account_id WHERE k.viewer_id = m.viewer_id AND k.detached_at IS NULL AND i.viewer_id LIKE 'twitch:%' AND i.detached_at IS NULL ORDER BY i.viewer_id LIMIT 1) AS twitch_id " +
+      "WITH messages AS (SELECT m.sequence, m.kick_chat_id, m.viewer_id, m.display_name, m.content, CASE WHEN m.received_at > ? THEN m.display_text END AS display_text, m.received_at, (SELECT i.viewer_id FROM account_identities k JOIN account_identities i ON i.account_id = k.account_id WHERE k.viewer_id = m.viewer_id AND k.detached_at IS NULL AND i.viewer_id LIKE 'twitch:%' AND i.detached_at IS NULL ORDER BY i.viewer_id LIMIT 1) AS twitch_id " +
       'FROM kick_messages m WHERE m.community_id = ? AND m.sequence > ? AND m.received_at > ?) ' +
       'SELECT m.*, COALESCE(k.generation, 0) AS kick_generation, COALESCE(t.generation, 0) AS twitch_generation ' +
       'FROM messages m LEFT JOIN erased_viewers k ON k.viewer_id = m.viewer_id LEFT JOIN erased_viewers t ON t.viewer_id = m.twitch_id ' +
