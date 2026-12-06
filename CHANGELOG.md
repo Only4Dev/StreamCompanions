@@ -2,7 +2,7 @@
 
 ## 1.3.13
 
-- Adds an opt-in Kick direct delivery pilot for Only4G. The existing webhook remains available during the pilot.
+- Opens the popout of the linked Kick channel automatically when the game is active and verifies direct delivery against the webhook before processing commands.
 - Matches a Kick message across both delivery paths and saves processed IDs with game progress.
 - Checks a bounded chat history after a reconnect and limits recovered captures to the active encounter.
 

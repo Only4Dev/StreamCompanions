@@ -120,7 +120,7 @@ let syncDevice
 let pendingReset
 let resetRequest
 let kickStatus = ''
-const kickDirectPilot = app.commandLine.hasSwitch('sc-kick-direct-only4g')
+const kickDirectEnabled = !app.commandLine.hasSwitch('sc-kick-webhook-only')
 const kickChatReceipts = new Map()
 const kickIdentityLinks = new Map()
 let kickDirectWindow
@@ -1286,7 +1286,7 @@ function runKickCommand({ id, viewer, name, content, receivedAt, encounterId }) 
   if (!isLive('kick') || game.config.running === false || pendingReset) return
   if (encounterId && game.encounterId() !== encounterId) return
   let reply
-  if (id && kickDirectPilot) {
+  if (id && (kickDirectStarting || kickDirectWindow)) {
     kickChatReceipts.set(id, Date.now())
     for (const [messageId, at] of kickChatReceipts) {
       if (kickChatReceipts.size <= 1000 && Date.now() - at <= 600_000) break
@@ -1313,18 +1313,18 @@ function runKickCommand({ id, viewer, name, content, receivedAt, encounterId }) 
       if (chatBotEnabled(bot, botCategory(result.code, text))) reply = message
     }
   }
-  if (kickDirectPilot) persistGame()
+  if (kickDirectConnected && kickDirectVerified) persistGame()
   if (reply) queueKickReply(botSignature(bot, reply))
 }
 
-function startKickDirectPilot() {
-  if (kickDirectStarting || kickDirectWindow || !syncDevice) return
+function startKickDirect(login) {
+  if (kickDirectStarting || kickDirectWindow || !syncDevice || !/^[a-z0-9_-]{1,50}$/i.test(login)) return
   kickDirectStarting = true
   const device = syncDevice
-  void openKickChatProbe('only4g', join(app.getPath('userData'), 'kick-direct-test.jsonl'), undefined, {
+  void openKickChatProbe(login, join(app.getPath('userData'), 'kick-direct-test.jsonl'), undefined, {
     onStatus(connected) {
       kickDirectConnected = connected
-      if (connected && kickDirectVerified) kickStatus = 'Kick directo · Only4G'
+      if (connected && kickDirectVerified) kickStatus = 'Kick directo · ' + login
     },
     receivedIds: () => kickChatReceipts.keys(),
     encounter() {
@@ -1355,7 +1355,11 @@ function startKickDirectPilot() {
     }
   }).then(window => {
     kickDirectWindow = window
-    window.once('closed', () => { kickDirectWindow = undefined })
+    window.once('closed', () => {
+      kickDirectWindow = undefined
+      kickDirectObserved.clear()
+      kickDirectVerified = false
+    })
   }).catch(error => console.warn('Kick direct pilot unavailable:', error.message))
     .finally(() => { kickDirectStarting = false })
 }
@@ -1373,10 +1377,11 @@ async function pollKick() {
     kickConnected = data.connected === true
     if (!kickConnected) { kickStatus = ''; return }
     ensureCloudSync()
-    kickStatus = kickDirectConnected && kickDirectVerified ? 'Kick directo · Only4G' : 'Kick · ' + data.login
+    kickStatus = kickDirectConnected && kickDirectVerified ? 'Kick directo · ' + data.login : 'Kick · ' + data.login
     next = data.events.length === 50 ? 25 : shopSocket?.readyState === WebSocket.OPEN ? 30_000 : 4000
     if (Array.isArray(data.erasures)) applyPrivacy(data.erasures)
-    if (kickDirectPilot && data.login?.toLowerCase() === 'only4g') startKickDirectPilot()
+    if (kickDirectEnabled && isLive('kick') && game.config.running !== false) startKickDirect(data.login)
+    else kickDirectWindow?.close()
     for (const event of data.events) {
       if (!Number.isSafeInteger(event.sequence) || event.sequence <= kickCursor) continue
       kickCursor = event.sequence

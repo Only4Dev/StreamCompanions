@@ -16,9 +16,10 @@ const fingerprint = value => createHash('sha256').update(String(value)).digest('
 export async function openKickChatProbe(channel, logFile, recovery, live) {
   const window = new BrowserWindow({
     title: 'Kick chat diagnostic',
+    show: !live,
     width: 560,
     height: 720,
-    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, partition: 'kick-chat-probe' }
+    webPreferences: { backgroundThrottling: !live, sandbox: true, contextIsolation: true, nodeIntegration: false, partition: 'kick-chat-probe' }
   })
   const { webContents } = window
   const page = 'https://kick.com/popout/' + encodeURIComponent(channel) + '/chat'
