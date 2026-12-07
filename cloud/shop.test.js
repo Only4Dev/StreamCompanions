@@ -520,10 +520,18 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.match(creatureHtml, /Ver estadísticas Mega[^]*Mega Mewtwo Y/)
   assert.equal(JSON.parse(db.prepare('SELECT hatch FROM shop_orders WHERE id = ?').get(legendaryEgg).hatch).rarity, 'legendary')
   assert.match((await order(egg, 5000, 1, 'poke-egg')).headers.get('Location'), new RegExp('purchase=' + egg))
-  const consumables = await worker.fetch(new Request(base + '/?community=stream&tab=inventory&pocket=key', { headers: cookie }), { DB: D1 })
-  const bag = await consumables.text()
+  const consumables = async () => (await worker.fetch(new Request(base + '/?community=stream&tab=inventory&pocket=key', {
+    headers: cookie
+  }), { DB: D1 })).text()
+  const bag = await consumables()
   assert.match(bag, /rare-candy\.png[^]*Caramelo Raro[^]*×3/)
   assert.match(bag, /dowsing-machine\.png[^]*Legendary Tracker[^]*×1/)
+  assert.match(bag, /key-stone\.png[^]*?<span>Megapiedra en bruto<\/span><strong>×0<\/strong>/)
+  const beforeMaterial = db.prepare("SELECT payload FROM viewer_progress WHERE viewer_id = 'twitch:1'").get().payload
+  db.prepare("UPDATE viewer_progress SET payload = json_patch(payload, ?) WHERE viewer_id = 'twitch:1'")
+    .run(JSON.stringify({ materials: { 'raw-mega-stone': 3 } }))
+  assert.match(await consumables(), /<span>Megapiedra en bruto<\/span><strong>×3<\/strong>/)
+  db.prepare("UPDATE viewer_progress SET payload = ? WHERE viewer_id = 'twitch:1'").run(beforeMaterial)
   const eggPrices = { 'poke-egg': 5000, 'legendary-tracker': 100000 }
   await device('GET', undefined, eggPrices, true)
   assert.match((await order(crypto.randomUUID(), 5000, 5, 'poke-egg')).headers.get('Location'), /reason=quantity/)

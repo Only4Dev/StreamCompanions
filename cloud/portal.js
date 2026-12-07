@@ -2379,6 +2379,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       ['dowsing-machine', 'Legendary Tracker', legendaryTrackers], ['stardust', 'Shiny Dust', shinyDust], ['protein', en ? 'Vitamin Complex' : 'Complejo de Vitaminas', vitamins],
       ['tm-normal', en ? 'TM Disk' : 'Disco TM', tmDisks], ['ability-capsule', en ? 'Ability Capsule' : 'Cápsula Habilidad', abilityCapsules],
       ['challenge-ticket', 'Challenge Ticket', challengeTickets],
+      [rawMegaStoneInfo.icon, rawMegaStoneInfo.names[Number(en)], materials[rawMegaStone] ?? 0],
       ['shard-yellow', en ? 'Ancestral TM Fragment' : 'Fragmento de TM ancestral', tmFragments]].map(([icon, label, amount]) =>
       '<li class="bag-slot">' + itemDescription(({ 'dowsing-machine': 'legendary-tracker', stardust: 'shiny-dust', protein: 'vitamin-complex' })[icon] ?? icon, en, itemIcon(icon), label) + '<span>' + label + '</span><strong>×' + escape(amount) + '</strong></li>').join('')
     const heldCards = Object.keys(heldItems).sort((a, b) => itemName(a).localeCompare(itemName(b), language)).map(item =>
