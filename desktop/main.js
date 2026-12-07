@@ -1655,7 +1655,6 @@ function launchBattlePreview(mode, species) {
 
 function publicBattle(battle, series) {
   const teams = [...new Set(battle.actors.map(actor => actor.team).filter(Boolean))]
-  const ultimate = battle.ultimate
   const winner = battle.over && series ? series.winner : battle.winner
   return { over: battle.over, winner: winner?.ownerName || winner?.name,
     challengeTitle: battle.challengeTitle,
@@ -1669,6 +1668,7 @@ function publicBattle(battle, series) {
       direction, actor: { types: actor.types }
     })),
     actors: battle.actors.map(actor => {
+      const ultimate = battle.ultimateFor(actor)
       const { name, ownerName, shiny, hp, maxHp, x, direction, motion, level, types, status, ongoing, boosts, flinchUntil } = actor
       const physicalScreen = actor.screens?.physical?.until > battle.time ? actor.screens.physical.hp : 0
       const specialScreen = actor.screens?.special?.until > battle.time ? actor.screens.special.hp : 0

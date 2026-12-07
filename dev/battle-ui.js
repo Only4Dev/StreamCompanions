@@ -308,7 +308,9 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
       ctx.fillRect(x - 55 + jitter, y - 54, 110, 6)
       ctx.fillStyle = amount >= 1 ? '#ffef9b' : '#e9ad3b'
       ctx.fillRect(x - 53 + jitter, y - 53, 106 * amount, 4)
-      for (let i = 0; i < actor.ultimatePp; i++) ctx.fillRect(x + 58 + i * 7, y - 53, 4, 4)
+      if (Number.isFinite(actor.ultimatePp)) {
+        for (let i = 0; i < actor.ultimatePp; i++) ctx.fillRect(x + 58 + i * 7, y - 53, 4, 4)
+      }
     }
   }
 
@@ -397,13 +399,12 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
         release ? Math.cos(age * 137) * (1 - age / .12) * 4 : 0)
     }
     if (battle.field) drawField(ctx, battle.field, arena.width, arena.height, arena.floor, visualTime)
-    const ultimate = battle.ultimate
-    if (ultimate) {
+    const ultimates = battle.ultimates
+    if (ultimates.length) {
       ctx.fillStyle = '#0814247a'
       ctx.fillRect(0, 0, arena.width, arena.height)
-      if (ultimate.visual === 'nightmare') drawGraveyard(ctx, arena.width, arena.floor, visualTime)
-      const caster = battle.actors[ultimate.index]
-      drawChannel(ctx, caster.x, arena.floor, visualTime, '#7ce9ff')
+      if (ultimates.some(ultimate => ultimate.visual === 'nightmare')) drawGraveyard(ctx, arena.width, arena.floor, visualTime)
+      for (const ultimate of ultimates) drawChannel(ctx, battle.actors[ultimate.index].x, arena.floor, visualTime, '#7ce9ff')
       if (release) {
         ctx.fillStyle = '#9adfff1c'
         ctx.fillRect(0, 0, arena.width, arena.height)
@@ -446,8 +447,8 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
       }
       drawArea(ctx, effect, arena.floor, palette(effect.type), visualTime)
     }
-    const scene = battle.effects.find(effect => effect.kind === 'ultimate' && effect.expires > visualTime)
     for (const actor of battle.actors) {
+      const ultimate = battle.ultimateFor(actor)
       const faintAge = actor.hp ? 0 : visualTime - actor.faintedAt
       if (!actor.hp && (!Number.isFinite(faintAge) || faintAge >= .62)) continue
       if (actor.sanctuaryUntil > battle.time) drawChannel(ctx, actor.x, arena.floor - 15, visualTime, '#ffce57')
@@ -466,8 +467,10 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
       const clip = battleClip(animations, motion, actor.cast?.move.kind)
       const opacity = actor.hp ? 1 : Math.max(0, 1 - faintAge / .62)
       const drift = actor.hp ? 0 : 1 - Math.exp(-6 * faintAge)
-      const lifted = !actor.boss && ultimate && ultimate.index !== actor.index && scene &&
-        (scene.visual === 'tornado' || scene.visual === 'telekinesis' && !scene.pulse)
+      const scene = !actor.boss && battle.effects.find(effect => effect.kind === 'ultimate' &&
+        effect.source !== actor.index && effect.expires > visualTime &&
+        (effect.visual === 'tornado' || effect.visual === 'telekinesis' && !effect.pulse))
+      const lifted = Boolean(scene)
       const previousX = previousPositions[actor.index] ?? actor.x
       const position = Math.abs(actor.x - previousX) > 100 ? actor.x : previousX + (actor.x - previousX) * fraction
       const orbit = lifted && scene.visual === 'tornado' ? arena.width / 2 + Math.cos(visualTime * 8 + actor.index) * 185 : position

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.22
+
+- Let Pokémon perform ultimates simultaneously while other fighters continue to act.
+- Resume charging after each ultimate ends. Each use increases that Pokémon's recharge time by 20%, up to 80% extra per battle.
+- Fix raid bosses stalling while players chain ultimates.
+
 ## 1.3.21
 
 - Give all Pokémon unlimited PP during raids, including attacks, healing, support and ultimates. Keep move cooldowns and ultimate charge.

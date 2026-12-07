@@ -1113,7 +1113,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   let suddenDeath = false
   let roundEnd = duration
   let field = null
-  let ultimate = null
+  const activeUltimates = new Map()
+  const ultimateView = scene => scene ? { index: scene.actor.index, type: scene.move.type, visual: scene.move.visual,
+    name: scene.move.name, charging: scene.pulse === 0, started: scene.start } : null
   const projectiles = []
   const queuedShots = []
   const queuedMelee = []
@@ -1197,7 +1199,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       direction: index < entries.length / 2 ? 1 : -1, next: entry.boss ? .25 : .5 + index * .12,
       shield: 0, boosts: {}, stages: {}, fallenAllies: new Set(), status: null, knockback: 0, hurtUntil: 0, motion: 'Idle', motionSince: 0,
       cast: null, dashUntil: 0, dashReady: 0, cooldowns: {}, ultimatePp: equippedUltimate ?
-        (infinitePp ? Infinity : battleMovePp(moves[equippedUltimate], raid, entry.boss)) : 0, ultimateCharge: 0,
+        (infinitePp ? Infinity : battleMovePp(moves[equippedUltimate], raid, entry.boss)) : 0, ultimateCharge: 0, ultimateUses: 0,
       hasUltimate: Boolean(equippedUltimate), equippedUltimate,
       kit, pp: Object.fromEntries(kit.filter(key => !moves[key].ultimate).map(key => {
         const move = moves[key]
@@ -1438,7 +1440,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       const gap = (ally.x - shot.x) * shot.direction
       if (shot.move.power && rivals(shot.actor, ally) && gap > 0 && gap < 320 && time + gap / 720 <= shot.end) aimed.push(shot.move)
     }
-    if (ultimate && rivals(ultimate.actor, ally) && ultimate.next - time <= .9 &&
+    for (const ultimate of activeUltimates.values()) if (rivals(ultimate.actor, ally) && ultimate.next - time <= .9 &&
         (ultimate.target === ally || distanceTo(ultimate.actor, ally) <= ultimate.move.reach)) aimed.push(ultimate.move)
     return aimed
   }
@@ -1877,8 +1879,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   }
 
   function charge(actor, amount) {
-    if (actor.hasUltimate && (actor.boss || actor.ultimatePp > 0) && actor.hp > 0) {
-      actor.ultimateCharge = Math.min(100, actor.ultimateCharge + amount * ultimateChargePercent / 100)
+    if (actor.hasUltimate && actor.ultimatePp > 0 && actor.hp > 0 && !activeUltimates.has(actor.index)) {
+      const chargeTimeMultiplier = 1 + actor.ultimateUses * .2
+      actor.ultimateCharge = Math.min(100, actor.ultimateCharge + amount * ultimateChargePercent / 100 / chargeTimeMultiplier)
     }
   }
 
@@ -2034,7 +2037,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const offenseMultiplier = 1.65 * clamp(actor[offense] / (115 * levelFactor), .55, 1.7)
     const mitigation = Math.max(value(defender, 'reduce'), zoneValue(defender, 'safeZone'),
       move.kind === 'area' || move.ultimate ? value(defender, 'areaReduce') : 0)
-    const solarCharge = ultimate?.actor === defender && ultimate.move.type === 'grass' && ultimate.pulse === 0
+    const defenderUltimate = activeUltimates.get(defender.index)
+    const solarCharge = defenderUltimate?.move.type === 'grass' && defenderUltimate.pulse === 0
     const synergyTrue = activeSynergy(actor, 'dark') && type === 'dark' ? .05 : 0
     const trueShare = !move.ultimate && !move.struggle ? Math.min(.1,
       1 - (1 - Math.max(synergyTrue, move.trueDamage ?? 0)) * (1 - (actor.abilities.has('piercing-edge') ? abilityRules.piercingTrueDamage : 0))) : 0
@@ -2243,13 +2247,13 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     if (tacticalBlocked(actor, move, moveId)) return false
     if ((move.teamBarrier && (actor.team == null || screenBusy(actor, move.teamBarrier))) ||
         (move.teamBoost && (actor.team == null || boostBusy(actor)))) return false
-    if (over || ultimate?.actor === actor || (baseMove.ultimate && ultimate) ||
+    if (over || activeUltimates.has(actor.index) ||
         actor.hp <= 0 || actor.cast || isHurt(actor, time) || immobilized(actor) ||
         actor.exhaustedUntil > time || actor.flinchUntil > time || actor.truantUntil > time ||
         (move.stages && !Object.keys(move.stages).some(key => (actor.stages[key] ?? 0) < stageRules.max)) ||
         (!force && (actor.next > time || actor.cooldowns[moveId] > time)) ||
         (move.ultimate && ((!force && (moveId !== actor.equippedUltimate || actor.ultimateCharge < 100)) ||
-          (actor.boss ? actor.nextBossUltimate > time : actor.ultimatePp <= 0 || actor.level < ultimateLevel))) ||
+          (actor.ultimatePp <= 0 || !actor.boss && actor.level < ultimateLevel))) ||
         (!force && actor.pp[moveId] === 0) || (move.heal && (!raid && !infinitePp && actor.recovered || actor.hp > actor.maxHp * .2))) return false
     const targets = move.tactical ? tacticalTargets(actor, move, tacticalTarget, !force) : undefined
     const target = targets ? targets[0] : move.kind === 'support' ? supportTarget(actor, move, !force) :
@@ -2266,15 +2270,15 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     onCombatEvent?.({ kind: 'cast', time, source: actor.index, target: target?.index, move: move.name, moveId })
     if (move.ultimate) {
       if (actor.id === 1024) { actor.usedStellar = true; updateForm(actor) }
-      if (actor.boss) actor.nextBossUltimate = time + 14
-      else actor.ultimatePp--
+      actor.ultimateUses = Math.min(4, actor.ultimateUses + 1)
+      if (Number.isFinite(actor.ultimatePp)) actor.ultimatePp--
       actor.ultimateCharge = 0
       actor.motion = 'Special0'
       actor.motionSince = time
       const delay = move.type === 'grass' ? 1.15 : move.type === 'ground' ? 1 : .7
       if (actor.abilities.has('truant')) actor.truantUntil = time + delay + abilityRules.truantRecovery
-      ultimate = { actor, move, target, start: time, next: time + delay, pulse: 0,
-        targets: new Set(), origin: actor.x, direction: actor.direction }
+      activeUltimates.set(actor.index, { actor, move, target, start: time, next: time + delay, pulse: 0,
+        targets: new Set(), origin: actor.x, direction: actor.direction })
       return true
     }
     if (!force && Number.isFinite(actor.pp[moveId]) && actor.pp[moveId] > 0) {
@@ -2681,7 +2685,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
     if (scene.falling) {
       if (scene.actor.abilities.has('truant')) scene.actor.truantUntil = time + abilityRules.truantRecovery
-      ultimate = null
+      activeUltimates.delete(scene.actor.index)
       return
     }
     const from = scene.anchor ?? scene.origin
@@ -2695,13 +2699,12 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       scene.targets.add(target.index)
       scene.landing = { target, x }
     } else scene.falling = true
-    effects.push({ kind: 'ultimate', type: 'poison', visual: 'trash', x, origin: from, positions: [x],
+    effects.push({ kind: 'ultimate', source: scene.actor.index, type: 'poison', visual: 'trash', x, origin: from, positions: [x],
       falling: scene.falling, pulse: scene.pulse++, at: time, expires: time + duration })
     scene.next = time + duration
   }
 
-  function advanceUltimate() {
-    const scene = ultimate
+  function advanceUltimate(scene) {
     if (scene.pending?.length) {
       scene.pending = scene.pending.filter(({ target, when, power, variant, pushDirection }) => {
         if (when > time) return true
@@ -2723,14 +2726,14 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
           onCombatEvent?.({ kind: 'tactic', time, source: actor.index, target: target.index, effect: 'confusion', moveId: 'ultimate-spinda' })
         }
         scene.next = time + move.duration
-      } else ultimate = null
+      } else activeUltimates.delete(actor.index)
       return
     }
     if (move.visual === 'sanctuary') {
       for (const ally of squadNear(actor, Infinity)) ally.sanctuaryUntil = time + move.duration
       effects.push({ kind: 'sanctuary', x: actor.x, at: time, expires: time + move.duration })
       onCombatEvent?.({ kind: 'sanctuary', time, source: actor.index })
-      ultimate = null
+      activeUltimates.delete(scene.actor.index)
       return
     }
     if (move.visual === 'trash') {
@@ -2740,7 +2743,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     if (scene.pulse >= move.pulses) {
       if (move.type === 'normal') actor.exhaustedUntil = time + 3
       if (actor.abilities.has('truant')) actor.truantUntil = time + abilityRules.truantRecovery
-      ultimate = null
+      activeUltimates.delete(scene.actor.index)
       return
     }
 
@@ -2820,7 +2823,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
     const duration = move.visual === 'combo' ? .19 : move.visual === 'nightmare' ? (pulse ? 2 : .7) :
       ['waves', 'vortex', 'tornado', 'girder'].includes(move.visual) ? .62 : .46
-    effects.push({ kind: 'ultimate', visual: move.visual, type: move.type, x: anchor, origin, direction,
+    effects.push({ kind: 'ultimate', source: actor.index, visual: move.visual, type: move.type, x: anchor, origin, direction,
       positions, pulse, at: time, expires: time + duration })
     const travel = ['waves', 'vortex', 'comets'].includes(move.visual) || move.visual === 'thunder' && pulse || move.visual === 'meteors'
     if (travel) {
@@ -3212,7 +3215,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     let meleeReady = 0
     let reposition
     const available = actor.kit.filter(id => !tacticalBlocked(actor, moves[id], id) &&
-      (moves[id].ultimate ? (actor.boss ? !(actor.nextBossUltimate > time) : actor.ultimatePp > 0) && actor.ultimateCharge >= 100 : actor.pp[id] > 0))
+      (moves[id].ultimate ? actor.ultimatePp > 0 &&
+        actor.ultimateCharge >= 100 : actor.pp[id] > 0))
     const hasOffense = (infinitePp ? actor.kit : available).some(id => moves[id].power > 0 && !moves[id].ultimate)
     const choices = hasOffense ? available : [...available, 'struggle']
     const mixedAdvance = actor.behaviour === 'mixed' && distance <= 340 &&
@@ -3497,8 +3501,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     get over() { return over },
     get suddenDeath() { return suddenDeath },
     get field() { return field ? { kind: field.kind, start: field.start, ends: field.ends } : null },
-    get ultimate() { return ultimate ? { index: ultimate.actor.index, type: ultimate.move.type, visual: ultimate.move.visual,
-      name: ultimate.move.name, charging: ultimate.pulse === 0, started: ultimate.start } : null },
+    get ultimate() { return ultimateView(activeUltimates.values().next().value) },
+    get ultimates() { return Array.from(activeUltimates.values(), ultimateView) },
+    ultimateFor(actor) { return ultimateView(activeUltimates.get(actor.index)) },
     manual(index, moveId) {
       return actors[index] && introIndex >= megaQueue.length ? cast(actors[index], moveId, !auto) : false
     },
@@ -3540,9 +3545,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       }
       tickAroma()
       for (let i = effects.length - 1; i >= 0; i--) if (effects[i].expires <= time) effects.splice(i, 1)
-      if (ultimate) {
-        if (ultimate.actor.hp) advanceUltimate()
-        else ultimate = null
+      for (const scene of activeUltimates.values()) {
+        if (scene.actor.hp) advanceUltimate(scene)
+        else activeUltimates.delete(scene.actor.index)
       }
       for (const actor of actors) {
         if (actor.hp <= 0) continue
@@ -3577,7 +3582,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
           }
           actor.ghostReturn = undefined
         }
-        if (ultimate?.actor === actor) continue
+        if (activeUltimates.has(actor.index)) continue
         if (actor.cast) {
           if (!(actor.danceUntil > time)) resolve(actor, dt)
           continue
@@ -3751,7 +3756,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
           actor.hp = 0
           actor.faintedAt = time
         }
-        ultimate = null
+        activeUltimates.clear()
         geysers.length = 0
         projectiles.length = queuedMelee.length = 0
         zones.length = walls.length = 0

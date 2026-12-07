@@ -3,7 +3,7 @@ import { activeMegaBalance, battleLevelFactor, megaStats } from '../ui/megas.js'
 import raidRoster from '../ui/raid-bosses.json' with { type: 'json' }
 import test from 'node:test'
 import { activeLearnsets, addNewMovesToLegacyLearnsets, battleMovePp, battleSpecies, arenaBaseStats, createBattle, createBatchedBattle, createTeamDuelSeries, raidRoundSeconds, formAtLevel, moveOptions, movePp, moves, movesFor, hpColor, ultimateOptions, validBattleBehaviour, withBattleData } from './battle.js'
-import { raidBossEntry, randomRaidBoss } from '../desktop/balance-sim.js'
+import { raidBossEntry, randomRaidBoss, simEntry } from '../desktop/balance-sim.js'
 import { nationalStats } from './national-stats.js'
 import { activeStatusMoves, applyStatusMoves } from './battle.js'
 
@@ -1167,13 +1167,14 @@ test('walking contact is harmless, but tackle hits once and pushes the opponent'
   assert.equal(battle.effects.filter(effect => effect.kind === 'hit').length, 1)
 })
 
-test('a normal attack applies type immunity and an active ultimate blocks a second cast', () => {
-  const battle = createBattle([example(3, 31), example(74)], { auto: false, random: () => .5 })
+test('different Pokémon can use ultimates at the same time and normal attacks respect immunity', () => {
+  const battle = createBattle([example(3, 31), example(74, 31)], { auto: false, random: () => .5 })
   const [actor, opponent] = battle.actors
   actor.x = 700
   opponent.x = 900
   assert.equal(battle.manual(0, 'ultimate-grass'), true)
-  assert.equal(battle.manual(1, 'ultimate-rock'), false)
+  assert.equal(battle.manual(1, 'ultimate-rock'), true)
+  assert.deepEqual(battle.ultimates.map(scene => scene.index), [0, 1])
   run(battle, 1)
   assert.equal(battle.manual(0, 'ultimate-grass'), false)
   const immune = createBattle([example(25), example(74)], { auto: false })
@@ -1492,16 +1493,39 @@ test('empty PP forces fixed-damage Struggle past immunities with recoil damage',
   assert.equal(actor.hp, actor.maxHp - Math.ceil(actor.maxHp * .1))
 })
 
-test('all 18 ultimate scenes complete and cannot overlap', () => {
+test('all 18 ultimate scenes complete even when used alongside another ultimate', () => {
   const keys = Object.keys(moves).filter(key => moves[key].ultimate && !['ultimate-sanctuary', 'ultimate-spinda'].includes(key))
   assert.equal(keys.length, 18)
   for (const key of keys) {
     const battle = createBattle([example(143, 31), example(3, 31), example(9, 31)], { auto: false, random: () => .5 })
     assert.equal(battle.manual(0, key), true, key)
-    assert.equal(battle.manual(1, 'ultimate-grass'), false, key)
+    assert.equal(battle.manual(1, 'ultimate-grass'), true, key)
     run(battle, 8)
     assert.equal(battle.ultimate, null, key)
     assert.equal(battle.actors[0].ultimatePp, 1, key)
+  }
+})
+
+test('ultimate recharge starts after the cast and slows by 20% per use up to 80%', () => {
+  const battle = createBattle([{ ...example(6, 50), team: 'party' }, { ...example(143, 50), team: 'boss' }],
+    { raid: true, stagedRaid: true, random: () => .5, duration: 600 })
+  const [caster, target] = battle.actors
+  caster.hp = caster.maxHp = target.hp = target.maxHp = 10_000_000
+  caster.next = target.next = Infinity
+  run(battle, 1)
+  const baseCharge = caster.ultimateCharge
+  for (const [index, multiplier] of [1.2, 1.4, 1.6, 1.8, 1.8].entries()) {
+    caster.next = 0
+    caster.ultimateCharge = 100
+    assert.ok(battle.manual(0, 'ultimate-fire'))
+    caster.next = Infinity
+    run(battle, .3)
+    assert.equal(caster.ultimateCharge, 0)
+    assert.equal(battle.ultimateFor(caster)?.index, 0)
+    while (battle.ultimateFor(caster)) battle.step(1 / 30)
+    const startCharge = caster.ultimateCharge
+    run(battle, 1)
+    assert.ok(Math.abs(caster.ultimateCharge - startCharge - baseCharge / multiplier) < 1e-8, `use ${index + 1}`)
   }
 })
 
@@ -2312,6 +2336,23 @@ test('Mega Camerupt keeps using STAB attacks after exceeding its old PP limit', 
   assert.ok(casts.at(-1) > 150)
   assert.ok(target.hp < hpBefore)
   assert.equal(boss.pp.fireblast, Infinity)
+})
+
+test('Mega Camerupt keeps dealing damage while raid players chain ultimates', () => {
+  const boss = raidBossEntry(raidRoster.bosses.find(entry => entry.id === 'mega-323'))
+  const entries = [598, 130, 9, 94, 242, 143, 445, 887].map((id, index) => ({
+    ...simEntry(id, 50, 0), team: 'party', viewerId: Math.floor(index / 4) + 1
+  }))
+  const events = []
+  const series = createBatchedBattle(entries, {
+    raidStageSeconds: 60, random: () => .5, onCombatEvent: event => events.push(event)
+  }, { boss })
+  const camerupt = series.battle.actors.find(actor => actor.boss)
+  for (const actor of series.battle.actors) actor.hp = actor.maxHp = actor.boss ? 10_000_000 : 20_000
+  for (let frame = 0; frame < 190 * 30; frame++) series.step(1 / 30)
+  assert.ok(series.battle.raidEnragePercent >= 250)
+  assert.ok(events.some(event => event.time > 160 && event.source !== camerupt.index && event.moveId?.startsWith('ultimate-')))
+  assert.ok(events.some(event => event.time > 160 && event.source === camerupt.index && event.kind === 'damage'))
 })
 
 test('every move can emit a typed animation cue through the shared combat engine', () => {
