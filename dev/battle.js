@@ -1140,7 +1140,11 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   const raidPressure = raid ? Math.max(1, entries.filter(entry => !entry.boss).length / 3) : 1
   const additionalViewers = raid ? Math.max(0, new Set(entries.filter(entry => !entry.boss && entry.viewerId != null)
     .map(entry => entry.viewerId)).size - 1) : 0
-  const raidDamageScale = source => raid && source?.boss ? raidDamageMultiplier : 1
+  const raidOvertime = stagedRaid && entries.some(entry => entry.boss)
+  const raidEnrageSeconds = () => raidOvertime && time + 1e-9 >= duration
+    ? Math.max(0, Math.floor(time - duration + 1e-9)) : null
+  const raidEnrageDamage = () => 1 + (raidEnrageSeconds() ?? 0) * .05
+  const raidDamageScale = source => raid && source?.boss ? raidDamageMultiplier * raidEnrageDamage() : 1
   const activatedMegas = new Set()
   const megaQueue = []
   let introElapsed = 0
@@ -2069,7 +2073,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const criticalDamage = critical ? 1.45 * (actor.abilities.has('sniper') ? abilityRules.sniperDamage : 1) : 1
     const ultimateDamage = Math.min(move.power, 78) * (.65 + actor.level / 100) * statRatio *
       matchup * stab * fieldMultiplier * itemMultiplier * abilityMultiplier * variance * execution
-    const rawDamage = move.ultimate ? Math.min(Math.round(ultimateDamage), Math.floor(defender.maxHp * .6)) :
+    const overtimeDamage = actor.boss ? raidEnrageDamage() : 1
+    const rawDamage = move.ultimate ? Math.min(Math.round(ultimateDamage), Math.floor(defender.maxHp * .6 * overtimeDamage)) :
       move.struggle ? Math.ceil(damageHealth(defender) * .2 * (actor.raidStats ? bossDamage : raidDamage) * fallenAllyMultiplier(actor) * execution *
         (actor.abilities.has('berserker') && actor.hp <= actor.maxHp * abilityRules.berserkerThreshold ? abilityRules.berserkerDamage : 1)) :
       Math.round(move.power * (0.5 + actor.level / 100) * statRatio * reduced * stab *
@@ -2084,7 +2089,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
     if (bossArea && damage) {
       const maxHpFraction = move.ultimate ? (hardBoss ? .22 : .035) : (hardBoss ? .16 : .06)
-      damage = Math.min(damage, Math.max(1, Math.round(defender.maxHp * maxHpFraction)))
+      damage = Math.min(damage, Math.max(1, Math.round(defender.maxHp * maxHpFraction * overtimeDamage)))
     }
     if (damage && !move.struggle && ((defender.id === 778 && !defender.disguiseUsed) ||
         (defender.id === 875 && usesPhysical && !defender.iceFaceUsed))) {
@@ -3482,6 +3487,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     hasHealingAura(actor) { return Boolean(modifier(actor, 'healOverTime')) || zoneValue(actor, 'healZone') > 0 },
     raid,
     get remaining() { return Math.max(0, roundEnd - time) },
+    get raidEnrageSeconds() { return raidEnrageSeconds() },
     get winner() { return winner },
     get over() { return over },
     get suddenDeath() { return suddenDeath },
@@ -3497,7 +3503,6 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         advanceMegaIntro(dt)
         return
       }
-      if (stagedRaid && auto) dt = Math.min(dt, roundEnd - time)
       const medics = actors.filter(actor => actor.hp && !actor.firstAidUsed && actor.abilities.has('first-aid'))
       const previousHp = medics.length ? actors.map(actor => actor.hp) : null
       time += dt
@@ -3715,7 +3720,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       }
       if (previousHp) firstAid(previousHp, medics)
       const alive = actors.filter(actor => actor.hp > 0)
-      const timedOut = auto && time >= roundEnd
+      const timedOut = auto && !raidOvertime && time >= roundEnd
       if (teams) {
         const survivors = new Set(alive.map(teamOf))
         const boss = raid && actors.find(actor => actor.boss)

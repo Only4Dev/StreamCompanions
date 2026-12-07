@@ -1057,6 +1057,10 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         label(context, (state.bot?.language === 'en' ? 'Raid · ' : 'Incursión · ') + battle.raidDifficulty,
           width / 2, height * .22, 47, '#ffe7a6')
       }
+      if (Number.isInteger(battle.raidEnrageSeconds) && !battle.over) {
+        const enrage = state.bot?.language === 'en' ? 'Enrage' : 'Furia'
+        label(context, enrage + ' · +' + battle.raidEnrageSeconds * 5 + '%', width / 2, height * .18, 32, '#ffad69')
+      }
       if (battle.raidArmorHitsLeft > 0 && !battle.over) {
         label(context, state.bot?.language === 'en' ? 'Armor · Hits left: ' + battle.raidArmorHitsLeft : 'Armadura · Golpes restantes: ' + battle.raidArmorHitsLeft,
           width / 2, height * .28, 26, '#a9dfff')

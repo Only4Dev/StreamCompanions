@@ -208,14 +208,43 @@ test('the ice ridge telegraphs its reach and only hits in front', () => {
   assert.ok(battle.effects.some(effect => effect.kind === 'ice-wave'))
 })
 
-test('raid stages end at 30 seconds even when an older duration is requested', () => {
+test('staged raids keep fighting after their timer and end when one side is defeated', () => {
   const boss = { ...example(9, 50), team: 'boss', boss: true }
   const players = [{ ...example(25, 50), team: 'party', viewerId: 'a' }]
   const series = createBatchedBattle(players, { duration: 120, random: () => .5 }, { boss })
   for (const actor of series.battle.actors) actor.next = 100
-  while (!series.over) series.step(1 / 17)
-  assert.equal(series.battle.time, raidRoundSeconds)
-  assert.equal(series.winner.boss, true)
+  while (series.battle.time < raidRoundSeconds + 10) series.step(1 / 17)
+  assert.equal(series.over, false)
+  assert.equal(series.battle.remaining, 0)
+  assert.equal(series.battle.raidEnrageSeconds, 10)
+  series.battle.actors.at(-1).hp = 0
+  series.step(1 / 17)
+  assert.equal(series.over, true)
+  assert.equal(series.winner.boss, undefined)
+})
+
+test('raid enrage adds 5% base damage per second to strikes and area caps', () => {
+  function damageAfter(move, seconds, raidDamageMultiplier) {
+    const events = []
+    const battle = createBattle([
+      { ...example(143, 50), team: 'party' },
+      { ...example(9, 50), team: 'boss', boss: true }
+    ], { raid: true, stagedRaid: true, auto: false, duration: 60, random: () => .5, raidDamageMultiplier,
+      onCombatEvent: event => events.push(event) })
+    const [player, boss] = battle.actors
+    player.x = 960
+    boss.x = 900
+    run(battle, seconds)
+    assert.ok(battle.manual(1, move))
+    run(battle, 2)
+    return events.find(event => event.kind === 'damage' && event.source === 1)?.amount
+  }
+  const regular = damageAfter('slash', 10, 1)
+  const regularEnraged = damageAfter('slash', 80, 1)
+  const area = damageAfter('quake', 10, 100)
+  const areaEnraged = damageAfter('quake', 80, 100)
+  assert.ok(Math.abs(regularEnraged - 2 * regular) <= 2)
+  assert.ok(Math.abs(areaEnraged - 2 * area) <= 2)
 })
 
 test('raid bosses take burn and seal but reject forced movement and movement control', () => {

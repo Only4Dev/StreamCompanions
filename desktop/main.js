@@ -1642,7 +1642,7 @@ function launchBattlePreview(mode, species) {
       ultimateChargePercent: game.config.ultimateChargePercent })
   }
   clearInterval(sourcePreviewTimer)
-  const duration = mode === 'raid' ? game.config.raidDuration * 1000 + battleResultDuration : 45_000
+  const duration = mode === 'raid' ? Infinity : 45_000
   const preview = { kind: 'battle', battle, until: Date.now() + duration }
   sourcePreview = preview
   sourcePreviewTimer = battleTicker(battle, () => {
@@ -1662,7 +1662,8 @@ function publicBattle(battle, series) {
     raidDifficulty: raidDifficulties[battle.actors.find(actor => actor.boss)?.difficulty]?.[Number(bot.language === 'en')],
     raidArmorHitsLeft: battle.actors.find(actor => actor.raidArmorActive)?.raidArmorHitsLeft,
     ...(series && { duelRound: series.round, duelTotal: series.total, stagePhase: series.phase }),
-    time: battle.time, raid: battle.raid, remaining: battle.remaining, megaIntro: battle.megaIntro, field: battle.field, effects: battle.effects,
+    time: battle.time, raid: battle.raid, remaining: battle.remaining, raidEnrageSeconds: battle.raidEnrageSeconds,
+    megaIntro: battle.megaIntro, field: battle.field, effects: battle.effects,
     projectiles: battle.projectiles.map(({ x, origin, at, end, move, direction, actor, groundPulse }) => ({
       x, origin, at, end, groundPulse, move: { type: move.type, effect: move.effect, visual: move.visual, animationProfile: move.animationProfile },
       direction, actor: { types: actor.types }
@@ -2110,7 +2111,8 @@ const server = createServer(async (req, res) => {
       const raidBoss = battle?.raid && !battle.over ? battle.actors.find(actor => actor.boss) : undefined
       const boss = preview === 'raid' ? { name: 'Blastoise', difficulty: raidDifficulties.hard[Number(bot.language === 'en')], hp: 1474, maxHp: 2100, remaining: 89 } :
         !preview && raidBoss ? { name: raidBoss.bossForm?.startsWith('mega-stone-') ? megaName(megaForms[raidBoss.bossForm]) : raidBoss.name,
-          difficulty: raidDifficulties[raidBoss.difficulty]?.[Number(bot.language === 'en')], armorHitsLeft: raidBoss.raidArmorHitsLeft, hp: Math.ceil(raidBoss.hp), maxHp: raidBoss.maxHp, remaining: battle.remaining } : undefined
+          difficulty: raidDifficulties[raidBoss.difficulty]?.[Number(bot.language === 'en')], armorHitsLeft: raidBoss.raidArmorHitsLeft,
+          hp: Math.ceil(raidBoss.hp), maxHp: raidBoss.maxHp, remaining: battle.remaining, enrageSeconds: battle.raidEnrageSeconds } : undefined
       const next = !preview && !active && !game.hasEncounter() && !game.fateWheel() && nextScheduledEvent(game.schedule())
       const english = bot.language === 'en'
       const nextEvent = next?.at ? { at: next.at, name: next.kind !== 'wild' ?
@@ -2357,7 +2359,7 @@ const server = createServer(async (req, res) => {
       }
       if (action.forceWild === true) return res.writeHead(battleStarting || communityBattleActive() || battleDueAt ? 409 : game.forceWildEncounter()).end()
       if (action.startRaid) {
-        if (!action.previewRaid && (game.hasEncounter() || battleDueAt)) return res.writeHead(409).end()
+        if (game.hasEncounter() || battleDueAt) return res.writeHead(409).end()
         const difficulty = action.raidDifficulty ?? 'any'
         if (!['any', 'easy', 'medium', 'hard'].includes(difficulty)) return res.writeHead(400).end()
         const available = boss => (difficulty === 'any' || boss.difficulty === difficulty ||
@@ -2366,7 +2368,6 @@ const server = createServer(async (req, res) => {
         const boss = action.startRaid === 'random' ? randomRaidBoss(raidBosses.bosses, available) :
           raidBosses.bosses.find(item => raidBossKey(item) === String(action.startRaid) && available(item))
         if (!boss) return res.writeHead(404).end()
-        if (action.previewRaid === true) return res.writeHead(launchBattlePreview('raid', raidBossKey(boss))).end()
         const result = await startCommunityBattle(false, boss)
         if (result === 204) clearQueuedBattle()
         return res.writeHead(result).end()
