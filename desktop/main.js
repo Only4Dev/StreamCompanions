@@ -1724,11 +1724,11 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
     Object.keys(viewers).filter(id => viewers[id].active && /^(twitch|kick|tiktok-chat):\d{1,24}$/.test(id))
   const teamMode = !raidBoss
   const duels = teamMode && (Boolean(challenge) || (format ?? game.config.teamBattleFormat) === 'duels')
+  const fullDuelTeams = Boolean(challenge) || format === 'duels'
   if (teamMode && !challenge) for (let index = activeIds.length - 1; index > 0; index--) {
     const next = Math.floor(Math.random() * (index + 1))
     ;[activeIds[index], activeIds[next]] = [activeIds[next], activeIds[index]]
   }
-  if (format === 'solo') activeIds.splice(2)
   let savedTeams = {}
   if (syncDevice && stopSync) {
     for (let offset = 0; offset < activeIds.length; offset += 12) {
@@ -1763,14 +1763,8 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
   }
   let entries = activeIds.flatMap(viewerId => {
     const slots = savedTeams[viewerId] ?? []
-    const summoned = viewers[viewerId]?.active?.key
-    if (format === 'solo') {
-      if (!summoned) return []
-      const slot = slots.find(item => item.pokemon === summoned)
-      return [entriesForViewer(viewerId, summoned, slot?.heldItem, slot?.behaviour)].filter(Boolean)
-    }
     const team = slots.slice(0, battleRules.battleTeamSize).map(slot => entriesForViewer(viewerId, slot.pokemon, slot.heldItem, slot.behaviour)).filter(Boolean)
-    if (challenge) return team.length === battleRules.battleTeamSize && new Set(team.map(entry => entry.speciesKey)).size === team.length ? team : []
+    if (fullDuelTeams) return new Set(team.map(entry => entry.speciesKey)).size === battleRules.battleTeamSize ? team : []
     return team.length ? team : [entriesForViewer(viewerId, viewers[viewerId].active.key, slots[0]?.heldItem)].filter(Boolean)
   })
   if (new Set(entries.map(entry => entry.viewerId)).size < (raidBoss ? 1 : 2)) {
@@ -1806,6 +1800,10 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
   const active = game.overlay('companions').viewers
   const currentViewers = game.snapshot().viewers
   entries = entries.filter(entry => active[entry.viewerId] && Object.hasOwn(currentViewers[entry.viewerId].collection, entry.speciesKey))
+  if (fullDuelTeams) {
+    const teams = Map.groupBy(entries, entry => entry.viewerId)
+    entries = [...teams.values()].filter(team => team.length === battleRules.battleTeamSize).flat()
+  }
   if (new Set(entries.map(entry => entry.viewerId)).size < (raidBoss ? 1 : 2)) return 422
   if (challenge && entries.length !== 2 * battleRules.battleTeamSize) return 422
   const raidEntry = raidBoss && makeRaidBoss(raidBoss)
@@ -1864,7 +1862,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
       persistGame()
       return
     }
-    if (teamMode && !challenge && !duels && format !== 'solo' && winner?.viewerId) {
+    if (teamMode && !challenge && !duels && winner?.viewerId) {
       lastTeamWinner = { id: winner.viewerId, name: winner.ownerName || winner.name }
     }
     if (challenge) {
@@ -2359,11 +2357,16 @@ const server = createServer(async (req, res) => {
       }
       if (action.forceWild === true) return res.writeHead(battleStarting || communityBattleActive() || battleDueAt ? 409 : game.forceWildEncounter()).end()
       if (action.startRaid) {
-        if (game.hasEncounter() || battleDueAt) return res.writeHead(409).end()
-        const available = boss => manifest.species.some(entry => Number(entry.id) === boss.species)
+        if (!action.previewRaid && (game.hasEncounter() || battleDueAt)) return res.writeHead(409).end()
+        const difficulty = action.raidDifficulty ?? 'any'
+        if (!['any', 'easy', 'medium', 'hard'].includes(difficulty)) return res.writeHead(400).end()
+        const available = boss => (difficulty === 'any' || boss.difficulty === difficulty ||
+          difficulty === 'hard' && boss.difficulty === 'expert') &&
+          manifest.species.some(entry => Number(entry.id) === boss.species)
         const boss = action.startRaid === 'random' ? randomRaidBoss(raidBosses.bosses, available) :
           raidBosses.bosses.find(item => raidBossKey(item) === String(action.startRaid) && available(item))
         if (!boss) return res.writeHead(404).end()
+        if (action.previewRaid === true) return res.writeHead(launchBattlePreview('raid', raidBossKey(boss))).end()
         const result = await startCommunityBattle(false, boss)
         if (result === 204) clearQueuedBattle()
         return res.writeHead(result).end()
@@ -2381,7 +2384,7 @@ const server = createServer(async (req, res) => {
       }
       if (action.startEventBattle === true || action.startEventDuel === true) {
         if (game.hasEncounter() || battleDueAt) return res.writeHead(409).end()
-        const result = await startCommunityBattle(false, undefined, true, undefined, undefined, action.startEventDuel ? 'solo' : 'royale')
+        const result = await startCommunityBattle(false, undefined, true, undefined, undefined, action.startEventDuel ? 'duels' : 'royale')
         if (result === 204) clearQueuedBattle()
         return res.writeHead(result).end()
       }

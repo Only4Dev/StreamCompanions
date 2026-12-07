@@ -77,7 +77,22 @@
 
     </section>
     <section class="quick-events"><h2 data-copy="liveEvents"></h2><div class="overview-actions">
-<button type="button" id="force-wild" data-copy="forceWild"></button><button type="button" id="start-event-battle" data-copy="forceRoyale"></button><button type="button" id="start-event-duel" data-copy="forceDuel"></button><button type="button" id="start-raid-now" data-copy="startRaidNow"></button><button type="button" id="start-fate-wheel" data-copy="wheelComingSoon" disabled></button></div>
+      <button type="button" id="force-wild" data-copy="forceWild"></button>
+      <button type="button" id="start-event-battle" data-copy="forceRoyale"></button>
+      <button type="button" id="start-event-duel" data-copy="forceDuel"></button>
+    </div>
+    <div class="overview-actions raid-quick-actions">
+      <label><span data-copy="raidDifficulty"></span>
+        <select id="raid-difficulty">
+          <option value="any" data-copy="raidDifficultyAny"></option>
+          <option value="easy" data-copy="raidDifficultyEasy"></option>
+          <option value="medium">Normal</option>
+          <option value="hard" data-copy="raidDifficultyHard"></option>
+        </select>
+      </label>
+      <button type="button" id="start-raid-now" data-copy="startRaidNow"></button>
+      <button type="button" id="preview-raid-now" data-copy="forceRaid"></button>
+    </div>
 
 <p id="event-action-status" class="reserved-status" role="status"></p>
 </section><dl class="overview-grid">

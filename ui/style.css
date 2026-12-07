@@ -104,6 +104,8 @@ body:has(#overlay:not([hidden])) { overflow: hidden; }
 .retired-control,[data-event-section][hidden],#shop-price-fields>[hidden]{display:none!important}
 .quick-events .overview-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}
 .quick-events button{min-height:48px}
+.quick-events .raid-quick-actions{margin-top:10px;align-items:end}
+.raid-quick-actions select{display:block;width:100%;min-height:48px}
 .reserved-status{min-height:2em;overflow-wrap:anywhere}
 .quick-events .reserved-status{min-height:1.4em;margin:4px 0}
 #shop-price-fields{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(82px,auto);min-height:268px;align-content:start}

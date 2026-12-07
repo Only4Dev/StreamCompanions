@@ -57,13 +57,9 @@ Object.assign(labels.en, { obsTitle: 'OBS browser sources', obsHelp: 'Add one br
 
 Object.assign(labels.es, { obsDimensions: 'Dimensiones en OBS (ancho × alto)', fatePreviewResult: 'Resultado de prueba',
   fateEgg: 'Huevo para todos', fateShiny: 'Próxima aparición shiny', fateLevels: '−20 niveles a todos', fateMoney: '50 000 Pokédólares para todos',
-  fateStart: 'Iniciar ruleta', wheelComingSoon: 'Ruleta · Próximamente', fateStarted: 'Ruleta iniciada.', fateNeedsPlayers: 'Se necesita al menos un Pokémon invocado.',
-  fateUnavailable: 'La ruleta requiere una partida activa sin otro evento en curso o en cola.',
   fatePreviewHelp: 'Reproduce la fuente de OBS con el resultado elegido. La prueba no afecta a la partida.' })
 Object.assign(labels.en, { obsDimensions: 'OBS dimensions (width × height)', fatePreviewResult: 'Preview outcome',
   fateEgg: 'Egg for everyone', fateShiny: 'Next encounter is shiny', fateLevels: '−20 levels for everyone', fateMoney: '50,000 Pokédollars for everyone',
-  fateStart: 'Start wheel', wheelComingSoon: 'Wheel · Coming soon', fateStarted: 'Wheel started.', fateNeedsPlayers: 'At least one Pokémon must be summoned.',
-  fateUnavailable: 'The wheel requires a running game with no other active or queued event.',
   fatePreviewHelp: 'Play the OBS source with the selected outcome. The preview does not affect the game.' })
 Object.assign(labels.es, { summonMoneyPerMinute: 'Pokédólares por minuto invocado', summonXpPerSecond: 'XP por segundo invocado', battleXpPercentPerWin: 'XP del siguiente nivel por victoria (%)' })
 Object.assign(labels.en, { summonMoneyPerMinute: 'Pokédollars per summon minute', summonXpPerSecond: 'Summon XP per second', battleXpPercentPerWin: 'XP toward the next level per win (%)' })
@@ -100,12 +96,12 @@ labels.es.raidTmChance = 'Fragmento de TM ancestral por jugador (%)'
 labels.en.raidTmChance = 'Ancestral TM Fragment per player (%)'
 
 Object.assign(labels.es, { homeTab: 'Inicio', sourcesTab: 'Fuentes', next: 'Próximo evento', wildCount: 'Encuentros de esta sesión', caughtCount: 'Capturas de esta sesión',
-  encounterSettings: 'Encuentros salvajes', companionSettings: 'Compañeros en pantalla', battleSettings: 'Batallas por equipos', teamBattleHelp: 'Cada viewer participa con su equipo guardado. Con el equipo vacío entra su Pokémon invocado.', raidHelp: 'Inicia una incursión con uno o más compañeros invocados o lanza una prueba sin premios. Ambas se ven en la fuente Compañeros de OBS o Streamlabs.', startRaidNow: 'Iniciar incursión ahora', interval: 'Cada cuántos minutos aparece un salvaje', duration: 'Minutos para capturar', catchGraceSeconds: 'Margen por retraso (s)',
+  encounterSettings: 'Encuentros salvajes', companionSettings: 'Compañeros en pantalla', battleSettings: 'Batallas por equipos', teamBattleHelp: 'Cada viewer participa con su equipo guardado. Con el equipo vacío entra su Pokémon invocado.', raidHelp: 'Inicia una incursión con uno o más compañeros invocados o lanza una prueba sin premios. Ambas se ven en la fuente Compañeros de OBS o Streamlabs.', startRaidNow: 'Invocar jefe', raidDifficulty: 'Dificultad del jefe', raidDifficultyAny: 'Cualquiera', raidDifficultyEasy: 'Fácil', raidDifficultyHard: 'Difícil', raidNoBoss: 'No hay jefes disponibles en esa dificultad.', duelNeedsTeams: 'Se necesitan dos viewers invocados con cuatro Pokémon guardados en su equipo.', interval: 'Cada cuántos minutos aparece un salvaje', duration: 'Minutos para capturar', catchGraceSeconds: 'Margen por retraso (s)',
   eventsTab: 'Eventos', dataTab: 'Data Config', liveEvents: 'Controles en directo', startBattleNow: 'Iniciar batalla ahora', saveEvents: 'Guardar programación y premios', wildEnabled: 'Apariciones automáticas', raidEnabled: 'Incursiones automáticas', dataHelp: 'Descarga una plantilla, edítala y cárgala para aplicar los cambios en esta app.', balanceLab: 'Pruebas y balance', forceRaid: 'Probar jefe en la fuente', forceTeam: 'Probar equipos en la fuente', simulationRounds: 'Simulaciones', runSimulation: 'Simular y descargar informe', raidSizePercent: 'Tamaño del jefe (%)', raidTitle: 'Jefes Dinamax', raidDuration: 'Tiempo límite (s)', raidCatch: 'Permitir capturar al jefe vencido', teamBattles: 'Activar equipos de tres en batalla', raidRewards: 'Drops por vencer al jefe', raidDropsHelp: 'Premios base para dificultad Normal. Fácil da la mitad y Difícil el doble. La Mega Piedra en bruto se sortea aparte por viewer: 10%, 20% y 50% según la dificultad.', speciesRules: 'Reglas por Pokémon', importRules: 'Cargar JSON', showPokemonName: 'Mostrar nombre del Pokémon', showViewerName: 'Mostrar nombre del viewer', nameLimit: 'Ocultar nombres a partir de', visibleLimit: 'Compañeros visibles', battleEveryEncounters: 'Encuentros entre batallas', previewEncounter: 'Probar encuentro salvaje', previewLocal: 'Simular en la app', spawn: 'Lanzar en directo',
   obsTitle: 'Fuentes de navegador', obsHelp: 'Copia cada enlace a una fuente de navegador en OBS, Streamlabs o tu programa de directo. Usa 1920 × 550 para compañeros y batallas. Redimensiona la fuente en la escena desde una esquina para mantener la proporción.',
   connectionHelp: 'Conecta Twitch o Kick para crear tu comunidad. Si conectas el otro canal desde esta app, se añade a la misma comunidad.', connected: 'Conectado', disconnected: 'Desconectado', editBotReplies: 'Personalizar respuestas del chat' })
 Object.assign(labels.en, { homeTab: 'Home', sourcesTab: 'Sources', next: 'Next event', wildCount: 'Encounters this session', caughtCount: 'Catches this session',
-  encounterSettings: 'Wild encounters', companionSettings: 'On-screen companions', battleSettings: 'Battles', teamBattleHelp: 'Each viewer fights with their saved team. An empty team uses their summoned Pokémon.', raidHelp: 'Start a raid with one or more summoned companions or run a test without rewards. Both appear in the Companions source in OBS or Streamlabs.', startRaidNow: 'Start raid now', interval: 'Minutes between wild encounters', duration: 'Minutes to catch', catchGraceSeconds: 'Stream delay grace (s)',
+  encounterSettings: 'Wild encounters', companionSettings: 'On-screen companions', battleSettings: 'Battles', teamBattleHelp: 'Each viewer fights with their saved team. An empty team uses their summoned Pokémon.', raidHelp: 'Start a raid with one or more summoned companions or run a test without rewards. Both appear in the Companions source in OBS or Streamlabs.', startRaidNow: 'Summon boss', raidDifficulty: 'Boss difficulty', raidDifficultyAny: 'Any', raidDifficultyEasy: 'Easy', raidDifficultyHard: 'Hard', raidNoBoss: 'No bosses are available at that difficulty.', duelNeedsTeams: 'Two summoned viewers need four Pokémon in their saved teams.', interval: 'Minutes between wild encounters', duration: 'Minutes to catch', catchGraceSeconds: 'Stream delay grace (s)',
   eventsTab: 'Events', dataTab: 'Data Config', liveEvents: 'Live controls', startBattleNow: 'Start battle now', saveEvents: 'Save scheduling and rewards', wildEnabled: 'Automatic wild encounters', raidEnabled: 'Automatic raids', dataHelp: 'Download a template, edit it, and load it to apply the changes in this app.', balanceLab: 'Testing and balance', forceRaid: 'Force a test raid', forceTeam: 'Force a team test', simulationRounds: 'Simulations', runSimulation: 'Simulate and download report', raidSizePercent: 'Boss size (%)', raidTitle: 'Dynamax bosses', raidDuration: 'Time limit (sec)', raidCatch: 'Open a catch after defeating a boss', teamBattles: 'Enable three-slot battle teams', raidRewards: 'Rewards for defeating a boss', raidDropsHelp: 'Base rewards are for Normal. Easy gives half and Hard gives double. Raw Mega Stone rolls separately per viewer at 10%, 20%, and 50% by difficulty.', speciesRules: 'Rules by Pokémon', importRules: 'Load JSON', showPokemonName: 'Show Pokémon name', showViewerName: 'Show viewer name', nameLimit: 'Hide names above this count', visibleLimit: 'Visible companions', battleEveryEncounters: 'Encounters between battles', previewEncounter: 'Wild encounter preview', previewLocal: 'Simulate in app', spawn: 'Spawn on stream',
   obsTitle: 'Browser sources', obsHelp: 'Copy each link into a browser source in OBS, Streamlabs, or your streaming software. Set the companion and battle source to 1920 × 550. Resize it from a corner in your scene to keep its proportions.',
   connectionHelp: 'Connect Twitch or Kick to create your community. Connecting the other channel from this app adds it to that same community.', connected: 'Connected', disconnected: 'Disconnected', editBotReplies: 'Customize chat replies' })
@@ -160,8 +156,8 @@ Object.assign(labels.en, { kickPermission: 'Kick denied the bot permission. Chec
 let botTestPlatform
 const settingsPanes = new Set(['connections', 'events', 'game', 'capture', 'shop', 'bot', 'data'])
 let configPane = 'connections', configSection = 'wild'
-Object.assign(labels.es, { aboutTab: 'Acerca de', forceWild: 'Invocar salvaje', forceRoyale: 'Iniciar royale', forceDuel: 'Iniciar 1 vs 1', cycleSettings: 'Reglas de eventos', cycleHelp: 'Salvajes → batalla → incursión. Usa 0 para desactivar el paso automático.', wheelEnabled: 'Activar ruleta', wheelAdd: '+ Agregar resultado', wheelInvalid: 'Las probabilidades deben sumar 100 %.','openGameData': 'Abrir carpeta DATA', sourceTest: 'Probar', sourceTestBattle: 'Probar batalla', sourceTesting: 'Prueba visible en la fuente.', eventStarted: 'Evento iniciado.', eventUnavailable: 'Inicia el juego o espera a que termine el evento activo.', shopGroupballs: 'Poké Balls', shopGroupheld: 'Equipables', shopGroupeggs: 'Huevos', shopGroupkeys: 'Objetos', shopGroupmaterials: 'Materiales', wheelGive: 'Dar', wheelTake: 'Quitar', wheelMoney: 'Pokédólares', wheelCandy: 'Caramelos', wheelVitamins: 'Vitaminas', wheelTm: 'Disco TM', wheelAmount: 'Cantidad', wheelWeight: 'Probabilidad (%)', wheelRemove: 'Eliminar', wheelItem: 'Objeto', wheelAction: 'Acción' })
-Object.assign(labels.en, { aboutTab: 'About', forceWild: 'Spawn wild Pokémon', forceRoyale: 'Start royale', forceDuel: 'Start 1 vs 1', cycleSettings: 'Event rules', cycleHelp: 'Wild encounters → battle → raid. Use 0 to disable an automatic step.', wheelEnabled: 'Enable wheel', wheelAdd: '+ Add outcome', wheelInvalid: 'Probabilities must add up to 100 %.', openGameData: 'Open DATA folder', sourceTest: 'Test', sourceTestBattle: 'Test battle', sourceTesting: 'Test is visible in the source.', eventStarted: 'Event started.', eventUnavailable: 'Start the game or wait for the active event to finish.', shopGroupballs: 'Poké Balls', shopGroupheld: 'Held items', shopGroupeggs: 'Eggs', shopGroupkeys: 'Items', shopGroupmaterials: 'Materials', wheelGive: 'Give', wheelTake: 'Take', wheelMoney: 'Pokédollars', wheelCandy: 'Rare Candy', wheelVitamins: 'Vitamins', wheelTm: 'TM Disk', wheelAmount: 'Quantity', wheelWeight: 'Probability (%)', wheelRemove: 'Remove', wheelItem: 'Item', wheelAction: 'Action' })
+Object.assign(labels.es, { aboutTab: 'Acerca de', forceWild: 'Invocar salvaje', forceRoyale: 'Iniciar royale', forceDuel: 'Iniciar duelos 4v4', cycleSettings: 'Reglas de eventos', cycleHelp: 'Salvajes → batalla → incursión. Usa 0 para desactivar el paso automático.', wheelEnabled: 'Activar ruleta', wheelAdd: '+ Agregar resultado', wheelInvalid: 'Las probabilidades deben sumar 100 %.','openGameData': 'Abrir carpeta DATA', sourceTest: 'Probar', sourceTestBattle: 'Probar batalla', sourceTesting: 'Prueba visible en la fuente.', eventStarted: 'Evento iniciado.', eventUnavailable: 'Inicia el juego o espera a que termine el evento activo.', shopGroupballs: 'Poké Balls', shopGroupheld: 'Equipables', shopGroupeggs: 'Huevos', shopGroupkeys: 'Objetos', shopGroupmaterials: 'Materiales', wheelGive: 'Dar', wheelTake: 'Quitar', wheelMoney: 'Pokédólares', wheelCandy: 'Caramelos', wheelVitamins: 'Vitaminas', wheelTm: 'Disco TM', wheelAmount: 'Cantidad', wheelWeight: 'Probabilidad (%)', wheelRemove: 'Eliminar', wheelItem: 'Objeto', wheelAction: 'Acción' })
+Object.assign(labels.en, { aboutTab: 'About', forceWild: 'Spawn wild Pokémon', forceRoyale: 'Start royale', forceDuel: 'Start 4v4 duels', cycleSettings: 'Event rules', cycleHelp: 'Wild encounters → battle → raid. Use 0 to disable an automatic step.', wheelEnabled: 'Enable wheel', wheelAdd: '+ Add outcome', wheelInvalid: 'Probabilities must add up to 100 %.', openGameData: 'Open DATA folder', sourceTest: 'Test', sourceTestBattle: 'Test battle', sourceTesting: 'Test is visible in the source.', eventStarted: 'Event started.', eventUnavailable: 'Start the game or wait for the active event to finish.', shopGroupballs: 'Poké Balls', shopGroupheld: 'Held items', shopGroupeggs: 'Eggs', shopGroupkeys: 'Items', shopGroupmaterials: 'Materials', wheelGive: 'Give', wheelTake: 'Take', wheelMoney: 'Pokédollars', wheelCandy: 'Rare Candy', wheelVitamins: 'Vitamins', wheelTm: 'TM Disk', wheelAmount: 'Quantity', wheelWeight: 'Probability (%)', wheelRemove: 'Remove', wheelItem: 'Item', wheelAction: 'Action' })
 
 function readWheelRows() {
   return [...$('wheel-outcomes').children].map(row => ({
@@ -841,20 +837,6 @@ if (panel) {
     if (event.submitter.disabled) return
     void adminPost(event.submitter, { adminGrant: { ...values, amount: Number(values.amount) } }, 'adminGranted', 'adminRejected')
   })
-  $('start-fate-wheel').addEventListener('click', async event => {
-    const button = event.currentTarget
-    const copy = labels[$('language').value]
-    const status = $('event-action-status')
-    button.disabled = true
-    try {
-      const response = await fetch('/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ startFateWheel: true }) })
-      status.textContent = response.ok ? copy.fateStarted : response.status === 422 ? copy.fateNeedsPlayers : copy.fateUnavailable
-    } catch {
-      status.textContent = copy.fateUnavailable
-    } finally { button.disabled = false }
-  })
-
   $('game-toggle').addEventListener('click', async event => {
     const button = event.currentTarget
     button.dataset.pending = 'true'
@@ -1317,23 +1299,35 @@ if (panel) {
   $('open-game-data').addEventListener('click', async () => {
     if (!(await testAction({ openGameData: true })).ok) $('balance-status').textContent = labels[$('language').value].unavailable
   })
-  for (const [id, action] of [['force-wild', {forceWild:true}], ['start-event-duel', {startEventDuel:true}]]) {
-    $(id).addEventListener('click', async () => {
-      const response = await testAction(action)
-      const copy = labels[$('language').value]
-      $('event-action-status').textContent =
-        response.ok ? copy.eventStarted : response.status === 422 && id !== 'force-wild' ? copy.battleNeedsPlayers : copy.eventUnavailable
-    })
-  }
   $('restore-game-defaults').addEventListener('click', event => showDataImport({ restoreGameDefaults: true, defaultsLanguage: $('language').value }, event.currentTarget))
   $('reload-game-data').addEventListener('click', event => showDataImport({ reloadGameData: true }, event.currentTarget))
-  for (const [id, event] of [
-    ['start-event-battle', { startEventBattle: true }],
-    ['start-raid-now', { startRaid: 'random' }]
-  ]) $(id).onclick = async () => {
-    const response = await testAction(event)
-    const copy = labels[$('language').value]
-    $('event-action-status').textContent = response.ok ? copy.eventStarted : response.status === 422 ? copy.battleNeedsPlayers : copy.eventUnavailable
+  const eventActions = {
+    'force-wild': () => ({ forceWild: true }),
+    'start-event-battle': () => ({ startEventBattle: true }),
+    'start-event-duel': () => ({ startEventDuel: true }),
+    'start-raid-now': () => ({ startRaid: 'random', raidDifficulty: $('raid-difficulty').value }),
+    'preview-raid-now': () => ({ startRaid: 'random', raidDifficulty: $('raid-difficulty').value, previewRaid: true })
+  }
+  for (const [id, makeAction] of Object.entries(eventActions)) {
+    $(id).addEventListener('click', async event => {
+      const button = event.currentTarget
+      const status = $('event-action-status')
+      const copy = labels[$('language').value]
+      const action = makeAction()
+      button.disabled = true
+      try {
+        const response = await testAction(action)
+        if (response.ok) status.textContent = action.previewRaid ? copy.sourceTesting : copy.eventStarted
+        else if (response.status === 404 && action.startRaid) status.textContent = copy.raidNoBoss
+        else if (response.status === 422 && action.startEventDuel) status.textContent = copy.duelNeedsTeams
+        else if (response.status === 422 && id !== 'force-wild') status.textContent = copy.battleNeedsPlayers
+        else status.textContent = copy.eventUnavailable
+      } catch {
+        status.textContent = copy.unavailable
+      } finally {
+        button.disabled = false
+      }
+    })
   }
   $('add-raid-reward').addEventListener('click', () => addRaidReward({kind: 'money', amount: 2500}))
   for (const id of ['settings', 'event-settings']) {

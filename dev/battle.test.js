@@ -58,7 +58,7 @@ test('raid bosses receive a single HP bonus within the spawn range', () => {
   const players = [{ ...example(25, 50), team: 'party', viewerId: 'a' }]
   const boss = { ...example(9, 50), boss: true, team: 'boss',
     raidStats: { maxHp: 100000, chipHp: 1000, damageReceivedScale: 1 } }
-  for (const [roll, expected] of [[0, 3938], [.5, 4219], [1, 4500]]) {
+  for (const [roll, expected] of [[0, 2658], [.5, 2847], [1, 3037]]) {
     const series = createBatchedBattle(players, { auto: false, random: () => roll }, { boss })
     const actor = series.battle.actors.at(-1)
     assert.equal(actor.hp, expected)

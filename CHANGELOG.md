@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.19
+
+- Reduce starting HP for all raid bosses by 32.5% while keeping viewer scaling.
+- Choose a difficulty for live raids and reward-free previews from Home.
+- Start sequential 4v4 duels from Home and remove the wheel placeholder.
+
+
 ## 1.3.18
 
 - Keep all 50 raid bosses giant across their available animations, including Mega and Gigantamax forms.
