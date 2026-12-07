@@ -1,11 +1,14 @@
 # Changelog
 
-## 1.3.19
+## 1.3.20
 
 - Let raids continue past their configured timer. The boss gains 5% of its base damage per overtime second.
 - Keep raid previews out of Home.
+
+## 1.3.19
+
 - Reduce starting HP for all raid bosses by 32.5% while keeping viewer scaling.
-- Choose a difficulty for live raids and reward-free previews from Home.
+- Choose a difficulty for live raids from Home.
 - Start sequential 4v4 duels from Home and remove the wheel placeholder.
 
 
