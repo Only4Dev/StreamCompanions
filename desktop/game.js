@@ -16,7 +16,7 @@ import { ancestralFragmentCost, tmCost } from '../ui/tm.js'
 export const creatures = ['Brasa', 'Musgo', 'Gota']
 
 export { catchChance }
-export const raidMegaStoneChance = { easy: 10, medium: 20, hard: 50, expert: 50 }
+export const raidMegaStoneChance = { easy: 5, medium: 12, hard: 20, expert: 20 }
 export const isRaidMegaStone = reward => reward?.kind === 'material' && reward.item === rawMegaStone
 export const validRaidRewards = rewards => Array.isArray(rewards) && rewards.length <= 10 &&
   rewards.every(reward => reward && typeof reward === 'object') && rewards.every(({kind, item, amount, chance = 100}) =>

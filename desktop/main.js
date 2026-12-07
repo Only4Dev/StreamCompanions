@@ -1851,8 +1851,8 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
     if (cycleEvent) game.completeCycleEvent(cycleEvent)
     if (raidBoss) {
       const participants = series.rewardedViewers
-      if (participants.length) {
-        if (game.config.raidCatch) {
+      if (winner && !winner.boss) {
+        if (game.config.raidCatch && participants.length) {
           game.setWildPaused(false)
           game.spawnRaidPrize(raidEntry.name, participants)
         }

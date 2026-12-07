@@ -407,7 +407,7 @@ test('raid reward odds roll independently for each distinct viewer and default t
 })
 
 test('difficulty scales configured drops and rolls one Mega Stone at the fixed odds', () => {
-  for (const [difficulty, chance, money, candy] of [['easy', .10, 50, 1], ['medium', .20, 100, 2], ['hard', .50, 200, 4]]) {
+  for (const [difficulty, chance, money, candy] of [['easy', .05, 50, 1], ['medium', .12, 100, 2], ['hard', .20, 200, 4]]) {
     for (const [draw, stones] of [[chance - .001, 1], [chance + .001, 0]]) {
       const oldStoneDrop = { kind: 'material', item: 'raw-mega-stone', amount: 99, chance: 100 }
       const game = createGame({ random: () => draw, progress: {

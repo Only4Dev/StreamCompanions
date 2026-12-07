@@ -908,6 +908,7 @@ export function createBatchedBattle(entries, options, { boss, intermission = 2.4
   let battle
   let winner
   let eligible
+  let raidDropDamageThreshold
   let finished = false
   function begin(group, active) {
     eligible = group
@@ -926,6 +927,7 @@ export function createBatchedBattle(entries, options, { boss, intermission = 2.4
     const roundOptions = boss ? { raidDamageMultiplier: 3, raidHpPerViewer: 1.25, ...options,
       duration: options.raidStageSeconds ?? raidRoundSeconds, raid: true, stagedRaid: true } : options
     battle = createBattle(stagedBoss ? [...active, stagedBoss] : active, roundOptions)
+    if (boss) raidDropDamageThreshold = battle.actors.at(-1).maxHp * .05
     prepare?.(battle, active)
   }
   function next() {
@@ -958,7 +960,15 @@ export function createBatchedBattle(entries, options, { boss, intermission = 2.4
       if (!battle.over) return
       winner = battle.winner ?? (!boss ? battle.actors.find(actor => (actor.viewerId ?? actor.team) === eligible[0]) : undefined)
       if (boss) {
-        if (winner && !winner.boss) for (const id of eligible) rewards.add(id)
+        if (winner && !winner.boss) {
+          const damageByViewer = new Map()
+          for (const actor of battle.actors) {
+            if (actor.boss || !actor.raidBossDamage) continue
+            const id = actor.viewerId ?? actor.team
+            damageByViewer.set(id, (damageByViewer.get(id) ?? 0) + actor.raidBossDamage)
+          }
+          for (const id of eligible) if ((damageByViewer.get(id) ?? 0) >= raidDropDamageThreshold) rewards.add(id)
+        }
       } else {
         for (const actor of battle.actors) recordSeriesPerformance(performances, actor)
         if (round < poolCount) advanced.push(winner.viewerId ?? winner.team)
@@ -2877,6 +2887,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   function creditDamage(source, target, amount, move) {
     if (amount > 0) onCombatEvent?.({ kind: 'damage', time, source: source?.index ?? null, target: target.index, amount, move })
     if (!source || !rivals(source, target) || amount <= 0) return
+    if (raid && target.boss && !source.boss) source.raidBossDamage = (source.raidBossDamage ?? 0) + amount
     source.damageFraction = (source.damageFraction ?? 0) + amount / target.maxHp
     if (!target.hp) {
       source.knockouts = (source.knockouts ?? 0) + 1

@@ -4,6 +4,8 @@
 
 - Remove the raid damage penalty for groups below the recommended viewer count.
 - Lower raid boss Defense and Special Defense by 15% while retaining the existing HP budget per raid.
+- Require each viewer to deal at least 5% of the boss's maximum HP across their Pokémon to earn raid drops.
+- Set Raw Mega Stone drop rates to 5% on Easy, 12% on Normal and 20% on Hard.
 
 ## 1.3.22
 

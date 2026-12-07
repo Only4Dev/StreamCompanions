@@ -40,7 +40,7 @@ test('six viewers play five consecutive duels with fresh teams of four', () => {
   assert.equal(series.performances.length, 24)
 })
 
-test('a raid includes all viewers in one round and rewards each once', () => {
+test('a raid includes every viewer once and only rewards those who dealt at least 5% of the boss HP', () => {
   const players = Array.from({ length: 4 }, (_, i) =>
     [25, 19, 122, 6].map(id => ({ ...example(id), team: 'party', viewerId: i + 1 }))).flat()
   const boss = { ...example(9), boss: true, team: 'boss' }
@@ -48,9 +48,17 @@ test('a raid includes all viewers in one round and rewards each once', () => {
   assert.equal(series.total, 1)
   assert.equal(series.battle.actors.length, 17)
   assert.deepEqual([...new Set(series.battle.actors.filter(actor => !actor.boss).map(actor => actor.viewerId))], [1, 2, 3, 4])
-  series.battle.actors.at(-1).hp = 0
+  const raidBoss = series.battle.actors.at(-1)
+  const minimum = raidBoss.maxHp * .05
+  series.battle.actors[0].raidBossDamage = minimum
+  series.battle.actors[4].raidBossDamage = minimum / 2
+  series.battle.actors[5].raidBossDamage = minimum / 2
+  series.battle.actors[5].hp = 0
+  series.battle.actors[8].raidBossDamage = minimum - 1
+  series.battle.actors[12].damageFraction = 1
+  raidBoss.hp = 0
   series.step(1 / 30)
-  assert.deepEqual(series.rewardedViewers, [1, 2, 3, 4])
+  assert.deepEqual(series.rewardedViewers, [1, 2])
   assert.equal(series.over, true)
 })
 
@@ -119,6 +127,7 @@ test('Metagross deals equal Steel damage to Alcremie with two or five viewers', 
     assert.equal(alcremie.raidArmorActive, undefined)
     assert.ok(battle.manual(0, 'ironhead'))
     run(battle, 2)
+    assert.equal(metagross.raidBossDamage, alcremie.maxHp - alcremie.hp)
     return alcremie.maxHp - alcremie.hp
   }
   const damage = landHit(2, 0)
