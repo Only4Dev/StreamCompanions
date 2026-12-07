@@ -101,22 +101,39 @@ export function drawBossLift(context, x, y, lift) {
   context.restore()
 }
 
-export function bossDisplayScale(reference, normal, multiplier, zoom, floor, uniform = false) {
-  if (uniform) {
-    const unit = reference.height * spriteScale(reference, 1)
-    return Math.max(80, floor * Math.min(.86, Math.max(.56, .76 * multiplier / 4))) / unit
-  }
-  const relativeHeight = normal ? Math.min(1, normal.height / reference.height) : 1
-  const scale = 3 * zoom * multiplier * relativeHeight
-  const standing = reference.height * spriteScale(reference, scale)
-  return scale * Math.min(1, Math.max(80, floor - 52) / standing)
+export function giantBossHeight(floor, multiplier = 4) {
+  return Math.min(560, floor * Math.min(.84, Math.max(.66, .76 * multiplier / 4)))
 }
 
 const frameBounds = new WeakMap()
-function visibleFrame(image, frame, row, width, height) {
+const bossClipBounds = new WeakMap()
+function cachedFrames(image) {
   let frames = frameBounds.get(image)
   if (!frames) { frames = new Map(); frameBounds.set(image, frames) }
-  const key = [frame, row, width, height].join(':')
+  return frames
+}
+
+function opaqueBounds(pixels, width, height, stride, offset, horizontal) {
+  let top = height
+  let bottom = 0
+  let left = width
+  let right = 0
+  for (let scan = 0; scan < height; scan++) {
+    for (let x = 0; x < width; x++) if (pixels[(offset + scan * stride + x) * 4 + 3]) {
+      top = Math.min(top, scan)
+      bottom = scan + 1
+      left = Math.min(left, x)
+      right = Math.max(right, x + 1)
+      if (!horizontal) break
+    }
+  }
+  return bottom ? { top, bottom, left, right, visible: true } :
+    { top: 0, bottom: height, left: 0, right: width, visible: false }
+}
+
+function visibleFrame(image, frame, row, width, height, horizontal = false) {
+  const frames = cachedFrames(image)
+  const key = [frame, row, width, height, horizontal].join(':')
   if (frames.has(key)) return frames.get(key)
   const sample = document.createElement('canvas')
   sample.width = width
@@ -124,18 +141,35 @@ function visibleFrame(image, frame, row, width, height) {
   const context = sample.getContext('2d', { willReadFrequently: true })
   context.drawImage(image, frame * width, row * height, width, height, 0, 0, width, height)
   const pixels = context.getImageData(0, 0, width, height).data
-  let top = height
-  let bottom = 0
-  for (let scan = 0; scan < height; scan++) {
-    for (let x = 0; x < width; x++) if (pixels[(scan * width + x) * 4 + 3]) {
-      top = Math.min(top, scan)
-      bottom = scan + 1
-      break
-    }
-  }
-  const bounds = bottom ? { top, bottom } : { top: 0, bottom: height }
+  const bounds = opaqueBounds(pixels, width, height, width, 0, horizontal)
   frames.set(key, bounds)
   return bounds
+}
+
+function bossClipSize(image, animation) {
+  const cached = bossClipBounds.get(animation)
+  if (cached?.image === image) return cached
+  const { width, height, rows, durations } = animation
+  const sheet = document.createElement('canvas')
+  sheet.width = width * durations.length
+  sheet.height = height * rows
+  const context = sheet.getContext('2d', { willReadFrequently: true })
+  context.drawImage(image, 0, 0)
+  const pixels = context.getImageData(0, 0, sheet.width, sheet.height).data
+  const frames = cachedFrames(image)
+  const poses = []
+  for (const row of rows === 1 ? [0] : [0, 2, 6]) {
+    for (let frame = 0; frame < durations.length; frame++) {
+      const pose = opaqueBounds(pixels, width, height, sheet.width, row * height * sheet.width + frame * width, true)
+      frames.set([frame, row, width, height, true].join(':'), pose)
+      if (pose.visible) poses.push({ ...pose, row, frame })
+    }
+  }
+  const heights = poses.map(({ top, bottom }) => bottom - top).sort((a, b) => a - b)
+  const body = { image, height: heights[Math.floor(heights.length / 2)] ?? height,
+    tallest: heights.at(-1) ?? height, width: Math.max(1, ...poses.map(({ left, right }) => right - left)), fallback: poses[0] }
+  bossClipBounds.set(animation, body)
+  return body
 }
 
 export function sprite(context, animation, x, y, direction, elapsed, still = false, scale = 2, once = false, grounded = false, placement) {
@@ -152,15 +186,29 @@ export function sprite(context, animation, x, y, direction, elapsed, still = fal
   while (frame < durations.length - 1 && clock >= durations[frame]) {
     clock -= durations[frame++]
   }
-  const row = rows === 1 ? 0 : direction < 0 ? 6 : direction > 0 ? 2 : 0
+  let row = rows === 1 ? 0 : direction < 0 ? 6 : direction > 0 ? 2 : 0
 
-  const bounds = grounded ? visibleFrame(image, frame, row, width, height) : null
-  const anchor = bounds?.bottom ?? height / 2
-  if (placement && bounds) {
+  const body = placement?.bossHeight && grounded ? bossClipSize(image, animation) : null
+  let bounds = grounded ? visibleFrame(image, frame, row, width, height, Boolean(body)) : null
+  if (body) {
+    if (!bounds.visible && body.fallback) {
+      bounds = body.fallback
+      row = bounds.row
+      frame = bounds.frame
+    }
+    drawScale = Math.min(placement.bossHeight / body.height, (placement.floor - 18) / body.tallest, placement.viewportWidth * .72 / body.width)
+    const leftEdge = (width / 2 - bounds.left) * drawScale
+    const rightEdge = (bounds.right - width / 2) * drawScale
+    x = Math.max(leftEdge + 8, Math.min(placement.viewportWidth - rightEdge - 8, x))
+    const drawnHeight = (bounds.bottom - bounds.top) * drawScale
+    y = Math.min(placement.floor, Math.max(y, drawnHeight + 18))
+    placement.top = y - drawnHeight
+  } else if (placement && bounds) {
     const drawnHeight = Math.max(1, bounds.bottom - bounds.top)
     drawScale = Math.min(drawScale, Math.max(1, y - placement.headroom) / drawnHeight)
     placement.top = y - drawnHeight * drawScale
   }
+  const anchor = bounds?.bottom ?? height / 2
   context.drawImage(image, frame * width, row * height, width, height,
     Math.round(x - width * drawScale / 2), Math.round(y - anchor * drawScale), width * drawScale, height * drawScale)
   return true
@@ -463,6 +511,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
   let previousBattleSnapshot
   let snapshotAt
   const species = new Map(catalog.map(entry => [entry.name, entry]))
+  const speciesById = new Map(catalog.map(entry => [Number(entry.id), entry]))
   const dreepy = kind === 'companions' ? catalog.find(entry => Number(entry.id) === 885)?.normal?.animations : null
   let previous = 0
   let shownEncounter
@@ -706,9 +755,10 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         const faintAge = fighter.hp ? 0 : (time - defeats.get(index)) / 1000
         if (!fighter.hp && !hits && faintAge > .65) continue
         const appearance = fighter.appearance ?? fighter
-        const entry = species.get(appearance.name)
-        const form = entry?.battleForms?.[appearance.form]
-        const mega = appearance.form?.startsWith('mega-stone-')
+        const entry = speciesById.get(Number(appearance.id)) ?? species.get(appearance.name)
+        const formKey = fighter.boss ? fighter.form : appearance.form
+        const form = entry?.battleForms?.[formKey]
+        const mega = formKey?.startsWith('mega-stone-')
         const variant = appearance.shiny ? form?.shiny ?? (mega ? form?.normal : entry?.shiny) ?? form?.normal ?? entry?.normal : form?.normal ?? entry?.normal
         const animations = variant?.animations
         const attackMotion = !['Idle', 'Walk', 'Run', 'Sleep', 'Hurt'].includes(fighter.motion)
@@ -731,13 +781,9 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         const channelLift = fighter.dragonChannel ? 23 + Math.sin(renderTime * 9) * 7 : 0
         drawBossLift(context, x, baseY, fighter.bossLift)
         const y = (fighter.maneuver?.kind === 'fly' ? baseY - Math.sin(Math.PI * fighter.maneuver.phase) * 130 : baseY) - (fighter.bossHop ?? 0) - (fighter.bossLift ?? 0) - channelLift
-        let scale = 3 * zoom * (fighter.boss ? fighter.bossScale ?? 4 : 1)
-        if (fighter.boss && clip) {
-          const base = appearance.form === 'gigantamax' && battleClip(entry?.normal?.animations, 'Idle')
-          const reference = battleClip(variant?.animations, 'Idle') ?? clip
-          scale = bossDisplayScale(reference, base, fighter.bossScale ?? 4, zoom, floor, battle.raid)
-        }
-        const top = Math.max(28, y - Math.max(38, (clip?.height ?? 0) * spriteScale(clip, scale)))
+        const scale = 3 * zoom
+        const bossPose = fighter.boss ? { bossHeight: giantBossHeight(floor, fighter.bossScale), viewportWidth: width, floor } : undefined
+        const top = Math.max(28, y - (bossPose?.bossHeight ?? Math.max(38, (clip?.height ?? 0) * spriteScale(clip, scale))))
         if (fighter.hp && fighter.aromaRange > 0) {
           context.save()
           context.fillStyle = '#a2974840'
@@ -776,8 +822,9 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
             particles.add(x + Math.cos(phase) * 34, y - 20 + Math.sin(phase) * 12, 20, type, .72, 0, phase)
           }
         }
-        if (fighter.hp && fighter.maneuver?.kind === 'dig') drawDigMound(context, x, y, renderTime)
-        else if (fighter.hp) {
+        const digging = fighter.hp && fighter.maneuver?.kind === 'dig'
+        if (digging) drawDigMound(context, x, y, renderTime)
+        if (fighter.hp && (!digging || fighter.boss)) {
           context.save()
           if (fighter.boss) context.globalAlpha *= fighter.bossOpacity ?? .8
           if (fighter.ghost) {
@@ -793,7 +840,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
               const ghost = readyClip(clip, variant?.animations)
               context.save()
               context.globalAlpha *= .24
-              for (const distance of [36, 18]) sprite(context, ghost, x - fighter.direction * distance, y, fighter.direction, time, false, scale, false, true)
+              for (const distance of [36, 18]) sprite(context, ghost, x - fighter.direction * distance, y, fighter.direction, time, false, scale, false, true, bossPose)
               context.restore()
             }
           }
@@ -805,7 +852,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
               context.shadowBlur = 18 + Math.sin(time / 73) * 5
               context.shadowColor = '#50d8ff'
               for (const [dx, dy] of [[-4, 0], [4, 0], [0, -4], [0, 4]]) {
-                sprite(context, charged, x + dx, y + dy, fighter.direction, time, false, scale, false, true)
+                sprite(context, charged, x + dx, y + dy, fighter.direction, time, false, scale, false, true, bossPose)
               }
               context.restore()
             }
@@ -829,15 +876,15 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
             const trails = agility ? [[-52, .27], [52, .19]] : [[-38 * fighter.direction, .43], [-78 * fighter.direction, .22]]
             for (const [distance, opacity] of trails) {
               context.globalAlpha = opacity * Math.sin(phase * Math.PI)
-              sprite(context, ghost, x + distance, y, fighter.direction, time, false, scale, false, true)
+              sprite(context, ghost, x + distance, y, fighter.direction, time, false, scale, false, true, bossPose)
             }
             context.restore()
           }
           const spriteDirection = spin && !animations?.Rotate && !animations?.Twirl && Math.floor(motionTime / 65) % 2 ?
             -fighter.direction : fighter.direction
           if (fighter.sanctuary) context.filter = 'sepia(1) saturate(2.3) brightness(1.45)'
-          sprite(context, readyClip(clip, variant?.animations), x + speedShift + (activeHit ? (activeHit.direction ?? 1) * 4 : 0),
-            y, spriteDirection, motionTime, false, scale, oneShot, true)
+          sprite(context, readyClip(clip, variant?.animations), x + speedShift + (activeHit && !fighter.boss ? (activeHit.direction ?? 1) * 4 : 0),
+            y, spriteDirection, motionTime, false, scale, oneShot, true, bossPose)
           context.restore()
           if (fighter.status === 'freeze') drawFrozenShell(context, particles, x, y, top, renderTime)
           if (!clip) label(context, fighter.name[0], x, y, 25)
@@ -908,7 +955,8 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           const age = faintAge
           context.save()
           context.globalAlpha = Math.max(0, 1 - age * 1.8)
-          if (age < .35) sprite(context, readyClip(clip, variant?.animations), x, y - age * 30, fighter.direction, time, false, scale, false, true)
+          if (age < .35) sprite(context, readyClip(clip, variant?.animations), x, y - age * 30, fighter.direction,
+            bossPose ? age * 1000 : time, false, scale, Boolean(bossPose), true, bossPose)
           context.fillStyle = '#eee2ff'
           context.shadowBlur = 14
           context.shadowColor = '#a26aff'

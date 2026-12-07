@@ -1,14 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { battleClip, bossDisplayScale, chooseBehavior, createCaptureQueue, showScene, sprite, spriteScale } from '../ui/sprites.js'
+import { battleClip, giantBossHeight, chooseBehavior, createCaptureQueue, showScene, sprite, spriteScale } from '../ui/sprites.js'
 
-test('Dynamax size follows the configured scale until the standing sprite reaches the source ceiling', () => {
-  const blastoise = { url: '/pmd/0009/Idle-Anim.png', width: 40, height: 40 }
-  const gigantamax = { url: '/pmd/0869-0063/Idle-Anim.png', width: 72, height: 184 }
-  assert.equal(bossDisplayScale(blastoise, null, 2, 1, 548), 6)
-  assert.equal(bossDisplayScale(blastoise, null, 4, 1, 548), 12)
-  assert.equal(bossDisplayScale(blastoise, null, 6, 1, 548) * blastoise.height, 496)
-  assert.equal(bossDisplayScale(gigantamax, blastoise, 4, 1, 548) * gigantamax.height, 480)
+test('raid bosses remain giant at the smallest scale and fit the source at the largest', () => {
+  assert.equal(giantBossHeight(445, 2), 445 * .66)
+  assert.equal(giantBossHeight(445), 445 * .76)
+  assert.equal(giantBossHeight(445, 6), 445 * .84)
+  assert.equal(giantBossHeight(975, 6), 560)
 })
 
 test('sprite loads retry after a temporary image failure', () => {

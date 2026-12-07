@@ -1,4 +1,4 @@
-import { battleClip, bossDisplayScale, drawBossLift, drawVineRoots, sprite, spriteScale, warmBattleSprites } from '/sprites.js'
+import { battleClip, giantBossHeight, drawBossLift, drawVineRoots, sprite, spriteScale, warmBattleSprites } from '/sprites.js'
 import { arena, battleRoster, battleManeuver, bossAttackLift, battleTeamSize, createBattle, createRoyalePreview, formAtLevel, hpColor, moveOptions, moves, movesFor, ultimateOptions } from './battle.js'
 import raidBosses from '/ui/raid-bosses.json' with { type: 'json' }
 import { maxLevel, ultimateLevel } from '/levels.js'
@@ -466,7 +466,7 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
       const clip = battleClip(animations, motion, actor.cast?.move.kind)
       const opacity = actor.hp ? 1 : Math.max(0, 1 - faintAge / .62)
       const drift = actor.hp ? 0 : 1 - Math.exp(-6 * faintAge)
-      const lifted = ultimate && ultimate.index !== actor.index && scene &&
+      const lifted = !actor.boss && ultimate && ultimate.index !== actor.index && scene &&
         (scene.visual === 'tornado' || scene.visual === 'telekinesis' && !scene.pulse)
       const previousX = previousPositions[actor.index] ?? actor.x
       const position = Math.abs(actor.x - previousX) > 100 ? actor.x : previousX + (actor.x - previousX) * fraction
@@ -474,7 +474,8 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
       const x = Math.min(arena.width - actor.margin, Math.max(actor.margin, orbit + drift * actor.knockback * .11))
       const maneuver = battleManeuver(actor, battle.time)
       const lane = localRoyale && battle.actors.length > 9 ? ((actor.index * 3 + Math.floor(actor.index / 3)) % 7 - 3) * 23 : 0
-      const scale = actor.boss && clip ? bossDisplayScale(battleClip(animations, 'Idle') ?? clip, null, 4, 1, arena.floor, true) : localRoyale && battle.actors.length > 9 ? 1.9 : 3
+      const scale = localRoyale && battle.actors.length > 9 ? 1.9 : 3
+      const bossPose = actor.boss ? { bossHeight: giantBossHeight(arena.floor), viewportWidth: arena.width, floor: arena.floor } : undefined
       const bossLift = bossAttackLift(actor, visualTime, ultimate)
       drawBossLift(ctx, x, arena.floor + lane, bossLift)
       const y = arena.floor + lane + drift * 19 - (lifted ? 64 + Math.sin(visualTime * 12 + actor.index) * 23 : 0) -
@@ -500,13 +501,14 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
         ctx.rotate((visualTime - (actor.danceUntil - 3)) * Math.PI * 4)
         ctx.translate(-x, -(y - 28))
       }
-      if (maneuver?.kind === 'dig') drawDigMound(ctx, x, y, battle.time)
-      else if (!sprite(ctx, clip, x, y, actor.direction, frameTime, frozen, scale, !actor.hp || hurt || !!actor.cast)) {
+      const digging = maneuver?.kind === 'dig'
+      if (digging) drawDigMound(ctx, x, y, battle.time)
+      if ((!digging || actor.boss) && !sprite(ctx, clip, x, y, actor.direction, frameTime, frozen, scale, !actor.hp || hurt || !!actor.cast, actor.boss, bossPose)) {
         text(actor.name.slice(0, 1), x, y + 5, 36, '#e7e0be')
       }
       ctx.restore()
       ctx.filter = 'none'
-      if (ultimate?.index === actor.index) {
+      if (ultimate?.index === actor.index && !actor.boss) {
         const pulse = .58 + Math.sin(visualTime * 16) * .18
         for (const offset of [-4, 4]) flashSprite(clip, x + offset, y, actor.direction, elapsed, pulse, '#78e9ff')
         sprite(ctx, clip, x, y, actor.direction, elapsed, false, 3, true)

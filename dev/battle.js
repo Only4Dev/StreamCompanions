@@ -752,6 +752,7 @@ const effectiveness = (actor, defender, move) => {
 }
 const secondaryChance = (actor, probability) => Math.min(1, (probability ?? 0) * (actor.abilities.has('serene-grace') ? abilityRules.sereneGrace : 1))
 const immune = { paralysis: ['electric'], freeze: ['ice'], sleep: ['grass'], poison: ['poison', 'steel'], burn: ['fire'] }
+const bossMovementControl = new Set(['sleep', 'freeze', 'flinch', 'root', 'pull'])
 const fieldDamage = {
   rain: { water: 1.5, fire: .5 }, sun: { fire: 1.5, water: .5 },
   electric: { electric: 1.2 }, grass: { grass: 1.2 }
@@ -1358,8 +1359,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   }
   const value = (actor, key) => (modifier(actor, key)?.amount ?? 0) + (modifier(actor, key, true)?.amount ?? 0)
   const controlScale = (actor, kind) => {
-    if (actor.boss && (stagedRaid ? ['sleep', 'freeze', 'flinch', 'root', 'pull'].includes(kind) :
-      controlRules.bossImmune.includes(kind))) return 0
+    if (actor.boss && (bossMovementControl.has(kind) || !stagedRaid && controlRules.bossImmune.includes(kind))) return 0
     if (kind !== 'pull' && activeScreen(actor, 'status')) return 0
     if (value(actor, 'brace') && ['pull', 'flinch', 'root'].includes(kind) || kind === 'pull' && value(actor, 'root')) return 0
     const state = actor.control
@@ -1748,7 +1748,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       Math.abs(a.x - center) - Math.abs(b.x - center)).slice(0, bossAreaLimit)
   }
   function canReceiveStatus(actor, kind) {
-    return Boolean(kind && !activeSynergy(actor, 'nurses') && (!actor.boss || stagedRaid || kind !== 'paralysis') && !value(actor, 'cleanse') && !(actor.sanctuaryUntil > time) && !activeScreen(actor, 'status') &&
+    return Boolean(kind && !activeSynergy(actor, 'nurses') && (!actor.boss || kind !== 'paralysis') && !value(actor, 'cleanse') && !(actor.sanctuaryUntil > time) && !activeScreen(actor, 'status') &&
       (kind !== 'sleep' || !actor.abilities.has('vital-spirit')) &&
       (!timedControl(kind) || controlScale(actor, kind)) &&
       !actors.some(ally => ally.hp > 0 && sameSquad(ally, actor) && ally.abilities.has('team-safeguard')))
@@ -2178,10 +2178,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
     if (move.ongoing && matchup && defender.hp) {
       defender.ongoing = { source: actor.index, kind: move.ongoing, next: time + 1, ends: time + (actor.heldItem === 'grip-claw' ? 6.1 : 4.1) }
-      if ((!defender.boss || stagedRaid) && move.ongoing === 'wrap' && !activeScreen(defender, 'status')) defender.slowUntil = defender.ongoing.ends
+      if (!defender.boss && move.ongoing === 'wrap' && !activeScreen(defender, 'status')) defender.slowUntil = defender.ongoing.ends
     }
-    if ((!defender.boss || stagedRaid) && move.slow && matchup && defender.hp && !activeScreen(defender, 'status')) defender.slowUntil = time + 4
-    if (defender.hp && matchup && move.confuse && !defender.confusion && !activeScreen(defender, 'status') &&
+    if (!defender.boss && move.slow && matchup && defender.hp && !activeScreen(defender, 'status')) defender.slowUntil = time + 4
+    if (!defender.boss && defender.hp && matchup && move.confuse && !defender.confusion && !activeScreen(defender, 'status') &&
         (move.confuseChance === undefined || random() < secondaryChance(actor, move.confuseChance))) {
       defender.confusion = { attempts: 0, ends: time + combatBalance.status.confusionSeconds }
     }
@@ -2273,7 +2273,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         actors.some(enemy => rivals(actor, enemy) && enemy.hp > 0 && enemy.abilities.has('pressure'))
       actor.pp[moveId] = Math.max(0, actor.pp[moveId] - (pressure ? 2 : 1))
     }
-    if (move.selfConfuse) actor.confuseAt = time + move.selfConfuse
+    if (move.selfConfuse && !actor.boss) actor.confuseAt = time + move.selfConfuse
     if (actor.confusion && !move.struggle) {
       if (random() < .1 + actor.confusion.attempts * .2) actor.confusion = null
       else {
@@ -2706,7 +2706,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     if (move.visual === 'chaotic-dance') {
       if (!scene.pulse++) {
         for (const target of actors) {
-          if (!target.hp || target === actor || target.danceReady > time) continue
+          if (!target.hp || target.boss || target === actor || target.danceReady > time) continue
           target.danceReady = time + 10
           target.danceUntil = time + move.duration
           target.confusion = { attempts: 0, ends: target.danceUntil + 10 }
@@ -2839,7 +2839,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         const seconds = controlDuration(target, 'pull', .4)
         if (seconds) target.knockback = (random() - .5) * 1600 * seconds / .4
       }
-      if (move.visual === 'telekinesis' && target.hp && !activeScreen(target, 'status')) target.confusion = { attempts: 0 }
+      if (move.visual === 'telekinesis' && !target.boss && target.hp && !activeScreen(target, 'status')) target.confusion = { attempts: 0 }
       if (move.visual === 'web' && target.hp) target.next = Math.max(target.next, time + .85)
     }
     scene.next = time + duration

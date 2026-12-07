@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.18
+
+- Keep all 50 raid bosses giant across their available animations, including Mega and Gigantamax forms.
+- Make raid bosses immune to knockback, forced movement and immobilizing effects while keeping taunts.
+
+
 ## 1.3.17
 
 - Balance Normal raids for five viewers with four prepared Pokémon each, without armor.

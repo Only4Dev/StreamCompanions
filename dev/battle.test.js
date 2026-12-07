@@ -218,7 +218,7 @@ test('raid stages end at 30 seconds even when an older duration is requested', (
   assert.equal(series.winner.boss, true)
 })
 
-test('raid bosses take burn, slow and seal but reject sleep and roots', () => {
+test('raid bosses take burn and seal but reject forced movement and movement control', () => {
   const boss = { ...example(9, 50), team: 'boss', boss: true, bossMoves: ['water', 'aquatail'] }
   const battle = createBattle([{ ...example(94, 50), team: 'party', viewerId: 'a' }, boss],
     { raid: true, stagedRaid: true, auto: false, random: () => .5 })
@@ -226,6 +226,7 @@ test('raid bosses take burn, slow and seal but reject sleep and roots', () => {
   source.x = 800
   target.x = 940
   assert.equal(battle.manual(0, 'gravityanchor'), false)
+  assert.equal(battle.manual(0, 'vinegrip'), false)
   assert.ok(battle.manual(0, 'hypnosis'))
   run(battle, 1)
   assert.notEqual(target.status?.kind, 'sleep')
@@ -234,11 +235,18 @@ test('raid bosses take burn, slow and seal but reject sleep and roots', () => {
   assert.equal(target.status?.kind, 'burn')
   assert.ok(battle.manual(0, 'string'))
   run(battle, 1)
-  assert.ok(target.slowUntil > battle.time)
+  assert.ok(!(target.slowUntil > battle.time))
+  assert.equal(target.x, 940)
+  assert.equal(target.knockback, 0)
   assert.ok(battle.manual(0, 'elementalseal'))
   run(battle, 1)
   assert.equal(battle.manual(1, 'water'), false)
   assert.ok(battle.manual(1, 'aquatail'))
+  run(battle, 1)
+  assert.notEqual(target.x, 940)
+  assert.ok(battle.manual(0, 'thunderwave'))
+  run(battle, 2)
+  assert.notEqual(target.status?.kind, 'paralysis')
 })
 
 test('every raid boss can use all of its own moves and ultimate', () => {
