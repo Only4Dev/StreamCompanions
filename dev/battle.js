@@ -914,14 +914,17 @@ export function createBatchedBattle(entries, options, { boss, intermission = 2.4
     round++
     const target = boss?.raidViewerTarget
     const slots = active.length / (Math.max(3, group.length) * battleTeamSize)
+    const hard = ['hard', 'expert'].includes(boss?.difficulty)
+    const normal = boss?.difficulty === 'medium'
+    const hpBudget = hard ? 2.4 : normal ? 1.5 : 1
     const partyFactor = target ? .75 + .25 * slots : Math.max(.25, slots)
-    const minimumViewers = boss?.difficulty === 'hard' ? 10 : boss?.difficulty === 'medium' ? 4 : 3
+    const minimumViewers = hard ? 10 : normal ? 5 : 3
     // Extra Pokémon cannot make up for missing viewers, especially in Hard raids.
     const missingViewers = Math.max(0, minimumViewers - group.length)
     const damageFactor = target ? Math.min(1, Math.sqrt(group.length / target)) * .23 ** missingViewers : 1
     const stagedBoss = boss?.raidStats ? { ...boss, raidStats: { ...boss.raidStats,
       damageReceivedScale: boss.raidStats.damageReceivedScale * .70 * damageFactor,
-      maxHp: Math.max(1, Math.round(boss.raidStats.maxHp * .15 * (boss.stageHpFactor ?? 1) * partyFactor)) } } : boss
+      maxHp: Math.max(1, Math.round(boss.raidStats.maxHp * .15 * hpBudget * (boss.stageHpFactor ?? 1) * partyFactor)) } } : boss
     const roundOptions = boss ? { raidDamageMultiplier: 3, raidHpPerViewer: 1.25, ...options,
       duration: options.raidStageSeconds ?? raidRoundSeconds, raid: true, stagedRaid: true } : options
     battle = createBattle(stagedBoss ? [...active, stagedBoss] : active, roundOptions)
@@ -1058,8 +1061,8 @@ export function raidTrainingFormation(teamCount, build, level, species) {
 }
 export function raidTrainingPosition(index) {
   const team = Math.floor(index / battleTeamSize)
-  const distance = [165, 345, 220, 320][index % battleTeamSize] + (team === 2 ? 80 : 0)
-  return arena.width / 2 + (team === 1 ? 1 : -1) * distance
+  const distance = [165, 345, 220, 320][index % battleTeamSize] + Math.floor(team / 2) * 80
+  return arena.width / 2 + (team % 2 ? 1 : -1) * distance
 }
 
 export function createRoyalePreview({ teamCount, level, seed, infinitePp, species, layout = 'open', format = 'royale', boss, raidBuild, raidOptions, onCombatEvent }) {
@@ -1195,9 +1198,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   })
 
   const armoredBoss = stagedRaid ? actors.find(actor => actor.boss && actor.raidArmor) : undefined
-  const defenderPressure = new Map()
-  let defenderRecovery = 0
-  if (armoredBoss) armoredBoss.raidArmorActive = true
+  if (armoredBoss) {
+    armoredBoss.raidArmorActive = true
+    armoredBoss.raidArmorHitsLeft = 48
+  }
 
   const introDuration = 1.55
   const introReveal = .95
@@ -1287,6 +1291,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   const teams = entries.some(entry => entry.team != null)
   const teamOf = actor => actor.team ?? actor.index
   function rivals(a, b) { return a !== b && teamOf(a) !== teamOf(b) }
+  const raidRivals = stagedRaid ? actors.map(actor => actors.filter(enemy => rivals(actor, enemy))) : null
   const viewerTeamOf = actor => actor.viewerId ?? teamOf(actor)
   const sameSquad = (a, b) => !rivals(a, b) && viewerTeamOf(a) === viewerTeamOf(b)
   const squads = new Map()
@@ -1410,16 +1415,17 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   const aimingAt = (enemy, ally) => enemy.cast?.move.power && enemy.cast.target === ally ||
     enemy.focusIndex === ally.index || enemy.intentIndex === ally.index
   function attacksOn(ally) {
-    const aimed = actors.flatMap(enemy => {
+    const aimed = []
+    for (const enemy of raidRivals?.[ally.index] ?? actors) {
       const cast = enemy.cast
-      if (!enemy.hp || !rivals(enemy, ally) || !cast || !(cast.move.power || cast.move.effect || cast.move.confuse || cast.move.tactical?.effect === 'root')) return []
+      if (!enemy.hp || !rivals(enemy, ally) || !cast || !(cast.move.power || cast.move.effect || cast.move.confuse || cast.move.tactical?.effect === 'root')) continue
       const { move } = cast
       const area = move.kind === 'area'
       const center = cast.warning?.x ?? (enemy.boss && cast.target ? cast.target.x : enemy.x)
-      return (area ? (!move.forwardArea || (ally.x - center) * enemy.direction >= 0) &&
+      if (area ? (!move.forwardArea || (ally.x - center) * enemy.direction >= 0) &&
         Math.abs(ally.x - center) <= move.reach + extraReach(ally) : cast.target === ally &&
-        distanceTo(enemy, ally) <= move.reach + 70 + extraReach(ally)) ? [move] : []
-    })
+        distanceTo(enemy, ally) <= move.reach + 70 + extraReach(ally)) aimed.push(move)
+    }
     for (const shot of projectiles) {
       const gap = (ally.x - shot.x) * shot.direction
       if (shot.move.power && rivals(shot.actor, ally) && gap > 0 && gap < 320 && time + gap / 720 <= shot.end) aimed.push(shot.move)
@@ -1428,7 +1434,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         (ultimate.target === ally || distanceTo(ultimate.actor, ally) <= ultimate.move.reach)) aimed.push(ultimate.move)
     return aimed
   }
-  const danger = target => attacksOn(target).length > 0 || actors.some(enemy => enemy.hp && rivals(enemy, target) &&
+  const danger = target => attacksOn(target).length > 0 || (raidRivals?.[target.index] ?? actors).some(enemy => enemy.hp && rivals(enemy, target) &&
     (aimingAt(enemy, target) && distanceTo(enemy, target) <= 450 || distanceTo(enemy, target) <= supportRules.awarenessRange))
   const healingPossible = actor => Math.max(value(actor, 'antiHeal'), zoneValue(actor, 'antiHealZone')) < .8
   const activeScreen = (actor, kind) => actor.screens?.[kind]?.until > time
@@ -1734,7 +1740,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     actors.some(ally => ally.hp > 0 && sameSquad(ally, actor) && ally.cast?.move.teamBarrier === kind)
   const boostBusy = actor => teamBoosts.get(viewerTeamOf(actor))?.until > time || actors.some(ally =>
     ally.hp > 0 && sameSquad(ally, actor) && ally.cast?.move.teamBoost)
-  const bossAreaLimit = 3
+  const bossAreaLimit = armoredBoss ? 6 : 3
   function areaTargets(actor, candidates, center) {
     if (!actor.boss) return candidates
     const focus = provoker(actor)?.index ?? actor.focusIndex
@@ -2049,7 +2055,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const boost = teamBoosts.get(viewerTeamOf(actor))
     const raidDamage = raidDamageScale(actor)
     const bossArea = stagedRaid && actor.boss && (move.ultimate || move.kind === 'area' || move.kind === 'pierce')
-    const raidStrike = stagedRaid && actor.boss ? bossArea ? .45 : 2.35 : 1
+    const hardBoss = stagedRaid && actor === armoredBoss
+    const raidStrike = hardBoss ? bossArea ? 1.35 : 3.4 : stagedRaid && actor.boss ? bossArea ? .45 : 2.35 : 1
     const bossDamage = (actor.raidStats ? actor.damageScale * (actor.enteredEnrage || actor.hp <= actor.maxHp * .2 ? 1.25 : 1) :
       actor.boss ? move.ultimate ? 1.28 : 1.24 : 1) * raidDamage * raidStrike
     const mark = modifier(defender, 'mark')
@@ -2075,7 +2082,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       actor.hp = Math.max(0, actor.hp - Math.ceil(damageHealth(actor) * .1))
       if (!actor.hp) faint(actor)
     }
-    if (bossArea && damage) damage = Math.min(damage, Math.max(1, Math.round(defender.maxHp * (move.ultimate ? .035 : .06))))
+    if (bossArea && damage) {
+      const maxHpFraction = move.ultimate ? (hardBoss ? .22 : .035) : (hardBoss ? .16 : .06)
+      damage = Math.min(damage, Math.max(1, Math.round(defender.maxHp * maxHpFraction)))
+    }
     if (damage && !move.struggle && ((defender.id === 778 && !defender.disguiseUsed) ||
         (defender.id === 875 && usesPhysical && !defender.iceFaceUsed))) {
       defender.formShieldHits = (defender.formShieldHits ?? 0) + 1
@@ -2115,6 +2125,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       defender.hp = Math.max(0, defender.hp - damage)
       const fraction = inflicted / defender.maxHp
       creditDamage(actor, defender, inflicted, move.name)
+      if (defender.raidArmorActive && inflicted > 0 && --defender.raidArmorHitsLeft === 0) {
+        defender.raidArmorActive = false
+        onCombatEvent?.({ kind: 'raid-armor-break', time, source: actor.index, target: defender.index })
+      }
       const hitBonus = move.count ? .5 : 1
       if (!move.ultimate) charge(actor, chargeRules.hit * hitBonus + fraction * chargeRules.hitFraction)
       charge(defender, move.ultimate ? fraction * chargeRules.ultimateReceivedFraction : chargeRules.received * hitBonus + fraction * chargeRules.receivedFraction)
@@ -2569,17 +2583,6 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const amount = Math.min(target.maxHp - target.hp, raw * (1 - penalty))
     target.hp += amount
     if (amount > 0) {
-      const pressure = defenderPressure.get(target) ?? 0
-      if (armoredBoss?.raidArmorActive && pressure > 0 && raw >= target.maxHp * .20 && !periodic && source !== target && sameSquad(source, target)) {
-        const recovered = Math.min(pressure, amount)
-        defenderPressure.set(target, pressure - recovered)
-        defenderRecovery += recovered / target.maxHp
-        if (defenderRecovery >= (armoredBoss.raidViewerTarget ? .24 : .50)) {
-          armoredBoss.raidArmorActive = false
-          defenderPressure.clear()
-          onCombatEvent?.({ kind: 'raid-armor-break', time, source: source.index, target: armoredBoss.index })
-        }
-      }
       onCombatEvent?.({ kind: 'heal', time, source: source.index, target: target.index, amount, move })
       if (amount >= 1) effects.push({ kind: 'heal-feedback', target: target.index, amount, periodic, at: time, expires: time + .9 })
     }
@@ -2858,13 +2861,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   }
 
   function raidArmorDamage(target, damage) {
-    return target.raidArmorActive && damage > 0 ? Math.max(1, Math.round(damage * .08)) : damage
+    return target.raidArmorActive && damage > 0 ? Math.max(1, Math.round(damage * .35)) : damage
   }
 
   function creditDamage(source, target, amount, move) {
-    if (armoredBoss?.raidArmorActive && source === armoredBoss && target.behaviour === 'defender' && amount > 0) {
-      defenderPressure.set(target, (defenderPressure.get(target) ?? 0) + amount)
-    }
     if (amount > 0) onCombatEvent?.({ kind: 'damage', time, source: source?.index ?? null, target: target.index, amount, move })
     if (!source || !rivals(source, target) || amount <= 0) return
     source.damageFraction = (source.damageFraction ?? 0) + amount / target.maxHp
@@ -3677,7 +3677,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
         const left = Math.min(prior, shot.x) - 25
         const right = Math.max(prior, shot.x) + 25
-        const contacts = shot.destination !== undefined ? [] : actors.filter(actor => actor.hp && rivals(shot.actor, actor) && !shot.evaded.has(actor.index) &&
+        const contacts = shot.destination !== undefined ? [] : (raidRivals?.[shot.actor.index] ?? actors).filter(actor => actor.hp && rivals(shot.actor, actor) && !shot.evaded.has(actor.index) &&
           (shot.focus === undefined || !actors[shot.focus]?.hp || actor.index === shot.focus) &&
           actor.x >= left - extraReach(actor) && actor.x <= right + extraReach(actor))
           .sort((a, b) => Math.abs(a.x - prior) - Math.abs(b.x - prior))

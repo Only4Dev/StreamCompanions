@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.17
+
+- Balance Normal raids for five viewers with four prepared Pokémon each, without armor.
+- Break Hard raid armor after 48 damaging hits and increase the pressure on tanks and healers.
+- Reduce combat processing and smooth position updates in OBS.
+- Deliver Legendary Rewards test alerts to connected browser sources.
+
 ## 1.3.16
 
 - Christmas defaults to December 5–31 on the public portal and in communities without a saved preference.

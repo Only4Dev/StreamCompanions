@@ -23,7 +23,8 @@ function renderBoss(boss, language) {
   raid.hidden = !boss
   fitSource()
   if (!boss) return
-  bossName.textContent = [boss.name, 'Dynamax', boss.difficulty, boss.armor && (language === 'en' ? 'Armored' : 'Blindado')].filter(Boolean).join(' · ')
+  const armor = boss.armorHitsLeft > 0 ? (language === 'en' ? 'Armor: ' : 'Armadura: ') + boss.armorHitsLeft : ''
+  bossName.textContent = [boss.name, 'Dynamax', boss.difficulty, armor].filter(Boolean).join(' · ')
   bossHealth.setAttribute('aria-label', boss.name)
   bossHealth.max = boss.maxHp
   bossHealth.value = boss.hp

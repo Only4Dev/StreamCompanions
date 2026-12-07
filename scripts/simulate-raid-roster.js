@@ -48,12 +48,14 @@ function teamFor(boss) {
     .map(entry => ({ entry, risk: Math.max(...boss.types.map(type => hasTypeAdvantage(type, entry.types))) }))
     .sort((a, b) => a.risk - b.risk)[0].entry
   const tankMoves = moveOptions(tank.id, tank.types, tank.final, maxLevel)
+  const tankAttack = counterEntry(tank.id, boss).selectedMoves[0]
   const healer = { ...simEntry(242, maxLevel, 0), selectedAbility: 'medical-expert', behaviour: 'support',
     selectedMoves: ['wish', 'healbeam', 'pollenpuff', 'helpinghand'], tmMoves: ['healbeam'], training: { hp: points, speed: points, supportPower: points } }
   return Array.from({ length: fixedViewers || boss.raidViewerTarget }, (_, viewer) => {
     const fighters = ranked.filter(entry => entry.id !== tank.id).slice(0, 4)
     const defender = { ...tank, behaviour: 'defender',
-      selectedMoves: ['taunt', 'followme', 'guard', 'lightscreen'].filter(key => tankMoves.includes(key)),
+      selectedMoves: ['taunt', 'followme', 'guard', 'lightscreen'].filter(key => tankMoves.includes(key))
+        .slice(0, 3).concat(tankAttack),
       training: { hp: points, defense: points, specialDefense: points } }
     const support = boss.difficulty === 'hard' ? [
       ...(['full', 'no-heals'].includes(roles) ? [defender] : []),
@@ -70,7 +72,8 @@ for (const bossConfig of roster.bosses) {
   if (selected.length && !selected.includes(id)) continue
   const boss = raidBossEntry(bossConfig)
   const entries = teamFor(boss)
-  const outcome = { wins: 0, hp: 0, seconds: 0, armorBreaks: 0, knockouts: 0 }
+  const outcome = { wins: 0, hp: 0, seconds: 0, armorBreaks: 0, armorSeconds: 0, knockouts: 0, bossDamage: 0, bossDamage30: 0, healing: 0 }
+  const timings = []
   for (let round = 0; round < rounds; round++) {
     let seed = (firstSeed + 17713 * round) >>> 0
     let firstDraw = true
@@ -81,17 +84,33 @@ for (const bossConfig of roster.bosses) {
       return roll ?? number
     }
     const raid = createBatchedBattle(entries, { ...options, random, raidStageSeconds: seconds, onCombatEvent(event) {
-      if (event.kind === 'raid-armor-break') outcome.armorBreaks++
+      if (event.kind === 'raid-armor-break') {
+        outcome.armorBreaks++
+        outcome.armorSeconds += event.time
+      }
+      if (event.kind === 'damage' && event.source === entries.length) {
+        outcome.bossDamage += event.amount
+        if (event.time <= 30) outcome.bossDamage30 += event.amount
+      }
+      if (event.kind === 'heal' && event.target !== entries.length) outcome.healing += event.amount
     } }, { boss })
     const battle = raid.battle
-    while (!battle.over) raid.step(1 / 60)
+    while (!battle.over) {
+      const start = performance.now()
+      raid.step(1 / 60)
+      timings.push(performance.now() - start)
+    }
     const defender = battle.actors.at(-1)
     outcome.wins += Number(defender.hp === 0)
     outcome.hp += defender.hp / defender.maxHp
     outcome.seconds += battle.time
     outcome.knockouts += battle.actors.filter(actor => !actor.boss && !actor.hp).length
   }
+  timings.sort((a, b) => a - b)
   console.log(JSON.stringify({ id, name: boss.name, difficulty: boss.difficulty, viewers: entries.length / 4, points, roll, roles, rounds, wins: outcome.wins,
-    armorBreaks: outcome.armorBreaks, hpLeft: +(100 * outcome.hp / rounds).toFixed(1),
+    armorBreaks: outcome.armorBreaks, armorSeconds: outcome.armorBreaks ? +(outcome.armorSeconds / outcome.armorBreaks).toFixed(2) : null,
+    bossDamage: Math.round(outcome.bossDamage / rounds), bossDamage30: Math.round(outcome.bossDamage30 / rounds),
+    healing: Math.round(outcome.healing / rounds), hpLeft: +(100 * outcome.hp / rounds).toFixed(1),
+    stepP99Ms: +timings[Math.floor(timings.length * .99)].toFixed(2),
     seconds: +(outcome.seconds / rounds).toFixed(2), knockouts: +(outcome.knockouts / rounds).toFixed(1) }))
 }

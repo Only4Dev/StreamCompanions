@@ -460,6 +460,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
   let renderingBattle = false
   let battleEndedAt
   let battleSnapshot
+  let previousBattleSnapshot
   let snapshotAt
   const species = new Map(catalog.map(entry => [entry.name, entry]))
   const dreepy = kind === 'companions' ? catalog.find(entry => Number(entry.id) === 885)?.normal?.animations : null
@@ -518,9 +519,12 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       const floor = companionFloor(height)
       const battle = state.battle
       if (battleSnapshot !== battle) {
-        if (battleSnapshot && battle.time < battleSnapshot.time) {
+        if (battleSnapshot && (battle.time < battleSnapshot.time || battle.duelRound !== battleSnapshot.duelRound)) {
           battlePositions.clear()
           defeats.clear()
+          previousBattleSnapshot = undefined
+        } else {
+          previousBattleSnapshot = battleSnapshot
         }
         battleSnapshot = battle
         snapshotAt = time
@@ -713,7 +717,14 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           battleClip(animations, fighter.motion)
         const start = battlePositions.get(index) ?? fighter.x
         const warped = renderTime - fighter.warpAt < .24
-        const x = warped ? fighter.x : start + (fighter.x - start) * Math.min(1, elapsed * 13)
+        const previousFighter = previousBattleSnapshot?.actors[index]
+        const sampleInterval = battle.time - previousBattleSnapshot?.time
+        const moving = fighter.motion === 'Walk' || fighter.motion === 'Run'
+        const predict = !warped && moving && previousFighter?.motion === fighter.motion &&
+          fighter.direction === previousFighter.direction && sampleInterval > 0 && sampleInterval <= .15
+        const projected = predict ? (fighter.x - previousFighter.x) / sampleInterval * ahead : 0
+        const targetX = Math.max(0, Math.min(width, fighter.x + Math.max(-60, Math.min(60, projected))))
+        const x = warped ? fighter.x : start + (targetX - start) * Math.min(1, elapsed * 13)
         battlePositions.set(index, x)
         const laneLift = battle.raid && !fighter.boss ? (index % 4) * 9 : 0
         const baseY = floor - laneLift - (fighter.flying && !fighter.boss ? 28 - Math.sin(time / 280 + index) * 5 : 0)
@@ -998,8 +1009,8 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         label(context, (state.bot?.language === 'en' ? 'Raid · ' : 'Incursión · ') + battle.raidDifficulty,
           width / 2, height * .22, 47, '#ffe7a6')
       }
-      if (battle.raidArmorActive && !battle.over) {
-        label(context, state.bot?.language === 'en' ? 'Armor active · Use strong heals on defenders' : 'Armadura activa · Usa curaciones fuertes en defensores',
+      if (battle.raidArmorHitsLeft > 0 && !battle.over) {
+        label(context, state.bot?.language === 'en' ? 'Armor · Hits left: ' + battle.raidArmorHitsLeft : 'Armadura · Golpes restantes: ' + battle.raidArmorHitsLeft,
           width / 2, height * .28, 26, '#a9dfff')
       }
       if (battle.challengeTitle && battle.time < 3) {
@@ -1022,6 +1033,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       renderingBattle = false
     }
     battleSnapshot = undefined
+    previousBattleSnapshot = undefined
     battlePositions.clear()
     defeats.clear()
     battleEndedAt = undefined

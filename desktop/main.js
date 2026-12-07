@@ -93,6 +93,26 @@ function validateRaidBosses(data) {
 }
 function migrateRaidRoster(data) {
   if (!Array.isArray(data?.bosses) || data.balanceVersion === defaultRaidBosses.balanceVersion) return data
+  if ([1, 2].includes(data.balanceVersion)) {
+    const previousHp = new Map(Object.entries({
+      6: 1.15, 25: .92, 869: .88, 'mega-charizard-x': .91, 'mega-65': 1.08, 'mega-80': .77,
+      'mega-142': .69, 'mega-229': .95, 'mega-254': 1.06, 'mega-303': .94, 'mega-308': .76,
+      'mega-310': .85, 'mega-334': .90, 'mega-354': .94, 'mega-359': .95, 'mega-428': .48,
+      'mega-475': .75, 'mega-530': .88, 'mega-604': .94, 'mega-670': .92, 'mega-701': .84
+    }))
+    if (data.balanceVersion === 1) {
+      previousHp.set('9', .68)
+      previousHp.set('mega-248', 1.08)
+      previousHp.set('mega-381', .68)
+    }
+    return { ...data, bosses: data.bosses.map(boss => {
+      if (!boss) return boss
+      const key = raidBossKey(boss)
+      if (!previousHp.has(key) || boss.stageHpFactor !== previousHp.get(key)) return boss
+      const stock = defaultRaidBosses.bosses.find(entry => raidBossKey(entry) === key)
+      return { ...boss, stageHpFactor: stock.stageHpFactor }
+    }) }
+  }
   const oldRotationIds = new Set(['raid-easy', 'raid-normal', 'raid-hard'])
   return { ...data, bosses: data.bosses.filter(boss => !oldRotationIds.has(boss?.id)).map(boss => {
     if (!boss) return boss
@@ -585,6 +605,14 @@ let checkpoint
 let stopSync
 let shopTimer
 const rewardSourceClients = new Set()
+
+function broadcastRewardAlert(alert) {
+  const event = 'data: ' + JSON.stringify(alert) + '\n\n'
+  for (const client of rewardSourceClients) {
+    if (client.writableLength < 65_536) client.write(event)
+    else client.destroy()
+  }
+}
 let shopDue = Infinity
 let shopBusy = false
 let shopSocket
@@ -883,13 +911,7 @@ async function pollShop() {
         ? legendaryRewardAlerts(receipt, progress.viewer(uniqueOrders[index].viewerId)?.displayName) : [])
       game.acknowledgeOrders(receipts.filter(receipt => received.includes(receipt.id)).map(({ id }) => id))
       persistGame()
-      for (const alert of alerts) {
-        const event = 'data: ' + JSON.stringify(alert) + '\n\n'
-        for (const client of rewardSourceClients) {
-          if (client.writableLength < 65_536) client.write(event)
-          else client.destroy()
-        }
-      }
+      for (const alert of alerts) broadcastRewardAlert(alert)
     }
   } catch (error) {
     if (!kickAbort.signal.aborted) console.warn('Could not sync shop:', error.message)
@@ -1596,7 +1618,7 @@ function previewAttack(params, now) {
 let sourcePreview
 let sourcePreviewTimer
 const battleResultDuration = 4500
-function launchBattlePreview(mode, species, source = false) {
+function launchBattlePreview(mode, species) {
   if (!['raid', 'team'].includes(mode)) return 400
   if (battleStarting || communityBattleActive()) return 409
   const names = new Map(manifest.species.map(item => [Number(item.id), item.name]))
@@ -1605,7 +1627,9 @@ function launchBattlePreview(mode, species, source = false) {
   if (mode === 'raid') {
     const boss = raidBosses.bosses.find(item => raidBossKey(item) === String(species) && names.has(item.species))
     if (!boss) return 404
-    const series = battleRules.createRoyalePreview({ teamCount: 3, level: 50,
+    const teamCount = ['hard', 'expert'].includes(boss.difficulty) ? Math.min(12, Math.max(10, boss.viewerTarget ?? 10)) :
+      boss.difficulty === 'medium' ? 5 : 3
+    const series = battleRules.createRoyalePreview({ teamCount, level: 50,
       seed: Math.floor(Math.random() * 2 ** 32), format: 'raid', boss: makeRaidBoss(boss),
       raidBuild: 'full', species: id => names.has(id) ? info(id, 50, 'party') : undefined,
       raidOptions: { ...raidBattleOptions(), ultimateChargePercent: game.config.ultimateChargePercent } })
@@ -1617,27 +1641,15 @@ function launchBattlePreview(mode, species, source = false) {
     battle = battleRules.createBattle([...left, ...right], { hpMultiplier: game.config.battleHpMultiplier,
       ultimateChargePercent: game.config.ultimateChargePercent })
   }
-  if (source) {
-    clearInterval(sourcePreviewTimer)
-    const preview = { kind: 'battle', battle, until: Date.now() + 45_000 }
-    sourcePreview = preview
-    sourcePreviewTimer = battleTicker(battle, () => {
-      if (communityBattleActive()) preview.until = 0
-      if (battle.over) preview.until = Math.min(preview.until, Date.now() + battleResultDuration)
-      if (battle.over || preview.until <= Date.now()) {
-        clearInterval(sourcePreviewTimer)
-      }
-    }, { runWhilePaused: true })
-    return 204
-  }
-  const current = { battle, finishedAt: 0 }
-  communityBattle = current
-  battleTimer = battleTicker(battle, () => {
-    if (communityBattle !== current) { clearInterval(battleTimer); return }
-    if (!battle.over) return
-    clearInterval(battleTimer)
-    current.finishedAt = Date.now()
-  })
+  clearInterval(sourcePreviewTimer)
+  const duration = mode === 'raid' ? game.config.raidDuration * 1000 + battleResultDuration : 45_000
+  const preview = { kind: 'battle', battle, until: Date.now() + duration }
+  sourcePreview = preview
+  sourcePreviewTimer = battleTicker(battle, () => {
+    if (communityBattleActive()) preview.until = 0
+    if (battle.over) preview.until = Math.min(preview.until, Date.now() + battleResultDuration)
+    if (battle.over || preview.until <= Date.now()) clearInterval(sourcePreviewTimer)
+  }, { runWhilePaused: true })
   return 204
 }
 
@@ -1648,7 +1660,7 @@ function publicBattle(battle, series) {
   return { over: battle.over, winner: winner?.ownerName || winner?.name,
     challengeTitle: battle.challengeTitle,
     raidDifficulty: raidDifficulties[battle.actors.find(actor => actor.boss)?.difficulty]?.[Number(bot.language === 'en')],
-    raidArmorActive: battle.actors.some(actor => actor.boss && actor.raidArmorActive),
+    raidArmorHitsLeft: battle.actors.find(actor => actor.raidArmorActive)?.raidArmorHitsLeft,
     ...(series && { duelRound: series.round, duelTotal: series.total, stagePhase: series.phase }),
     time: battle.time, raid: battle.raid, remaining: battle.remaining, megaIntro: battle.megaIntro, field: battle.field, effects: battle.effects,
     projectiles: battle.projectiles.map(({ x, origin, at, end, move, direction, actor, groundPulse }) => ({
@@ -1901,7 +1913,8 @@ function tickBattleSchedule() {
     const difficulty = raidDifficulties[queuedRaid.difficulty][Number(english)]
     const mega = megaForms[queuedRaid.megaForm]
     const name = mega ? megaName(mega) : manifest.species.find(item => Number(item.id) === queuedRaid.species).name
-    const groupHint = queuedRaid.viewerTarget ? (english ? ' · Suggested viewers: ' : ' · Viewers recomendados: ') + queuedRaid.viewerTarget : ''
+    const recommendedViewers = queuedRaid.difficulty === 'medium' ? Math.max(5, queuedRaid.viewerTarget ?? 5) : queuedRaid.viewerTarget
+    const groupHint = recommendedViewers ? (english ? ' · Suggested viewers: ' : ' · Viewers recomendados: ') + recommendedViewers : ''
     message = english ? name + ' · ' + difficulty + groupHint + ' · raid starts in 1 minute. Set your team for a ' + game.config.raidDuration + '-second fight.' :
       name + ' · dificultad ' + difficulty + groupHint + ' · incursión en 1 minuto. Prepara tu equipo para una pelea de ' + game.config.raidDuration + ' segundos.'
   }
@@ -2099,7 +2112,7 @@ const server = createServer(async (req, res) => {
       const raidBoss = battle?.raid && !battle.over ? battle.actors.find(actor => actor.boss) : undefined
       const boss = preview === 'raid' ? { name: 'Blastoise', difficulty: raidDifficulties.hard[Number(bot.language === 'en')], hp: 1474, maxHp: 2100, remaining: 89 } :
         !preview && raidBoss ? { name: raidBoss.bossForm?.startsWith('mega-stone-') ? megaName(megaForms[raidBoss.bossForm]) : raidBoss.name,
-          difficulty: raidDifficulties[raidBoss.difficulty]?.[Number(bot.language === 'en')], armor: raidBoss.raidArmorActive, hp: Math.ceil(raidBoss.hp), maxHp: raidBoss.maxHp, remaining: battle.remaining } : undefined
+          difficulty: raidDifficulties[raidBoss.difficulty]?.[Number(bot.language === 'en')], armorHitsLeft: raidBoss.raidArmorHitsLeft, hp: Math.ceil(raidBoss.hp), maxHp: raidBoss.maxHp, remaining: battle.remaining } : undefined
       const next = !preview && !active && !game.hasEncounter() && !game.fateWheel() && nextScheduledEvent(game.schedule())
       const english = bot.language === 'en'
       const nextEvent = next?.at ? { at: next.at, name: next.kind !== 'wild' ?
@@ -2229,9 +2242,13 @@ const server = createServer(async (req, res) => {
         if (body.length > 16384) throw new Error('Request too large')
       }
       const action = JSON.parse(body)
+      if (action.sourcePreview === 'rewards') {
+        broadcastRewardAlert({ kind: 'egg', name: bot.language === 'en' ? 'Test' : 'Prueba', reward: 'Rayquaza' })
+        return res.writeHead(204).end()
+      }
       if (['wild', 'summon', 'battle', 'knockouts', 'tiktok'].includes(action.sourcePreview)) {
         if (battleStarting || communityBattleActive() || game.hasEncounter() || game.fateWheel()) return res.writeHead(409).end()
-        if (action.sourcePreview === 'battle') return res.writeHead(launchBattlePreview('team', undefined, true)).end()
+        if (action.sourcePreview === 'battle') return res.writeHead(launchBattlePreview('team')).end()
         const featured = [25, 133, 258].map(id => manifest.species.find(entry => Number(entry.id) === id && entry.normal)?.name).filter(Boolean)
         const names = [...new Set([...featured, ...manifest.species.filter(entry => entry.normal).slice(0, 3).map(entry => entry.name)])].slice(0, 3)
         if (['wild', 'summon'].includes(action.sourcePreview) && !names.length) return res.writeHead(422).end()
@@ -2700,6 +2717,16 @@ app.whenReady().then(() => {
     }
   }
   for (const error of bootConfig.errors) console.warn(error)
+  const summonHandoff = join(profile, 'restore-summons-once.json')
+  try {
+    const handoff = JSON.parse(readFileSync(summonHandoff, 'utf8'))
+    if (handoff.version === app.getVersion() && handoff.platform === setup.platform) {
+      rmSync(summonHandoff)
+      logDiagnostic('summons_restored', { count: game.restoreSummons(handoff.summons) })
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.warn('Could not restore active summons:', error.message)
+  }
   if (savedProgress) persistGame()
   else game.setRunning(false)
   if (setup.platform !== 'demo' && safeStorage.isEncryptionAvailable()) {

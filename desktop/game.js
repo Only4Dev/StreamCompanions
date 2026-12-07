@@ -1057,6 +1057,21 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       return config.running === false || (!config.wildEnabled && !nextLegendary) || wildPaused || challenge || fate ? null : nextAt
     },
     nextWildName: () => nextLegendary,
+    restoreSummons(summons) {
+      if (!Array.isArray(summons) || config.running === false) return 0
+      const time = now()
+      let restored = 0
+      for (const summon of summons) {
+        const viewer = viewers.get(summon?.id)
+        if (!viewer || viewer.active || typeof summon.key !== 'string' || !Object.hasOwn(viewer.collection, summon.key) ||
+            !Number.isSafeInteger(summon.layer) || summon.layer < 1) continue
+        const { key, channel, layer: slot } = summon
+        viewer.active = { key, channel, layer: slot, expires: Number.MAX_SAFE_INTEGER, last: time }
+        layer = Math.max(layer, slot)
+        restored++
+      }
+      return restored
+    },
     chat(id, message, displayName, channel = 'local') {
       const result = chat(id, message, displayName, channel)
       notice = result

@@ -664,7 +664,7 @@ async function refresh() {
   const params = new URLSearchParams({ overlay: location.pathname.slice(1) })
   for (const key of ['preview', 'move', 'attacker', 'target', 'mega', 'run']) if (source.has(key)) params.set(key, source.get(key))
   const response = await fetch(panel ? '/state' : '/state?' + params,
-    panel ? undefined : { signal: AbortSignal.timeout(3000) })
+    panel ? undefined : { signal: AbortSignal.timeout(state?.battle && !state.battle.over ? 350 : 1500) })
   if (!response.ok) return
   state = await response.json()
   if (!panel && state.catalogVersion && state.catalogVersion !== catalogVersion) {
@@ -1157,7 +1157,7 @@ if (panel) {
       test.type = 'button'
       test.dataset.copy = kind === 'battle' ? 'sourceTestBattle' : 'sourceTest'
       test.onclick = async () => {
-        const response = kind === 'rewards' ? { ok: true } : await testAction({ sourcePreview: kind })
+        const response = await testAction({ sourcePreview: kind })
         const copy = labels[$('language').value]
         $('obs-status').textContent = response.ok ? copy.sourceTesting : copy.eventUnavailable
         if (!response.ok) return
@@ -1408,12 +1408,14 @@ function addRaidReward(reward) {
   list.append(row)
 }
 async function update() {
+  const started = performance.now()
   try {
     await refresh()
   } catch (error) {
     if (panel) throw error
   } finally {
-    setTimeout(update, !panel && state?.battle && !state.battle.over ? 50 : 500)
+    const interval = !panel && state?.battle && !state.battle.over ? 50 : 500
+    setTimeout(update, Math.max(5, interval - (performance.now() - started)))
   }
 }
 update()

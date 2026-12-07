@@ -107,9 +107,34 @@ test('automatic raids can select every available boss', () => {
   for (const [index, boss] of raidRoster.bosses.entries()) {
     const roll = (index + .5) / raidRoster.bosses.length
     assert.equal(randomRaidBoss(raidRoster.bosses, () => true, () => roll), boss)
+    assert.equal(boss.moves.length, 6, boss.name)
+    assert.equal(new Set(boss.moves).size, 6, boss.name)
+    assert.ok(boss.moves.every(id => moves[id] && !moves[id].ultimate), boss.name)
+    assert.ok(boss.moves.some(id => moves[id].power > 0), boss.name)
+    assert.ok(moves[boss.ultimate]?.ultimate, boss.name)
   }
   assert.equal(randomRaidBoss(raidRoster.bosses, boss => boss.species === 9, () => 0)?.species, 9)
   assert.equal(randomRaidBoss(raidRoster.bosses, () => false), undefined)
+})
+
+test('Hard raid armor breaks on the 48th damaging hit without healing', () => {
+  const hits = []
+  const attacker = { ...example(25, 50), team: 'party' }
+  const boss = { ...raidBossEntry(raidRoster.bosses.find(entry => entry.species === 9)) }
+  const battle = createBattle([attacker, boss], { auto: false, raid: true, stagedRaid: true,
+    random: () => .5, onCombatEvent: event => hits.push(event) })
+  const [fighter, defender] = battle.actors
+  fighter.x = defender.x - 40
+  for (let hit = 1; hit <= 49; hit++) {
+    assert.ok(battle.manual(0, 'tackle'))
+    run(battle, 1)
+    assert.equal(defender.raidArmorHitsLeft, Math.max(0, 48 - hit))
+    assert.equal(defender.raidArmorActive, hit < 48)
+  }
+  const damage = hits.filter(event => event.kind === 'damage')
+  assert.equal(damage.length, 49)
+  assert.ok(damage[48].amount > damage[47].amount)
+  assert.equal(hits.filter(event => event.kind === 'raid-armor-break').length, 1)
 })
 
 test('two royale pools of ten send their winners into one final duel', () => {

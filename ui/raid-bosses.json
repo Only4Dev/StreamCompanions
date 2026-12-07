@@ -1,5 +1,5 @@
 {
-  "balanceVersion": 1,
+  "balanceVersion": 3,
   "notes": "Every available boss can rotate. viewerTarget is the party size used for its starting HP budget. The timer and the difficulty-specific Mega Stone odds are independent of the HP roll.",
   "bosses": [
     {
@@ -80,7 +80,7 @@
         "damageReceivedScale": 4.9,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.92,
+      "stageHpFactor": 1.75,
       "viewerTarget": 4
     },
     {
@@ -107,7 +107,7 @@
         "damageReceivedScale": 5.7,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.68,
+      "stageHpFactor": 0.64,
       "viewerTarget": 10
     },
     {
@@ -135,7 +135,7 @@
         "damageReceivedScale": 4.2,
         "chipHp": 1300
       },
-      "stageHpFactor": 1.15,
+      "stageHpFactor": 1.95,
       "viewerTarget": 4
     },
     {
@@ -247,7 +247,7 @@
       },
       "id": "mega-charizard-x",
       "megaForm": "mega-stone-6-x",
-      "stageHpFactor": 0.91,
+      "stageHpFactor": 1.2,
       "viewerTarget": 5
     },
     {
@@ -276,7 +276,7 @@
         "damageReceivedScale": 4.9,
         "chipHp": 1300
       },
-      "stageHpFactor": 1.08,
+      "stageHpFactor": 0.47,
       "viewerTarget": 8
     },
     {
@@ -305,7 +305,7 @@
         "damageReceivedScale": 5.45,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.77,
+      "stageHpFactor": 0.51,
       "viewerTarget": 6
     },
     {
@@ -392,7 +392,7 @@
         "damageReceivedScale": 5.8,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.69,
+      "stageHpFactor": 0.46,
       "viewerTarget": 6
     },
     {
@@ -508,7 +508,7 @@
         "damageReceivedScale": 4.7,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.95,
+      "stageHpFactor": 1.89,
       "viewerTarget": 4
     },
     {
@@ -537,7 +537,7 @@
         "damageReceivedScale": 5.45,
         "chipHp": 1300
       },
-      "stageHpFactor": 1.08,
+      "stageHpFactor": 1.65,
       "viewerTarget": 11
     },
     {
@@ -566,7 +566,7 @@
         "damageReceivedScale": 4.45,
         "chipHp": 1300
       },
-      "stageHpFactor": 1.06,
+      "stageHpFactor": 1.95,
       "viewerTarget": 5
     },
     {
@@ -653,7 +653,7 @@
         "damageReceivedScale": 5,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.94,
+      "stageHpFactor": 1.19,
       "viewerTarget": 5
     },
     {
@@ -682,7 +682,7 @@
         "damageReceivedScale": 5.7,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.76,
+      "stageHpFactor": 0.51,
       "viewerTarget": 6
     },
     {
@@ -711,7 +711,7 @@
         "damageReceivedScale": 5.2,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.85,
+      "stageHpFactor": 1.56,
       "viewerTarget": 4
     },
     {
@@ -798,7 +798,7 @@
         "damageReceivedScale": 5,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.9,
+      "stageHpFactor": 0.82,
       "viewerTarget": 5
     },
     {
@@ -827,7 +827,7 @@
         "damageReceivedScale": 4.8,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.94,
+      "stageHpFactor": 0.98,
       "viewerTarget": 5
     },
     {
@@ -856,7 +856,7 @@
         "damageReceivedScale": 4.9,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.95,
+      "stageHpFactor": 1.88,
       "viewerTarget": 4
     },
     {
@@ -943,7 +943,7 @@
         "damageReceivedScale": 5.5,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.68,
+      "stageHpFactor": 0.60,
       "viewerTarget": 10
     },
     {
@@ -1001,7 +1001,7 @@
         "damageReceivedScale": 8.25,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.48,
+      "stageHpFactor": 0.32,
       "viewerTarget": 8
     },
     {
@@ -1059,7 +1059,7 @@
         "damageReceivedScale": 5.45,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.75,
+      "stageHpFactor": 0.5,
       "viewerTarget": 6
     },
     {
@@ -1117,7 +1117,7 @@
         "damageReceivedScale": 5.1,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.88,
+      "stageHpFactor": 1.66,
       "viewerTarget": 5
     },
     {
@@ -1175,7 +1175,7 @@
         "damageReceivedScale": 5,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.94,
+      "stageHpFactor": 1.58,
       "viewerTarget": 5
     },
     {
@@ -1204,7 +1204,7 @@
         "damageReceivedScale": 5.1,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.92,
+      "stageHpFactor": 1.15,
       "viewerTarget": 5
     },
     {
@@ -1262,7 +1262,7 @@
         "damageReceivedScale": 5.1,
         "chipHp": 1300
       },
-      "stageHpFactor": 0.84,
+      "stageHpFactor": 0.83,
       "viewerTarget": 5
     },
     {
