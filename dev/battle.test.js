@@ -2282,18 +2282,16 @@ test('Truant enforces recovery and Last Guard only counts distinct allies of the
   assert.deepEqual([...guard.fallenAllies], [ally.index])
 })
 
-test('raids triple player attack PP while support and recovery keep their limits and bosses have unlimited PP', () => {
-  for (const id of ['tackle', 'dragondarts', 'ultimate-dragon']) {
-    assert.equal(battleMovePp(moves[id], true, false), 3 * movePp(moves[id]), id)
+test('all moves have unlimited PP in raids and ordinary battles retain their PP limits', () => {
+  for (const id of ['tackle', 'dragondarts', 'ultimate-dragon', 'reflect', 'lightscreen', 'healpulse', 'recover', 'dragondance', 'revivebeam']) {
+    assert.equal(battleMovePp(moves[id], true, false), Infinity, id)
     assert.equal(battleMovePp(moves[id], true, true), Infinity, id)
     assert.equal(battleMovePp(moves[id], false, false), movePp(moves[id]), id)
   }
-  for (const id of ['reflect', 'lightscreen', 'healpulse', 'recover', 'dragondance', 'revivebeam']) {
-    assert.equal(battleMovePp(moves[id], true, false), movePp(moves[id]), id)
-  }
   const [player, boss] = createBattle([{ ...example(9, 45), team: 'party' },
     { ...example(149, 45), team: 'boss', boss: true }], { raid: true }).actors
-  assert.equal(player.ultimatePp, battleMovePp(moves[player.equippedUltimate], true, false))
+  assert.equal(player.ultimatePp, Infinity)
+  assert.ok(Object.values(player.pp).length && Object.values(player.pp).every(pp => pp === Infinity))
   assert.equal(boss.ultimatePp, Infinity)
 })
 
@@ -2393,7 +2391,7 @@ test('hard control diminishes across attackers and different moves, then resets'
   assert.equal(target.control.count, 1)
 })
 
-test('Gota Vital and PP restoration respect raid ownership and the tactical PP budget', () => {
+test('Gota Vital respects raid ownership and unlimited PP need no restoration', () => {
   const entries = [25, 19, 35, 39].map((id, index) => ({ ...example(id), team:'party', viewerId:index === 3 ? 'other' : 'same' }))
   const battle = createBattle([...entries, { ...example(9), boss:true, team:'boss' }], { auto:false, raid:true, random:() => .5 })
   const [healer, ally, member, stranger, boss] = battle.actors
@@ -2405,15 +2403,11 @@ test('Gota Vital and PP restoration respect raid ownership and the tactical PP b
   assert.ok(ally.hp / ally.maxHp > .63)
   assert.ok(member.hp / member.maxHp > .63)
   assert.equal(stranger.hp, previous)
-  ally.kit = ['tackle', 'energyrecycle']; ally.pp = { tackle:0, energyrecycle:0 }
-  assert.ok(battle.manual(0, 'energyrecycle'))
-  run(battle, .55)
-  assert.equal(ally.pp.tackle, 2)
-  assert.equal(ally.pp.energyrecycle, 0)
+  ally.kit = ['tackle']; ally.pp = { tackle: Infinity }
   assert.equal(battle.manual(0, 'energyrecycle'), false)
   assert.equal(battle.manual(0, 'gravityanchor'), false)
   assert.equal(boss.control, undefined)
-  assert.equal(battleMovePp(moves.lifedew, true, false), 15)
+  assert.equal(battleMovePp(moves.lifedew, false, false), 15)
 })
 
 test('tactical wall intercepts an enemy projectile on its path', () => {
@@ -2625,7 +2619,7 @@ test('powder moves apply area statuses and retain a bounded PP budget', () => {
     run(battle, 1)
     assert.equal(near.status?.kind, status)
     assert.equal(far.status, null)
-    assert.equal(battleMovePp(moves[id], true, false), 4)
+    assert.equal(battleMovePp(moves[id], false, false), 4)
   }
 })
 

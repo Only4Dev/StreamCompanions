@@ -2,7 +2,7 @@
 
 ## 1.3.21
 
-- Give raid bosses unlimited PP while keeping move cooldowns and ultimate charge.
+- Give all Pokémon unlimited PP during raids, including attacks, healing, support and ultimates. Keep move cooldowns and ultimate charge.
 - Reduce raid overtime enrage to 2% of base damage per second and show the actual bonus in the stream overlays.
 
 ## 1.3.20

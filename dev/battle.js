@@ -807,8 +807,7 @@ export function moveCooldown(move) {
   return move.cooldown ?? (move.kind === 'area' ? 3.4 : move.kind === 'guard' ? 4.5 : 1.1)
 }
 export const movePp = move => move.pp ?? (move.ultimate ? 2 : move.kind === 'support' ? 5 : 20)
-export const battleMovePp = (move, raid, boss) => boss ? Infinity : movePp(move) *
-  (raid && move.power > 0 && !move.teamBoost && move.kind !== 'support' ? combatBalance.raidAttackPpMultiplier : 1)
+export const battleMovePp = (move, raid, boss) => raid || boss ? Infinity : movePp(move)
 export const moveDamageClass = move => move.damageClass ?? (move.ultimate ? 'adaptive' : !move.power ? 'status' : move.kind === 'rush' ? 'physical' : 'special')
 export const moveElement = move => move.type ??
   ({ rain: 'water', sun: 'fire', hail: 'ice', sandstorm: 'rock', grass: 'grass', electric: 'electric' })[move.field] ??
@@ -1639,7 +1638,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       case 'cleanse': target.status = target.confusion = null; target.damageStatuses = {}; if (!duration) return; break
       case 'restorePp': {
         const id = offensive(target, null, true)[0]
-        if (id && !infinitePp && !target.boss) target.pp[id] = Math.min(amount, battleMovePp(moves[id], raid, false))
+        if (id && !raid && !infinitePp && !target.boss) target.pp[id] = Math.min(amount, movePp(moves[id]))
         return
       }
       case 'shield': target.teamShield = { hp: shieldCapacity(actor, target, amount), until: time + duration, kind: 'both' }; return
@@ -2251,7 +2250,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         (!force && (actor.next > time || actor.cooldowns[moveId] > time)) ||
         (move.ultimate && ((!force && (moveId !== actor.equippedUltimate || actor.ultimateCharge < 100)) ||
           (actor.boss ? actor.nextBossUltimate > time : actor.ultimatePp <= 0 || actor.level < ultimateLevel))) ||
-        (!force && actor.pp[moveId] === 0) || (move.heal && (!infinitePp && actor.recovered || actor.hp > actor.maxHp * .2))) return false
+        (!force && actor.pp[moveId] === 0) || (move.heal && (!raid && !infinitePp && actor.recovered || actor.hp > actor.maxHp * .2))) return false
     const targets = move.tactical ? tacticalTargets(actor, move, tacticalTarget, !force) : undefined
     const target = targets ? targets[0] : move.kind === 'support' ? supportTarget(actor, move, !force) :
       provoker(actor) ?? tacticalTarget ?? closest(actor)

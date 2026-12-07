@@ -33,10 +33,11 @@ for (const [id, base] of Object.entries(moves).sort(([a], [b]) => a.localeCompar
   if (move.struggle) category.push('sistema')
   if (!category.some(key => ['normal', 'firma', 'jefe', 'tm', 'tmAncestral', 'definitivo', 'sistema'].includes(key))) category.push('sinAsignar')
   for (const key of category) categories[key].push(id)
+  const raidPp = battleMovePp(move, true, false)
   attacks[id] = {
     nombre: move.name, descripcion: [info, ...effects].join(' · '), categorias: category, tipo: moveElement(move),
     clase: moveDamageClass(move), potenciaBase: move.power, pp: move.struggle ? null : movePp(move),
-    ppJugadorIncursion: move.struggle ? null : battleMovePp(move, true, false),
+    ppJugadorIncursion: move.struggle ? null : Number.isFinite(raidPp) ? raidPp : 'ilimitado',
     alcance: moveBaseReach(move), claseAlcance: rangeLabels[attackRangeClass(move)]?.[0] ?? null,
     recargaSegundos: move.ultimate ? null : moveCooldown(move),
     estado: move.effect ?? null, probabilidadEstado: move.effect ? move.chance ?? 0 : 0, duracionEstado: move.statusDuration,

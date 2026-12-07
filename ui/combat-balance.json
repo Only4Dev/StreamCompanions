@@ -65,7 +65,6 @@
     "ultimateReceivedFraction": 14
   },
   "stages": { "perStage": 0.10, "max": 5 },
-  "raidAttackPpMultiplier": 3,
   "abilities": {
     "angerPointStages": 2,
     "truantRecovery": 1,
