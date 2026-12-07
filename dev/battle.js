@@ -918,12 +918,10 @@ export function createBatchedBattle(entries, options, { boss, intermission = 2.4
     const normal = boss?.difficulty === 'medium'
     const hpBudget = hard ? 2.4 : normal ? 1.5 : 1
     const partyFactor = target ? .75 + .25 * slots : Math.max(.25, slots)
-    const minimumViewers = hard ? 10 : normal ? 5 : 3
-    // Extra Pokémon cannot make up for missing viewers, especially in Hard raids.
-    const missingViewers = Math.max(0, minimumViewers - group.length)
-    const damageFactor = target ? Math.min(1, Math.sqrt(group.length / target)) * .23 ** missingViewers : 1
     const stagedBoss = boss?.raidStats ? { ...boss, raidStats: { ...boss.raidStats,
-      damageReceivedScale: boss.raidStats.damageReceivedScale * .70 * damageFactor,
+      defense: Math.round(boss.raidStats.defense * .85),
+      specialDefense: Math.round(boss.raidStats.specialDefense * .85),
+      damageReceivedScale: boss.raidStats.damageReceivedScale * .70,
       maxHp: Math.max(1, Math.round(boss.raidStats.maxHp * .15 * .675 * hpBudget * (boss.stageHpFactor ?? 1) * partyFactor)) } } : boss
     const roundOptions = boss ? { raidDamageMultiplier: 3, raidHpPerViewer: 1.25, ...options,
       duration: options.raidStageSeconds ?? raidRoundSeconds, raid: true, stagedRaid: true } : options

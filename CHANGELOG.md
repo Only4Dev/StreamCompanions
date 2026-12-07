@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.23
+
+- Remove the raid damage penalty for groups below the recommended viewer count.
+- Lower raid boss Defense and Special Defense by 15% while retaining the existing HP budget per raid.
+
 ## 1.3.22
 
 - Let Pokémon perform ultimates simultaneously while other fighters continue to act.

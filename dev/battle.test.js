@@ -97,10 +97,34 @@ test('a roster boss budgets HP for its recommended group and keeps the independe
   const recommended = create(config.viewerTarget, 0)
   const strongRoll = create(config.viewerTarget, 1)
   assert.equal(small.maxHp, recommended.maxHp)
-  assert.ok(small.damageReceivedScale < recommended.damageReceivedScale)
+  assert.equal(small.damageReceivedScale, recommended.damageReceivedScale)
   assert.ok(Math.abs(strongRoll.maxHp / recommended.maxHp - 1.20 / 1.05) < .0001)
   assert.equal(strongRoll.damageReceivedScale, recommended.damageReceivedScale)
   assert.ok(recommended.raidArmorActive)
+})
+
+test('Metagross deals equal Steel damage to Alcremie with two or five viewers', () => {
+  const boss = raidBossEntry(raidRoster.bosses.find(entry => entry.species === 869))
+  function landHit(viewers, defenseStage) {
+    const entries = Array.from({ length: viewers }, (_, viewerId) => ({
+      ...simEntry(viewerId === 0 ? 376 : 143, 50, 0), training: { attack: 5 }, team: 'party', viewerId
+    }))
+    const { battle } = createBatchedBattle(entries, { auto: false, random: () => .5 }, { boss })
+    const metagross = battle.actors[0]
+    const alcremie = battle.actors.at(-1)
+    metagross.x = 800
+    alcremie.x = 900
+    alcremie.stages.defense = defenseStage
+    assert.equal(alcremie.maxHp, viewers === 2 ? 23_807 : 24_433)
+    assert.equal(alcremie.raidArmorActive, undefined)
+    assert.ok(battle.manual(0, 'ironhead'))
+    run(battle, 2)
+    return alcremie.maxHp - alcremie.hp
+  }
+  const damage = landHit(2, 0)
+  assert.ok(damage >= 100)
+  assert.equal(landHit(5, 0), damage)
+  assert.ok(landHit(2, -2) > damage)
 })
 
 test('automatic raids can select every available boss', () => {
