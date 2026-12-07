@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.21
+
+- Give raid bosses unlimited PP while keeping move cooldowns and ultimate charge.
+- Reduce raid overtime enrage to 2% of base damage per second and show the actual bonus in the stream overlays.
+
 ## 1.3.20
 
 - Let raids continue past their configured timer. The boss gains 5% of its base damage per overtime second.

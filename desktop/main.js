@@ -1662,7 +1662,7 @@ function publicBattle(battle, series) {
     raidDifficulty: raidDifficulties[battle.actors.find(actor => actor.boss)?.difficulty]?.[Number(bot.language === 'en')],
     raidArmorHitsLeft: battle.actors.find(actor => actor.raidArmorActive)?.raidArmorHitsLeft,
     ...(series && { duelRound: series.round, duelTotal: series.total, stagePhase: series.phase }),
-    time: battle.time, raid: battle.raid, remaining: battle.remaining, raidEnrageSeconds: battle.raidEnrageSeconds,
+    time: battle.time, raid: battle.raid, remaining: battle.remaining, raidEnragePercent: battle.raidEnragePercent,
     megaIntro: battle.megaIntro, field: battle.field, effects: battle.effects,
     projectiles: battle.projectiles.map(({ x, origin, at, end, move, direction, actor, groundPulse }) => ({
       x, origin, at, end, groundPulse, move: { type: move.type, effect: move.effect, visual: move.visual, animationProfile: move.animationProfile },
@@ -2112,7 +2112,7 @@ const server = createServer(async (req, res) => {
       const boss = preview === 'raid' ? { name: 'Blastoise', difficulty: raidDifficulties.hard[Number(bot.language === 'en')], hp: 1474, maxHp: 2100, remaining: 89 } :
         !preview && raidBoss ? { name: raidBoss.bossForm?.startsWith('mega-stone-') ? megaName(megaForms[raidBoss.bossForm]) : raidBoss.name,
           difficulty: raidDifficulties[raidBoss.difficulty]?.[Number(bot.language === 'en')], armorHitsLeft: raidBoss.raidArmorHitsLeft,
-          hp: Math.ceil(raidBoss.hp), maxHp: raidBoss.maxHp, remaining: battle.remaining, enrageSeconds: battle.raidEnrageSeconds } : undefined
+          hp: Math.ceil(raidBoss.hp), maxHp: raidBoss.maxHp, remaining: battle.remaining, enragePercent: battle.raidEnragePercent } : undefined
       const next = !preview && !active && !game.hasEncounter() && !game.fateWheel() && nextScheduledEvent(game.schedule())
       const english = bot.language === 'en'
       const nextEvent = next?.at ? { at: next.at, name: next.kind !== 'wild' ?

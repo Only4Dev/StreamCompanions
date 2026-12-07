@@ -18,7 +18,7 @@ export function randomRaidBoss(bosses, available, random = Math.random) {
 export function raidBossEntry(boss) {
   const [, , types] = battleSpecies(boss.species)
   return { id: boss.species, name: boss.name, types: megaForms[boss.megaForm]?.types ?? types, level: 50, team: 'raid-boss', boss: true, stageHpFactor: boss.stageHpFactor, raidViewerTarget: boss.viewerTarget, difficulty: boss.difficulty, raidArmor: ['hard', 'expert'].includes(boss.difficulty),
-    raidStats: { ...boss.stats, maxHp: 100_000 }, bossMoves: boss.moves, bossUltimate: boss.ultimate, bossUltimatePp: boss.ultimatePp, margin: 230 }
+    raidStats: { ...boss.stats, maxHp: 100_000 }, bossMoves: boss.moves, bossUltimate: boss.ultimate, margin: 230 }
 }
 
 export async function simulateMatchup({ fighters, rounds = 100, seed = 2026 }) {

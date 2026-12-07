@@ -807,8 +807,8 @@ export function moveCooldown(move) {
   return move.cooldown ?? (move.kind === 'area' ? 3.4 : move.kind === 'guard' ? 4.5 : 1.1)
 }
 export const movePp = move => move.pp ?? (move.ultimate ? 2 : move.kind === 'support' ? 5 : 20)
-export const battleMovePp = (move, raid, boss) => movePp(move) *
-  (raid && !boss && move.power > 0 && !move.teamBoost && move.kind !== 'support' ? combatBalance.raidAttackPpMultiplier : 1)
+export const battleMovePp = (move, raid, boss) => boss ? Infinity : movePp(move) *
+  (raid && move.power > 0 && !move.teamBoost && move.kind !== 'support' ? combatBalance.raidAttackPpMultiplier : 1)
 export const moveDamageClass = move => move.damageClass ?? (move.ultimate ? 'adaptive' : !move.power ? 'status' : move.kind === 'rush' ? 'physical' : 'special')
 export const moveElement = move => move.type ??
   ({ rain: 'water', sun: 'fire', hail: 'ice', sandstorm: 'rock', grass: 'grass', electric: 'electric' })[move.field] ??
@@ -1143,7 +1143,11 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   const raidOvertime = stagedRaid && entries.some(entry => entry.boss)
   const raidEnrageSeconds = () => raidOvertime && time + 1e-9 >= duration
     ? Math.max(0, Math.floor(time - duration + 1e-9)) : null
-  const raidEnrageDamage = () => 1 + (raidEnrageSeconds() ?? 0) * .05
+  const raidEnragePercent = () => {
+    const seconds = raidEnrageSeconds()
+    return seconds === null ? null : seconds * 2
+  }
+  const raidEnrageDamage = () => 1 + (raidEnragePercent() ?? 0) / 100
   const raidDamageScale = source => raid && source?.boss ? raidDamageMultiplier * raidEnrageDamage() : 1
   const activatedMegas = new Set()
   const megaQueue = []
@@ -1193,7 +1197,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       margin, x: clamp(150 + index * (arena.width - 300) / Math.max(1, entries.length - 1), margin, arena.width - margin),
       direction: index < entries.length / 2 ? 1 : -1, next: entry.boss ? .25 : .5 + index * .12,
       shield: 0, boosts: {}, stages: {}, fallenAllies: new Set(), status: null, knockback: 0, hurtUntil: 0, motion: 'Idle', motionSince: 0,
-      cast: null, dashUntil: 0, dashReady: 0, cooldowns: {}, ultimatePp: infinitePp && equippedUltimate ? Infinity : entry.boss ? entry.bossUltimatePp ?? 4 : equippedUltimate ? battleMovePp(moves[equippedUltimate], raid, false) : 0, ultimateCharge: 0,
+      cast: null, dashUntil: 0, dashReady: 0, cooldowns: {}, ultimatePp: equippedUltimate ?
+        (infinitePp ? Infinity : battleMovePp(moves[equippedUltimate], raid, entry.boss)) : 0, ultimateCharge: 0,
       hasUltimate: Boolean(equippedUltimate), equippedUltimate,
       kit, pp: Object.fromEntries(kit.filter(key => !moves[key].ultimate).map(key => {
         const move = moves[key]
@@ -1286,7 +1291,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     if (actor.heldItem !== 'sitrus-berry' || actor.berryUsed || actor.hp <= 0 || actor.hp > actor.maxHp * .2) return
     const recovery = actor.kit.find(key => moves[key].heal && actor.pp[key] > 0)
     if (actor.cast?.move.heal || !infinitePp && recovery && !actor.recovered && !immobilized(actor)) {
-      if (!actor.cast && !infinitePp && cast(actor, recovery, true)) actor.pp[recovery] = 0
+      if (!actor.cast && !infinitePp && cast(actor, recovery, true) && Number.isFinite(actor.pp[recovery])) actor.pp[recovery] = 0
       return
     }
     actor.berryUsed = true
@@ -1634,7 +1639,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       case 'cleanse': target.status = target.confusion = null; target.damageStatuses = {}; if (!duration) return; break
       case 'restorePp': {
         const id = offensive(target, null, true)[0]
-        if (id && !infinitePp) target.pp[id] = Math.min(amount, battleMovePp(moves[id], raid, target.boss))
+        if (id && !infinitePp && !target.boss) target.pp[id] = Math.min(amount, battleMovePp(moves[id], raid, false))
         return
       }
       case 'shield': target.teamShield = { hp: shieldCapacity(actor, target, amount), until: time + duration, kind: 'both' }; return
@@ -2273,7 +2278,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         targets: new Set(), origin: actor.x, direction: actor.direction }
       return true
     }
-    if (!force && !infinitePp && actor.pp[moveId] > 0) {
+    if (!force && Number.isFinite(actor.pp[moveId]) && actor.pp[moveId] > 0) {
       const pressure = !move.tactical && move.kind !== 'support' && !move.teamBarrier && !move.teamBoost &&
         actors.some(enemy => rivals(actor, enemy) && enemy.hp > 0 && enemy.abilities.has('pressure'))
       actor.pp[moveId] = Math.max(0, actor.pp[moveId] - (pressure ? 2 : 1))
@@ -3488,6 +3493,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     raid,
     get remaining() { return Math.max(0, roundEnd - time) },
     get raidEnrageSeconds() { return raidEnrageSeconds() },
+    get raidEnragePercent() { return raidEnragePercent() },
     get winner() { return winner },
     get over() { return over },
     get suddenDeath() { return suddenDeath },

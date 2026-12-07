@@ -223,7 +223,7 @@ test('staged raids keep fighting after their timer and end when one side is defe
   assert.equal(series.winner.boss, undefined)
 })
 
-test('raid enrage adds 5% base damage per second to strikes and area caps', () => {
+test('raid enrage adds 2% base damage per second to strikes and area caps', () => {
   function damageAfter(move, seconds, raidDamageMultiplier) {
     const events = []
     const battle = createBattle([
@@ -243,8 +243,8 @@ test('raid enrage adds 5% base damage per second to strikes and area caps', () =
   const regularEnraged = damageAfter('slash', 80, 1)
   const area = damageAfter('quake', 10, 100)
   const areaEnraged = damageAfter('quake', 80, 100)
-  assert.ok(Math.abs(regularEnraged - 2 * regular) <= 2)
-  assert.ok(Math.abs(areaEnraged - 2 * area) <= 2)
+  assert.ok(Math.abs(regularEnraged - 1.4 * regular) <= 2)
+  assert.ok(Math.abs(areaEnraged - 1.4 * area) <= 2)
 })
 
 test('raid bosses take burn and seal but reject forced movement and movement control', () => {
@@ -896,12 +896,12 @@ test('team support heals allies and area attacks cannot hurt them', () => {
   assert.ok(enemy.hp < enemy.maxHp)
 })
 
-test('boss-specific moves can hit a group and have their own ultimate PP', () => {
-  const battle = createBattle([{...example(9, 22), boss:true, team:'boss', bossMoves:['raidshellslam'], bossUltimate:'ultimate-water', bossUltimatePp:4},
+test('boss-specific moves can hit a group and have unlimited ultimate PP', () => {
+  const battle = createBattle([{...example(9, 22), boss:true, team:'boss', bossMoves:['raidshellslam'], bossUltimate:'ultimate-water'},
     {...example(19),team:'party'},{...example(20),team:'party'}], {auto:false,raid:true,random:()=>.5})
   const [boss, ...party] = battle.actors
   assert.deepEqual(boss.kit,['raidshellslam','ultimate-water'])
-  assert.equal(boss.ultimatePp,4)
+  assert.equal(boss.ultimatePp, Infinity)
   boss.x = 500
   party[0].x = 650
   party[1].x = 740
@@ -2282,19 +2282,38 @@ test('Truant enforces recovery and Last Guard only counts distinct allies of the
   assert.deepEqual([...guard.fallenAllies], [ally.index])
 })
 
-test('raids triple player attack PP while support, recovery and boss PP keep their limits', () => {
+test('raids triple player attack PP while support and recovery keep their limits and bosses have unlimited PP', () => {
   for (const id of ['tackle', 'dragondarts', 'ultimate-dragon']) {
     assert.equal(battleMovePp(moves[id], true, false), 3 * movePp(moves[id]), id)
-    assert.equal(battleMovePp(moves[id], true, true), movePp(moves[id]), id)
+    assert.equal(battleMovePp(moves[id], true, true), Infinity, id)
     assert.equal(battleMovePp(moves[id], false, false), movePp(moves[id]), id)
   }
   for (const id of ['reflect', 'lightscreen', 'healpulse', 'recover', 'dragondance', 'revivebeam']) {
     assert.equal(battleMovePp(moves[id], true, false), movePp(moves[id]), id)
   }
   const [player, boss] = createBattle([{ ...example(9, 45), team: 'party' },
-    { ...example(149, 45), team: 'boss', boss: true, bossUltimatePp: 4 }], { raid: true }).actors
+    { ...example(149, 45), team: 'boss', boss: true }], { raid: true }).actors
   assert.equal(player.ultimatePp, battleMovePp(moves[player.equippedUltimate], true, false))
-  assert.equal(boss.ultimatePp, 4)
+  assert.equal(boss.ultimatePp, Infinity)
+})
+
+test('Mega Camerupt keeps using STAB attacks after exceeding its old PP limit', () => {
+  const entry = raidBossEntry(raidRoster.bosses.find(boss => boss.id === 'mega-323'))
+  const casts = []
+  const battle = createBattle([{ ...example(143, 50), team: 'party' }, { ...entry, bossMoves: ['fireblast'] }], {
+    raid: true, stagedRaid: true, duration: 60, random: () => .5,
+    onCombatEvent: event => { if (event.kind === 'cast' && event.moveId === 'fireblast') casts.push(event.time) }
+  })
+  const [target, boss] = battle.actors
+  target.next = Infinity
+  target.hp = target.maxHp = 100_000_000
+  run(battle, 150)
+  const hpBefore = target.hp
+  run(battle, 30)
+  assert.ok(casts.length > movePp(moves.fireblast))
+  assert.ok(casts.at(-1) > 150)
+  assert.ok(target.hp < hpBefore)
+  assert.equal(boss.pp.fireblast, Infinity)
 })
 
 test('every move can emit a typed animation cue through the shared combat engine', () => {

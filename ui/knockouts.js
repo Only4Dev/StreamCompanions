@@ -30,8 +30,8 @@ function renderBoss(boss, language) {
   bossHealth.value = boss.hp
   bossPoints.textContent = boss.hp + ' / ' + boss.maxHp + (language === 'en' ? ' HP' : ' PS')
   const seconds = Math.ceil(boss.remaining)
-  raidTime.textContent = Number.isInteger(boss.enrageSeconds)
-    ? (language === 'en' ? 'Enrage' : 'Furia') + ' +' + boss.enrageSeconds * 5 + '%'
+  raidTime.textContent = Number.isInteger(boss.enragePercent)
+    ? (language === 'en' ? 'Enrage' : 'Furia') + ' +' + boss.enragePercent + '%'
     : Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 }
 
