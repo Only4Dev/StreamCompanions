@@ -1113,7 +1113,7 @@ export function createRoyalePreview({ teamCount, level, seed, infinitePp, specie
   return battle
 }
 
-export function createBattle(entries, { auto = true, random = Math.random, hpMultiplier = 1, duration = 60, raid = false,
+export function createBattle(entries, { auto = true, random = Math.random, hpMultiplier = 1, raid = false, duration = raid ? 60 : Infinity,
   stagedRaid = false, bodyCollision = !raid, raidDamageMultiplier = 1, raidBossBaseHpMultiplier = 1, raidHpPerViewer = 1, spreadFocus = false, infinitePp = false, ultimateChargePercent = 100, onMoveReward = () => {}, onCombatEvent } = {}) {
   let time = 0
   let winner = null
@@ -3759,7 +3759,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       const tied = timedOut ? ranked.filter(actor => Math.abs(actor.hp / actor.maxHp - ranked[0].hp / ranked[0].maxHp) < 1e-7) : []
       if (auto && !suddenDeath && (tied.length > 1 || alive.length === 0)) {
         suddenDeath = true
-        roundEnd = time + 25
+        if (Number.isFinite(duration)) roundEnd = time + 25
         const finalists = alive.length ? tied : actors.filter(actor => actor.faintedAt === time)
         for (const actor of alive) if (!finalists.includes(actor)) {
           actor.hp = 0

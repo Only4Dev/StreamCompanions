@@ -600,6 +600,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       config.raidRewards = rewards.filter(reward => !isRaidMegaStone(reward)).map(reward => ({ ...reward, chance: reward.chance ?? 100 }))
     },
     grantRaidRewards(viewerIds, bossDrops = [], replaceGlobalDrops = false, difficulty) {
+      const megaStoneRecipients = []
       const multiplier = difficulty === 'easy' ? .5 : ['hard', 'expert'].includes(difficulty) ? 2 : 1
       const rewards = [...(replaceGlobalDrops ? [] : config.raidRewards), ...bossDrops].filter(reward => !isRaidMegaStone(reward))
       const awardQuantity = amount => Math.floor(amount) + Number(amount % 1 > 0 && random() < amount % 1)
@@ -618,13 +619,13 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
           }
         }
         const viewer = viewers.get(viewerId)
-        if (viewer && roll(raidMegaStoneChance[difficulty] ?? 0)) {
-          this.grantAdmin({ viewerId, kind: 'material', item: rawMegaStone, amount: 1 })
-        }
+        if (viewer && roll(raidMegaStoneChance[difficulty] ?? 0) &&
+            this.grantAdmin({ viewerId, kind: 'material', item: rawMegaStone, amount: 1 })) megaStoneRecipients.push(viewerId)
         if (viewer && config.raidTmChance > 0 && random() * 100 < config.raidTmChance) {
           viewer.tmFragments = (viewer.tmFragments ?? 0) + awardQuantity(multiplier)
         }
       }
+      return megaStoneRecipients
     },
     setShopPrices(values, luckyBallSkin = config.luckyBallSkin) {
       const prices = normalizeShopPrices(values)

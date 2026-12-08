@@ -14,6 +14,9 @@ if (missing.length) throw new Error('Import missing regional sprites before buil
 module.exports = {
   ...build,
   files: [...build.files, { from: assets, to: 'pmd' }],
-  extraFiles: [{ from: 'dist/sprite-credits', to: '.', filter: ['SPRITE-CREDITS.md', 'SpriteCollab-LICENSE.md'] }],
+  extraFiles: [
+    { from: 'LICENSE', to: 'LICENSE' },
+    { from: 'dist/sprite-credits', to: '.', filter: ['SPRITE-CREDITS.md', 'SpriteCollab-LICENSE.md'] }
+  ],
   win: { signAndEditExecutable: false }
 }

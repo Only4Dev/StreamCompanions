@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.24
+
+- Let viewer battles continue until one fighter or team remains.
+- Gift Pokémon through the desktop Administration panel.
+- Announce Raw Mega Stone raid drops in Legendary Rewards and show each notice for ten seconds.
+
+
 ## 1.3.23
 
 - Remove the raid damage penalty for groups below the recommended viewer count.

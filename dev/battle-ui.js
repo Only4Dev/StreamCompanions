@@ -618,9 +618,12 @@ export function mountBattleLab({ catalog, mount, language, advanced = false }) {
     }
     const remaining = localRoyale ? new Set(battle.actors.filter(actor => actor.hp > 0 && !actor.boss).map(actor => actor.viewerId ?? actor.team)).size : 0
     if ((series ?? battle).over && localRoyale) pauseButton.disabled = true
+    const raidClock = !battle.raid ? '' : Number.isInteger(battle.raidEnragePercent)
+      ? ' · ' + (language() === 'es' ? 'Furia' : 'Enrage') + ' +' + battle.raidEnragePercent + '%'
+      : ' · ' + Math.ceil(battle.remaining) + ' s'
     const nextStatus = localRoyale ? (showWinner ? victory.lastElementChild.textContent + ' · ' + copy.victory :
       (battle.over ? copy.over : (language() === 'es' ? remaining + ' equipos activos' : remaining + ' active teams')) +
-      ' · ' + Math.ceil(battle.remaining) + ' s') : showWinner ? battle.winner.name + ' ' + copy.wins :
+      raidClock) : showWinner ? battle.winner.name + ' ' + copy.wins :
       battle.over && !battle.winner ? copy.over : battle.suddenDeath ? copy.sudden : isAuto ? copy.live : copy.manual
     const stage = series?.phase === 'raid' ? (language() === 'es' ? 'Tanda ' : 'Raid stage ') :
       series?.phase === 'pool' ? (language() === 'es' ? 'Grupo ' : 'Pool ') : (language() === 'es' ? 'Duelo ' : 'Duel ')

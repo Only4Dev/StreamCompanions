@@ -436,6 +436,10 @@ Object.assign(labels.en, { reloadGameData: 'Reload JSON from DATA', restoreGameD
 
 Object.assign(labels.es, { adminTab: 'Administración', adminGrantType: 'Recompensa', adminCandy: 'Caramelo Raro', adminHeld: 'Objeto equipable', adminItem: 'Objeto o Pokémon', adminAmount: 'Cantidad', adminGrant: 'Entregar', adminGame: 'Controles del juego', adminGranted: 'Recompensa entregada.', adminRejected: 'No se pudo entregar. Revisa el jugador, la cantidad y su inventario.', adminSpawned: 'Encuentro iniciado.' })
 Object.assign(labels.en, { adminTab: 'Administration', adminGrantType: 'Reward', adminCandy: 'Rare Candy', adminHeld: 'Held item', adminItem: 'Item or Pokémon', adminAmount: 'Quantity', adminGrant: 'Grant reward', adminGame: 'Game controls', adminGranted: 'Reward granted.', adminRejected: 'Could not grant the reward. Check the viewer, quantity and inventory.', adminSpawned: 'Encounter started.' })
+labels.es.adminPokemon = 'Pokémon de regalo'
+labels.en.adminPokemon = 'Gift Pokémon'
+labels.es.chooseGiftPokemon = 'Elige un Pokémon'
+labels.en.chooseGiftPokemon = 'Choose a Pokémon'
 
 labels.es.portalHolidays = 'Navidad en el portal · Del 5 al 31 de diciembre'
 labels.en.portalHolidays = 'Christmas on the portal · December 5–31'
@@ -811,11 +815,20 @@ if (panel) {
     const kind = adminGrant.elements.kind.value
     const en = $('language').value === 'en'
     const choices = kind === 'balls' ? [['normal', 'Poké Ball'], ['great', en ? 'Great Ball' : 'Super Ball'], ['ultra', 'Ultra Ball'], ['master', 'Master Ball']] :
-      kind === 'held' ? Object.entries(shopItems).filter(([, product]) => product.held).map(([id, product]) => [id, product.names[Number(en)]]) : []
-    adminGrant.elements.namedItem('item').replaceChildren(...choices.map(([id, name]) => new Option(name, id)))
+      kind === 'held' ? Object.entries(shopItems).filter(([, product]) => product.held).map(([id, product]) => [id, product.names[Number(en)]]) :
+      kind === 'pokemon' ? catalog.flatMap(({ name, normal, shiny }) =>
+        normal && !shiny ? [[name, name]] : [[name, name], [name + ' ✦', name + ' ✦']])
+        .sort(([, a], [, b]) => a.localeCompare(b)) : []
+    const item = adminGrant.elements.namedItem('item')
+    item.replaceChildren(...choices.map(([id, name]) => new Option(name, id)))
+    if (kind === 'pokemon') {
+      item.prepend(new Option(labels[$('language').value].chooseGiftPokemon, '', true, true))
+    }
+    item.required = choices.length > 0
     $('admin-item-label').hidden = !choices.length
     const amount = adminGrant.elements.amount
-    amount.max = kind === 'money' ? '1000000' : kind === 'held' ? '1' : '999'
+    amount.max = kind === 'money' ? '1000000' : ['held', 'pokemon'].includes(kind) ? '1' : '999'
+    amount.readOnly = kind === 'pokemon'
     if (Number(amount.value) > Number(amount.max)) amount.value = amount.max
   }
   adminGrant.elements.kind.addEventListener('change', replaceChoices)
@@ -1168,7 +1181,8 @@ if (panel) {
           }
           void updateSource()
         } else surface.src = address.value + (kind === 'rewards' ? '&preview=1' : '')
-        previewCloseTimer = setTimeout(closeSourcePreview, kind === 'battle' ? 45_500 : ['wild', 'summon'].includes(kind) ? 30_500 : 12_800)
+        const previewDuration = { battle: 45_500, wild: 30_500, summon: 30_500, rewards: 34_500 }
+        previewCloseTimer = setTimeout(closeSourcePreview, previewDuration[kind] ?? 12_800)
       }
       row.append(test)
     }

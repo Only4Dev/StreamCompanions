@@ -15,6 +15,22 @@ const run = (battle, seconds) => {
   for (let i = 0; i < seconds * 30; i++) battle.step(1 / 30)
 }
 
+test('viewer battles continue past 60 seconds until only one team or fighter remains', () => {
+  for (const entries of [[example(25), example(19)], [
+    { ...example(25), team: 'a' }, { ...example(19), team: 'b' }
+  ]]) {
+    const battle = createBattle(entries, { random: () => .5 })
+    for (const actor of battle.actors) actor.next = 100
+    run(battle, 65)
+    assert.equal(battle.over, false)
+    assert.equal(battle.suddenDeath, false)
+    battle.actors[1].hp = 0
+    battle.step(1 / 30)
+    assert.equal(battle.over, true)
+    assert.equal(battle.winner, battle.actors[0])
+  }
+})
+
 test('six viewers play five consecutive duels with fresh teams of four', () => {
   const entries = Array.from({ length: 6 }, (_, team) =>
     [25, 19, 122, 6].map(id => ({ ...example(id), team, viewerId: 'team-' + team, speciesKey: String(id) }))).flat()
@@ -1491,7 +1507,7 @@ test('random preview picks stages at 16 and 31 while retaining the family learns
 })
 
 test('a timeout starts one sudden-death rematch between the survivors', () => {
-  const battle = createBattle([example(19, 1), example(19, 1)], { random: () => 0 })
+  const battle = createBattle([example(19, 1), example(19, 1)], { duration: 60, random: () => 0 })
   battle.actors.forEach(actor => { actor.next = 100 })
   run(battle, 60.1)
   assert.equal(battle.suddenDeath, true)
@@ -1502,7 +1518,7 @@ test('a timeout starts one sudden-death rematch between the survivors', () => {
 })
 
 test('timeout awards the round to the healthier Pokémon and actor margins stop movement', () => {
-  const battle = createBattle([{ ...example(19, 1), margin: 155 }, example(19, 1)], { random: () => .5 })
+  const battle = createBattle([{ ...example(19, 1), margin: 155 }, example(19, 1)], { duration: 60, random: () => .5 })
   const [leader, rival] = battle.actors
   leader.knockback = -2700
   leader.next = rival.next = 200

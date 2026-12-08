@@ -25,7 +25,7 @@ import { spriteScale } from '../ui/sprites.js'
 import { specialEncounterTag } from '../ui/capture-rates.js'
 import { projectLinks } from '../ui/about.js'
 import { hasAppArchive, stageUpdate } from './install-update.js'
-import { legendaryRewardAlerts } from './legendary-rewards.js'
+import { legendaryRewardAlerts, raidMegaStoneAlert } from './legendary-rewards.js'
 import { checkForUpdate } from './update-check.js'
 import { evolutionParent, isFirstStage } from '../ui/evolution.js'
 
@@ -1838,9 +1838,10 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
     if (raidBoss) {
       const earned = series.rewardedViewers.filter(id => !current.rewarded.has(id))
       if (earned.length) {
-        game.grantRaidRewards(earned, raidBoss.dropTable, raidBoss.replaceGlobalDrops, raidBoss.difficulty)
+        const stoneRecipients = game.grantRaidRewards(earned, raidBoss.dropTable, raidBoss.replaceGlobalDrops, raidBoss.difficulty)
         for (const id of earned) current.rewarded.add(id)
         persistGame()
+        for (const id of stoneRecipients) broadcastRewardAlert(raidMegaStoneAlert(progress.viewer(id)?.displayName))
       }
     }
     if (!(series ?? battle).over) return

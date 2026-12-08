@@ -414,7 +414,7 @@ test('difficulty scales configured drops and rolls one Mega Stone at the fixed o
         config: { raidTmChance: 0, raidRewards: [oldStoneDrop] }, viewers: { A: { collection: {} } }
       } })
       game.setRaidRewards([{ kind: 'money', amount: 100 }, { kind: 'candy', amount: 2 }, oldStoneDrop])
-      game.grantRaidRewards(['A', 'A'], [oldStoneDrop], false, difficulty)
+      assert.deepEqual(game.grantRaidRewards(['A', 'A'], [oldStoneDrop], false, difficulty), stones ? ['A'] : [])
       const { A } = game.progress().viewers
       assert.equal(A.pokeDollars, money)
       assert.equal(A.rareCandies, candy)
