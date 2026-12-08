@@ -57,7 +57,9 @@ Después de importar los sprites, genera la carpeta portable con `npm.cmd run di
 
 El progreso se guarda en SQLite en la app del streamer y se sincroniza con el portal. **Desvincular** conserva el progreso. **Eliminar mis datos** borra la cuenta, sus conexiones y los datos del juego.
 
-Stream Companions es un proyecto fan no comercial de [Only4Dev](https://github.com/Only4Dev). Pokémon y sus recursos pertenecen a sus respectivos titulares. La licencia del código propio está pendiente. [Licencia de SpriteCollab](https://github.com/PMDCollab/SpriteCollab/blob/master/LICENSE.md) · [Sprites de PokéAPI](https://github.com/PokeAPI/sprites)
+La [licencia MIT](LICENSE) cubre el código y la documentación originales sobre los que Only4Dev tiene derechos. Consulta los [avisos de terceros](THIRD_PARTY_NOTICES.md) para conocer las licencias de dependencias y recursos, y el estado de las contribuciones anteriores.
+
+Stream Companions es un proyecto fan no oficial y no comercial mantenido por [Only4Dev](https://github.com/Only4Dev). Los nombres, personajes, diseños, marcas, sprites, imágenes, sonidos y demás materiales de Pokémon y de terceros conservan sus derechos respectivos. La licencia MIT del proyecto otorga permisos sobre el código que cubre. Los paquetes descargables contienen componentes con otras licencias y recursos cuyo permiso de redistribución aún no se ha verificado.
 
 ## Limitaciones conocidas
 

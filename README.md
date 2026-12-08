@@ -62,7 +62,9 @@ Unlinking a platform preserves progress. **Delete my data** removes the Stream C
 
 ## Credits and license
 
-Stream Companions is a noncommercial fan project by [Only4Dev](https://github.com/Only4Dev). Pokémon and its characters, trademarks, and assets belong to their respective rights holders. This project is unofficial and unaffiliated with them. The license for the project's own source code is pending. [SpriteCollab credits and license](https://github.com/PMDCollab/SpriteCollab/blob/master/LICENSE.md) · [PokéAPI sprites](https://github.com/PokeAPI/sprites)
+The [MIT License](LICENSE) covers original code and documentation for which Only4Dev holds the rights. See [Third-Party Notices](THIRD_PARTY_NOTICES.md) for dependencies, resources and earlier contributions whose licensing still needs confirmation.
+
+Stream Companions is an unofficial, noncommercial fan project maintained by [Only4Dev](https://github.com/Only4Dev). Pokémon names, characters, designs, trademarks, sprites, images, sounds and other third-party materials remain subject to their respective rights. The project's MIT license grants rights to its covered code. Downloadable builds contain separately licensed components and assets whose redistribution rights have not all been verified.
 
 ## Known issues
 
