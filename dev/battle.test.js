@@ -289,6 +289,43 @@ test('staged raids keep fighting after their timer and end when one side is defe
   assert.equal(series.winner.boss, undefined)
 })
 
+test('hard Blastoise cannot one-shot a full-health trained defender with both cannons', () => {
+  const boss = raidRoster.bosses.find(row => row.species === 9 && row.difficulty === 'hard')
+  const events = []
+  const battle = createBattle([
+    { ...simEntry(213, 50, 10), team: 'party', behaviour: 'defender', selectedMoves: ['taunt', 'rockslide'], selectedAt: 50,
+      training: { hp: 25, defense: 25, specialDefense: 25 } },
+    raidBossEntry(boss)
+  ], { raid: true, stagedRaid: true, auto: false, random: () => .5, raidDamageMultiplier: 10,
+    onCombatEvent: event => events.push(event) })
+  const [tank, attacker] = battle.actors
+  assert.equal(tank.behaviour, 'defender')
+  tank.x = 1000
+  attacker.x = 960
+  assert.ok(battle.manual(1, 'raidcannons'))
+  run(battle, 5)
+  const hits = events.filter(event => event.kind === 'damage' && event.source === 1)
+  assert.ok(hits.length > 0)
+  assert.ok(hits.every(event => event.amount <= Math.floor(tank.maxHp * .85 / 2)))
+  assert.ok(tank.hp >= tank.maxHp * .15)
+})
+
+test('a raid boss can damage another rival when its current focus is immune', () => {
+  const events = []
+  const battle = createBattle([
+    { ...example(92), team: 'party' }, { ...example(19), team: 'party' },
+    { ...example(143), team: 'boss', boss: true, bossMoves: ['tackle'] }
+  ], { raid: true, stagedRaid: true, random: () => .5, onCombatEvent: event => events.push(event) })
+  const [immune, rival, boss] = battle.actors
+  immune.x = 980
+  rival.x = 970
+  boss.x = 900
+  boss.focusIndex = immune.index
+  immune.next = rival.next = 99
+  run(battle, 3)
+  assert.ok(events.some(e => e.kind === 'damage' && e.source === boss.index && e.target === rival.index))
+})
+
 test('raid enrage adds 2% base damage per second to strikes and area caps', () => {
   function damageAfter(move, seconds, raidDamageMultiplier) {
     const events = []

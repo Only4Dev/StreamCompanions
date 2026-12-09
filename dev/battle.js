@@ -2077,7 +2077,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const raidDamage = raidDamageScale(actor)
     const bossArea = stagedRaid && actor.boss && (move.ultimate || move.kind === 'area' || move.kind === 'pierce')
     const hardBoss = stagedRaid && actor === armoredBoss
-    const raidStrike = hardBoss ? bossArea ? 1.35 : 3.4 : stagedRaid && actor.boss ? bossArea ? .45 : 2.35 : 1
+    const raidStrike = bossArea ? hardBoss ? 1.35 : .45 : 1
     const bossDamage = (actor.raidStats ? actor.damageScale * (actor.enteredEnrage || actor.hp <= actor.maxHp * .2 ? 1.25 : 1) :
       actor.boss ? move.ultimate ? 1.28 : 1.24 : 1) * raidDamage * raidStrike
     const mark = modifier(defender, 'mark')
@@ -2107,6 +2107,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     if (bossArea && damage) {
       const maxHpFraction = move.ultimate ? (hardBoss ? .22 : .035) : (hardBoss ? .16 : .06)
       damage = Math.min(damage, Math.max(1, Math.round(defender.maxHp * maxHpFraction * overtimeDamage)))
+    }
+    if (stagedRaid && actor.boss && !bossArea && defender.behaviour === 'defender' && damage) {
+      // Budget the whole attack, including its projectiles, against a tank's maximum health.
+      damage = Math.min(damage, Math.max(0, Math.floor(defender.maxHp * .85 / (move.maxCount ?? move.count ?? 1))))
     }
     if (damage && !move.struggle && ((defender.id === 778 && !defender.disguiseUsed) ||
         (defender.id === 875 && usesPhysical && !defender.iceFaceUsed))) {
@@ -3351,7 +3355,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         sameSquad(actor, ally) && ally.cast?.target === target && ally.cast.move.effect === move.effect) &&
         !projectiles.some(shot => sameSquad(actor, shot.actor) && shot.move.effect === move.effect &&
           (target.x - shot.x) * shot.direction > 0 && time + Math.abs(target.x - shot.x) / 720 <= shot.end)
-      const alternate = !actor.boss && !provoker(actor) && !move.ultimate && !move.struggle &&
+      const alternate = !provoker(actor) && !move.ultimate && !move.struggle &&
         (!hasMatchup(enemy) || !move.power && move.effect && !wantsStatus(enemy)) ?
         closest(actor, target => hasMatchup(target) && (move.power || wantsStatus(target)) &&
           distanceTo(actor, target) <= moveReach(actor, move) + extraReach(target)) : undefined
@@ -3393,8 +3397,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       const comboScore = boxing && (move.boxing === 'chase' && !actor.boxingCombo.chased ||
         move.boxing === 'comet' && actor.boxingCombo.chased) ? 100 : 0
       const roleBonus = singleTargetBonus + comboScore + (gripFollow && isMelee(move) ? 95 : 0) + (mixedAdvance && isMelee(move) ? 32 : 0) + (move.breakScreens && hasShield(target) ? 45 : 0)
-      if (actor.behaviour === 'support' && ready && move.power && !move.ultimate && !move.struggle && matchup > 0 &&
-          target === enemy && targetDistance > moveReach(actor, move) && targetDistance - moveReach(actor, move) <= supportRules.attackSortie &&
+      if ((actor.boss || actor.behaviour === 'support') && ready && move.power && !move.ultimate && !move.struggle && matchup > 0 &&
+          target === enemy && targetDistance > moveReach(actor, move) &&
+          (actor.boss || targetDistance - moveReach(actor, move) <= supportRules.attackSortie) &&
           (!offensiveApproach || score > offensiveApproach.score)) offensiveApproach = { score }
       if (!(mixedAdvance && roleRanged(move) && !move.ultimate) &&
           targetDistance <= moveReach(actor, move) && ready && score + areaBonus + roleBonus > bestScore) {

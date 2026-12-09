@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.27
+
+- Use the standard damage formula for direct raid hits and protect defenders against full-health knockouts from one direct attack.
+- Let raid bosses close into attack range or hit another valid opponent when their current focus is immune.
+
 ## 1.3.26
 
 - Edit shop prices and gameplay rules while the game is stopped. Publish the saved settings when play starts.
