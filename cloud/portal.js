@@ -757,7 +757,7 @@ export async function portal(request, url, env, ctx) {
       let cards = Array.from(grid.children);
       const patches = document.querySelector('[data-dex-patches]');
       const language = document.documentElement.lang === 'en' ? 'en' : 'es';
-      const asset = '/assets/portal-static-v1/dex-' + language + '.html';
+      const asset = '/assets/portal-static-v2/dex-' + language + '.html';
       const remember = () => {
         document.cookie = 'sc_dex_catalog=1; Path=/; Max-Age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
       };
