@@ -1,6 +1,7 @@
 import { shopItems } from '/ui/shop.js'
 import { rawMegaStoneInfo } from '/ui/megas.js'
 import { hatchDialog, revealHatches } from '/assets/hatch-player.js'
+import { watchLocalState } from '/ui/local-state.js'
 
 const wheel = document.querySelector('#wheel')
 const disk = document.querySelector('#disk')
@@ -83,15 +84,17 @@ function show(event) {
   else hatch.classList.remove('leaving')
 }
 
-async function poll() {
-  try {
-    const response = await fetch('/fate-wheel/state?' + preview, { signal: AbortSignal.timeout(2500) })
-    if (!response.ok) throw Error('Wheel unavailable')
-    show(await response.json())
-  } catch {
-    show(null)
+let animationTimers = []
+function scheduleWheel(event) {
+  for (const timer of animationTimers) clearTimeout(timer)
+  animationTimers = []
+  show(event)
+  if (event) {
+    const now = Date.now()
+    for (const at of [event.revealAt, event.endAt - 550, event.endAt]) {
+      if (at > now) animationTimers.push(setTimeout(() => show(at === event.endAt ? null : event), at - now))
+    }
   }
-  if (!preview.has('start') || Date.now() < Number(preview.get('start')) + 15_500) setTimeout(poll, 150)
 }
 
-poll()
+watchLocalState('/fate-wheel/state?' + preview, scheduleWheel, () => scheduleWheel(null))

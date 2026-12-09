@@ -31,6 +31,23 @@ test('viewer battles continue past 60 seconds until only one team or fighter rem
   }
 })
 
+test('duels burn one percent of maximum HP at two minutes and ramp every three seconds', () => {
+  const duel = createTeamDuelSeries([
+    { ...example(9), team: 'a' }, { ...example(242), team: 'b' }
+  ], { auto: false })
+  const hp = () => duel.battle.actors.map(actor => Math.round(100 * actor.hp / actor.maxHp))
+  duel.step(119)
+  assert.deepEqual(hp(), [100, 100])
+  duel.step(1)
+  assert.deepEqual(hp(), [99, 99])
+  duel.step(2)
+  assert.deepEqual(hp(), [97, 97])
+  duel.step(1)
+  assert.deepEqual(hp(), [95, 95])
+  for (let i = 0; i < 40 && !duel.over; i++) duel.step(1)
+  assert.equal(duel.over, true)
+})
+
 test('six viewers play five consecutive duels with fresh teams of four', () => {
   const entries = Array.from({ length: 6 }, (_, team) =>
     [25, 19, 122, 6].map(id => ({ ...example(id), team, viewerId: 'team-' + team, speciesKey: String(id) }))).flat()

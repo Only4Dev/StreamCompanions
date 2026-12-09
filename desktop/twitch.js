@@ -74,7 +74,7 @@ export function twitchChatHandler({ owner, follows, command, reply, webUrl, getB
   }
 }
 
-export function connectTwitch({ clientId, announceCode, onStatus, onAuthorized, command, webUrl, getBot, isRunning, savedToken, saveToken = () => {}, sendOnly = false, sendReply, botOnly = false, allowOwner = false, onChat, onBotMessage, onReplyStatus }) {
+export function connectTwitch({ clientId, announceCode, onStatus, onAuthorized, command, webUrl, getBot, isRunning, savedToken, saveToken = () => {}, sendOnly = false, sendReply, botOnly = false, allowOwner = false, onChat, onBotMessage, onReplyStatus, onLive }) {
   const requestedScopes = sendOnly ? 'user:write:chat' : scopes
   const stop = new AbortController()
   let socket
@@ -89,6 +89,14 @@ export function connectTwitch({ clientId, announceCode, onStatus, onAuthorized, 
   let identity
   let handleChat
   let chatConnected = false
+  let liveVersion = 0
+  let liveChannel
+  function updateLiveChannel(channel) {
+    liveVersion++
+    if (channel?.login === liveChannel?.login && channel?.live === liveChannel?.live && channel?.thumbnail === liveChannel?.thumbnail) return
+    liveChannel = channel
+    onLive?.(channel)
+  }
   let incoming = Promise.resolve()
   const signal = stop.signal
   const queueReply = createChatReplyQueue(sendChat, { signal, report: onReplyStatus })
@@ -201,6 +209,7 @@ export function connectTwitch({ clientId, announceCode, onStatus, onAuthorized, 
       } else if (socket !== ws || candidate) return
       clearTimeout(watchdog)
       chatConnected = false
+      if (onLive) updateLiveChannel(null)
       retryConnection(start)
     })
     ws.addEventListener('error', () => ws.close())
@@ -231,6 +240,18 @@ export function connectTwitch({ clientId, announceCode, onStatus, onAuthorized, 
           retryDelay = 3000
           chatConnected = true
           onStatus('Twitch: conectado como ' + identity.login)
+          if (onLive) {
+            const version = liveVersion
+            Promise.all(['stream.online', 'stream.offline'].map(type => api('eventsub/subscriptions', {
+              type, version: '1', condition: { broadcaster_user_id: identity.user_id },
+              transport: { method: 'websocket', session_id: session.id }
+            }))).then(async () => {
+              const channel = await disconnect.live()
+              if (!signal.aborted && socket === ws && version === liveVersion) updateLiveChannel(channel)
+            }).catch(() => {
+              if (!signal.aborted && socket === ws) ws.close()
+            })
+          }
         }, error => {
           if (signal.aborted || socket !== ws || ws.readyState !== WebSocket.OPEN) return
           if (temporary(error) || error.status === 401) ws.close()
@@ -241,7 +262,22 @@ export function connectTwitch({ clientId, announceCode, onStatus, onAuthorized, 
         if (type === 'session_reconnect' && !candidate) {
           try { open(frame.payload.session.reconnect_url, true) } catch (error) { fail(error) }
         }
-        if (type === 'revocation') fail(new Error('Twitch revocó el acceso al chat'))
+        const subscription = frame.metadata.subscription_type ?? frame.payload?.subscription?.type
+        if (type === 'revocation') {
+          if (subscription?.startsWith('stream.')) ws.close()
+          else fail(new Error('Twitch revocó el acceso al chat'))
+        }
+        if (onLive && type === 'notification' && ['stream.online', 'stream.offline'].includes(subscription)) {
+          const live = subscription === 'stream.online'
+          const channel = { login: identity.login, live, thumbnail: live ? liveChannel?.thumbnail ?? '' : '' }
+          updateLiveChannel(channel)
+          if (live) {
+            const version = liveVersion
+            disconnect.live().then(current => {
+              if (!signal.aborted && socket === ws && version === liveVersion && current?.live) updateLiveChannel(current)
+            }).catch(() => {})
+          }
+        }
         if (type === 'notification' && frame.metadata.subscription_type === 'channel.chat.message') {
           incoming = incoming.then(() => {
             if (!signal.aborted) return handleChat(frame.payload.event)
@@ -327,6 +363,7 @@ export function connectTwitch({ clientId, announceCode, onStatus, onAuthorized, 
   }
   disconnect.announce = async message => {
     if (!chatConnected || signal.aborted) return false
+    if (onLive) return liveChannel?.live ? sendChat(message) : false
     const streams = await api('streams?' + new URLSearchParams({ user_id: identity.user_id }))
     if (!streams.data.length || !chatConnected || signal.aborted) return false
     return sendChat(message)

@@ -31,7 +31,6 @@ export async function openKickChatProbe(channel, logFile, recovery, live) {
   const chatSubscriptions = new Map()
   let reloadTimer
   let watchdog
-  let lastFrame = 0
   let chatSocket
   let disconnectedAt
   let history = []
@@ -44,6 +43,14 @@ export async function openKickChatProbe(channel, logFile, recovery, live) {
       reloadTimer = undefined
       if (!window.isDestroyed()) window.webContents.reload()
     }, 1500)
+  }
+  function expectChatFrame() {
+    if (!live || stopping) return
+    clearTimeout(watchdog)
+    watchdog = setTimeout(() => {
+      chatSocket = undefined
+      reconnect()
+    }, chatSocket ? 75_000 : 15_000)
   }
   const recover = () => {
     if (!live || disconnectedAt === undefined || !chatSocket || !history.length) return
@@ -103,11 +110,12 @@ export async function openKickChatProbe(channel, logFile, recovery, live) {
       if (params.requestId === chatSocket) {
         chatSocket = undefined
         history = []
+        clearTimeout(watchdog)
         reconnect()
       }
     } else if (method === 'Network.webSocketFrameSent' || method === 'Network.webSocketFrameReceived') {
       const { opcode, payloadData } = params.response
-      if (params.requestId === chatSocket && method.endsWith('Received')) lastFrame = Date.now()
+      if (params.requestId === chatSocket && method.endsWith('Received')) expectChatFrame()
       if (opcode !== 1 || payloadData.length > 64_000) return
       const outgoing = method.endsWith('Sent')
       for (const line of payloadData.split('\n')) {
@@ -131,7 +139,7 @@ export async function openKickChatProbe(channel, logFile, recovery, live) {
           record('subscription-confirmed', { id: frame.id })
           if (chatSubscriptions.delete(params.requestId + ':' + frame.id)) {
             chatSocket = params.requestId
-            lastFrame = Date.now()
+            expectChatFrame()
             live?.onStatus(true)
             recover()
           }
@@ -166,7 +174,7 @@ export async function openKickChatProbe(channel, logFile, recovery, live) {
   window.on('closed', () => {
     stopping = true
     clearTimeout(reloadTimer)
-    clearInterval(watchdog)
+    clearTimeout(watchdog)
     live?.onStatus(false)
     journal?.close()
     record('finished', { frames, elapsedMs: Date.now() - started })
@@ -186,14 +194,9 @@ export async function openKickChatProbe(channel, logFile, recovery, live) {
       clearTimeout(timer)
     }
     record('network-enabled')
+    webContents.on('did-finish-load', expectChatFrame)
     await window.loadURL(page)
     record('page-loaded')
-    if (live) watchdog = setInterval(() => {
-      if (!chatSocket || Date.now() - lastFrame > 75_000) {
-        chatSocket = undefined
-        reconnect()
-      }
-    }, 15_000)
     return window
   } catch (error) {
     record('page-error', { message: error.message })

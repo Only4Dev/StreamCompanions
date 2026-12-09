@@ -1,3 +1,4 @@
+import { deviceAvailable } from './encounter-events.js'
 import { decodeAllocation, trainingRules } from '../ui/training.js'
 import { captureCategories, catchDifficulty } from '../ui/capture-rates.js'
 import { encounterRarities, rarityFor, specialRarities } from '../ui/species-rules.js'
@@ -18,7 +19,8 @@ export function encounterPokemon(id) {
 
 const pendingMs = 15_000
 const cooldownMs = 5_000
-const accountActions = ' FROM web_game_actions a JOIN account_identities i ON i.viewer_id = a.viewer_id WHERE a.community_id = ? AND i.account_id = ? '
+const receiptRetentionMs = 3_600_000
+const accountActions = ' FROM account_identities i CROSS JOIN web_game_actions a ON i.viewer_id = a.viewer_id WHERE a.community_id = ? AND i.account_id = ? AND i.detached_at IS NULL '
 
 export async function webActionLock(db, account, community) {
   const now = Date.now()
@@ -32,7 +34,7 @@ const encounterId = /^\d{1,16}:\d{1,12}$/
 const viewerId = /^(twitch|kick|tiktok-chat):\d{1,24}$/
 const isPlatform = value => ['twitch', 'kick', 'tiktok'].includes(value)
 
-export async function deviceWebGame(db, device, header, onEncounter) {
+export async function deviceWebGame(db, device, header, onEncounter, drainQueue = true, eventPresence = 0) {
   if (header.length > 2048) return []
   let runtime
   try {
@@ -54,33 +56,41 @@ export async function deviceWebGame(db, device, header, onEncounter) {
       typeof runtime[language] === 'string' ? runtime[language].slice(0, 40) : null
   }
   const now = Date.now()
-  const [, pending] = await db.batch([
-    db.prepare(
-      'INSERT INTO web_game_runtime (community_id, seen_at, encounter_id, difficulty_en, difficulty_es, shiny, species_id, rarity) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (community_id) DO UPDATE SET ' +
+  const catchUntil = id && Number.isSafeInteger(runtime.catchUntil) && runtime.catchUntil > 0 && runtime.catchUntil <= now + 86400000 ? runtime.catchUntil : null
+  const online = db.prepare(
+      'INSERT INTO web_game_runtime (community_id, seen_at, encounter_id, difficulty_en, difficulty_es, shiny, species_id, rarity, catch_until, event_presence) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (community_id) DO UPDATE SET ' +
       'seen_at = excluded.seen_at, encounter_id = excluded.encounter_id, difficulty_en = excluded.difficulty_en, ' +
-      'difficulty_es = excluded.difficulty_es, shiny = excluded.shiny, species_id = excluded.species_id, rarity = excluded.rarity WHERE web_game_runtime.seen_at <= excluded.seen_at - 10000 OR ' +
-      'web_game_runtime.encounter_id IS NOT excluded.encounter_id OR web_game_runtime.species_id IS NOT excluded.species_id OR web_game_runtime.rarity IS NOT excluded.rarity OR web_game_runtime.difficulty_en IS NOT excluded.difficulty_en'
-    ).bind(device.community_id, now, id, difficulty('en'), difficulty('es'), Number(Boolean(id && runtime.shiny === true)), speciesId, rarity),
-    db.prepare('SELECT a.id, a.viewer_id AS viewerId, a.platform, a.command, a.encounter_id AS encounterId, ' +
+      'difficulty_es = excluded.difficulty_es, shiny = excluded.shiny, species_id = excluded.species_id, rarity = excluded.rarity, catch_until = excluded.catch_until, event_presence = excluded.event_presence WHERE (excluded.event_presence = 0 AND web_game_runtime.seen_at <= excluded.seen_at - 10000) OR web_game_runtime.event_presence != excluded.event_presence OR ' +
+      '((excluded.encounter_id IS NOT NULL OR web_game_runtime.catch_until IS NULL OR web_game_runtime.catch_until > excluded.seen_at) AND (' +
+      'web_game_runtime.encounter_id IS NOT excluded.encounter_id OR web_game_runtime.species_id IS NOT excluded.species_id OR web_game_runtime.rarity IS NOT excluded.rarity OR ' +
+      'web_game_runtime.difficulty_en IS NOT excluded.difficulty_en OR web_game_runtime.shiny != excluded.shiny OR web_game_runtime.catch_until IS NOT excluded.catch_until))'
+    ).bind(device.community_id, now, id, difficulty('en'), difficulty('es'), Number(Boolean(id && runtime.shiny === true)), speciesId, rarity, catchUntil, eventPresence)
+  let actions = []
+  if (drainQueue) {
+    const [, pending] = await db.batch([online, db.prepare('SELECT a.id, a.viewer_id AS viewerId, a.platform, a.command, a.encounter_id AS encounterId, ' +
       "(SELECT linked.viewer_id FROM account_identities linked WHERE linked.account_id = i.account_id AND linked.detached_at IS NULL " +
       "AND linked.viewer_id LIKE 'twitch:%' ORDER BY linked.viewer_id LIMIT 1) AS twitchId, " +
       "(SELECT linked.viewer_id FROM account_identities linked WHERE linked.account_id = i.account_id AND linked.detached_at IS NULL " +
       "AND linked.viewer_id LIKE 'kick:%' ORDER BY linked.viewer_id LIMIT 1) AS kickId " +
       'FROM web_game_actions a JOIN account_identities i ON i.viewer_id = a.viewer_id ' +
       'WHERE a.community_id = ? AND a.result IS NULL AND a.created_at > ? ORDER BY a.created_at, a.id LIMIT 10')
-      .bind(device.community_id, now - 15000)
-  ])
-  if (onEncounter) await onEncounter({ encounter: id, species: encounterPokemon(speciesId), rarity, en: difficulty('en'), es: difficulty('es'), shiny: Boolean(id && runtime.shiny === true) })
-  return pending.results
+      .bind(device.community_id, now - 15000)])
+    actions = pending.results
+  } else await online.run()
+  if (onEncounter) await onEncounter({ encounter: id, catchUntil, species: encounterPokemon(speciesId), rarity, en: difficulty('en'), es: difficulty('es'), shiny: Boolean(id && runtime.shiny === true) })
+  return actions
 }
 
-export async function finishWebGame(request, db, device, receipts, writes = []) {
+export async function finishWebGame(request, db, device, receipts, writes = [], onReceipt) {
   if (request.method !== 'POST' || !Array.isArray(receipts) || !receipts.length || receipts.length > 10 ||
       receipts.some(receipt => !actionId.test(receipt?.id ?? '') || !/^[a-zA-Z]{1,40}$/.test(receipt?.result ?? ''))) return null
-  await db.batch([...writes, ...receipts.map(({ id, result }) => db.prepare(
+  const commits = await db.batch([...writes, ...receipts.map(({ id, result }) => db.prepare(
     'UPDATE web_game_actions SET result = ?, finished_at = ? WHERE community_id = ? AND id = ? AND result IS NULL ' +
-    'AND EXISTS (SELECT 1 FROM devices WHERE key_hash = ? AND revoked_at IS NULL)'
+    'AND EXISTS (SELECT 1 FROM devices WHERE key_hash = ? AND revoked_at IS NULL) ' +
+    'RETURNING id, (SELECT account_id FROM account_identities WHERE viewer_id = web_game_actions.viewer_id AND detached_at IS NULL) AS account_id'
   ).bind(result, Date.now(), device.community_id, id, device.key_hash))])
+  if (onReceipt) await Promise.allSettled(commits.slice(writes.length).flatMap(({ results }) => results
+    .filter(row => row.account_id).map(row => onReceipt(row.account_id, row.id))))
   for (const { id, result } of receipts) console.info(JSON.stringify({ event: 'web_game_receipt', requestId: id, result }))
   return receipts.map(({ id }) => id)
 }
@@ -88,13 +98,20 @@ export async function finishWebGame(request, db, device, receipts, writes = []) 
 export async function webGameViewer(db, account, community, platform) {
   if (!isPlatform(platform)) return null
   return db.prepare(
-    'SELECT p.viewer_id, p.payload FROM viewer_progress p JOIN account_identities i ON i.viewer_id = p.viewer_id ' +
+    'SELECT p.viewer_id, p.payload FROM viewer_public_progress p JOIN account_identities i ON i.viewer_id = p.viewer_id ' +
     'WHERE p.community_id = ? AND i.account_id = ? AND i.detached_at IS NULL ' +
     "ORDER BY CASE WHEN p.viewer_id LIKE 'twitch:%' THEN 0 ELSE 1 END, p.updated_at DESC, p.viewer_id LIMIT 1"
   ).bind(community, account).first()
 }
 
-export async function enqueueWebGame(db, account, community, platform, form, onQueued) {
+export function webGameAccess(db, account, community, platform) {
+  if (!isPlatform(platform)) return null
+  return db.prepare('SELECT 1 AS available FROM account_identities i CROSS JOIN viewer_progress p ON p.viewer_id = i.viewer_id ' +
+    'WHERE i.account_id = ? AND i.detached_at IS NULL AND p.community_id = ? LIMIT 1')
+    .bind(account, community).first()
+}
+
+export async function enqueueWebGame(db, account, community, platform, form, onQueued, events) {
   const id = form.get('id')
   const action = form.get('action')
   if (!actionId.test(id ?? '') || !isPlatform(platform)) return null
@@ -105,12 +122,12 @@ export async function enqueueWebGame(db, account, community, platform, form, onQ
   const tm = action === 'learnTm'
   const ability = action === 'changeAbility'
   const progression = training || tm || ability
-  const runtime = await db.prepare('SELECT seen_at, encounter_id FROM web_game_runtime WHERE community_id = ?')
+  const runtime = await db.prepare('SELECT seen_at, encounter_id, catch_until, event_presence FROM web_game_runtime WHERE community_id = ?')
     .bind(community).first()
-  if (!runtime || runtime.seen_at <= Date.now() - 20000) return 'offline'
-  const stream = await db.prepare('SELECT platforms, seen_at FROM community_stream_status WHERE community_id = ?')
+  if (!await deviceAvailable(events, community, runtime, 20_000)) return 'offline'
+  const stream = await db.prepare('SELECT platforms, seen_at, event_presence, disconnected FROM community_stream_status WHERE community_id = ?')
     .bind(community).first()
-  if (!progression && !(stream?.seen_at > Date.now() - 90000 && JSON.parse(stream.platforms).some(channel => channel.live && channel.provider === platform))) {
+  if (!progression && !(stream && (stream.event_presence ? !stream.disconnected : stream.seen_at > Date.now() - 90000) && JSON.parse(stream.platforms).some(channel => channel.live && channel.provider === platform))) {
     return 'offline'
   }
   let command
@@ -159,7 +176,7 @@ export async function enqueueWebGame(db, account, community, platform, form, onQ
     command = '!ability ' + key + ' ' + pokemon
   } else if (action === 'catch' && ['normal', 'great', 'ultra', 'master'].includes(form.get('ball'))) {
     encounter = form.get('encounter')
-    if (!encounter || encounter !== runtime.encounter_id) return 'expired'
+    if (!encounter || encounter !== runtime.encounter_id || (runtime.catch_until !== null && runtime.catch_until <= Date.now())) return 'expired'
     command = '!catch ' + form.get('ball')
   } else if (action === 'summon' && Object.hasOwn(progress.collection, form.get('pokemon') ?? '')) {
     const pokemon = form.get('pokemon')
@@ -174,15 +191,31 @@ export async function enqueueWebGame(db, account, community, platform, form, onQ
     command = '!candy ' + form.get('quantity')
   } else return null
   const now = Date.now()
-  const [, queued] = await db.batch([
-    db.prepare('DELETE FROM web_game_actions WHERE community_id = ? AND created_at < ?').bind(community, Date.now() - 3600000),
+  const caughtEncounter = "a.encounter_id = ? AND a.result = 'catchSuccess' AND a.command LIKE '!catch %'"
+  const canQueue = 'NOT EXISTS (SELECT 1' + accountActions +
+    'AND ((a.result IS NULL AND a.created_at > ?) OR (? = 0 AND a.finished_at > ?) OR (' + caughtEncounter + ')))'
+  const eligibility = [community, account, now - pendingMs, Number(progression), now - cooldownMs, encounter]
+  const activeEncounter = runtime.catch_until !== null && runtime.catch_until <= now ? null : runtime.encounter_id
+  // Reuse a receipt after its retention window, unless it belongs to the current encounter.
+  // The fallback insert sees the new pending action in the same D1 transaction.
+  const [reused, queued] = await db.batch([
+    db.prepare('UPDATE OR IGNORE web_game_actions SET id = ?, platform = ?, command = ?, encounter_id = ?, created_at = ?, ' +
+      'result = NULL, finished_at = NULL WHERE id = (SELECT id FROM web_game_actions ' +
+      'WHERE viewer_id = ? AND community_id = ? AND created_at < ? AND id != ? ' +
+      'AND (? IS NULL OR encounter_id IS NOT ?) ORDER BY created_at, id LIMIT 1) AND ' + canQueue)
+      .bind(id, platform, command, encounter, now, viewer.viewer_id, community, now - receiptRetentionMs, id,
+        activeEncounter, activeEncounter, ...eligibility),
     db.prepare('INSERT OR IGNORE INTO web_game_actions (id, community_id, viewer_id, platform, command, encounter_id, created_at) ' +
-      'SELECT ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM web_game_actions a JOIN account_identities i ON i.viewer_id = a.viewer_id ' +
-      'WHERE a.community_id = ? AND i.account_id = ? AND ((a.result IS NULL AND a.created_at > ?) OR (? = 0 AND a.finished_at > ?)))')
-      .bind(id, community, viewer.viewer_id, platform, command, encounter, now, community, account, now - pendingMs, Number(progression), now - cooldownMs)
+      'SELECT ?, ?, ?, ?, ?, ?, ? WHERE ' + canQueue)
+      .bind(id, community, viewer.viewer_id, platform, command, encounter, now, ...eligibility)
   ])
-  if (queued.meta.changes) onQueued?.(community)
+  if (reused.meta.changes || queued.meta.changes) {
+    onQueued?.(community)
+    return id
+  }
   const order = await webGameStatus(db, account, community, id)
+  if (!order && encounter && await db.prepare('SELECT 1 AS caught' + accountActions + 'AND ' + caughtEncounter + ' LIMIT 1')
+    .bind(community, account, encounter).first()) return 'alreadyCaught'
   console.info(JSON.stringify({ event: 'web_game_queue', requestId: id, platform, action, result: order?.id ? 'accepted' : 'pending' }))
   return order?.id ? id : (await webActionLock(db, account, community)).cooldown ? 'cooldown' : 'pending'
 }
@@ -191,6 +224,6 @@ export async function webGameStatus(db, account, community, id) {
   if (!actionId.test(id ?? '')) return null
   return db.prepare(
     'SELECT a.id, a.result, a.created_at FROM web_game_actions a JOIN account_identities i ON i.viewer_id = a.viewer_id ' +
-    'WHERE a.id = ? AND a.community_id = ? AND i.account_id = ?'
+    'WHERE a.id = ? AND a.community_id = ? AND i.account_id = ? AND i.detached_at IS NULL'
   ).bind(id, community, account).first()
 }

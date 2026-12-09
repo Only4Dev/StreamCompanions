@@ -15,6 +15,7 @@ test('existing progress keeps its account and Kick can be linked without stealin
     db.exec(await readFile(new URL('./migrations/0011_unlink.sql', import.meta.url), 'utf8'))
     db.exec(await readFile(new URL('./migrations/0012_account_erasure.sql', import.meta.url), 'utf8'))
     db.exec(await readFile(new URL('./migrations/0014_viewer_generations.sql', import.meta.url), 'utf8'))
+    db.exec(await readFile(new URL('./migrations/0042_passive_progress.sql', import.meta.url), 'utf8'))
     const portable = {
       prepare(sql) { return { bind(...args) { return () => ({ meta: db.prepare(sql).run(...args) }) } } },
       async batch(items) {

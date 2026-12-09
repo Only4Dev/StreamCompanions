@@ -4,6 +4,7 @@ import { recognizedChatCommand } from '../desktop/commands.js'
 
 const api = 'https://api.kick.com/public/v1/'
 const chatEvent = 'chat.message.sent'
+const streamEvent = 'livestream.status.updated'
 const text = new TextEncoder()
 const decode = new TextDecoder()
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -63,10 +64,18 @@ export async function kickWebhook(request, db, notifyDevice) {
       }
     }
   } catch { return json({ error: 'verification unavailable' }, 503) }
-  if (request.headers.get('Kick-Event-Type') !== chatEvent) return new Response(null, { status: 204 })
+  const eventType = request.headers.get('Kick-Event-Type')
+  if (eventType !== chatEvent && eventType !== streamEvent) return new Response(null, { status: 204 })
   let event
   try { event = JSON.parse(body) } catch { return json({ error: 'invalid event' }, 400) }
   const broadcaster = String(event.broadcaster?.user_id ?? '')
+  if (eventType === streamEvent) {
+    if (/^\d{1,24}$/.test(broadcaster) && typeof event.is_live === 'boolean') {
+      const channel = await db.prepare('SELECT community_id FROM kick_channels WHERE broadcaster_id = ?').bind(broadcaster).first()
+      if (channel) notifyDevice?.(channel.community_id, 'stream')
+    }
+    return new Response(null, { status: 204 })
+  }
   const sender = String(event.sender?.user_id ?? '')
   if (!/^\d{1,24}$/.test(broadcaster) || !/^\d{1,24}$/.test(sender) || event.sender?.is_bot ||
       event.sender?.is_anonymous || typeof event.content !== 'string') return new Response(null, { status: 204 })
@@ -100,7 +109,7 @@ export async function startKickLink(url, env, hash, community = '', bot = false)
   return json({ url: await authorizeUrl('kick', config, callbackUrl(url), state, verifier, bot ? 'user:read chat:write' : 'user:read events:subscribe chat:write') })
 }
 
-export async function completeKickLink(url, env) {
+export async function completeKickLink(url, env, onConnected) {
   const state = url.searchParams.get('state')
   const code = url.searchParams.get('code')
   const config = providerConfig(env, 'kick')
@@ -157,6 +166,7 @@ export async function completeKickLink(url, env) {
     .bind(community, broadcaster, identity.login, await seal(env, community, identity.token), pairing.device_hash, community, broadcaster, community))
   const results = await env.DB.batch(statements)
   if (!results.at(-1).meta.changes) return callbackPage('Este canal ya está vinculado a otra comunidad.', 409)
+  onConnected?.(community, pairing.device_hash)
   return callbackPage('Canal conectado. Puedes volver a Stream Companions.')
 }
 
@@ -199,6 +209,21 @@ async function channelAccess(env, channel, bot = false, shared = false) {
     .bind(await seal(env, context, { ...renewed, refresh_token: renewed.refresh_token ?? token.refresh }),
       shared ? 'kick' : channel.community_id, channel.encrypted_tokens).run()
   return renewed.access_token
+}
+
+async function ensureKickStreamEvents(env, channel) {
+  const headers = { Authorization: 'Bearer ' + await channelAccess(env, channel), 'Content-Type': 'application/json' }
+  const endpoint = new URL('events/subscriptions', api)
+  const list = new URL(endpoint)
+  list.searchParams.set('broadcaster_user_id', channel.broadcaster_id)
+  const current = await fetch(list, { headers, signal: AbortSignal.timeout(5000) })
+  const { data } = await current.json()
+  if (!current.ok || !Array.isArray(data)) return false
+  if (data.some(item => (item.event ?? item.name) === streamEvent && String(item.broadcaster_user_id) === channel.broadcaster_id)) return true
+  const added = await fetch(endpoint, { method: 'POST', headers, signal: AbortSignal.timeout(5000),
+    body: JSON.stringify({ broadcaster_user_id: Number(channel.broadcaster_id), events: [{ name: streamEvent, version: 1 }], method: 'webhook' }) })
+  const result = await added.json()
+  return added.ok && result.data?.some(item => item.name === streamEvent && !item.error) === true
 }
 
 export async function changeKickChatDelivery(request, env, channel) {
@@ -264,7 +289,11 @@ export async function kickDevice(request, url, env, device) {
   const ownBot = () => env.DB.prepare('SELECT * FROM kick_bots WHERE community_id = ? AND broadcaster_id = ?')
     .bind(community, channel.broadcaster_id).first()
   if (request.method === 'GET' && url.pathname === '/api/kick/live') {
-    try { return json({ channel: await kickLive(env, channel) }) } catch { return json({ channel: null }) }
+    const [live, streamEvents] = await Promise.all([
+      kickLive(env, channel).catch(() => null),
+      url.searchParams.has('events') ? ensureKickStreamEvents(env, channel).catch(() => false) : undefined
+    ])
+    return json({ channel: live, streamEvents })
   }
   if (request.method === 'GET' && url.pathname === '/api/kick/events') {
     const cursor = Number(url.searchParams.get('after') ?? 0)

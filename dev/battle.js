@@ -1005,7 +1005,7 @@ export function createTeamDuelSeries(entries, options, { intermission = 2.4, pre
     const challenger = queue.shift()
     round++
     const entries = [...teams.get(champion), ...teams.get(challenger)]
-    battle = createBattle(entries, options)
+    battle = createBattle(entries, { ...options, duelBurnAfter: 120 })
     if (previewKits) battle.actors.forEach((actor, index) => {
       const { kit, behaviour } = entries[index]
       actor.behaviour = behaviour
@@ -1114,12 +1114,13 @@ export function createRoyalePreview({ teamCount, level, seed, infinitePp, specie
 }
 
 export function createBattle(entries, { auto = true, random = Math.random, hpMultiplier = 1, raid = false, duration = raid ? 60 : Infinity,
-  stagedRaid = false, bodyCollision = !raid, raidDamageMultiplier = 1, raidBossBaseHpMultiplier = 1, raidHpPerViewer = 1, spreadFocus = false, infinitePp = false, ultimateChargePercent = 100, onMoveReward = () => {}, onCombatEvent } = {}) {
+  stagedRaid = false, bodyCollision = !raid, raidDamageMultiplier = 1, raidBossBaseHpMultiplier = 1, raidHpPerViewer = 1, spreadFocus = false, infinitePp = false, ultimateChargePercent = 100, duelBurnAfter = Infinity, onMoveReward = () => {}, onCombatEvent } = {}) {
   let time = 0
   let winner = null
   let over = false
   let suddenDeath = false
   let roundEnd = duration
+  let nextDuelBurn = duelBurnAfter
   let field = null
   const activeUltimates = new Map()
   const ultimateView = scene => scene ? { index: scene.actor.index, type: scene.move.type, visual: scene.move.visual,
@@ -3738,6 +3739,16 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         }
       }
       if (previousHp) firstAid(previousHp, medics)
+      while (time >= nextDuelBurn && actors.some(actor => actor.hp > 0)) {
+        const fraction = (1 + Math.floor((nextDuelBurn - duelBurnAfter) / 3)) / 100
+        nextDuelBurn++
+        for (const actor of actors) if (actor.hp > 0) {
+          const damage = Math.min(actor.hp, actor.maxHp * fraction)
+          actor.hp -= damage
+          if (!actor.hp) faint(actor)
+          effects.push({ kind: 'hit', type: 'fire', visual: 'burn', x: actor.x, target: actor.index, damage: Math.round(damage), at: time, expires: time + .55 })
+        }
+      }
       const alive = actors.filter(actor => actor.hp > 0)
       const timedOut = auto && !raidOvertime && time >= roundEnd
       if (teams) {

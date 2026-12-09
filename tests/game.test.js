@@ -1,8 +1,12 @@
+import { mkdtempSync, rmSync, rmdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { openProgress } from '../desktop/progress.js'
 import { parseTrainingCommand } from '../ui/training.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { catchChance, createGame } from '../desktop/game.js'
-import { captureCategories } from '../ui/capture-rates.js'
+import { captureCategories, catchChanceAfterMisses, catchDifficulty } from '../ui/capture-rates.js'
 import { xpAtLevel } from '../ui/levels.js'
 import { abilitiesFor, activeAbility, activeAbilityData, applyAbilities } from '../ui/abilities.js'
 
@@ -86,8 +90,13 @@ test('manual wilds replace active encounters and still respect game pauses', () 
     assert.notEqual(current.id, previous.id)
     previous = current
   }
+  assert.equal(game.forceWildEncounter('Rattata'), 204)
+  assert.equal(game.currentEncounter().name, 'Rattata')
+  const chosen = game.currentEncounter().id
+  assert.equal(game.forceWildEncounter('Missing Pokémon'), 422)
+  assert.equal(game.currentEncounter().id, chosen)
   game.setPaused(true)
-  assert.equal(game.forceWildEncounter(), 409)
+  assert.equal(game.forceWildEncounter('Rattata'), 409)
 })
 
 test('manual wild replacements leave the automatic schedule and event cycle intact', () => {
@@ -690,6 +699,35 @@ test('streamer capture settings apply to throws and persist without changing Mas
   assert.equal(catchChance('master', 19, false, percentages), 1)
 })
 
+test('valid misses boost the next throw for the same viewer and encounter', () => {
+  const catalog = [{ id: 359, name: 'Absol' }, { id: 374, name: 'Beldum' }, { id: 150, name: 'Mewtwo', legendary: true }]
+  assert.ok(['Difícil', 'Muy difícil'].includes(catchDifficulty(359)))
+  assert.equal(catchDifficulty(374), 'Muy difícil')
+  for (const [species, throws] of [['Absol', 5], ['Beldum', 5], ['Mewtwo', 10]]) {
+    const game = createGame({ catalog, random: () => .9999, progress: { viewers: {
+      'twitch:1': { collection: {}, balls: { normal: 10, great: 1, ultra: 0 } },
+      'kick:2': { collection: {}, balls: { normal: 10, great: 1 } }
+    } } })
+    assert.equal(game.forceWildEncounter(species), 204)
+    for (let misses = 0; misses < throws - 1; misses++) {
+      assert.equal(game.chat('twitch:1', '!catch ultra'), 'noBalls')
+      assert.equal(game.chat('twitch:1', '!catch normal'), 'escaped')
+    }
+    assert.equal(game.chat('kick:2', '!catch great'), 'escaped')
+    assert.equal(game.chat('twitch:1', '!catch great'), 'caught')
+    assert.equal(game.ballInventory('twitch:1').normal, 11 - throws)
+    assert.equal(game.ballInventory('twitch:1').great, 0)
+    assert.equal(game.chat('twitch:1', '!catch'), 'alreadyCaught')
+    assert.equal(game.forceWildEncounter(species), 204)
+    assert.equal(game.chat('twitch:1', '!catch normal'), 'escaped')
+  }
+  assert.ok(catchChanceAfterMisses('normal', 359, false, 0) > catchChance('normal', 359))
+  for (let misses = 0; misses < 4; misses++) {
+    assert.ok(catchChanceAfterMisses('great', 359, false, misses) > catchChanceAfterMisses('normal', 359, false, misses))
+    assert.equal(catchChanceAfterMisses('master', 359, false, misses), 1)
+  }
+})
+
 test('the regular pool excludes legendary, mythical, Ultra Beast, and Paradox species', () => {
   const catalog = [
     { id: 19, name: 'Rattata' }, { id: 150, name: 'Mewtwo', legendary: true },
@@ -1091,16 +1129,38 @@ test('delay compensation can be disabled, and the next spawn cannot overlap an a
   let time = 0
   const game = createGame({ now: () => time, random: () => .25 })
   game.chat('a', '!poke join')
-  game.configure({ ...game.config, interval: 6, duration: 6, catchGraceSeconds: 10 })
+  game.configure({ ...game.config, interval: 10, duration: 10, catchGraceSeconds: 10 })
   game.spawn('Brasa')
-  time = 360_000
+  time = 600_000
   assert.equal(game.snapshot().encounter, null)
-  assert.equal(game.schedule(), 370_000)
+  assert.equal(game.schedule(), 610_000)
   game.configure({ ...game.config, catchGraceSeconds: 0 })
   game.spawn('Musgo')
-  time = 720_000
+  time = 1_200_000
   assert.equal(game.snapshot().encounter.name, 'Brasa')
   assert.equal(game.progress().viewers.a.balls.normal, 5)
+})
+
+test('old settings migrate to a ten-minute minimum for automatic wilds', () => {
+  let time = 0
+  const options = { now: () => time, random: () => .5,
+    catalog: [{ id: 19, name: 'Rattata' }, { id: 150, name: 'Mewtwo', legendary: true }] }
+  const game = createGame({ ...options, progress: { config: { interval: 3 }, viewers: {
+    player: { collection: {}, legendaryTrackers: 1 }
+  } } })
+  assert.equal(game.config.interval, 10)
+  assert.throws(() => game.configure({ ...game.config, interval: 9 }), /Invalid configuration/)
+  game.configure({ ...game.config, interval: 12 })
+  assert.equal(game.schedule(), 720_000)
+  time = 600_000
+  assert.equal(game.forceWildEncounter('Rattata'), 204)
+  assert.equal(game.chat('player', '!legendaryticket'), 'trackerUsed')
+  assert.equal(game.schedule(), 1_200_000)
+  const restarted = createGame({ ...options, progress: game.progress() })
+  time = 1_199_999
+  assert.equal(restarted.currentEncounter(), null)
+  time++
+  assert.equal(restarted.currentEncounter()?.name, 'Mewtwo')
 })
 
 test('Spanish aliases register, catch, summon shiny and withdraw on the same state', () => {
@@ -1188,6 +1248,35 @@ test('Lucky Ball debits and awards a retried order only once, including after re
   assert.equal(restored.progress().viewers[viewerId].pokeDollars, 2500)
   assert.equal(restored.progress().viewers[viewerId].balls.normal, 25)
   assert.equal(restored.fulfillLuckyBall({ ...order, id: 'other-order' }).result, 'funds')
+})
+
+test('paid eggs and Lucky Ball replay the committed SQLite receipts after restarting before acknowledgement', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'sc-shop-receipts-'))
+  const file = join(directory, 'progress.sqlite')
+  t.after(() => { rmSync(file, { force: true }); rmdirSync(directory) })
+  const viewerId = 'twitch:42'
+  const options = { now: () => 0, catalog: [{ id: 19, name: 'Rattata' }] }
+  const lucky = { id: 'local-lucky', viewerId, price: 7500 }
+  const egg = { id: 'local-egg', viewerId, item: 'poke-egg', price: 5000 }
+  const game = createGame({ ...options, random: () => .1, progress: { viewers: {
+    [viewerId]: { collection: {}, pokeDollars: 15000 }
+  } } })
+  const luckyReceipt = game.fulfillLuckyBall(lucky)
+  assert.equal(luckyReceipt.result, 'purchased')
+  assert.equal(game.fulfillOrder(egg), 'purchased')
+  const hatch = game.shopHatch(egg.id)
+  const store = openProgress(file)
+  try { store.save(game.progress()) } finally { store.close() }
+
+  const reopened = openProgress(file)
+  try {
+    const restored = createGame({ ...options, progress: reopened.load(), random() { throw Error('Order rerolled') } })
+    assert.deepEqual(restored.fulfillLuckyBall(lucky), luckyReceipt)
+    assert.equal(restored.fulfillOrder(egg), 'purchased')
+    assert.deepEqual(restored.shopHatch(egg.id), hatch)
+    assert.equal(restored.progress().viewers[viewerId].pokeDollars, 2500)
+    assert.deepEqual(restored.progress().viewers[viewerId], game.progress().viewers[viewerId])
+  } finally { reopened.close() }
 })
 
 test('Lucky Ball bounds a long free-spin chain and preserves the remaining credits', () => {

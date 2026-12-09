@@ -1,9 +1,9 @@
-import { wakeDevice } from './encounter-events.js'
+import { notifyPairing, notifyWebReceipt, pairingChannel, wakeDevice } from './encounter-events.js'
 export { EncounterEvents } from './encounter-events.js'
 import { completeProjectBot, projectBotAuthorization, twitchProjectReply } from './project-bots.js'
-import { cueType, maxCueBytes } from '../ui/shiny-cue.js'
 import { deviceWebGame, finishWebGame } from './web-game.js'
 import { expireShopOrders } from './shop-queue.js'
+import { applyPassiveProgress } from './passive-progress.js'
 import { finishAdminActions, pendingAdminActions } from './admin.js'
 import { portal } from './portal.js'
 import { readBattleTeams, readMovesets } from './movesets.js'
@@ -20,12 +20,20 @@ import { validTraining } from '../ui/training.js'
 import { validTmMoves } from '../ui/tm.js'
 import { abilitiesData, validAbilityRoster } from '../ui/abilities.js'
 import { featuredShopItems, stackableKeyItems, normalizeShopPrices, shopItems, validShopQuantity } from '../ui/shop.js'
-import { materialIds, megaRecipes } from '../ui/megas.js'
+import { materialIds, megaBracelet, megaRecipes } from '../ui/megas.js'
 
 const json = (data, status = 200) => Response.json(data, {
   status, headers: { 'Cache-Control': 'no-store' }
 })
 const types = ['normal', 'great', 'ultra', 'master']
+const shopNegotiatedItems = ['master-ball', ...arenaShopItems, ...featuredShopItems]
+const excludesShopItems = items => 'item NOT IN (' + items.map(() => '?').join(', ') + ')'
+const communityIdentityPairs = "SELECT DISTINCT CASE WHEN i.viewer_id LIKE 'twitch:%' THEN sibling.viewer_id ELSE i.viewer_id END AS kickId, " +
+  "CASE WHEN i.viewer_id LIKE 'twitch:%' THEN i.viewer_id ELSE sibling.viewer_id END AS twitchId " +
+  "FROM viewer_progress p CROSS JOIN account_identities i ON i.viewer_id = p.viewer_id " +
+  "CROSS JOIN account_identities sibling ON sibling.account_id = i.account_id " +
+  "WHERE p.community_id = ? AND i.detached_at IS NULL AND sibling.detached_at IS NULL AND " +
+  "((i.viewer_id LIKE 'twitch:%' AND sibling.viewer_id LIKE 'kick:%') OR (i.viewer_id LIKE 'kick:%' AND sibling.viewer_id LIKE 'twitch:%'))"
 const activeIdentityPairs = "FROM account_identities t JOIN account_identities k USING (account_id) WHERE t.viewer_id LIKE 'twitch:%' AND t.detached_at IS NULL AND k.detached_at IS NULL AND k.viewer_id LIKE 'kick:%' AND EXISTS (SELECT 1 FROM viewer_progress p WHERE p.community_id = ? AND p.viewer_id IN (t.viewer_id, k.viewer_id))"
 
 async function registerDevice(request, db) {
@@ -79,7 +87,8 @@ async function readBatch(request, key = 'viewers', maxBytes = 1_600_000) {
     }
     text += decoder.decode(value, { stream: true })
   }
-  return JSON.parse(text + decoder.decode())?.[key]
+  const batch = JSON.parse(text + decoder.decode())
+  return key === null ? batch : batch?.[key]
 }
 
 async function authorizedDevice(request, db, authorization = request.headers.get('Authorization')) {
@@ -90,21 +99,33 @@ async function authorizedDevice(request, db, authorization = request.headers.get
   return db.prepare('SELECT community_id, key_hash FROM devices WHERE key_hash = ? AND revoked_at IS NULL').bind(hash).first()
 }
 
-async function synchronize(request, db) {
+async function synchronize(request, db, passiveEnabled) {
   const device = await authorizedDevice(request, db)
   if (!device) return json({ error: 'unauthorized' }, 401)
-  let viewers
-  try { viewers = await readBatch(request) } catch { return json({ error: 'invalid batch' }, 400) }
-  if (!Array.isArray(viewers) || viewers.length < 1 || viewers.length > 10) return json({ error: 'invalid batch' }, 400)
+  let batch
+  try { batch = await readBatch(request, null) } catch { return json({ error: 'invalid batch' }, 400) }
+  const viewers = batch?.viewers ?? []
+  const passive = batch?.passive ?? []
+  if (!Array.isArray(viewers) || !Array.isArray(passive) || viewers.length + passive.length < 1 ||
+      viewers.length + passive.length > (viewers.length ? 10 : 100) || (!passiveEnabled && passive.length) ||
+      viewers.some(viewer => passive.some(patch => patch?.id === viewer?.id))) {
+    return json({ error: 'invalid batch' }, 400)
+  }
   const writes = viewerWrites(db, device, viewers)
   if (writes instanceof Response) return writes
-  await db.batch(writes)
-  return json({ received: viewers.map(({ id, revision }) => ({ id, revision })) })
+  const received = passive.length ? await applyPassiveProgress(db, device, passive) : []
+  if (!received) return json({ error: 'invalid passive batch' }, 400)
+  if (writes.length) await db.batch(writes)
+  return json({ received: [...received, ...viewers.map(({ id, revision }) => ({ id, revision }))], passive: passiveEnabled })
 }
 
-function viewerWrites(db, device, viewers) {
+function viewerWrites(db, device, viewers, shopOrder) {
   const ids = new Set()
   const writes = []
+  const pendingOrder = shopOrder
+    ? " AND EXISTS (SELECT 1 FROM shop_orders WHERE community_id = ? AND id = ? AND (result IS NULL OR result = 'review'))"
+    : ''
+  const orderKey = shopOrder ? [device.community_id, shopOrder] : []
   for (const viewer of viewers) {
     if (typeof viewer?.id !== 'string' || !/^(twitch|kick|tiktok-chat):\d{1,24}$/.test(viewer.id) || ids.has(viewer.id) ||
         !Number.isSafeInteger(viewer.revision) || viewer.revision < 1 ||
@@ -187,9 +208,10 @@ function viewerWrites(db, device, viewers) {
       'INSERT INTO viewer_progress (community_id, viewer_id, revision, payload, updated_at) SELECT ?, ?, ?, ?, ? ' +
       'WHERE COALESCE((SELECT generation FROM erased_viewers WHERE viewer_id = ?), 0) = ? ' +
       'AND (? = 0 OR EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ?)) ' +
-      'AND EXISTS (SELECT 1 FROM devices WHERE key_hash = ? AND revoked_at IS NULL) ' +
+      'AND EXISTS (SELECT 1 FROM devices WHERE key_hash = ? AND revoked_at IS NULL)' + pendingOrder + ' ' +
       'ON CONFLICT(community_id, viewer_id) DO UPDATE SET revision = excluded.revision, payload = excluded.payload, updated_at = excluded.updated_at ' +
-      'WHERE excluded.revision > viewer_progress.revision'
+      'WHERE excluded.revision > (SELECT revision FROM viewer_public_progress p ' +
+      'WHERE p.community_id = excluded.community_id AND p.viewer_id = excluded.viewer_id)'
     ).bind(device.community_id, viewer.id, viewer.revision,
         JSON.stringify({ displayName: viewer.displayName, balls, collection: viewer.collection, heldItems: [...new Set(items)], rareCandies, pokeDollars, dnaBoosters, ...(legendaryTrackers ? { legendaryTrackers } : {}), ...(shinyDust ? { shinyDust } : {}), ...(vitamins ? { vitamins } : {}), ...(Object.keys(training).length ? { training } : {}),
           ...(tmDisks ? { tmDisks } : {}), ...(tmFragments ? { tmFragments } : {}), ...(Object.keys(tmMoves).length ? { tmMoves } : {}),
@@ -198,9 +220,9 @@ function viewerWrites(db, device, viewers) {
           ...(luckyBall ? { luckyBall } : {}), ...(eggPity ? { eggPity } : {}), ...(Object.keys(dexAcquired).length ? { dexAcquired } : {}),
           ...(Object.keys(shinyCaptures).length ? { shinyCaptures } : {}), log: log.slice(-8).map(({ at, platform, action, result, capture }) => ({
             at, platform, action, result, ...(capture ? { capture: { ball: capture.ball, remaining: capture.remaining, pokemon: capture.pokemon } } : {})
-          })), metrics: { wins: metrics.wins, losses: metrics.losses, summonMinutes: metrics.summonMinutes } }), Date.now(), viewer.id, generation, generation, viewer.id, device.key_hash))
-    writes.push(db.prepare('INSERT OR IGNORE INTO erasure_devices SELECT ?, viewer_id FROM erased_viewers WHERE viewer_id = ?')
-      .bind(device.community_id, viewer.id))
+          })), metrics: { wins: metrics.wins, losses: metrics.losses, summonMinutes: metrics.summonMinutes } }), Date.now(), viewer.id, generation, generation, viewer.id, device.key_hash, ...orderKey))
+    writes.push(db.prepare('INSERT OR IGNORE INTO erasure_devices SELECT ?, viewer_id FROM erased_viewers WHERE viewer_id = ?' + pendingOrder)
+      .bind(device.community_id, viewer.id, ...orderKey))
   }
   return writes
 }
@@ -208,10 +230,14 @@ function viewerWrites(db, device, viewers) {
 async function deviceErasure(request, db) {
   const device = await authorizedDevice(request, db)
   if (!device) return json({ error: 'unauthorized' }, 401)
-  const { results } = await db.prepare('SELECT e.viewer_id, v.generation, EXISTS (SELECT 1 FROM account_identities i WHERE i.viewer_id = e.viewer_id) AS active ' +
-    'FROM erasure_devices e JOIN erased_viewers v ON v.viewer_id = e.viewer_id WHERE e.community_id = ?')
-    .bind(device.community_id).all()
+  const { results } = await deviceErasures(db, device.community_id)
   return json({ viewers: results.map(row => row.viewer_id), erasures: results })
+}
+
+function deviceErasures(db, community) {
+  return db.prepare('SELECT e.viewer_id, v.generation, EXISTS (SELECT 1 FROM account_identities i WHERE i.viewer_id = e.viewer_id) AS active ' +
+    'FROM erasure_devices e JOIN erased_viewers v ON v.viewer_id = e.viewer_id WHERE e.community_id = ?')
+    .bind(community).all()
 }
 
 async function movesets(request, db) {
@@ -231,6 +257,16 @@ async function movesets(request, db) {
   return json(await readMovesets(db, device.community_id, candidates))
 }
 
+async function broadcastEncounterEvent(events, community, event) {
+  try {
+    await events.getByName(community).fetch('https://encounters.internal/', {
+      method: 'POST', body: JSON.stringify(event)
+    })
+  } catch (error) {
+    console.warn('Encounter broadcast failed:', error.message)
+  }
+}
+
 async function deviceShop(request, db, events) {
   const device = await authorizedDevice(request, db)
   if (!device) return json({ error: 'unauthorized' }, 401)
@@ -244,7 +280,7 @@ async function deviceShop(request, db, events) {
         const raw = header.length <= 8192 ? JSON.parse(header) : null
         prices = normalizeShopPrices(raw)
         dna = Boolean(prices && Object.hasOwn(raw, 'dna-booster'))
-        for (const item of ['master-ball', 'move-unlock', ...arenaShopItems, ...featuredShopItems]) {
+        for (const item of ['move-unlock', ...shopNegotiatedItems]) {
           if (prices && !Object.hasOwn(raw, item)) delete prices[item]
         }
       } catch { /* invalid header */ }
@@ -263,38 +299,49 @@ async function deviceShop(request, db, events) {
     const supportsQuantity = quantityVersion === '3' ? 3 : quantityVersion === '2' ? 2 : Number(quantityVersion === '1')
     const dnaLevel = dna ? (familyDna === '4' ? 5 : familyDna === '3' ? 4 : familyDna === '2' ? 3 : familyDna === '1' ? 2 : 1) : 0
     const now = Date.now()
-    const eligible = 'FROM shop_orders WHERE community_id = ? AND result IS NULL ' +
-      "AND (? IS NOT NULL OR price IS NULL) AND (? >= 3 OR species_key IS NULL) AND (quantity = 1 OR ? >= CASE WHEN item IN (SELECT value FROM json_each(?)) THEN 3 WHEN item = 'poke-egg' THEN 2 ELSE 1 END) " +
-      "AND (item NOT IN (SELECT value FROM json_each(?)) OR item IN (SELECT key FROM json_each(?))) " +
-      "AND (item NOT LIKE 'mega-stone-%' OR json_type(?, '$.\"mega-bracelet\"') IS NOT NULL) " +
-      'ORDER BY created_at, id LIMIT 10'
-    const queue = [community, packed, dnaLevel, supportsQuantity, JSON.stringify(stackableKeyItems), JSON.stringify(['master-ball', ...arenaShopItems, ...featuredShopItems]), packed, packed]
-    const [, , , pending] = await db.batch([
-      expireShopOrders(db, community, now),
-      db.prepare('UPDATE shop_orders SET dispatched_at = COALESCE(dispatched_at, ?) WHERE id IN (SELECT id ' + eligible + ') AND dispatched_at IS NULL').bind(now, ...queue),
-      db.prepare('INSERT INTO shop_online (community_id, seen_at, prices, supports_dna, supports_quantity, winter_until) VALUES (?, ?, ?, ?, ?, COALESCE(?, 0)) ' +
-        'ON CONFLICT (community_id) DO UPDATE SET seen_at = excluded.seen_at, prices = excluded.prices, supports_dna = excluded.supports_dna, supports_quantity = excluded.supports_quantity, winter_until = COALESCE(?, shop_online.winter_until) ' +
+    const drainQueue = request.headers.get('X-Shop-Maintenance') !== '1'
+    const eventPresence = Number(request.headers.get('X-Shop-Presence') === '1')
+    const online = db.prepare('INSERT INTO shop_online (community_id, seen_at, prices, supports_dna, supports_quantity, winter_until, event_presence) VALUES (?, ?, ?, ?, ?, COALESCE(?, 0), ?) ' +
+        'ON CONFLICT (community_id) DO UPDATE SET seen_at = excluded.seen_at, prices = excluded.prices, supports_dna = excluded.supports_dna, supports_quantity = excluded.supports_quantity, winter_until = COALESCE(?, shop_online.winter_until), event_presence = excluded.event_presence ' +
         'WHERE (excluded.prices IS NOT NULL OR shop_online.prices IS NULL) AND ' +
-        '(shop_online.seen_at <= excluded.seen_at - 15000 OR shop_online.prices IS NOT excluded.prices OR ' +
-        'shop_online.supports_dna != excluded.supports_dna OR shop_online.supports_quantity != excluded.supports_quantity OR (? IS NOT NULL AND shop_online.winter_until != ?))').bind(community, Date.now(), packed, dnaLevel, supportsQuantity, winterUntil, winterUntil, winterUntil, winterUntil),
-      db.prepare('SELECT id, viewer_id AS viewerId, item, price, species_key AS speciesKey, quantity ' + eligible).bind(...queue)
-    ])
-    const state = request.headers.get('X-Web-Game')
-    const broadcast = events && request.headers.get('X-Encounter-Changed') === '1' ? async encounter => {
-      try {
-        await events.getByName(community).fetch('https://encounters.internal/', {
-          method: 'POST', body: JSON.stringify(encounter)
-        })
-      } catch (error) {
-        console.warn('Encounter broadcast failed:', error.message)
+        '((excluded.event_presence = 0 AND shop_online.seen_at <= excluded.seen_at - 15000) OR shop_online.event_presence != excluded.event_presence OR shop_online.prices IS NOT excluded.prices OR ' +
+        'shop_online.supports_dna != excluded.supports_dna OR shop_online.supports_quantity != excluded.supports_quantity OR (? IS NOT NULL AND shop_online.winter_until != ?))').bind(community, Date.now(), packed, dnaLevel, supportsQuantity, winterUntil, eventPresence, winterUntil, winterUntil, winterUntil)
+    let orders = []
+    if (drainQueue) {
+      const conditions = ['community_id = ?', 'result IS NULL']
+      const queue = [community]
+      if (!prices) conditions.push('price IS NULL')
+      if (dnaLevel < 3) conditions.push('species_key IS NULL')
+      if (!supportsQuantity) conditions.push('quantity = 1')
+      else if (supportsQuantity < 3) {
+        const singleItems = supportsQuantity === 1 ? [...stackableKeyItems, 'poke-egg'] : stackableKeyItems
+        conditions.push('(' + excludesShopItems(singleItems) + ' OR quantity = 1)')
+        queue.push(...singleItems)
       }
-    } : undefined
-    const webActions = state === null ? undefined : await deviceWebGame(db, device, state, broadcast)
+      const unsupported = shopNegotiatedItems.filter(item => !prices || !Object.hasOwn(prices, item))
+      if (unsupported.length) {
+        conditions.push(excludesShopItems(unsupported))
+        queue.push(...unsupported)
+      }
+      if (!prices?.[megaBracelet]) conditions.push("item NOT LIKE 'mega-stone-%'")
+      const eligible = 'FROM shop_orders WHERE ' + conditions.join(' AND ') + ' ORDER BY created_at, id LIMIT 10'
+      const [, , , pending] = await db.batch([
+        expireShopOrders(db, community, now),
+        db.prepare('UPDATE shop_orders SET dispatched_at = COALESCE(dispatched_at, ?) WHERE id IN (SELECT id ' + eligible + ') AND dispatched_at IS NULL').bind(now, ...queue),
+        online,
+        db.prepare('SELECT id, viewer_id AS viewerId, item, price, species_key AS speciesKey, quantity ' + eligible).bind(...queue)
+      ])
+      orders = pending.results
+    } else await online.run()
+    const state = request.headers.get('X-Web-Game')
+    const broadcast = events && request.headers.get('X-Encounter-Changed') === '1'
+      ? encounter => broadcastEncounterEvent(events, community, encounter) : undefined
+    const webActions = state === null ? undefined : await deviceWebGame(db, device, state, broadcast, drainQueue, eventPresence)
     const linksRequested = request.headers.get('X-Identity-Links') === '1' ||
-      request.headers.get('X-Identity-Orders') === '1' && pending.results.some(order => order.viewerId.startsWith('kick:'))
-    const links = linksRequested ? (await db.prepare('SELECT k.viewer_id AS kickId, t.viewer_id AS twitchId ' + activeIdentityPairs).bind(community).all()).results : undefined
+      request.headers.get('X-Identity-Orders') === '1' && orders.some(order => order.viewerId.startsWith('kick:'))
+    const links = linksRequested ? (await db.prepare(communityIdentityPairs).bind(community).all()).results : undefined
     const adminActions = request.headers.get('X-Admin-Actions') === '1' ? await pendingAdminActions(db, device) : undefined
-    return json({ webActions, links, adminActions, orders: pending.results.map(({ price, speciesKey, quantity, ...order }) => ({ ...order,
+    return json({ webActions, links, adminActions, orders: orders.map(({ price, speciesKey, quantity, ...order }) => ({ ...order,
       ...(quantity === 1 ? {} : { quantity }), ...(price === null ? {} : { price }), ...(speciesKey === null ? {} : { speciesKey }) })) })
   }
   if (request.method !== 'POST') return json({ error: 'invalid method' }, 405)
@@ -303,15 +350,28 @@ async function deviceShop(request, db, events) {
   if (!Array.isArray(receipts) || receipts.length < 1 || receipts.length > 10) {
     return json({ error: 'invalid receipts' }, 400)
   }
-  const received = []
+  const received = new Set()
+  const synced = []
   const reject = (receipt, reason) => console.warn(JSON.stringify({ event: 'shop_receipt_rejected', receipt: receipt.id, reason }))
   const seenReceipts = new Set()
+  const candidates = []
   for (const receipt of receipts) {
     if (seenReceipts.has(receipt?.id) || !/^[a-f0-9-]{36}$/.test(receipt?.id ?? '') ||
         !['unavailable', 'owned', 'funds', 'purchased', 'maxed', 'repriced', 'battleLocked'].includes(receipt?.result)) continue
     seenReceipts.add(receipt.id)
-    const order = await db.prepare('SELECT viewer_id, result, item, quantity, species_key FROM shop_orders WHERE community_id = ? AND id = ?')
-      .bind(community, receipt.id).first()
+    candidates.push(receipt)
+  }
+  if (!candidates.length) return json({ error: 'no valid shop receipts' }, 400)
+  const ordersFor = ids => db.prepare('SELECT o.id, o.viewer_id, o.result, o.item, o.quantity, o.species_key ' +
+    'FROM json_each(?) i CROSS JOIN shop_orders o ON o.id = i.value AND o.community_id = ?')
+    .bind(JSON.stringify(ids), community).all()
+  const { results: orders } = await ordersFor([...seenReceipts])
+  const ordersById = new Map(orders.map(order => [order.id, order]))
+  const notifications = []
+  const statements = []
+  const confirmations = []
+  for (const receipt of candidates) {
+    const order = ordersById.get(receipt.id)
     const submittedViewer = receipt.viewer?.id
     const linkedOwner = order && submittedViewer && submittedViewer !== order.viewer_id &&
       await db.prepare('SELECT 1 AS linked ' + activeIdentityPairs + ' AND k.viewer_id = ? AND t.viewer_id = ?').bind(community, order.viewer_id, submittedViewer).first()
@@ -319,7 +379,7 @@ async function deviceShop(request, db, events) {
       reject(receipt, 'viewer')
       continue
     }
-    if (order.result !== null && order.result !== 'review') { received.push(receipt.id); continue }
+    if (order.result !== null && order.result !== 'review') { received.add(receipt.id); continue }
     const hatch = receipt.hatch
     const hatches = Array.isArray(hatch) ? hatch : hatch ? [hatch] : []
     const luckySpin = receipt.result === 'purchased' && order.item === 'lucky-ball' && !order.species_key
@@ -360,22 +420,52 @@ async function deviceShop(request, db, events) {
     const results = hatches.map(hatch => ({ id: hatch.id, name: hatch.name, rarity: hatch.rarity,
       duplicate: hatch.duplicate, xp: Math.floor(hatch.xp), ...(hatch.shiny ? { shiny: true } : {}),
       ...(hatch.levelUp === true && hatch.duplicate && hatch.xp > 0 ? { levelUp: true } : {}) }))
-    const writes = viewerWrites(db, device, receipt.viewer ? [receipt.viewer] : [])
-    if (writes instanceof Response) { reject(receipt, 'progress'); continue }
     const { id, result } = receipt
-    await db.batch([...writes, db.prepare(
+    const writes = viewerWrites(db, device, receipt.viewer ? [receipt.viewer] : [], id)
+    if (writes instanceof Response) { reject(receipt, 'progress'); continue }
+    statements.push(...writes, db.prepare(
       "UPDATE shop_orders SET result = ?, hatch = ? WHERE community_id = ? AND id = ? AND (result IS NULL OR result = 'review') AND " +
-      'EXISTS (SELECT 1 FROM devices WHERE key_hash = ? AND revoked_at IS NULL)'
-    ).bind(result, luckySpin ? JSON.stringify({ spins: receipt.spins, credits: receipt.credits }) : results.length ? JSON.stringify(results.length === 1 ? results[0] : results) : null, community, id, device.key_hash)])
-    received.push(id)
+      'EXISTS (SELECT 1 FROM devices WHERE key_hash = ? AND revoked_at IS NULL) ' +
+      'RETURNING (SELECT account_id FROM account_identities WHERE viewer_id = shop_orders.viewer_id AND detached_at IS NULL) AS account_id'
+    ).bind(result, luckySpin ? JSON.stringify({ spins: receipt.spins, credits: receipt.credits }) : results.length ? JSON.stringify(results.length === 1 ? results[0] : results) : null, community, id, device.key_hash))
+    confirmations.push({ receipt, statementIndex: statements.length - 1 })
   }
-  return received.length ? json({ received }) : json({ error: 'no valid shop receipts' }, 400)
+  if (statements.length) {
+    const commits = await db.batch(statements)
+    const raced = []
+    for (const { receipt, statementIndex } of confirmations) {
+      const completed = commits[statementIndex]?.results?.[0]
+      if (!completed) {
+        raced.push(receipt.id)
+        continue
+      }
+      if (receipt.viewer) synced.push({ id: receipt.viewer.id, revision: receipt.viewer.revision })
+      if (events && completed.account_id) notifications.push(notifyWebReceipt(events, community, completed.account_id, receipt.id, 'shop-receipt').catch(() => {}))
+      received.add(receipt.id)
+    }
+    if (raced.length) {
+      const { results: settled } = await ordersFor(raced)
+      for (const order of settled) {
+        if (order.result !== null && order.result !== 'review') received.add(order.id)
+      }
+    }
+  }
+  await Promise.all(notifications)
+  return received.size ? json({ received: [...seenReceipts].filter(id => received.has(id)),
+    ...(request.headers.get('X-Progress-Ack') === '1' ? { synced } : {}) }) : json({ error: 'no valid shop receipts' }, 400)
 }
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url)
     const path = url.pathname
+    function notifyConnected(provider, community, hash) {
+      const done = Promise.allSettled([
+        notifyPairing(env.ENCOUNTER_EVENTS, provider, hash),
+        wakeDevice(env.ENCOUNTER_EVENTS, community, provider === 'kick' ? 'kick-connected' : 'tiktok-connected')
+      ])
+      ctx?.waitUntil(done)
+    }
     const setupProvider = /^\/api\/project-bot\/(kick|twitch)$/.exec(path)?.[1]
     if (setupProvider && request.method === 'POST') return projectBotAuthorization(request, url, env, setupProvider)
     const callbackProvider = /^\/auth\/(kick|twitch)\/callback$/.exec(path)?.[1]
@@ -383,13 +473,13 @@ export default {
       return completeProjectBot(url, env, callbackProvider, seal)
     }
     if (path === '/api/twitch/bot-reply' && request.method === 'POST') return twitchProjectReply(request, env, await authorizedDevice(request, env.DB))
-    if (path === '/webhooks/kick' && request.method === 'POST') return kickWebhook(request, env.DB, community => {
-      const notification = wakeDevice(env.ENCOUNTER_EVENTS, community, 'kick').catch(() => {})
+    if (path === '/webhooks/kick' && request.method === 'POST') return kickWebhook(request, env.DB, (community, message = 'kick') => {
+      const notification = wakeDevice(env.ENCOUNTER_EVENTS, community, message).catch(() => {})
       ctx?.waitUntil(notification)
     })
     if (path === '/webhooks/kick' && request.method === 'GET') return json({ status: 'ready' })
     if (path === '/auth/kick/callback' && request.method === 'GET' && url.searchParams.get('state')?.startsWith('sc-kick-')) {
-      return completeKickLink(url, env)
+      return completeKickLink(url, env, (community, hash) => notifyConnected('kick', community, hash))
     }
     if (path === '/api/kick/register' && request.method === 'POST') {
       const hash = request.headers.get('X-Device-Fingerprint')
@@ -405,7 +495,7 @@ export default {
       const statements = [
         db.prepare('INSERT INTO devices (key_hash, community_id) SELECT ?, ? WHERE ' + active)
           .bind(replacement, device.community_id, device.key_hash),
-        ...['viewer_progress', 'viewer_movesets', 'viewer_held_items', 'viewer_battle_teams', 'shop_orders', 'kick_messages', 'shop_online', 'community_stream_status', 'web_game_runtime', 'web_game_actions', 'portal_announcements']
+        ...['viewer_progress', 'community_passive_progress', 'viewer_movesets', 'viewer_held_items', 'viewer_battle_teams', 'shop_orders', 'kick_messages', 'shop_online', 'community_stream_status', 'web_game_runtime', 'web_game_actions', 'portal_announcements']
           .map(table => db.prepare('DELETE FROM ' + table + ' WHERE community_id = ? AND ' + active).bind(device.community_id, device.key_hash)),
         db.prepare('UPDATE community_owners SET key_hash = ? WHERE key_hash = ? AND ' + active).bind(replacement, device.key_hash, device.key_hash),
         db.prepare('UPDATE devices SET revoked_at = ? WHERE key_hash = ? AND revoked_at IS NULL').bind(Date.now(), device.key_hash)
@@ -417,7 +507,27 @@ export default {
       const device = await authorizedDevice(request, env.DB)
       return device ? json({ community: device.community_id }) : json({ error: 'not paired' }, 404)
     }
-    if (path === '/auth/tiktok/desktop' || (path === '/auth/tiktok/callback' && url.searchParams.get('state')?.startsWith('sc-tiktok-'))) return tiktokDesktopOAuth(request, url, env)
+    if (path === '/auth/tiktok/desktop' || (path === '/auth/tiktok/callback' && url.searchParams.get('state')?.startsWith('sc-tiktok-'))) {
+      return tiktokDesktopOAuth(request, url, env, (community, hash) => notifyConnected('tiktok', community, hash))
+    }
+    if (path === '/api/pairing/events' && request.method === 'GET') {
+      if (!env.ENCOUNTER_EVENTS || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response(null, { status: 426 })
+      const provider = url.searchParams.get('provider')
+      if (provider !== 'kick' && provider !== 'tiktok') return new Response(null, { status: 400 })
+      const protocols = request.headers.get('Sec-WebSocket-Protocol')?.split(',').map(value => value.trim()) ?? []
+      const token = protocols.find(protocol => /^auth\.[a-f0-9]{64}$/.test(protocol))
+      if (!token || !protocols.includes('sc-pair-v1')) return new Response(null, { status: 401 })
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token.slice(5)))
+      const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+      const pairings = provider === 'kick' ? 'kick_pairings' : 'tiktok_device_pairings'
+      const channels = provider === 'kick' ? 'kick_channels' : 'tiktok_channels'
+      const allowed = await env.DB.prepare('SELECT 1 AS allowed WHERE EXISTS (SELECT 1 FROM ' + pairings +
+        ' WHERE device_hash = ? AND expires_at > ?) OR EXISTS (SELECT 1 FROM devices JOIN ' + channels +
+        ' USING (community_id) WHERE key_hash = ? AND revoked_at IS NULL)').bind(hash, Date.now(), hash).first()
+      if (!allowed) return new Response(null, { status: 401 })
+      return env.ENCOUNTER_EVENTS.getByName(pairingChannel(provider, hash))
+        .fetch('https://events.internal/pairing', { headers: { Upgrade: 'websocket' } })
+    }
     if (path.startsWith('/api/tiktok/')) return tiktokDevice(request, url, env, await authorizedDevice(request, env.DB))
     if (path.startsWith('/api/kick/')) return kickDevice(request, url, env, await authorizedDevice(request, env.DB))
     if (request.method === 'GET' && path === '/api/health') {
@@ -467,10 +577,33 @@ export default {
       if (!Array.isArray(platforms) || platforms.length > 3 || new Set(platforms.map(item => item?.provider)).size !== platforms.length ||
           platforms.some(item => !['twitch', 'kick', 'tiktok'].includes(item?.provider) || !(item.provider === 'tiktok' ? validTikTokLogin(item.login) : /^[a-z0-9_-]{1,30}$/i.test(item.login ?? '')) ||
             typeof item.live !== 'boolean' || typeof item.thumbnail !== 'string' || item.thumbnail.length > 500)) return json({ error: 'invalid status' }, 400)
-      await env.DB.prepare('INSERT INTO community_stream_status VALUES (?, ?, ?) ON CONFLICT(community_id) DO UPDATE SET ' +
-        'seen_at = excluded.seen_at, platforms = excluded.platforms')
-        .bind(device.community_id, Date.now(), JSON.stringify(platforms)).run()
-      return new Response(null, { status: 204 })
+      const maintenance = request.headers.get('X-App-Maintenance') === '1'
+      let kick, erasures, links, identityRevision, kickStreamEvents
+      if (maintenance) {
+        const kickUrl = new URL('/api/kick/live', url)
+        if (request.headers.get('X-Kick-Stream-Events') === '1') kickUrl.searchParams.set('events', '1')
+        const [kickResponse, privacy, identityVersion] = await Promise.all([
+          kickDevice(new Request(kickUrl), kickUrl, env, device),
+          deviceErasures(env.DB, device.community_id),
+          env.DB.prepare('SELECT revision FROM identity_link_revision WHERE id = ?').bind(1).first()
+        ])
+        const kickStatus = await kickResponse.json()
+        kick = kickStatus.channel ?? null
+        erasures = privacy.results
+        identityRevision = identityVersion.revision
+        if (request.headers.get('X-Identity-Version') !== String(identityRevision)) {
+          links = (await env.DB.prepare(communityIdentityPairs).bind(device.community_id).all()).results
+        }
+        platforms = platforms.filter(item => item.provider !== 'kick')
+        if (kick) platforms.push({ ...kick, provider: 'kick' })
+        kickStreamEvents = kickStatus.streamEvents
+      }
+      await env.DB.prepare('INSERT INTO community_stream_status (community_id, seen_at, platforms, event_presence) VALUES (?, ?, ?, ?) ' +
+        'ON CONFLICT(community_id) DO UPDATE SET seen_at = excluded.seen_at, platforms = excluded.platforms, event_presence = excluded.event_presence, disconnected = 0 ' +
+        'WHERE community_stream_status.platforms IS NOT excluded.platforms OR community_stream_status.event_presence != excluded.event_presence ' +
+        'OR community_stream_status.disconnected = 1 OR excluded.event_presence = 0')
+        .bind(device.community_id, Date.now(), JSON.stringify(platforms), Number(maintenance)).run()
+      return maintenance ? json({ kick, erasures, links, identityRevision, kickStreamEvents }) : new Response(null, { status: 204 })
     }
     if (request.method === 'POST' && path === '/api/announcements') {
       const device = await authorizedDevice(request, env.DB)
@@ -513,35 +646,8 @@ export default {
         'WHERE community_ability_rosters.roster IS NOT excluded.roster').bind(device.community_id, packed, device.key_hash).run()
       return new Response(null, { status: 204 })
     }
-    if (path === '/api/shiny-cue') {
-      const device = await authorizedDevice(request, env.DB)
-      if (!device) return json({ error: 'unauthorized' }, 401)
-      if (request.method === 'DELETE') {
-        await env.DB.prepare('DELETE FROM shiny_cues WHERE community_id = ?').bind(device.community_id).run()
-        return new Response(null, { status: 204 })
-      }
-      if (request.method !== 'PUT') return new Response(null, { status: 405 })
-      const reader = request.body?.getReader()
-      if (!reader) return new Response(null, { status: 400 })
-      const bytes = new Uint8Array(maxCueBytes)
-      let count = 0
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        if (count + value.length > maxCueBytes) {
-          await reader.cancel()
-          return new Response(null, { status: 413 })
-        }
-        bytes.set(value, count)
-        count += value.length
-      }
-      const audio = bytes.slice(0, count)
-      const type = cueType(audio)
-      if (!type) return new Response(null, { status: 415 })
-      await env.DB.prepare('INSERT INTO shiny_cues VALUES (?, ?, ?) ON CONFLICT (community_id) DO UPDATE SET type = excluded.type, audio = excluded.audio')
-        .bind(device.community_id, type, audio.buffer).run()
-      return new Response(null, { status: 204 })
-    }
+    if (path === '/live/shiny-cue') return new Response(null, { status: 410 })
+    if (path === '/api/shiny-cue') return new Response(null, { status: 204 })
     if (path === '/api/web-game') {
       const device = await authorizedDevice(request, env.DB)
       if (!device) return json({ error: 'unauthorized' }, 401)
@@ -550,10 +656,12 @@ export default {
       const updates = Array.isArray(receipts) ? receipts.flatMap(receipt => receipt?.viewer ? [receipt.viewer] : []) : []
       const writes = viewerWrites(env.DB, device, updates)
       if (writes instanceof Response) return writes
-      const received = await finishWebGame(request, env.DB, device, receipts, writes)
-      return received ? json({ received }) : json({ error: 'invalid receipts' }, 400)
+      const received = await finishWebGame(request, env.DB, device, receipts, writes, env.ENCOUNTER_EVENTS &&
+        ((account, id) => notifyWebReceipt(env.ENCOUNTER_EVENTS, device.community_id, account, id)))
+      return received ? json({ received, ...(request.headers.get('X-Progress-Ack') === '1' ?
+        { synced: updates.map(({ id, revision }) => ({ id, revision })) } : {}) }) : json({ error: 'invalid receipts' }, 400)
     }
-    if (request.method === 'POST' && path === '/api/sync') return synchronize(request, env.DB)
+    if (request.method === 'POST' && path === '/api/sync') return synchronize(request, env.DB, env.SC_PASSIVE_PROGRESS === '1')
     if (request.method === 'POST' && path === '/api/devices/register') return registerDevice(request, env.DB)
     if (request.method === 'POST' && path === '/api/movesets') return movesets(request, env.DB)
     if (path === '/api/identity-link' && request.method === 'GET') {
@@ -577,11 +685,14 @@ export default {
       if (!env.ENCOUNTER_EVENTS || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response(null, { status: 426 })
       const protocols = request.headers.get('Sec-WebSocket-Protocol')?.split(',').map(value => value.trim()) ?? []
       const token = protocols.find(protocol => /^auth\.[a-f0-9]{64}$/.test(protocol))?.slice(5)
-      const device = protocols.includes('sc-wake-v1') && token && await authorizedDevice(request, env.DB, 'Bearer ' + token)
+      const version = protocols.includes('sc-wake-v2') ? 2 : protocols.includes('sc-wake-v1') ? 1 : 0
+      const device = version && token && await authorizedDevice(request, env.DB, 'Bearer ' + token)
       if (!device) return new Response(null, { status: 401 })
       const events = env.ENCOUNTER_EVENTS
       return events.get(events.idFromName('orders:' + device.community_id))
-        .fetch('https://events.internal/device', { headers: { Upgrade: 'websocket' } })
+        .fetch(version === 2 ? 'https://events.internal/device-v2' : 'https://events.internal/device', {
+          headers: { Upgrade: 'websocket', ...(version === 2 ? { 'X-Device-Community': device.community_id } : {}) }
+        })
     }
     if (path === '/api/shop') return deviceShop(request, env.DB, env.ENCOUNTER_EVENTS)
     if (request.method === 'GET' && path === '/api/privacy') return deviceErasure(request, env.DB)

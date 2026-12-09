@@ -3,7 +3,7 @@ import { activeTmLearn, applyTmLearn, learnedTmMoves, parseTmCommand } from '../
 import { hatchAsset } from '../ui/hatch-assets.js'
 import { app, BrowserWindow, dialog, safeStorage, session, shell } from 'electron'
 import { createHash, randomBytes } from 'node:crypto'
-import { dirname, join } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
@@ -12,6 +12,7 @@ import { normalizeCommand, recognizedChatCommand } from './commands.js'
 import { createChatReplyQueue } from './chat-replies.js'
 import { connectTwitch } from './twitch.js'
 import { startCloudSync } from './cloud-sync.js'
+import { sendLocalState } from './local-state.js'
 import { openProgress } from './progress.js'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
@@ -127,6 +128,7 @@ let battleRetryAt = 0
 const raidDifficulties = { easy: ['Fácil', 'Easy'], medium: ['Normal', 'Normal'], hard: ['Difícil', 'Hard'], expert: ['Difícil', 'Hard'] }
 let communityBattle
 let lastTeamWinner
+let duelStreak
 let previewBattle
 const attackPreviews = new Map()
 let battleTimer
@@ -157,7 +159,7 @@ let tiktokStatus = ''
 let tiktokLogin = ''
 let stopTikTok
 let tiktokPairing
-let tiktokPairingTimer
+let stopTikTokPairing
 let tiktokLinks = new Map()
 const tiktokMessages = []
 const tikTokNotice = message => {
@@ -334,7 +336,7 @@ function chatAction(viewer, displayName, text, platform, save = true, sharedSumm
 }
 let kickConnected
 let kickRegistration
-let kickRegistrationTimer
+let stopKickPairing
 let twitchPaired = false
 const twitchAllowed = () => (!syncDevice?.community.startsWith('kick-') && !syncDevice?.community.startsWith('tiktok-')) || twitchPaired
 const lastKickLink = new Map()
@@ -383,8 +385,6 @@ const queueKickReply = createChatReplyQueue(sendKickMessage, { signal: kickAbort
 
 let shinyCue
 let fateCue
-let syncedShinyCue
-let syncingShinyCue = false
 let syncedAbilityRoster
 let syncingAbilityRoster = false
 const gameDataOverrides = {}
@@ -552,26 +552,6 @@ function refreshStockCombatJson(profile) {
   }
 }
 
-async function syncShinyCue() {
-  if (!syncDevice || syncingShinyCue) return
-  const device = syncDevice
-  const cue = shinyCue
-  const key = cue?.key ?? 'default'
-  if (syncedShinyCue?.device === device && syncedShinyCue.key === key) return
-  syncingShinyCue = true
-  try {
-    const response = await fetch(new URL('/api/shiny-cue', device.url), {
-      method: cue ? 'PUT' : 'DELETE',
-      headers: { Authorization: 'Bearer ' + device.token, ...(cue ? { 'Content-Type': cue.type } : {}) },
-      body: cue?.bytes, signal: AbortSignal.timeout(5000), redirect: 'error'
-    })
-    if (response.ok) syncedShinyCue = { device, key }
-  } finally {
-    syncingShinyCue = false
-    if (device !== syncDevice || cue !== shinyCue) void syncShinyCue().catch(() => {})
-  }
-}
-
 function setShinyCue(bytes) {
   const type = cueType(bytes)
   if (!type || bytes.length > maxCueBytes) return false
@@ -617,8 +597,20 @@ let shopDue = Infinity
 let shopBusy = false
 let shopSocket
 let shopSocketDevice
-let nextShopConnect = 0
+let shopEventPresence = false
+let shopReady = false
+let identityRevision
+let socketRunning
+let publishedShopState
+let shopConnectTimer
 let shopRetryMs = 1000
+let shopDrainRequested = false
+let subscribeKickStream = true
+
+function requestShopDrain(delay) {
+  shopDrainRequested = true
+  scheduleShop(delay)
+}
 
 function scheduleShop(delay) {
   const due = Date.now() + delay
@@ -626,7 +618,13 @@ function scheduleShop(delay) {
   shopDue = due
   if (shopBusy) return
   clearTimeout(shopTimer)
-  shopTimer = setTimeout(pollShop, delay)
+  shopTimer = setTimeout(syncShop, delay)
+}
+
+function publishShopPresence(running) {
+  if (!shopEventPresence || shopSocket?.readyState !== WebSocket.OPEN || socketRunning === running) return
+  shopSocket.send(running ? 'running' : 'paused')
+  socketRunning = running
 }
 
 function connectShopEvents() {
@@ -634,38 +632,69 @@ function connectShopEvents() {
     const previous = shopSocket
     shopSocket = undefined
     previous?.close()
+    shopEventPresence = false
+    shopReady = false
+    subscribeKickStream = true
+    identityRevision = undefined
+    socketRunning = undefined
+    publishedShopState = undefined
     shopSocketDevice = syncDevice
-    nextShopConnect = 0
+    clearTimeout(shopConnectTimer)
+    shopConnectTimer = undefined
     shopRetryMs = 1000
   }
-  if (!syncDevice || shopSocket || Date.now() < nextShopConnect) return
+  if (!syncDevice || shopSocket || shopConnectTimer || kickAbort.signal.aborted) return
   const endpoint = new URL('/api/shop/events', syncDevice.url)
   endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:'
-  nextShopConnect = Date.now() + shopRetryMs
-  shopRetryMs = Math.min(60_000, shopRetryMs * 2)
-  const socket = new WebSocket(endpoint, ['sc-wake-v1', 'auth.' + syncDevice.token])
+  const socket = new WebSocket(endpoint, ['sc-wake-v2', 'sc-wake-v1', 'auth.' + syncDevice.token])
   shopSocket = socket
   const timeout = setTimeout(() => { if (socket.readyState === WebSocket.CONNECTING) socket.close() }, 8000)
   socket.addEventListener('open', () => {
     clearTimeout(timeout)
     if (shopSocket !== socket) return
     shopRetryMs = 1000
-    scheduleShop(0)
-    scheduleKick(0)
+    shopEventPresence = socket.protocol === 'sc-wake-v2'
+    socketRunning = undefined
+    publishedShopState = undefined
+    void Promise.resolve(refreshLiveChannels()).then(() => {
+      if (shopSocket !== socket) return
+      shopReady = true
+      requestShopDrain(0)
+      scheduleKick(0)
+    })
+    void refreshTikTokLinks()
+    void syncAbilityRoster().catch(() => {})
+    void syncGameData().catch(() => {})
+    schedulePortalSeason()
   })
   socket.addEventListener('message', event => {
     if (shopSocket !== socket) return
-    if (event.data === 'wake') scheduleShop(40)
+    if (event.data === 'wake') requestShopDrain(40)
     if (event.data === 'kick') scheduleKick(40)
+    if (event.data === 'kick-connected') {
+      subscribeKickStream = true
+      void refreshLiveChannels()
+      scheduleKick(0)
+    }
+    if (event.data === 'tiktok-connected') void loadTikTokChannel()
+    if (event.data === 'stream' || event.data === 'identity') void refreshLiveChannels()
+    if (event.data === 'identity') void refreshTikTokLinks()
+    if (event.data === 'tiktok-links') void refreshTikTokLinks()
   })
   socket.addEventListener('close', () => {
     clearTimeout(timeout)
     if (shopSocket !== socket) return
     shopSocket = undefined
-    nextShopConnect = Math.max(nextShopConnect, Date.now() + 1000)
-    scheduleShop(0)
-    scheduleKick(0)
+    shopReady = false
+    socketRunning = undefined
+    if (kickAbort.signal.aborted) return
+    shopConnectTimer = setTimeout(() => {
+      shopConnectTimer = undefined
+      connectShopEvents()
+    }, shopRetryMs)
+    shopRetryMs = Math.min(60_000, shopRetryMs * 2)
   })
+  socket.addEventListener('error', () => socket.close())
 }
 
 function portalWinterUntil(now = new Date()) {
@@ -675,22 +704,36 @@ function portalWinterUntil(now = new Date()) {
 
 let publishedPortalSeason
 let portalSeasonRequest
-let portalSeasonRetryAt = 0
+let portalSeasonTimer
+let portalSeasonRetry
+function schedulePortalSeason() {
+  clearTimeout(portalSeasonTimer)
+  syncPortalSeason()
+  if (!game.config.holidaysEnabled || kickAbort.signal.aborted) return
+  const now = new Date()
+  const boundary = portalWinterUntil(now) > 0 ? new Date(now.getFullYear() + 1, 0, 1) : new Date(now.getFullYear(), 11, 5)
+  portalSeasonTimer = setTimeout(schedulePortalSeason, Math.min(2_147_483_647, boundary - now))
+  portalSeasonTimer.unref()
+}
+
 function syncPortalSeason() {
-  if (!syncDevice || pendingReset || kickAbort.signal.aborted || portalSeasonRequest) return
+  if (!syncDevice || pendingReset || kickAbort.signal.aborted || portalSeasonRequest || portalSeasonRetry) return
   const device = syncDevice
   const until = portalWinterUntil()
   if (publishedPortalSeason?.device === device && publishedPortalSeason.until === until) return
-  if (Date.now() < portalSeasonRetryAt) return
   portalSeasonRequest = deviceRequest('/api/portal-season', { until })
     .then(response => {
       if (!response.ok) throw new Error('HTTP ' + response.status)
       publishedPortalSeason = { device, until }
-      portalSeasonRetryAt = 0
     })
     .catch(error => {
-      portalSeasonRetryAt = Date.now() + 60_000
-      if (!kickAbort.signal.aborted) console.warn('Could not sync portal season:', error.message)
+      if (kickAbort.signal.aborted) return
+      console.warn('Could not sync portal season:', error.message)
+      portalSeasonRetry = setTimeout(() => {
+        portalSeasonRetry = undefined
+        syncPortalSeason()
+      }, 60_000)
+      portalSeasonRetry.unref()
     })
     .finally(() => {
       portalSeasonRequest = undefined
@@ -699,20 +742,20 @@ function syncPortalSeason() {
 }
 
 let shopLocalSignature
+let shopWasActive = false
 function checkShopState() {
-  syncPortalSeason()
   if (!stopSync || !syncDevice) return
   const active = game.config.running !== false
-  const signature = JSON.stringify([active, active ? game.encounterId() : null, game.config.shopPrices, game.config.luckyBallSkin])
+  const signature = JSON.stringify([active, active ? game.encounterId() : null, active ? game.encounterDeadline() : null, game.config.shopPrices, game.config.luckyBallSkin])
   if (shopLocalSignature !== signature) {
     shopLocalSignature = signature
-    scheduleShop(0)
+    if (!active) publishShopPresence(false)
+    if (active && !shopWasActive) requestShopDrain(0)
+    else scheduleShop(0)
+    shopWasActive = active
   }
 }
-let nextShopMaintenance = 0
 let publishedEncounter
-let nextIdentitySync = 0
-let nextAdminPoll = 0
 let syncStatus = ''
 let disconnectTwitch
 let twitchStatus = ''
@@ -770,8 +813,15 @@ let bot = defaultBot
 let setupComplete = false
 let noticeTimer
 
-function persistGame() {
-  progress.save({ ...game.progress(), kickCursor, kickChatReceipts: [...kickChatReceipts], activityLog, lastTeamWinner })
+function acknowledgeReceiptProgress(submitted, synced) {
+  if (!Array.isArray(synced) || !synced.length) return
+  const confirmed = submitted.flatMap(({ viewer }) => viewer &&
+    synced.some(ack => ack?.id === viewer.id && ack.revision === viewer.revision) ? [viewer] : [])
+  if (confirmed.length) progress.acknowledge(confirmed)
+}
+
+function persistGame(options) {
+  progress.save({ ...game.progress(), kickCursor, kickChatReceipts: [...kickChatReceipts], activityLog, lastTeamWinner, duelStreak }, options)
 }
 
 function applyPrivacy(erasures) {
@@ -783,6 +833,7 @@ function applyPrivacy(erasures) {
   }
   if (!changed.length) return
   if (changed.includes(lastTeamWinner?.id)) lastTeamWinner = undefined
+  if (changed.includes(duelStreak?.id)) duelStreak = undefined
   if (communityBattle?.battle.actors.some(actor => changed.includes(actor.viewerId))) {
     clearInterval(battleTimer)
     game.setBattleActive(false)
@@ -792,93 +843,140 @@ function applyPrivacy(erasures) {
   persistGame()
 }
 
-async function refreshLiveChannels() {
-  void refreshTikTokLinks()
-  const checks = await Promise.allSettled([
-    twitchAllowed() ? disconnectTwitch?.live() : null,
-    syncDevice ? kickRequest('live').then(response => response.ok ? response.json() : null).then(data => data?.channel) : null
-  ])
-  if (kickAbort.signal.aborted) return
-  for (const [index, provider] of ['twitch', 'kick'].entries()) {
-    const result = checks[index]
-    if (result.status === 'fulfilled' && result.value) liveChannels.set(provider, { provider, ...result.value })
-    else liveChannels.delete(provider)
+function applyKickLinks(links) {
+  const linked = new Map(links.filter(link => /^kick:\d{1,24}$/.test(link?.kickId ?? '') &&
+    /^twitch:\d{1,24}$/.test(link?.twitchId ?? '')).map(link => [link.kickId, link.twitchId]))
+  kickIdentityLinks.clear()
+  for (const [kickId, twitchId] of linked) kickIdentityLinks.set(kickId, twitchId)
+  let changed = false
+  for (const [kickId, twitchId] of linked) changed = mergeLinkedViewers(kickId, twitchId) || changed
+  if (changed) persistGame()
+  return linked
+}
+
+let liveStatusPending = false
+let liveStatusRequest
+let liveStatusRetry
+function refreshLiveChannels() {
+  liveStatusPending = true
+  if (!syncDevice || shopSocket?.readyState !== WebSocket.OPEN || liveStatusRequest || liveStatusRetry || kickAbort.signal.aborted) return liveStatusRequest
+  liveStatusPending = false
+  liveStatusRequest = publishLiveChannels().catch(error => {
+    if (kickAbort.signal.aborted) return
+    console.warn('Could not synchronize live channels:', error.message)
+    if (shopSocket?.readyState === WebSocket.OPEN) {
+      liveStatusRetry = setTimeout(() => {
+        liveStatusRetry = undefined
+        refreshLiveChannels()
+      }, 2000)
+    }
+  }).finally(() => {
+    liveStatusRequest = undefined
+    if (liveStatusPending && !liveStatusRetry) refreshLiveChannels()
+  })
+  return liveStatusRequest
+}
+
+async function publishLiveChannels() {
+  const device = syncDevice
+  if (shopEventPresence && device) {
+    const subscribe = subscribeKickStream
+    const response = await fetch(new URL('/api/stream-status', device.url), {
+      method: 'POST', redirect: 'error',
+      headers: { Authorization: 'Bearer ' + device.token, 'Content-Type': 'application/json', 'X-App-Maintenance': '1',
+        ...(identityRevision !== undefined ? { 'X-Identity-Version': String(identityRevision) } : {}),
+        ...(subscribe ? { 'X-Kick-Stream-Events': '1' } : {}) },
+      body: JSON.stringify({ viewers: [...liveChannels.values()].filter(channel => channel.provider !== 'kick') }),
+      signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(8000)])
+    })
+    if (!response.ok) throw Error('HTTP ' + response.status)
+    if (subscribe && device === syncDevice) subscribeKickStream = false
+    if (response.status !== 204 && !kickAbort.signal.aborted && device === syncDevice) {
+      const { kick, erasures, links, identityRevision: revision, kickStreamEvents } = await response.json()
+      if (kickAbort.signal.aborted || device !== syncDevice) return
+      if (kick) liveChannels.set('kick', { ...kick, provider: 'kick' })
+      else liveChannels.delete('kick')
+      if (Array.isArray(erasures)) applyPrivacy(erasures)
+      if (Array.isArray(links)) applyKickLinks(links)
+      if (Number.isSafeInteger(revision)) identityRevision = revision
+      if (kickStreamEvents === false) console.warn('Kick live status notifications are unavailable')
+      if (kickDirectEnabled && isLive('kick') && game.config.running !== false && kickDirectLogin) startKickDirect(kickDirectLogin)
+      else kickDirectWindow?.close()
+    }
+    return
   }
+  const result = await kickRequest('live')
+  const { channel: kick } = result.ok ? await result.json() : {}
+  if (kickAbort.signal.aborted || device !== syncDevice) return
+  if (kick) liveChannels.set('kick', { ...kick, provider: 'kick' })
+  else liveChannels.delete('kick')
   if (kickDirectEnabled && isLive('kick') && game.config.running !== false && kickDirectLogin) {
     startKickDirect(kickDirectLogin)
   } else {
     kickDirectWindow?.close()
   }
   if (!syncDevice) return
-  await fetch(new URL('/api/stream-status', syncDevice.url), {
-    method: 'POST', redirect: 'error',
-    headers: { Authorization: 'Bearer ' + syncDevice.token, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ viewers: [...liveChannels.values()] }),
-    signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(6000)])
-  }).catch(() => {})
+  const [status, privacy] = await Promise.all([
+    deviceRequest('/api/stream-status', { viewers: [...liveChannels.values()] }),
+    deviceRequest('/api/privacy')
+  ])
+  if (!status.ok || !privacy.ok) throw Error('HTTP ' + (!status.ok ? status.status : privacy.status))
+  const { erasures } = await privacy.json()
+  if (device === syncDevice && Array.isArray(erasures)) applyPrivacy(erasures)
 }
 
-async function pollShop() {
+async function syncShop() {
   shopDue = Infinity
   shopBusy = true
   let drain = false
+  let requestedDrain = false
+  let drainRead = false
+  let publicationPending = false
   try {
-    if (stopSync) connectShopEvents()
     if (pendingReset) { await finishCommunityReset(); return }
-    if (Date.now() >= nextShopMaintenance) {
-      nextShopMaintenance = Date.now() + 30_000
-      await refreshLiveChannels()
-      void syncShinyCue().catch(() => {})
-      void syncAbilityRoster().catch(() => {})
-      void syncGameData().catch(() => {})
-      if (!stopSync) return
-      const privacy = await fetch(new URL('/api/privacy', syncDevice.url), {
-        headers: { Authorization: 'Bearer ' + syncDevice.token }, redirect: 'error',
-        signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(6000)])
-      }).catch(() => null)
-      if (privacy?.ok && !kickAbort.signal.aborted) {
-        const { erasures } = await privacy.json()
-        if (!kickAbort.signal.aborted && Array.isArray(erasures)) applyPrivacy(erasures)
-      }
-    }
-    if (!stopSync) return
-    void refreshTikTokLinks()
-    if (kickAbort.signal.aborted || game.config.running === false) return
+    if (!stopSync || !shopReady || shopSocket?.readyState !== WebSocket.OPEN || kickAbort.signal.aborted || game.config.running === false) return
+    const eventPresence = shopEventPresence
+    const socket = shopSocket
     const encounter = game.currentEncounter()
-    const webGame = encounter ? { id: encounter.id, speciesId: game.encounterSpecies(encounter.name), rarity: encounter.rarity, shiny: Boolean(encounter.shiny), en: game.encounterDifficulty(encounter.name, 'en'), es: game.encounterDifficulty(encounter.name, 'es') } : {}
+    const webGame = encounter ? { id: encounter.id, catchUntil: encounter.catchUntil, speciesId: game.encounterSpecies(encounter.name), rarity: encounter.rarity, shiny: Boolean(encounter.shiny), en: game.encounterDifficulty(encounter.name, 'en'), es: game.encounterDifficulty(encounter.name, 'es') } : {}
     const endpoint = new URL('/api/shop', syncDevice.url)
     const encounterSignal = endpoint.href + ':' + JSON.stringify(webGame)
-    const fetchLinks = Date.now() >= nextIdentitySync
-    const fetchAdmin = Date.now() >= nextAdminPoll
+    const prices = JSON.stringify(game.config.shopPrices)
+    const shopState = JSON.stringify([encounterSignal, prices, game.config.luckyBallSkin])
+    requestedDrain = shopDrainRequested
+    const fetchLinks = !eventPresence && requestedDrain
+    const fetchAdmin = requestedDrain
+    if (!requestedDrain && publishedShopState === shopState) return
+    shopDrainRequested = false
+    publicationPending = true
     const request = body => fetch(endpoint, {
       method: body ? 'POST' : 'GET', redirect: 'error',
       headers: { Authorization: 'Bearer ' + syncDevice.token, 'Content-Type': 'application/json',
-        ...(!body ? { 'X-Shop-Prices': JSON.stringify(game.config.shopPrices), 'X-Lucky-Ball-Skin': game.config.luckyBallSkin, 'X-Shop-Family-Dna': '4', 'X-Shop-Quantity': '3', 'X-Web-Game': 'v2:' + Buffer.from(JSON.stringify(webGame)).toString('base64url'), 'X-Identity-Orders': '1', ...(publishedEncounter !== encounterSignal ? { 'X-Encounter-Changed': '1' } : {}), ...(fetchAdmin ? { 'X-Admin-Actions': '1' } : {}), ...(fetchLinks ? { 'X-Identity-Links': '1' } : {}) } : {}) },
+        ...(!body ? { ...(!requestedDrain ? { 'X-Shop-Maintenance': '1' } : {}), ...(eventPresence ? { 'X-Shop-Presence': '1' } : {}), 'X-Shop-Prices': prices, 'X-Lucky-Ball-Skin': game.config.luckyBallSkin, 'X-Shop-Family-Dna': '4', 'X-Shop-Quantity': '3', 'X-Web-Game': 'v2:' + Buffer.from(JSON.stringify(webGame)).toString('base64url'), 'X-Identity-Orders': '1', ...(publishedEncounter !== encounterSignal ? { 'X-Encounter-Changed': '1' } : {}), ...(fetchAdmin ? { 'X-Admin-Actions': '1' } : {}), ...(fetchLinks ? { 'X-Identity-Links': '1' } : {}) } : { 'X-Progress-Ack': '1' }) },
       body: body && JSON.stringify({ viewers: body }),
       signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(8000)])
     })
     const response = await request()
     if (!response.ok || pendingReset || kickAbort.signal.aborted || game.config.running === false) return
+    publicationPending = false
     publishedEncounter = encounterSignal
+    if (shopSocket === socket) {
+      publishedShopState = shopState
+      if (eventPresence) publishShopPresence(true)
+    }
     const { orders, webActions, links, adminActions } = await response.json()
     if (pendingReset || kickAbort.signal.aborted || game.config.running === false) return
-    const linkedKickAccounts = new Map()
-    if (Array.isArray(links)) {
-      for (const link of links.filter(link => /^kick:\d{1,24}$/.test(link?.kickId ?? '') && /^twitch:\d{1,24}$/.test(link?.twitchId ?? ''))) linkedKickAccounts.set(link.kickId, link.twitchId)
-      kickIdentityLinks.clear()
-      for (const [kickId, twitchId] of linkedKickAccounts) kickIdentityLinks.set(kickId, twitchId)
-      nextIdentitySync = Date.now() + 10_000
-      let changed = false
-      for (const [kickId, twitchId] of linkedKickAccounts) changed = mergeLinkedViewers(kickId, twitchId) || changed
-      if (changed) persistGame()
-    }
-    if (Array.isArray(adminActions)) {
-      nextAdminPoll = Date.now() + 3000
-      if (adminActions.length) await processAdminActions(adminActions)
+    drainRead = true
+    const linkedKickAccounts = Array.isArray(links) ? applyKickLinks(links) : kickIdentityLinks
+    if (Array.isArray(adminActions) && adminActions.length) {
+      const acknowledged = await processAdminActions(adminActions)
+      drain = adminActions.length === 5 && acknowledged
+      if (!acknowledged) shopDrainRequested = true
     }
     if (Array.isArray(webActions) && webActions.length) {
       const acknowledged = await processWebGame(webActions)
-      drain = webActions.length === 10 && acknowledged
+      drain ||= webActions.length === 10 && acknowledged
+      if (!acknowledged) shopDrainRequested = true
     }
     if (!Array.isArray(orders) || !orders.length || orders.length > 10 || orders.some(order =>
       !/^[a-f0-9-]{36}$/.test(order?.id ?? '') || !/^(twitch|kick|tiktok-chat):\d{1,24}$/.test(order?.viewerId ?? ''))) return
@@ -897,14 +995,17 @@ async function pollShop() {
       requestId: id, result, item: uniqueOrders[index].item, quantity: uniqueOrders[index].quantity ?? 1
     }))
     persistGame()
-    const acknowledgement = await request(receipts.map((receipt, index) => ({ ...receipt,
+    const submitted = receipts.map((receipt, index) => ({ ...receipt,
       ...(receipt.result === 'purchased' ? { viewer: progress.viewer(uniqueOrders[index].viewerId) } : {})
-    })))
+    }))
+    const acknowledgement = await request(submitted)
     if (!acknowledgement.ok) logDiagnostic('shop_ack_error', { status: acknowledgement.status, count: receipts.length })
-    if (!acknowledgement.ok || kickAbort.signal.aborted) return
-    const { received } = await acknowledgement.json()
+    if (!acknowledgement.ok || kickAbort.signal.aborted) { shopDrainRequested = true; return }
+    const { received, synced } = await acknowledgement.json()
     if (kickAbort.signal.aborted) return
+    acknowledgeReceiptProgress(submitted, synced)
     drain ||= orders.length === 10 && Array.isArray(received) && received.length === orders.length
+    if (!Array.isArray(received) || receipts.some(receipt => !received.includes(receipt.id))) shopDrainRequested = true
     if (Array.isArray(received) && received.some(id => receipts.some(receipt => receipt.id === id))) {
       logDiagnostic('shop_ack', { requestIds: received })
       const alerts = receipts.flatMap((receipt, index) => received.includes(receipt.id)
@@ -914,13 +1015,16 @@ async function pollShop() {
       for (const alert of alerts) broadcastRewardAlert(alert)
     }
   } catch (error) {
+    if (drainRead && requestedDrain) shopDrainRequested = true
     if (!kickAbort.signal.aborted) console.warn('Could not sync shop:', error.message)
   } finally {
     shopBusy = false
+    if (drain || requestedDrain && !drainRead) shopDrainRequested = true
     const pendingDelay = shopDue - Date.now()
     shopDue = Infinity
-    const interval = shopSocket?.readyState === WebSocket.OPEN ? 10_000 : 1000
-    scheduleShop(Math.max(0, Math.min(pendingDelay, drain ? 25 : interval)))
+    if (Number.isFinite(pendingDelay)) scheduleShop(Math.max(0, pendingDelay))
+    else if (drain) scheduleShop(25)
+    else if ((shopDrainRequested || publicationPending) && shopReady && shopSocket?.readyState === WebSocket.OPEN && game.config.running !== false) scheduleShop(2000)
   }
 }
 
@@ -979,13 +1083,14 @@ async function processAdminActions(actions) {
     }
     receipts.push({ id, result })
   }
-  if (!receipts.length) return
+  if (!receipts.length) return true
   const response = await deviceRequest('/api/admin-actions', { viewers: receipts }).catch(() => null)
-  if (!response?.ok) return
+  if (!response?.ok) return false
   const { received } = await response.json()
-  if (!Array.isArray(received)) return
+  if (!Array.isArray(received)) return false
   game.acknowledgeOrders(receipts.filter(receipt => received.includes(receipt.id)).map(receipt => 'web:admin:' + receipt.id))
   persistGame()
+  return receipts.every(receipt => received.includes(receipt.id))
 }
 
 async function processWebGame(actions) {
@@ -1005,7 +1110,7 @@ async function processWebGame(actions) {
     const linked = /^twitch:\d{1,24}$/.test(twitchId ?? '') && /^kick:\d{1,24}$/.test(kickId ?? '') &&
         [twitchId, kickId].includes(viewerId)
     const owner = tiktokLinks.get(viewerId) ?? (linked ? twitchId : viewerId)
-    if (training || tm || ability) progressionViewers.set(id, owner)
+    if (training || tm || ability || command.startsWith('!catch ')) progressionViewers.set(id, owner)
     if (!result) {
       if (linked) mergeLinkedViewers(kickId, twitchId)
       if (training) result = game.train(owner, training.pokemon, training.operation, training.value)
@@ -1041,14 +1146,16 @@ async function processWebGame(actions) {
     return { ...receipt, viewer: progress.viewer(owner) }
   })
   const response = await fetch(new URL('/api/web-game', syncDevice.url), {
-    method: 'POST', redirect: 'error', headers: { Authorization: 'Bearer ' + syncDevice.token, 'Content-Type': 'application/json' },
+    method: 'POST', redirect: 'error', headers: { Authorization: 'Bearer ' + syncDevice.token, 'Content-Type': 'application/json', 'X-Progress-Ack': '1' },
     body: JSON.stringify({ viewers: updates }), signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(8000)])
   })
   if (!response.ok) {
     logDiagnostic('web_game_ack_error', { status: response.status, count: receipts.length })
     return
   }
-  const { received } = await response.json()
+  const { received, synced } = await response.json()
+  if (kickAbort.signal.aborted) return false
+  acknowledgeReceiptProgress(updates, synced)
   if (Array.isArray(received)) {
     logDiagnostic('web_game_ack', { requestIds: received })
     game.acknowledgeOrders(receipts.filter(receipt => received.includes(receipt.id)).map(receipt => 'web:' + receipt.id))
@@ -1128,6 +1235,7 @@ function finishCommunityReset() {
       game.resetCommunity()
       challengeOffer = pendingChallengeStart = undefined
       lastTeamWinner = undefined
+      duelStreak = undefined
       activityLog.length = 0
       kickChatReceipts.clear()
       kickIdentityLinks.clear()
@@ -1172,12 +1280,47 @@ async function checkKickRegistration(profile) {
       saveCloudDevice(profile, { token: pending.token, url: publicPortal, community })
       app.relaunch()
       app.quit()
-      return
+      return true
     }
-  } catch { /* retry while authorization is pending */ }
-  if (kickRegistration === pending && pending.expires > Date.now() && !kickAbort.signal.aborted) {
-    kickRegistrationTimer = setTimeout(() => checkKickRegistration(profile), 2500)
+  } catch { /* A later pairing event or reconnection can recover the result. */ }
+  return false
+}
+
+function watchPairing(provider, token, expires, check, onExpire = () => {}) {
+  const endpoint = new URL('/api/pairing/events', publicPortal)
+  endpoint.protocol = 'wss:'
+  endpoint.searchParams.set('provider', provider)
+  let socket, reconnect, pending, checking, closed
+  const stop = () => {
+    closed = true
+    clearTimeout(reconnect)
+    clearTimeout(deadline)
+    socket?.close()
   }
+  const deadline = setTimeout(() => { stop(); onExpire() }, Math.max(0, expires - Date.now()))
+  async function receive() {
+    if (closed || kickAbort.signal.aborted) return
+    if (checking) { pending = true; return }
+    checking = true
+    try {
+      if (await check()) stop()
+    } finally {
+      checking = false
+      if (pending) { pending = false; void receive() }
+    }
+  }
+  function connect() {
+    if (closed || kickAbort.signal.aborted || Date.now() >= expires) return
+    socket = new WebSocket(endpoint, ['sc-pair-v1', 'auth.' + token])
+    socket.addEventListener('open', receive)
+    socket.addEventListener('message', event => { if (event.data === 'paired') void receive() })
+    socket.addEventListener('error', () => socket.close())
+    socket.addEventListener('close', () => {
+      if (!closed && !kickAbort.signal.aborted) reconnect = setTimeout(connect, 2000)
+    })
+  }
+  connect()
+  return stop
 }
 
 async function startKickRegistration(profile) {
@@ -1187,21 +1330,24 @@ async function startKickRegistration(profile) {
   writeFileSync(file + '.tmp', safeStorage.encryptString(JSON.stringify(pending)))
   renameSync(file + '.tmp', file)
   kickRegistration = pending
-  clearTimeout(kickRegistrationTimer)
-  kickRegistrationTimer = setTimeout(() => checkKickRegistration(profile), 1500)
-  return fetch(publicPortal + '/api/kick/register', {
+  stopKickPairing?.()
+  const response = await fetch(publicPortal + '/api/kick/register', {
     method: 'POST', redirect: 'error',
     headers: { 'X-Device-Fingerprint': createHash('sha256').update(pending.token).digest('hex') },
     signal: AbortSignal.any([kickAbort.signal, AbortSignal.timeout(9000)])
   })
+  if (response.ok) stopKickPairing = watchPairing('kick', pending.token, pending.expires, () => checkKickRegistration(profile))
+  return response
 }
 
 function ensureCloudSync() {
-  if (!syncDevice || stopSync || pendingReset) return
+  if (!syncDevice || pendingReset) return
+  if (stopSync) { connectShopEvents(); return }
   persistGame()
   try {
     stopSync = startCloudSync({ progress, url: syncDevice.url, token: syncDevice.token,
       onStatus: message => { syncStatus = message } })
+    connectShopEvents()
   } catch (error) {
     syncStatus = error.message
   }
@@ -1209,7 +1355,7 @@ function ensureCloudSync() {
 
 async function startTikTokPairing() {
   if (tiktokPairing || !safeStorage.isEncryptionAvailable() || (syncDevice && syncDevice.url !== publicPortal)) return 409
-  const token = randomBytes(32).toString('hex')
+  const token = syncDevice?.token ?? randomBytes(32).toString('hex')
   const headers = { 'X-TikTok-Pairing': token, ...(syncDevice ? { Authorization: 'Bearer ' + syncDevice.token } : {}) }
   const endpoint = publicPortal + '/api/tiktok/register'
   const request = method => fetch(endpoint, { method, headers, redirect: 'error',
@@ -1221,7 +1367,7 @@ async function startTikTokPairing() {
   const pairing = { expires: Date.now() + 600_000 }
   tiktokPairing = pairing
   try { await shell.openExternal(authorize.href) } catch (error) { tiktokPairing = undefined; throw error }
-  async function poll() {
+  async function check() {
     if (kickAbort.signal.aborted || tiktokPairing !== pairing || pairing.expires <= Date.now()) { tiktokPairing = undefined; return }
     try {
       const result = await request('GET')
@@ -1234,27 +1380,35 @@ async function startTikTokPairing() {
           renameSync(setupFile + '.tmp', setupFile)
           app.relaunch()
           app.quit()
-          return
+          return true
         }
         if (syncDevice.community === community) {
           ensureCloudSync()
           connectTikTok(login)
         }
         tiktokPairing = undefined
-        return
+        return true
       }
-    } catch { /* retry until pairing expires */ }
-    tiktokPairingTimer = setTimeout(poll, 2500)
+    } catch { /* A later pairing event or reconnection can recover the result. */ }
+    return false
   }
-  tiktokPairingTimer = setTimeout(poll, 1500)
+  stopTikTokPairing = watchPairing('tiktok', token, pairing.expires, check, () => { tiktokPairing = undefined })
   return 204
 }
 
+async function loadTikTokChannel() {
+  try {
+    if (syncDevice?.url !== publicPortal) return
+    const response = await deviceRequest('/api/tiktok/channel')
+    if (!response.ok) return
+    const { login } = await response.json()
+    if (login) { ensureCloudSync(); connectTikTok(login) }
+  } catch { /* A later connection can recover the configured channel. */ }
+}
+
 let tikTokLinkRefresh
-let nextTikTokLinks = 0
 function refreshTikTokLinks() {
-  if (!syncDevice || !tiktokLogin || Date.now() < nextTikTokLinks) return Promise.resolve()
-  nextTikTokLinks = Date.now() + 3000
+  if (!syncDevice || !tiktokLogin) return Promise.resolve()
   return tikTokLinkRefresh ??= deviceRequest('/api/tiktok/links').then(async response => {
     if (!response.ok) return
     const links = await response.json()
@@ -1353,7 +1507,7 @@ function scheduleKick(delay) {
   kickDue = due
   if (kickBusy) return
   clearTimeout(kickTimer)
-  kickTimer = setTimeout(pollKick, delay)
+  kickTimer = setTimeout(drainKickEvents, delay)
 }
 
 function runKickCommand({ id, viewer, name, content, receivedAt, encounterId }) {
@@ -1466,10 +1620,10 @@ function startKickDirect(login) {
     .finally(() => { kickDirectStarting = false })
 }
 
-async function pollKick() {
+async function drainKickEvents() {
   kickDue = Infinity
   kickBusy = true
-  let next = 15_000
+  let next = Infinity
   try {
     if (pendingReset) return
     const response = await kickRequest('events?privacy=2&after=' + kickCursor)
@@ -1487,7 +1641,7 @@ async function pollKick() {
     kickDirectMode = Boolean(data.direct && kickDirectEnabled)
     if (kickDirectMode) kickDirectVerified = true
     kickStatus = kickDirectConnected && kickDirectVerified ? 'Kick directo · ' + data.login : 'Kick · ' + data.login
-    next = data.events.length === 50 ? 25 : shopSocket?.readyState === WebSocket.OPEN ? 30_000 : 4000
+    if (data.events.length === 50) next = 25
     if (Array.isArray(data.erasures)) applyPrivacy(data.erasures)
     if (kickDirectEnabled && isLive('kick') && game.config.running !== false) startKickDirect(data.login)
     else kickDirectWindow?.close()
@@ -1512,12 +1666,13 @@ async function pollKick() {
     enableKickDirectDelivery()
   } catch {
     kickConnected = false
+    if (shopSocket?.readyState === WebSocket.OPEN) next = 4000
     if (!kickAbort.signal.aborted) kickStatus = 'Kick · reconectando'
   } finally {
     kickBusy = false
     const pendingDelay = kickDue - Date.now()
     kickDue = Infinity
-    scheduleKick(Math.max(0, Math.min(next, pendingDelay)))
+    if (Number.isFinite(Math.min(next, pendingDelay))) scheduleKick(Math.max(0, Math.min(next, pendingDelay)))
   }
 }
 function battleTicker(battle, onFrame, { runWhilePaused = false } = {}) {
@@ -1864,8 +2019,10 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
       persistGame()
       return
     }
-    if (teamMode && !challenge && !duels && winner?.viewerId) {
-      lastTeamWinner = { id: winner.viewerId, name: winner.ownerName || winner.name }
+    if (teamMode && !challenge && winner?.viewerId) {
+      const id = winner.viewerId
+      if (duels) duelStreak = { id, count: duelStreak?.id === id ? duelStreak.count + 1 : 1 }
+      lastTeamWinner = { id, name: winner.ownerName || winner.name, ...(duels ? { stars: duelStreak.count } : {}) }
     }
     if (challenge) {
       finishChallenge(winner?.viewerId)
@@ -1977,6 +2134,7 @@ const routes = new Map([
   ['/ui/raid-bosses.json', ['raid-bosses.json', 'application/json']],
   ['/ui/abilities.js', ['abilities.js', 'text/javascript']],
   ['/ui/about.js', ['about.js', 'text/javascript']],
+  ['/ui/local-state.js', ['local-state.js', 'text/javascript']],
   ['/ui/evolution.js', ['evolution.js', 'text/javascript']],
   ['/ui/regional-species.js', ['regional-species.js', 'text/javascript']],
   ['/ui/evolution-data.js', ['evolution-data.js', 'text/javascript']],
@@ -2061,21 +2219,24 @@ const server = createServer(async (req, res) => {
       return
     }
     if (req.method === 'GET' && pathname === '/fate-wheel/state') {
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-      const test = sourcePreview?.kind === 'wheel' && sourcePreview.until > Date.now()
-      const preview = searchParams.has('preview') ? searchParams.get('preview') || 'invalid' : test ? 'money' : null
-      const event = game.fateWheel() ?? (preview ? game.fateWheel(preview, searchParams.get('start') ?? (test ? String(sourcePreview.at) : null)) : null)
-      return res.end(JSON.stringify(event && { ...event, language: bot.language }))
+      return sendLocalState(res, searchParams, () => {
+        const test = sourcePreview?.kind === 'wheel' && sourcePreview.until > Date.now()
+        const preview = searchParams.has('preview') ? searchParams.get('preview') || 'invalid' : test ? 'money' : null
+        const event = game.fateWheel() ?? (preview ? game.fateWheel(preview, searchParams.get('start') ?? (test ? String(sourcePreview.at) : null)) : null)
+        return event && { ...event, language: bot.language }
+      }, event => event ? 150 : 500)
     }
     if (req.method === 'GET' && pathname === '/tiktok-notices/state') {
-      const test = sourcePreview?.kind === 'tiktok' && sourcePreview.until > Date.now()
-      const live = game.config.running && isLive('tiktok')
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-      return res.end(JSON.stringify({ live: live || test, language: bot.language, messages: test ?
-        [{ id: String(sourcePreview.at), text: bot.language === 'en' ? 'Luna caught Eevee!' : '¡Luna capturó a Eevee!' }] :
-        live ? tiktokMessages.filter(item => Date.now() - item.at < 30_000) : [] }))
+      return sendLocalState(res, searchParams, () => {
+        const test = sourcePreview?.kind === 'tiktok' && sourcePreview.until > Date.now()
+        const live = game.config.running && isLive('tiktok')
+        return { live: live || test, language: bot.language, messages: test ?
+          [{ id: String(sourcePreview.at), text: bot.language === 'en' ? 'Luna caught Eevee!' : '¡Luna capturó a Eevee!' }] :
+          live ? tiktokMessages.filter(item => Date.now() - item.at < 30_000) : [] }
+      })
     }
     if (req.method === 'GET' && pathname === '/knockouts/state') {
+      return sendLocalState(res, searchParams, () => {
       const current = communityBattle
       const battle = current?.battle
       const preview = searchParams.get('preview') ?? (sourcePreview?.kind === 'knockouts' && sourcePreview.until > Date.now() && !communityBattleActive() ? '1' : null)
@@ -2107,7 +2268,6 @@ const server = createServer(async (req, res) => {
         if (remaining <= 0) return []
         return [{ id: target + ':' + at, target: portrait(battle.actors[target]), killer: portrait(battle.actors[killer]), expiresAt: now + remaining * 1000 }]
       }).reverse()
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
       const active = battleStarting || battleBannerUntil > now || Boolean(battle && !battle.over)
       const raidBoss = battle?.raid && !battle.over ? battle.actors.find(actor => actor.boss) : undefined
       const boss = preview === 'raid' ? { name: 'Blastoise', difficulty: raidDifficulties.hard[Number(bot.language === 'en')], hp: 1474, maxHp: 2100, remaining: 89 } :
@@ -2120,86 +2280,87 @@ const server = createServer(async (req, res) => {
         queuedRaid ? queuedRaid.megaForm ? megaName(megaForms[queuedRaid.megaForm]) : queuedRaid.name :
           game.config.teamBattleFormat === 'duels' ? (english ? 'Team duels' : 'Duelos por equipos') : 'Battle Royale' :
         game.nextWildName() ?? (english ? 'Wild Pokémon' : 'Pokémon salvaje') } : undefined
-      res.end(JSON.stringify({ rows, boss, language: bot.language, active, nextEvent,
-        winner: preview === '1' ? 'Viewer 1' : preview || active ? undefined : lastTeamWinner?.name }))
-      return
+        return { rows, boss, language: bot.language, active, nextEvent,
+          winner: preview === '1' ? 'Viewer 1' : preview || active ? undefined : lastTeamWinner?.name,
+          winnerStars: preview || active ? undefined : lastTeamWinner?.stars }
+      }, state => state.active || state.rows.length ? 180 : 600)
     }
     if (req.method === 'GET' && pathname === '/state') {
       const overlay = searchParams.get('overlay')
       if (!['encounter', 'companions'].includes(overlay) && !hasLocalControl(req)) { res.writeHead(403).end(); return }
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-      const state = ['encounter', 'companions'].includes(overlay)
-        ? { ...game.overlay(overlay), catalogVersion, bot: { language: bot.language } }
-        : { ...game.snapshot(), twitchStatus, kickStatus, tiktokStatus, tiktokConnected: isLive('tiktok'), syncStatus, setup, bot, setupComplete, version: app.getVersion(), updateStatus,
-          twitchConnected: twitchAllowed() && Boolean(disconnectTwitch?.connected()), kickConnected: Boolean(kickConnected), battleLab: !app.isPackaged, canInstallUpdate: app.isPackaged && process.platform === 'win32', activityLog, localChat, botTestStatus, canReset: syncDevice?.url === publicPortal, resettingCommunity: Boolean(pendingReset), raidBosses: raidBosses.bosses.map(boss => ({ ...boss, name: boss.megaForm ? megaName(megaForms[boss.megaForm]) : manifest.species.find(item => Number(item.id) === boss.species)?.name ?? boss.name })), live: setup.platform !== 'demo' }
-      if (!overlay) state.nextEvent = nextScheduledEvent(state.nextAt)
-      const test = sourcePreview?.until > Date.now() ? sourcePreview : null
-      if (overlay === 'encounter' && !state.encounter && test?.kind === 'wild') {
-        const id = 'source-preview:' + test.at
-        const capturedAt = test.at + 1500
-        state.encounter = { id, name: test.names[0], level: 1, endsAt: test.until }
-        state.recentCaptures = Date.now() >= capturedAt ? [{
-          id: 1, encounterId: id, viewer: bot.language === 'en' ? 'Luna (test)' : 'Luna (prueba)', pokemon: test.names[0], at: capturedAt
-        }] : []
-      }
-      if (overlay === 'encounter') state.config = { ...state.config, encounterCryEnabled: false }
-      if (overlay === 'encounter' && state.encounter) state.encounter = { ...state.encounter,
-        speciesId: game.encounterSpecies(state.encounter.name),
-        difficulty: game.encounterDifficulty(state.encounter.name, bot.language) }
-      if (overlay === 'companions' && ['attack', 'mega'].includes(searchParams.get('preview'))) {
-        state.viewers = {}
-        if (hasLocalControl(req)) state.battle = previewAttack(searchParams, Date.now())
-      } else if (overlay === 'companions' && ['summon', 'battle'].includes(searchParams.get('preview'))) {
-        const demo = searchParams.get('preview')
-        const samples = demo === 'battle'
-          ? [6, 122, 149, 9, 94, 242].map(id => manifest.species.find(entry => Number(entry.id) === id)).filter(Boolean)
-          : manifest.species.filter(entry => entry.normal && !evolutionParent(Number(entry.id))).slice(0, 3)
-        state.viewers = Object.fromEntries(samples.map(({ name }, index) => [index, {
-          displayName: 'Preview ' + (index + 1), active: { key: name, layer: index + 1, expires: Date.now() + 60_000 },
-          collection: { [name]: 0 }
-        }]))
-        if (demo === 'battle' && samples.length > 1) {
-          const now = Date.now()
-          if (!previewBattle || now - previewBattle.last > 5000 || previewBattle.finished && now - previewBattle.finished > 4000) {
-            const entries = samples.map(({id}, index) => previewEntry(Number(id), index < 3 ? 'a' : 'b', index < 3 ? 'A' : 'B')).filter(Boolean)
-            previewBattle = { battle: battleRules.createBattle(entries, {
-              hpMultiplier: game.config.battleHpMultiplier,
-              ultimateChargePercent: game.config.ultimateChargePercent
-            }), last: now }
+      return sendLocalState(res, searchParams, () => {
+        const state = ['encounter', 'companions'].includes(overlay)
+          ? { ...game.overlay(overlay), catalogVersion, bot: { language: bot.language } }
+          : { ...game.snapshot(), twitchStatus, kickStatus, tiktokStatus, tiktokConnected: isLive('tiktok'), syncStatus, setup, bot, setupComplete, version: app.getVersion(), updateStatus,
+            twitchConnected: twitchAllowed() && Boolean(disconnectTwitch?.connected()), kickConnected: Boolean(kickConnected), battleLab: !app.isPackaged, canInstallUpdate: app.isPackaged && process.platform === 'win32', activityLog, localChat, botTestStatus, canReset: syncDevice?.url === publicPortal, resettingCommunity: Boolean(pendingReset), raidBosses: raidBosses.bosses.map(boss => ({ ...boss, name: boss.megaForm ? megaName(megaForms[boss.megaForm]) : manifest.species.find(item => Number(item.id) === boss.species)?.name ?? boss.name })), live: setup.platform !== 'demo' }
+        if (!overlay) state.nextEvent = nextScheduledEvent(state.nextAt)
+        const test = sourcePreview?.until > Date.now() ? sourcePreview : null
+        if (overlay === 'encounter' && !state.encounter && test?.kind === 'wild') {
+          const id = 'source-preview:' + test.at
+          const capturedAt = test.at + 1500
+          state.encounter = { id, name: test.names[0], level: 1, endsAt: test.until }
+          state.recentCaptures = Date.now() >= capturedAt ? [{
+            id: 1, encounterId: id, viewer: bot.language === 'en' ? 'Luna (test)' : 'Luna (prueba)', pokemon: test.names[0], at: capturedAt
+          }] : []
+        }
+        if (overlay === 'encounter') state.config = { ...state.config, encounterCryEnabled: false }
+        if (overlay === 'encounter' && state.encounter) state.encounter = { ...state.encounter,
+          speciesId: game.encounterSpecies(state.encounter.name),
+          difficulty: game.encounterDifficulty(state.encounter.name, bot.language) }
+        if (overlay === 'companions' && ['attack', 'mega'].includes(searchParams.get('preview'))) {
+          state.viewers = {}
+          if (hasLocalControl(req)) state.battle = previewAttack(searchParams, Date.now())
+        } else if (overlay === 'companions' && ['summon', 'battle'].includes(searchParams.get('preview'))) {
+          const demo = searchParams.get('preview')
+          const samples = demo === 'battle'
+            ? [6, 122, 149, 9, 94, 242].map(id => manifest.species.find(entry => Number(entry.id) === id)).filter(Boolean)
+            : manifest.species.filter(entry => entry.normal && !evolutionParent(Number(entry.id))).slice(0, 3)
+          state.viewers = Object.fromEntries(samples.map(({ name }, index) => [index, {
+            displayName: 'Preview ' + (index + 1), active: { key: name, layer: index + 1, expires: Date.now() + 60_000 },
+            collection: { [name]: 0 }
+          }]))
+          if (demo === 'battle' && samples.length > 1) {
+            const now = Date.now()
+            if (!previewBattle || now - previewBattle.last > 5000 || previewBattle.finished && now - previewBattle.finished > 4000) {
+              const entries = samples.map(({id}, index) => previewEntry(Number(id), index < 3 ? 'a' : 'b', index < 3 ? 'A' : 'B')).filter(Boolean)
+              previewBattle = { battle: battleRules.createBattle(entries, {
+                hpMultiplier: game.config.battleHpMultiplier,
+                ultimateChargePercent: game.config.ultimateChargePercent
+              }), last: now }
+            }
+            state.battle = stepOverlayPreview(previewBattle, now)
           }
-          state.battle = stepOverlayPreview(previewBattle, now)
+        } else if (overlay === 'companions') {
+          const roster = Object.values(state.viewers).map(({ active }) => ({ layer: active.layer, species: active.key }))
+          const packed = JSON.stringify(roster)
+          if (packed !== lastOverlayRoster) {
+            lastOverlayRoster = packed
+            logDiagnostic('overlay_roster', { summons: roster })
+          }
+          state.viewers = Object.fromEntries(Object.values(state.viewers).map(viewer => [viewer.active.layer, { ...viewer, displayName: viewer.displayName || 'Viewer' }]))
+          state.battleStart = battleBannerUntil > Date.now()
+          if (!communityBattleActive() && test?.kind === 'battle') state.battle = { ...publicBattle(test.battle), displayUntil: test.until }
+          if (!communityBattleActive() && test?.kind === 'summon') {
+            const previews = test.names.map((name, index) => {
+              const layer = 999997 + index
+              return [layer, { displayName: ['Luna', 'Nova', 'Sol'][index], active: { key: name, layer, expires: test.until },
+                collection: { [name]: 120 * (index + 2) ** 2 } }]
+            })
+            state.viewers = { ...state.viewers, ...Object.fromEntries(previews) }
+          }
+          const current = communityBattle
+          if (game.config.running !== false && !state.battle && current && (!current.finishedAt || Date.now() - current.finishedAt < battleResultDuration)) {
+            const battle = current.battle
+            state.battle = { ...publicBattle(battle, current.series),
+              ...(current.finishedAt && { displayUntil: current.finishedAt + battleResultDuration }) }
+          }
         }
-      } else if (overlay === 'companions') {
-        const roster = Object.values(state.viewers).map(({ active }) => ({ layer: active.layer, species: active.key }))
-        const packed = JSON.stringify(roster)
-        if (packed !== lastOverlayRoster) {
-          lastOverlayRoster = packed
-          logDiagnostic('overlay_roster', { summons: roster })
+        if (!overlay && communityBattle && (!communityBattle.finishedAt || Date.now() - communityBattle.finishedAt < battleResultDuration)) {
+          state.battle = publicBattle(communityBattle.battle, communityBattle.series)
+          state.battleStart = battleBannerUntil > Date.now()
         }
-        state.viewers = Object.fromEntries(Object.values(state.viewers).map(viewer => [viewer.active.layer, { ...viewer, displayName: viewer.displayName || 'Viewer' }]))
-        state.battleStart = battleBannerUntil > Date.now()
-        if (!communityBattleActive() && test?.kind === 'battle') state.battle = { ...publicBattle(test.battle), displayUntil: test.until }
-        if (!communityBattleActive() && test?.kind === 'summon') {
-          const previews = test.names.map((name, index) => {
-            const layer = 999997 + index
-            return [layer, { displayName: ['Luna', 'Nova', 'Sol'][index], active: { key: name, layer, expires: test.until },
-              collection: { [name]: 120 * (index + 2) ** 2 } }]
-          })
-          state.viewers = { ...state.viewers, ...Object.fromEntries(previews) }
-        }
-        const current = communityBattle
-        if (game.config.running !== false && !state.battle && current && (!current.finishedAt || Date.now() - current.finishedAt < battleResultDuration)) {
-          const battle = current.battle
-          state.battle = { ...publicBattle(battle, current.series),
-            ...(current.finishedAt && { displayUntil: current.finishedAt + battleResultDuration }) }
-        }
-      }
-      if (!overlay && communityBattle && (!communityBattle.finishedAt || Date.now() - communityBattle.finishedAt < battleResultDuration)) {
-        state.battle = publicBattle(communityBattle.battle, communityBattle.series)
-        state.battleStart = battleBannerUntil > Date.now()
-      }
-      res.end(JSON.stringify(state))
-      return
+        return state
+      }, state => overlay && state.battle && !state.battle.over ? 50 : 500)
     }
     if (req.method === 'GET' && pathname === '/sfx/shiny.wav' && shinyCue) {
       res.writeHead(200, { 'Content-Type': shinyCue.type, 'Cache-Control': 'no-store' })
@@ -2291,6 +2452,25 @@ const server = createServer(async (req, res) => {
         }
         return res.writeHead(204).end()
       }
+      if (action.backupCommunity === true) {
+        const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+          defaultPath: 'Stream-Companions-' + new Date().toISOString().slice(0, 10) + '.sqlite',
+          filters: [{ name: 'SQLite', extensions: ['sqlite'] }]
+        })
+        if (canceled || !filePath) return res.writeHead(204).end()
+        const destination = resolve(filePath)
+        const withinProfile = relative(app.getPath('userData'), destination)
+        if (!withinProfile || (withinProfile !== '..' && !withinProfile.startsWith('..' + sep) && !isAbsolute(withinProfile))) {
+          return res.writeHead(409).end()
+        }
+        const temporary = destination + '.' + randomBytes(6).toString('hex') + '.partial'
+        try {
+          persistGame()
+          await progress.backup(temporary)
+          renameSync(temporary, destination)
+          return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ path: destination }))
+        } finally { rmSync(temporary, { force: true }) }
+      }
       if (action.shinyCue === 'choose' || action.shinyCue === 'reset') {
         if (action.shinyCue === 'reset') {
           rmSync(shinyCueFile(), { force: true })
@@ -2307,7 +2487,6 @@ const server = createServer(async (req, res) => {
           }
           writeFileSync(shinyCueFile(), shinyCue.bytes)
         }
-        void syncShinyCue().catch(() => {})
         res.writeHead(204).end()
         return
       }
@@ -2358,7 +2537,7 @@ const server = createServer(async (req, res) => {
         } finally { installingUpdate = false }
         return
       }
-      if (action.forceWild === true) return res.writeHead(battleStarting || communityBattleActive() || battleDueAt ? 409 : game.forceWildEncounter()).end()
+      if (action.forceWild === true) return res.writeHead(battleStarting || communityBattleActive() || battleDueAt ? 409 : game.forceWildEncounter(action.wildSpecies)).end()
       if (action.startRaid) {
         if (game.hasEncounter() || battleDueAt) return res.writeHead(409).end()
         const difficulty = action.raidDifficulty ?? 'any'
@@ -2492,13 +2671,17 @@ const server = createServer(async (req, res) => {
       }
       if (typeof action.paused === 'boolean') {
         if (battleStarting) return res.writeHead(409).end()
+        const publishSummary = !action.paused && game.isPaused()
         const elapsed = game.setPaused(action.paused)
         if (elapsed && battleDueAt) battleDueAt += elapsed
         if (elapsed && pendingChallengeStart) pendingChallengeStart.at += elapsed
-        persistGame()
+        persistGame({ publishSummary })
+        checkShopState()
         return res.writeHead(204).end()
       }
+      let publishSummary = false
       if (typeof action.running === 'boolean') {
+        publishSummary = action.running && game.config.running === false
         game.setRunning(action.running)
         battleRetryAt = 0
         if (!action.running) {
@@ -2582,8 +2765,9 @@ const server = createServer(async (req, res) => {
       else if (typeof action.holidaysEnabled === 'boolean') {
         if (!game.isPaused()) return res.writeHead(409).end()
         game.config.holidaysEnabled = action.holidaysEnabled
-        portalSeasonRetryAt = 0
-        syncPortalSeason()
+        clearTimeout(portalSeasonRetry)
+        portalSeasonRetry = undefined
+        schedulePortalSeason()
       }
       else if (action.shopPrices) game.setShopPrices(action.shopPrices, action.luckyBallSkin)
       else if (action.config) {
@@ -2596,7 +2780,8 @@ const server = createServer(async (req, res) => {
         res.writeHead(403).end()
         return
       } else game.chat(String(action.viewer || 'Demo').slice(0, 32), String(action.message || ''))
-      persistGame()
+      persistGame({ publishSummary })
+      checkShopState()
       res.writeHead(204).end()
       return
     }
@@ -2668,7 +2853,9 @@ app.whenReady().then(() => {
   }
   delete setup.template
   twitchClientId = setup.platform === 'twitch' ? setup.clientId : undefined
-  progress = openProgress(join(profile, setup.platform === 'demo' ? 'demo-progress.sqlite' : 'twitch-progress.sqlite'))
+  progress = openProgress(join(profile, setup.platform === 'demo' ? 'demo-progress.sqlite' : 'twitch-progress.sqlite'), {
+    passiveWindowMs: setup.platform === 'demo' ? 0 : 10 * 60_000
+  })
   const catalog = manifest.species.map(item => ({ id: Number(item.id), name: item.name, shiny: !item.normal || Boolean(item.shiny),
     legendary: Boolean(battleStats(Number(item.id))?.[5]) }))
   const savedProgress = progress.load()
@@ -2686,9 +2873,12 @@ app.whenReady().then(() => {
   activityLog.push(...(savedProgress?.activityLog ?? []).slice(-100))
   kickCursor = savedProgress?.kickCursor ?? 0
   lastTeamWinner = savedProgress?.lastTeamWinner
+  duelStreak = savedProgress?.duelStreak
   diagnosticsFile = join(profile, 'game-diagnostics.jsonl')
   logDiagnostic('app_started', { version: app.getVersion() })
   game = createGame({ catalog, progress: savedProgress, allowFateWheel: false, streamStarters: setup.platform !== 'demo',
+    summonBonus: id => duelStreak?.id === id ? duelStreak.count / 400 : 0,
+    onWildChanged: checkShopState,
     onFateStart() {
       if (fateCue && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('fate-start-cue')
     },
@@ -2762,7 +2952,7 @@ app.whenReady().then(() => {
     try {
       kickRegistration = JSON.parse(safeStorage.decryptString(readFileSync(join(profile, 'kick-registration.enc'))))
       if (/^[0-9a-f]{64}$/.test(kickRegistration?.token ?? '')) {
-        kickRegistrationTimer = setTimeout(() => checkKickRegistration(profile), 500)
+        stopKickPairing = watchPairing('kick', kickRegistration.token, kickRegistration.expires, () => checkKickRegistration(profile))
       }
     } catch { /* the app may never have started Kick setup */ }
   }
@@ -2772,7 +2962,7 @@ app.whenReady().then(() => {
       if (reset.community === syncDevice.community && /^[0-9a-f]{64}$/.test(reset.previous) && /^[0-9a-f]{64}$/.test(reset.token)) pendingReset = reset
     } catch { /* no pending reset */ }
   }
-  if (syncDevice) scheduleKick(1500)
+  if (syncDevice && !pendingReset) ensureCloudSync()
   if (twitchClientId) {
     twitchStatus = 'Twitch: esperando autorización…'
     const sessionFile = join(profile, 'twitch-session.enc')
@@ -2822,6 +3012,11 @@ app.whenReady().then(() => {
         twitchAuthorizationUrl = undefined
         if (syncDevice && status === 'Twitch: conectado como ' + syncDevice.community) ensureCloudSync()
       },
+      onLive(channel) {
+        if (channel && twitchAllowed()) liveChannels.set('twitch', { ...channel, provider: 'twitch' })
+        else liveChannels.delete('twitch')
+        void refreshLiveChannels()
+      },
       async command(viewer, displayName, message) {
         if (!twitchAllowed()) return
         if (syncDevice && normalizeCommand(message) === '!poke join' && isLive('twitch')) {
@@ -2863,21 +3058,15 @@ app.whenReady().then(() => {
       })
     }, 1000)
   }
-  if (syncDevice?.url === publicPortal) void deviceRequest('/api/tiktok/channel').then(async response => {
-    if (response.ok) {
-      const { login } = await response.json()
-      if (login) { ensureCloudSync(); connectTikTok(login) }
-    }
-  }).catch(() => {})
+  void loadTikTokChannel()
   checkpoint = setInterval(persistGame, 5_000)
   const probeChannel = app.commandLine.getSwitchValue('sc-kick-chat-test')
   if (/^[a-z0-9_-]{1,50}$/i.test(probeChannel)) {
     openKickChatProbe(probeChannel, join(app.getPath('userData'), 'kick-chat-probe.jsonl'))
       .catch(error => console.warn('Kick chat probe unavailable:', error.message))
   }
-  scheduleShop(1000)
-  const shopStateTimer = setInterval(checkShopState, 250)
-  kickAbort.signal.addEventListener('abort', () => clearInterval(shopStateTimer), { once: true })
+  if (pendingReset) scheduleShop(0)
+  kickAbort.signal.addEventListener('abort', () => clearTimeout(shopConnectTimer), { once: true })
   server.once('error', error => {
     console.error(error.code === 'EADDRINUSE' ? 'El puerto ' + localPort + ' está ocupado. Cierra la otra instancia de Stream Companions.' : error.message)
     app.quit()
@@ -2909,13 +3098,14 @@ app.on('before-quit', () => {
   clearInterval(sourcePreviewTimer)
   clearInterval(battleTimer)
   kickAbort.abort()
-  clearTimeout(tiktokPairingTimer)
+  stopTikTokPairing?.()
   stopTikTok?.()
-  clearTimeout(kickRegistrationTimer)
+  stopKickPairing?.()
   clearTimeout(kickTimer)
   kickDirectWindow?.close()
   clearTimeout(chatDiagnosticTimer)
   clearTimeout(shopTimer)
+  clearTimeout(liveStatusRetry)
   shopSocket?.close()
   disconnectTwitch?.()
   stopSync?.()

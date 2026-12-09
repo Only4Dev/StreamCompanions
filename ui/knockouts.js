@@ -1,3 +1,5 @@
+import { watchLocalState } from '/ui/local-state.js'
+
 const params = new URLSearchParams(location.search)
 const preview = ['1', 'raid'].includes(params.get('preview')) ? params.get('preview') : ''
 const scale = Math.min(300, Math.max(100, Number(params.get('scale')) || 150))
@@ -98,34 +100,32 @@ function render(rows, language) {
 
 const upcoming = document.querySelector('#next-event')
 
-async function refresh() {
-  let active = false
-  let loaded = false
-  try {
-    const response = await fetch('/knockouts/state' + (preview ? '?preview=' + preview : ''), { signal: AbortSignal.timeout(3000) })
-    if (!response.ok) throw Error('Feed unavailable')
-    const state = await response.json()
-    loaded = true
-    active = state.active || state.rows.length > 0
+let countdownTimer
+function countdown(event, language) {
+  const seconds = Math.max(0, Math.ceil((event.at - Date.now()) / 1000))
+  const en = language === 'en'
+  upcoming.querySelector('strong').textContent = (en ? 'Time remaining: ' : 'Tiempo restante: ') +
+    Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+  if (seconds > 0) countdownTimer = setTimeout(() => countdown(event, language), 1000)
+}
+
+watchLocalState('/knockouts/state' + (preview ? '?preview=' + preview : ''), state => {
+    clearTimeout(countdownTimer)
     renderBoss(state.boss, state.language)
     render(state.rows, state.language)
     winner.hidden = !state.winner
-    winner.textContent = state.winner ? (state.language === 'en' ? 'Last Winner: ' : 'Último ganador: ') + state.winner : ''
+    winner.textContent = state.winner ? (state.language === 'en' ? 'Last Winner: ' : 'Último ganador: ') + state.winner +
+      (state.winnerStars ? ' ⭐ ×' + state.winnerStars : '') : ''
     upcoming.hidden = !state.nextEvent
     if (state.nextEvent) {
-      const seconds = Math.max(0, Math.ceil((state.nextEvent.at - Date.now()) / 1000))
       const en = state.language === 'en'
       upcoming.querySelector('span').textContent = (en ? 'Next event: ' : 'Próximo evento: ') + state.nextEvent.name
-      upcoming.querySelector('strong').textContent = (en ? 'Time remaining: ' : 'Tiempo restante: ') +
-        Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+      countdown(state.nextEvent, state.language)
     }
-  } catch {
+}, () => {
+    clearTimeout(countdownTimer)
     render([], 'es')
     renderBoss(null, 'es')
     winner.hidden = true
     upcoming.hidden = true
-  }
-  if (!preview || !loaded) setTimeout(refresh, active ? 180 : 600)
-}
-
-refresh()
+})

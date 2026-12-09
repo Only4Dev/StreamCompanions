@@ -1,0 +1,2 @@
+ALTER TABLE shop_online ADD COLUMN event_presence INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE web_game_runtime ADD COLUMN event_presence INTEGER NOT NULL DEFAULT 0;

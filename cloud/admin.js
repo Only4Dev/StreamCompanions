@@ -114,7 +114,7 @@ export async function adminPortal(request, url, db, identity, en, escape, page, 
   }
   if (request.method !== 'GET') return new Response(null, { status: 405 })
   const [roster, actions] = await db.batch([
-    db.prepare('SELECT p.viewer_id, p.payload FROM viewer_progress p LEFT JOIN account_identities i ON i.viewer_id = p.viewer_id ' +
+    db.prepare('SELECT p.viewer_id, p.payload FROM viewer_public_progress p LEFT JOIN account_identities i ON i.viewer_id = p.viewer_id ' +
       'WHERE p.community_id = ? AND (i.account_id IS NULL OR p.viewer_id LIKE \'twitch:%\' OR NOT EXISTS (SELECT 1 FROM account_identities t JOIN viewer_progress tp ON tp.viewer_id=t.viewer_id AND tp.community_id=p.community_id WHERE t.account_id=i.account_id AND t.detached_at IS NULL AND t.viewer_id LIKE \'twitch:%\')) ' +
       'ORDER BY json_extract(p.payload, \'$.displayName\'), p.viewer_id LIMIT 200').bind(community),
     db.prepare('SELECT action, result, created_at FROM community_admin_actions WHERE community_id = ? ORDER BY created_at DESC LIMIT 12').bind(community)
@@ -133,7 +133,7 @@ export async function adminPortal(request, url, db, identity, en, escape, page, 
   const pokedex = [...pokemon.keys()].sort()
   const players = roster.results.map(row => [row.viewer_id, JSON.parse(row.payload)])
   const player = url.searchParams.get('player')
-  const details = player ? await db.prepare('SELECT payload FROM viewer_progress WHERE community_id = ? AND viewer_id = ?').bind(community, player).first() : null
+  const details = player ? await db.prepare('SELECT payload FROM viewer_public_progress WHERE community_id = ? AND viewer_id = ?').bind(community, player).first() : null
   const selected = details && JSON.parse(details.payload)
   const options = players.map(([id, p]) => option(id, (p.displayName || id) + ' · ' + id.split(':')[0] + ' · $' + (p.pokeDollars ?? 0), escape)).join('')
   const items = Object.entries(heldItems).map(([id, labels]) => option(id, labels[Number(en)], escape)).join('') +

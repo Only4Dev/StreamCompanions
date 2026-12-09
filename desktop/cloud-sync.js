@@ -5,41 +5,88 @@ export function startCloudSync({ progress, url, token, onStatus, interval = 5_00
   }
   const controller = new AbortController()
   let sending = false
+  let timer
+  let retryDelay = interval
+  let supportsPassive = true
+  function schedule(delay) {
+    if (timer || sending || controller.signal.aborted) return
+    timer = setTimeout(() => {
+      timer = undefined
+      void run()
+    }, delay)
+  }
+  const post = body => fetch(endpoint, {
+    method: 'POST',
+    redirect: 'error',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
+  })
+
   async function run() {
     if (sending || controller.signal.aborted) return
-    const viewers = progress.pending()
+    const viewers = progress.pending(supportsPassive ? 100 : 10)
     if (!viewers.length) {
       onStatus('Sincronización al día')
       return
     }
     sending = true
+    let nextDelay
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        redirect: 'error',
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ viewers }),
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
-      })
-      if (!response.ok) throw new Error('HTTP ' + response.status)
-      const { received } = await response.json()
-      if (!Array.isArray(received) || received.length !== viewers.length ||
-          !viewers.every(item => received.some(ack => ack?.id === item.id && ack.revision === item.revision))) {
+      let passive = supportsPassive ? viewers.map(viewer => progress.passivePatch(viewer)).filter(Boolean) : []
+      if (viewers.length > 10 && passive.length !== viewers.length) {
+        viewers.length = 10
+        passive = passive.filter(patch => viewers.some(viewer => viewer.id === patch.id))
+      }
+      const snapshots = viewers.filter(viewer => !passive.some(patch => patch.id === viewer.id))
+      const response = await post({ viewers: snapshots, ...(passive.length ? { passive } : {}) })
+      let received = []
+      if (response.ok) {
+        const result = await response.json()
+        if (!Array.isArray(result.received)) throw new Error('confirmación inesperada')
+        received = result.received
+        supportsPassive = result.passive === true
+      } else if (passive.length && (response.status === 400 || response.status === 404)) {
+        supportsPassive = false
+      } else throw new Error('HTTP ' + response.status)
+
+      const matches = (item, ack) => ack?.id === item.id && ack.revision === item.revision
+      if (passive.length) {
+        // Full snapshots also recover a revision gap or an older Worker after a rollback.
+        const missing = viewers.filter(viewer => !received.some(ack => matches(viewer, ack)))
+        for (let index = 0; index < missing.length; index += 10) {
+          const fallback = await post({ viewers: missing.slice(index, index + 10) })
+          if (!fallback.ok) throw new Error('HTTP ' + fallback.status)
+          const result = await fallback.json()
+          if (!Array.isArray(result.received)) throw new Error('confirmación inesperada')
+          received.push(...result.received)
+        }
+      }
+      if (received.length !== viewers.length || !viewers.every(item => received.some(ack => matches(item, ack)))) {
         throw new Error('confirmación inesperada')
       }
       if (controller.signal.aborted) return
       progress.acknowledge(viewers)
-      onStatus(progress.pending().length ? 'Hay cambios pendientes' : 'Sincronización al día')
+      retryDelay = interval
+      const pending = progress.hasPending()
+      if (pending) nextDelay = Math.min(100, interval)
+      onStatus(pending ? 'Hay cambios pendientes' : 'Sincronización al día')
     } catch (error) {
-      if (!controller.signal.aborted) onStatus('Cambios pendientes de sincronizar (' + error.message + ')')
+      if (!controller.signal.aborted) {
+        nextDelay = retryDelay
+        retryDelay = Math.min(60_000, retryDelay * 2)
+        onStatus('Cambios pendientes de sincronizar (' + error.message + ')')
+      }
     } finally {
       sending = false
+      if (nextDelay !== undefined) schedule(nextDelay)
     }
   }
-  const timer = setInterval(run, interval)
-  run()
+  const unsubscribe = progress.onPending(() => schedule(interval))
+  void run()
   return () => {
     controller.abort()
-    clearInterval(timer)
+    unsubscribe()
+    clearTimeout(timer)
   }
 }

@@ -6,6 +6,7 @@ import { itemEffect } from '/ui/held-items.js'
 import { rawMegaStoneInfo } from '/ui/megas.js'
 import { aboutCopy } from '/ui/about.js'
 import { regionalSpecies } from '/ui/regional-species.js'
+import { watchLocalState } from '/ui/local-state.js'
 
 const $ = id => document.getElementById(id)
 const panel = location.pathname === '/'
@@ -110,7 +111,7 @@ const tips = {
   encounterSettings: ['Controla cuándo aparecen salvajes y cuánto duran.', 'Controls when wild Pokémon appear and how long they stay.'],
   companionSettings: ['Ajusta la escala, las etiquetas y la XP de las invocaciones.', 'Adjusts summon size, labels, and XP.'],
   battleSettings: ['Las batallas usan la misma fuente que las invocaciones.', 'Battles use the same source as summoned companions.'],
-  interval: ['Tiempo entre apariciones automáticas.', 'Time between automatic wild spawns.'],
+  interval: ['Tiempo entre apariciones automáticas. Mínimo 10 minutos.', 'Time between automatic wild spawns. Minimum 10 minutes.'],
   duration: ['Tiempo visible para intentar capturar un salvaje normal.', 'How long a normal wild encounter is visible for catches.'],
   legendaryChancePercent: ['Probabilidad por aparición automática. 0 desactiva las apariciones ultrarraras aleatorias.', 'Chance per automatic encounter. Set to 0 to disable random ultra-rare encounters.'],
   catchGraceSeconds: ['Segundos extra para capturar después de que desaparece el retrato.', 'Extra seconds to catch after the portrait disappears.'],
@@ -136,9 +137,9 @@ const tips = {
   shopTab: ['Cada comunidad tiene su propio precio y saldo.', 'Prices and balances are separate for each community.']
 }
 
-Object.assign(labels.es, { totalEncounters: 'Encuentros históricos', totalCaptures: 'Capturas históricas', clearStatistics: 'Borrar estadísticas',
+Object.assign(labels.es, { backupCommunity: 'Respaldar comunidad', totalEncounters: 'Encuentros históricos', totalCaptures: 'Capturas históricas', clearStatistics: 'Borrar estadísticas',
   confirmStatistics: '¿Poner a cero los contadores de Inicio? Tus Pokémon y el progreso de los viewers se conservan.', statisticsCleared: 'Estadísticas borradas.' })
-Object.assign(labels.en, { totalEncounters: 'All-time encounters', totalCaptures: 'All-time catches', clearStatistics: 'Clear statistics',
+Object.assign(labels.en, { backupCommunity: 'Back up community', totalEncounters: 'All-time encounters', totalCaptures: 'All-time catches', clearStatistics: 'Clear statistics',
   confirmStatistics: 'Reset the Home counters? Your Pokémon and viewer progress will be kept.', statisticsCleared: 'Statistics cleared.' })
 
 labels.es.openPortal = 'Abrir portal web'
@@ -156,8 +157,8 @@ Object.assign(labels.en, { kickPermission: 'Kick denied the bot permission. Chec
 let botTestPlatform
 const settingsPanes = new Set(['connections', 'events', 'game', 'capture', 'shop', 'bot', 'data'])
 let configPane = 'connections', configSection = 'wild'
-Object.assign(labels.es, { aboutTab: 'Acerca de', forceWild: 'Invocar salvaje', forceRoyale: 'Iniciar royale', forceDuel: 'Iniciar duelos 4v4', cycleSettings: 'Reglas de eventos', cycleHelp: 'Salvajes → batalla → incursión. Usa 0 para desactivar el paso automático.', wheelEnabled: 'Activar ruleta', wheelAdd: '+ Agregar resultado', wheelInvalid: 'Las probabilidades deben sumar 100 %.','openGameData': 'Abrir carpeta DATA', sourceTest: 'Probar', sourceTestBattle: 'Probar batalla', sourceTesting: 'Prueba visible en la fuente.', eventStarted: 'Evento iniciado.', eventUnavailable: 'Inicia el juego o espera a que termine el evento activo.', shopGroupballs: 'Poké Balls', shopGroupheld: 'Equipables', shopGroupeggs: 'Huevos', shopGroupkeys: 'Objetos', shopGroupmaterials: 'Materiales', wheelGive: 'Dar', wheelTake: 'Quitar', wheelMoney: 'Pokédólares', wheelCandy: 'Caramelos', wheelVitamins: 'Vitaminas', wheelTm: 'Disco TM', wheelAmount: 'Cantidad', wheelWeight: 'Probabilidad (%)', wheelRemove: 'Eliminar', wheelItem: 'Objeto', wheelAction: 'Acción' })
-Object.assign(labels.en, { aboutTab: 'About', forceWild: 'Spawn wild Pokémon', forceRoyale: 'Start royale', forceDuel: 'Start 4v4 duels', cycleSettings: 'Event rules', cycleHelp: 'Wild encounters → battle → raid. Use 0 to disable an automatic step.', wheelEnabled: 'Enable wheel', wheelAdd: '+ Add outcome', wheelInvalid: 'Probabilities must add up to 100 %.', openGameData: 'Open DATA folder', sourceTest: 'Test', sourceTestBattle: 'Test battle', sourceTesting: 'Test is visible in the source.', eventStarted: 'Event started.', eventUnavailable: 'Start the game or wait for the active event to finish.', shopGroupballs: 'Poké Balls', shopGroupheld: 'Held items', shopGroupeggs: 'Eggs', shopGroupkeys: 'Items', shopGroupmaterials: 'Materials', wheelGive: 'Give', wheelTake: 'Take', wheelMoney: 'Pokédollars', wheelCandy: 'Rare Candy', wheelVitamins: 'Vitamins', wheelTm: 'TM Disk', wheelAmount: 'Quantity', wheelWeight: 'Probability (%)', wheelRemove: 'Remove', wheelItem: 'Item', wheelAction: 'Action' })
+Object.assign(labels.es, { aboutTab: 'Acerca de', wildChoice: 'Pokémon salvaje', wildRandom: 'Aleatorio', forceWild: 'Invocar salvaje', forceRoyale: 'Iniciar royale', forceDuel: 'Iniciar duelos 4v4', cycleSettings: 'Reglas de eventos', cycleHelp: 'Salvajes → batalla → incursión. Usa 0 para desactivar el paso automático.', wheelEnabled: 'Activar ruleta', wheelAdd: '+ Agregar resultado', wheelInvalid: 'Las probabilidades deben sumar 100 %.','openGameData': 'Abrir carpeta DATA', sourceTest: 'Probar', sourceTestBattle: 'Probar batalla', sourceTesting: 'Prueba visible en la fuente.', eventStarted: 'Evento iniciado.', eventUnavailable: 'Inicia el juego o espera a que termine el evento activo.', shopGroupballs: 'Poké Balls', shopGroupheld: 'Equipables', shopGroupeggs: 'Huevos', shopGroupkeys: 'Objetos', shopGroupmaterials: 'Materiales', wheelGive: 'Dar', wheelTake: 'Quitar', wheelMoney: 'Pokédólares', wheelCandy: 'Caramelos', wheelVitamins: 'Vitaminas', wheelTm: 'Disco TM', wheelAmount: 'Cantidad', wheelWeight: 'Probabilidad (%)', wheelRemove: 'Eliminar', wheelItem: 'Objeto', wheelAction: 'Acción' })
+Object.assign(labels.en, { aboutTab: 'About', wildChoice: 'Wild Pokémon', wildRandom: 'Random', forceWild: 'Spawn wild Pokémon', forceRoyale: 'Start royale', forceDuel: 'Start 4v4 duels', cycleSettings: 'Event rules', cycleHelp: 'Wild encounters → battle → raid. Use 0 to disable an automatic step.', wheelEnabled: 'Enable wheel', wheelAdd: '+ Add outcome', wheelInvalid: 'Probabilities must add up to 100 %.', openGameData: 'Open DATA folder', sourceTest: 'Test', sourceTestBattle: 'Test battle', sourceTesting: 'Test is visible in the source.', eventStarted: 'Event started.', eventUnavailable: 'Start the game or wait for the active event to finish.', shopGroupballs: 'Poké Balls', shopGroupheld: 'Held items', shopGroupeggs: 'Eggs', shopGroupkeys: 'Items', shopGroupmaterials: 'Materials', wheelGive: 'Give', wheelTake: 'Take', wheelMoney: 'Pokédollars', wheelCandy: 'Rare Candy', wheelVitamins: 'Vitamins', wheelTm: 'TM Disk', wheelAmount: 'Quantity', wheelWeight: 'Probability (%)', wheelRemove: 'Remove', wheelItem: 'Item', wheelAction: 'Action' })
 
 function readWheelRows() {
   return [...$('wheel-outcomes').children].map(row => ({
@@ -659,14 +660,20 @@ function connectionMessage(message) {
     .replace('Cambios pendientes de sincronizar', 'Changes pending sync')
 }
 
-async function refresh() {
+function localStatePath() {
   const source = new URLSearchParams(location.search)
   const params = new URLSearchParams({ overlay: location.pathname.slice(1) })
   for (const key of ['preview', 'move', 'attacker', 'target', 'mega', 'run']) if (source.has(key)) params.set(key, source.get(key))
-  const response = await fetch(panel ? '/state' : '/state?' + params,
-    panel ? undefined : { signal: AbortSignal.timeout(state?.battle && !state.battle.over ? 350 : 1500) })
-  if (!response.ok) return
-  state = await response.json()
+  return panel ? '/state' : '/state?' + params
+}
+
+async function refresh() {
+  const response = await fetch(localStatePath())
+  if (response.ok) renderState(await response.json())
+}
+
+function renderState(snapshot) {
+  state = snapshot
   if (!panel && state.catalogVersion && state.catalogVersion !== catalogVersion) {
     location.reload()
     return
@@ -911,6 +918,23 @@ if (panel) {
       if (!response.ok) throw new Error('Could not open portal')
       $('portal-status').textContent = ''
     } catch { $('portal-status').textContent = labels[$('language').value].unavailable }
+  })
+  $('backup-community').addEventListener('click', async event => {
+    const button = event.currentTarget
+    const status = $('backup-status')
+    status.textContent = ''
+    button.disabled = true
+    try {
+      const response = await fetch('/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ backupCommunity: true }) })
+      if (response.status === 204) return
+      if (!response.ok) throw Error('Backup failed')
+      const { path } = await response.json()
+      status.textContent = (document.documentElement.lang === 'en' ? 'Backup saved to ' : 'Respaldo guardado en ') + path
+    } catch {
+      status.textContent = document.documentElement.lang === 'en' ? 'Could not save the backup. Choose a folder outside the app profile.' :
+        'No se pudo guardar el respaldo. Elige una carpeta fuera del perfil de la app.'
+    } finally { button.disabled = false }
   })
   $('clear-statistics').addEventListener('click', async event => {
     const button = event.currentTarget
@@ -1172,14 +1196,8 @@ if (panel) {
           const controller = sourcePreviewAbort = new AbortController()
           let previewState
           showScene(surface, kindOfSource, catalog, () => previewState, remaining, { strip: kindOfSource === 'companions', signal: controller.signal })
-          const updateSource = async () => {
-            try {
-              const source = await fetch('/state?overlay=' + kindOfSource, { signal: controller.signal })
-              if (source.ok) previewState = await source.json()
-            } catch { /* Stop polling when the preview closes. */ }
-            if (!controller.signal.aborted) setTimeout(updateSource, 300)
-          }
-          void updateSource()
+          const closeState = watchLocalState('/state?overlay=' + kindOfSource, snapshot => { previewState = snapshot })
+          controller.signal.addEventListener('abort', closeState, { once: true })
         } else surface.src = address.value + (kind === 'rewards' ? '&preview=1' : '')
         const previewDuration = { battle: 45_500, wild: 30_500, summon: 30_500, rewards: 34_500 }
         previewCloseTimer = setTimeout(closeSourcePreview, previewDuration[kind] ?? 12_800)
@@ -1315,8 +1333,11 @@ if (panel) {
   })
   $('restore-game-defaults').addEventListener('click', event => showDataImport({ restoreGameDefaults: true, defaultsLanguage: $('language').value }, event.currentTarget))
   $('reload-game-data').addEventListener('click', event => showDataImport({ reloadGameData: true }, event.currentTarget))
+  const wildChoice = $('wild-choice')
+  const eligibleWilds = catalog.filter(species => species.wildEligible).sort((a, b) => a.name.localeCompare(b.name))
+  for (const { name } of eligibleWilds) wildChoice.add(new Option(name, name))
   const eventActions = {
-    'force-wild': () => ({ forceWild: true }),
+    'force-wild': () => ({ forceWild: true, wildSpecies: wildChoice.value }),
     'start-event-battle': () => ({ startEventBattle: true }),
     'start-event-duel': () => ({ startEventDuel: true }),
     'start-raid-now': () => ({ startRaid: 'random', raidDifficulty: $('raid-difficulty').value })
@@ -1414,15 +1435,4 @@ function addRaidReward(reward) {
   row.append(kind, item, amount, chanceLabel, remove)
   list.append(row)
 }
-async function update() {
-  const started = performance.now()
-  try {
-    await refresh()
-  } catch (error) {
-    if (panel) throw error
-  } finally {
-    const interval = !panel && state?.battle && !state.battle.over ? 50 : 500
-    setTimeout(update, Math.max(5, interval - (performance.now() - started)))
-  }
-}
-update()
+watchLocalState(localStatePath(), renderState)

@@ -78,6 +78,7 @@
 
     </section>
     <section class="quick-events"><h2 data-copy="liveEvents"></h2><div class="overview-actions">
+      <label><span data-copy="wildChoice"></span><select id="wild-choice"><option value="" data-copy="wildRandom"></option></select></label>
       <button type="button" id="force-wild" data-copy="forceWild"></button>
       <button type="button" id="start-event-battle" data-copy="forceRoyale"></button>
       <button type="button" id="start-event-duel" data-copy="forceDuel"></button>
@@ -105,6 +106,8 @@
 
     <button type="button" id="clear-statistics" data-copy="clearStatistics"></button>
     <button type="button" id="open-portal" data-copy="openPortal"></button>
+    <button type="button" id="backup-community" data-copy="backupCommunity"></button>
+    <p id="backup-status" role="status"></p>
     <p id="portal-status" role="status"></p>
     <p id="statistics-status" role="status"></p>
   </div>
@@ -153,7 +156,7 @@
 
     <form id="event-settings" class="grouped-settings" novalidate>
       <section data-event-section="wild"><h2 data-copy="encounterSettings"></h2><div class="settings-grid"><label><span data-copy="wildEnabled"></span><input name="wildEnabled" type="checkbox" checked></label>
-    <label><span data-copy="interval"></span><input name="interval" type="number" min="1" max="1440" value="10" required></label>
+    <label><span data-copy="interval"></span><input name="interval" type="number" min="10" max="1440" value="10" required></label>
     <label><span data-copy="duration"></span><input name="duration" type="number" min="1" max="1440" value="3" required></label>
     <label><span data-copy="legendaryChancePercent"></span><input name="legendaryChancePercent" type="number" min="0" max="100" step="0.01" value="0.01" required></label>
     <label><span data-copy="catchGraceSeconds"></span><input name="catchGraceSeconds" type="number" min="0" max="120" value="10" required></label>

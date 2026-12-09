@@ -1,3 +1,5 @@
+import { watchLocalState } from '/ui/local-state.js'
+
 const ticker = document.querySelector('#ticker')
 const lane = document.querySelector('.lane')
 const notice = document.querySelector('#notice')
@@ -17,6 +19,7 @@ function display() {
   notice.textContent = text
   if (reduced.matches) {
     nextAt = Date.now() + 6500
+    setTimeout(display, 6500)
     return
   }
   animation = notice.animate([
@@ -26,11 +29,7 @@ function display() {
   animation.onfinish = () => { animation = undefined; display() }
 }
 
-async function poll() {
-  try {
-    const response = await fetch('/tiktok-notices/state', { signal: AbortSignal.timeout(3500) })
-    if (!response.ok) throw Error()
-    const state = await response.json()
+watchLocalState('/tiktok-notices/state', state => {
     enabled = state.live
     language = state.language
     ticker.hidden = !enabled
@@ -46,10 +45,7 @@ async function poll() {
     while (pending.length > 8) pending.shift()
     while (seen.size > 64) seen.delete(seen.values().next().value)
     display()
-  } catch {
-    ticker.hidden = true
-    enabled = false
-  } finally { setTimeout(poll, 750) }
-}
-
-void poll()
+}, () => {
+  ticker.hidden = true
+  enabled = false
+})

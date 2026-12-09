@@ -4,21 +4,42 @@ import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
-import worker from './worker.js'
+import worker, { EncounterEvents } from './worker.js'
 import { dexEntries, speciesName } from './movesets.js'
 import { signIn } from './auth.js'
 import { abilitiesData } from '../ui/abilities.js'
 import defaultLearnsets from '../ui/learnsets.json' with { type: 'json' }
 
+test('compacting and restoring shop orders preserves recent and older purchases', async t => {
+  const db = new DatabaseSync(':memory:')
+  t.after(() => db.close())
+  for (const migration of ['0009_shop', '0010_shop_prices', '0013_dna_boosters', '0018_shop_quantity',
+    '0022_shop_hatch', '0023_shop_expiry']) {
+    db.exec(await readFile(new URL('./migrations/' + migration + '.sql', import.meta.url), 'utf8'))
+  }
+  db.exec("INSERT INTO shop_orders VALUES ('old', 'channel', 'twitch:1', 'poke-egg', 1, 'purchased', 500, NULL, 2, '[25,133]', 2)")
+  const old = db.prepare('SELECT * FROM shop_orders').get()
+  db.exec(await readFile(new URL('./migrations/0045_compact_shop_orders.sql', import.meta.url), 'utf8'))
+  assert.deepEqual(db.prepare('SELECT * FROM shop_orders').get(), old)
+  db.exec("INSERT INTO shop_orders VALUES ('new', 'channel', 'twitch:1', 'poke-ball', 3, 'purchased', 100, NULL, 1, NULL, 4)")
+  const current = db.prepare('SELECT * FROM shop_orders ORDER BY created_at').all()
+  db.exec(await readFile(new URL('./rollback-compact-shop.sql', import.meta.url), 'utf8'))
+  assert.deepEqual(db.prepare('SELECT * FROM shop_orders ORDER BY created_at').all(), current)
+  assert.equal(db.prepare('SELECT count(rowid) AS orders FROM shop_orders').get().orders, 2)
+})
+
 test('a signed-in viewer can submit one shop order while their device is online', async t => {
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
   for (const migration of ['0001_sync', '0002_portal', '0003_viewer_login', '0004_accounts', '0005_movesets', '0006_kick',
-    '0007_held_items', '0008_community_owners', '0009_shop', '0010_shop_prices', '0011_unlink', '0012_account_erasure', '0013_dna_boosters', '0014_viewer_generations', '0015_stream_status', '0018_shop_quantity', '0019_web_game', '0020_portal_announcements', '0021_shiny_cue', '0022_shop_hatch', '0023_shop_expiry', '0024_dex_seen', '0025_admin', '0026_web_encounter_portrait', '0027_web_action_cooldown', '0028_battle_teams', '0029_ability_rosters', '0030_game_data', '0032_recent_stream_status', '0033_private_chat_diagnostics', '0036_portal_winter']) {
+    '0007_held_items', '0008_community_owners', '0009_shop', '0010_shop_prices', '0011_unlink', '0012_account_erasure', '0013_dna_boosters', '0014_viewer_generations', '0015_stream_status', '0018_shop_quantity', '0019_web_game', '0020_portal_announcements', '0021_shiny_cue', '0022_shop_hatch', '0023_shop_expiry', '0024_dex_seen', '0025_admin', '0026_web_encounter_portrait', '0027_web_action_cooldown', '0028_battle_teams', '0029_ability_rosters', '0030_game_data', '0032_recent_stream_status', '0033_private_chat_diagnostics', '0036_portal_winter', '0037_web_encounter_deadline', '0038_event_device_presence', '0039_event_stream_status', '0040_partial_pending_queues', '0041_identity_link_revision', '0042_passive_progress', '0043_shop_single_pending_index', '0044_compact_web_game_actions', '0045_compact_shop_orders', '0046_index_web_action_reuse']) {
     db.exec(await readFile(new URL('./migrations/' + migration + '.sql', import.meta.url), 'utf8'))
   }
+  const statements = []
+  let beforeShopCommit
   const D1 = {
     prepare(sql) {
+      statements.push(sql)
       return { all: () => ({ results: db.prepare(sql).all() }), bind(...values) {
         const args = values.map(value => value instanceof ArrayBuffer ? new Uint8Array(value) : value)
         return {
@@ -27,7 +48,14 @@ test('a signed-in viewer can submit one shop order while their device is online'
         run: () => ({ meta: db.prepare(sql).run(...args) }), sql
       } } }
     },
-    async batch(items) { return items.map(item => item.sql.startsWith('SELECT') ? item.all() : item.run()) }
+    async batch(items) {
+      if (beforeShopCommit && items.some(item => item.sql.startsWith('UPDATE shop_orders SET result = ?'))) {
+        const concurrent = beforeShopCommit
+        beforeShopCommit = undefined
+        await concurrent()
+      }
+      return items.map(item => (item.sql.trimStart().startsWith('SELECT') || item.sql.includes(' RETURNING ')) ? item.all() : item.run())
+    }
   }
   const session = 'b'.repeat(64)
   const token = 'a'.repeat(64)
@@ -37,6 +65,23 @@ test('a signed-in viewer can submit one shop order while their device is online'
   db.prepare('INSERT INTO devices (key_hash, community_id) VALUES (?, ?)').run(hash, 'stream')
   db.prepare('INSERT INTO viewer_progress VALUES (?, ?, ?, ?, ?)').run('stream', 'twitch:1', 1, JSON.stringify({ collection: {}, balls: { normal: 5, great: 0, ultra: 0, master: 0 }, pokeDollars: 500 }), 0)
   const base = 'https://example.test'
+  db.prepare("INSERT INTO account_identities (viewer_id, account_id, login, detached_at) VALUES ('kick:700', 'viewer-account', 'former', 1)").run()
+  db.prepare('INSERT INTO viewer_progress VALUES (?, ?, ?, ?, ?)').run('former-community', 'kick:700', 1,
+    JSON.stringify({ displayName: 'Former private owner', collection: { Rattata: 0 }, balls: { normal: 1 } }), 0)
+  const formerHeaders = { Cookie: 'sc_session=' + session, Origin: base }
+  const formerlyLinked = await worker.fetch(new Request(base + '/?community=former-community', { headers: formerHeaders }), { DB: D1 })
+  assert.doesNotMatch(await formerlyLinked.text(), /Former private owner/)
+  const communityList = await worker.fetch(new Request(base + '/', { headers: formerHeaders }), { DB: D1 })
+  assert.doesNotMatch(await communityList.text(), /community=former-community/)
+  const formerSeen = await worker.fetch(new Request(base + '/dex/seen?community=former-community&species=19&at=' + Date.now(),
+    { method: 'POST', headers: formerHeaders }), { DB: D1 })
+  assert.equal(formerSeen.status, 404)
+  db.prepare("DELETE FROM viewer_progress WHERE viewer_id = 'kick:700'").run()
+  db.prepare("DELETE FROM account_identities WHERE viewer_id = 'kick:700'").run()
+  const tooLarge = await worker.fetch(new Request(base + '/live/action?community=stream&platform=twitch', {
+    method: 'POST', headers: formerHeaders, body: new URLSearchParams({ action: 'catch', note: 'a'.repeat(2050) })
+  }), { DB: D1 })
+  assert.equal(tooLarge.status, 413)
   const diagnosticUrl = base + '/api/chat-diagnostics'
   const diagnosticAuth = { Authorization: 'Bearer ' + token }
   const postDiagnostics = (events, headers) => worker.fetch(new Request(diagnosticUrl, {
@@ -52,10 +97,11 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.deepEqual(JSON.parse(storedDiagnostic.events), [{ platform: 'kick', kind: 'reply', result: 'failed', queueMs: 4400, sendMs: 12000 }])
   const device = (method, body, prices, bulk = false) => worker.fetch(new Request(base + '/api/shop', {
     method, headers: { Authorization: 'Bearer ' + token, ...(prices && { 'X-Shop-Prices': JSON.stringify(prices) }), ...(bulk && { 'X-Shop-Quantity': bulk === 2 ? '2' : '1' }) }, body: body && JSON.stringify(body)
-  }), { DB: D1 })
+  }), { DB: D1, ENCOUNTER_EVENTS: events })
   const notifications = []
   const events = {
     idFromName: name => name,
+    getByName(name) { return this.get(name) },
     get: name => ({ async fetch(url, options) {
       notifications.push({ name, url, options })
       return new Response(null, { status: 204 })
@@ -132,8 +178,20 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.deepEqual(notifications.splice(0), [{
     name: 'orders:stream', url: 'https://events.internal/wake', options: { method: 'POST', body: 'wake' }
   }])
+  const maintenanceStart = statements.length
+  const maintenance = await worker.fetch(new Request(base + '/api/shop', { headers: {
+    Authorization: 'Bearer ' + token, 'X-Shop-Maintenance': '1', 'X-Web-Game': '{}'
+  } }), { DB: D1 })
+  assert.deepEqual(await maintenance.json(), { orders: [], webActions: [] })
+  const maintenanceSql = statements.slice(maintenanceStart)
+  assert.ok(maintenanceSql.some(sql => sql.includes('INSERT INTO web_game_runtime')))
+  assert.ok(maintenanceSql.some(sql => sql.includes('INSERT INTO shop_online')))
+  assert.ok(maintenanceSql.every(sql => !/\b(?:shop_orders|web_game_actions)\b/.test(sql)))
+  assert.equal(db.prepare('SELECT dispatched_at FROM shop_orders WHERE id = ?').get(first).dispatched_at, null)
   assert.deepEqual(await (await device('GET')).json(), { orders: [{ id: first, viewerId: 'twitch:1', item: 'poke-ball' }] })
   assert.equal((await device('POST', { viewers: [{ id: first, result: 'purchased' }] })).status, 200)
+  assert.deepEqual(notifications.splice(0), [{ name: 'shop-receipts:stream', url: 'https://events.internal/receipt',
+    options: { method: 'POST', headers: { 'X-Receipt-Audience': 'receipt:viewer-account' }, body: JSON.stringify({ type: 'shop-receipt', id: first }) } }])
   assert.deepEqual(await (await device('GET')).json(), { orders: [] })
   await device('GET', null, { 'poke-ball': 600 })
   const insufficient = await order(crypto.randomUUID(), 600)
@@ -180,7 +238,9 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const readStatus = async () => (await worker.fetch(new Request(status, {
     headers: { Cookie: 'sc_session=' + session }
   }), { DB: D1 })).json()
-  assert.deepEqual(await readStatus(), {
+  const { expiresAt, ...pendingStatus } = await readStatus()
+  assert.ok(expiresAt > Date.now())
+  assert.deepEqual(pendingStatus, {
     balance: 500, balls: { normal: 5, great: 0, ultra: 0, master: 0 }, heldItems: [], pending: true, online: true, bulk: true, message: ''
   })
   const updatedViewer = { id: 'twitch:1', revision: 2, displayName: 'viewer', collection: {},
@@ -188,22 +248,30 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const receipt = { id: bulk, result: 'purchased', viewer: updatedViewer }
   assert.equal((await device('POST', { viewers: [{ ...receipt, viewer: { ...updatedViewer, id: 'twitch:2' } }] })).status, 400)
   assert.equal((await readStatus()).pending, true)
-  assert.equal((await device('POST', { viewers: [receipt] })).status, 200)
-  assert.equal((await device('POST', { viewers: [receipt] })).status, 200)
+  const acknowledgeWithProgress = viewer => worker.fetch(new Request(base + '/api/shop', { method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'X-Progress-Ack': '1' },
+    body: JSON.stringify({ viewers: [{ ...receipt, viewer }] }) }), { DB: D1 })
+  assert.deepEqual(await (await acknowledgeWithProgress(updatedViewer)).json(), {
+    received: [bulk], synced: [{ id: updatedViewer.id, revision: updatedViewer.revision }]
+  })
+  assert.deepEqual(await (await acknowledgeWithProgress({ ...updatedViewer, revision: 3 })).json(), {
+    received: [bulk], synced: []
+  })
   assert.deepEqual(await readStatus(), {
     balance: 200, balls: updatedViewer.balls, heldItems: [], pending: false, online: true, bulk: true, message: 'Compra realizada.'
   })
   const runtimeHeaders = { Authorization: 'Bearer ' + token, 'X-Web-Game': JSON.stringify({ id: '100:1', shiny: true, en: 'Easy', es: 'F?cil' }) }
-  db.prepare('INSERT INTO community_stream_status VALUES (?, ?, ?)').run('stream', Date.now(), JSON.stringify([
+  db.prepare('INSERT INTO community_stream_status (community_id, seen_at, platforms) VALUES (?, ?, ?)').run('stream', Date.now(), JSON.stringify([
     { provider: 'twitch', login: 'streamer', live: true },
     { provider: 'kick', login: 'streamer', live: true }
   ]))
   const pollWeb = async () => (await (await worker.fetch(new Request(base + '/api/shop', { headers: runtimeHeaders }), { DB: D1 })).json()).webActions
   assert.deepEqual(await pollWeb(), [])
   assert.equal(db.prepare('SELECT difficulty_es FROM web_game_runtime').get().difficulty_es, 'Fácil')
-  runtimeHeaders['X-Web-Game'] = 'v2:' + Buffer.from(JSON.stringify({ id: '100:1', speciesId: 10114, shiny: true, es: 'Pokémon' })).toString('base64url')
+  const catchUntil = Date.now() + 60_000
+  runtimeHeaders['X-Web-Game'] = 'v2:' + Buffer.from(JSON.stringify({ id: '100:1', speciesId: 10114, catchUntil, shiny: true, es: 'Pokémon' })).toString('base64url')
   await pollWeb()
-  assert.equal(db.prepare('SELECT species_id FROM web_game_runtime').get().species_id, 10114)
+  assert.deepEqual({ ...db.prepare('SELECT species_id, catch_until FROM web_game_runtime').get() }, { species_id: 10114, catch_until: catchUntil })
   const liveUrl = base + '/?tab=live&community=stream&platform=twitch'
   const livePage = await worker.fetch(new Request(liveUrl, { headers: { Cookie: 'sc_session=' + session } }), { DB: D1 })
   assert.match(livePage.headers.get('Content-Security-Policy'), /connect-src 'self'/)
@@ -248,25 +316,13 @@ test('a signed-in viewer can submit one shop order while their device is online'
   overwrite.run(stored, 'twitch:1')
   assert.doesNotMatch(liveHtml, /Comunidades de streaming|Ver directo/)
   assert.match(liveHtml, /<a href="\/">Inicio<\/a>/)
-  const cueUrl = base + '/live/shiny-cue?community=stream&platform=twitch'
   const cookie = { Cookie: 'sc_session=' + session }
-  const cueRequest = () => worker.fetch(new Request(cueUrl, { headers: cookie }), { DB: D1 })
-  assert.equal((await worker.fetch(new Request(cueUrl), { DB: D1 })).status, 401)
-  const defaultCue = await cueRequest()
-  assert.equal(defaultCue.headers.get('Content-Type'), 'audio/wav')
-  assert.equal(Buffer.from(await defaultCue.arrayBuffer()).subarray(0, 4).toString(), 'RIFF')
-  const customCue = Buffer.from('ID3fixture-audio')
-  const uploadCue = (method, body) => worker.fetch(new Request(base + '/api/shiny-cue', {
-    method, body, headers: { Authorization: 'Bearer ' + token }
-  }), { DB: D1 })
-  assert.equal((await uploadCue('PUT', new Uint8Array(512 * 1024 + 1))).status, 413)
-  assert.equal((await uploadCue('PUT', Buffer.from('invalid'))).status, 415)
-  assert.equal((await uploadCue('PUT', customCue)).status, 204)
-  assert.equal(Buffer.from(await (await cueRequest()).arrayBuffer()).toString(), customCue.toString())
-  const shinyStatus = await worker.fetch(new Request(base + '/live/status?community=stream&platform=twitch', { headers: cookie }), { DB: D1 })
-  assert.equal((await shinyStatus.json()).shiny, true)
-  assert.equal((await uploadCue('DELETE')).status, 204)
-  assert.equal((await cueRequest()).headers.get('Content-Type'), 'audio/wav')
+  const audioStart = statements.length
+  const retiredCue = await worker.fetch(new Request(base + '/live/shiny-cue?community=stream&platform=twitch'), { DB: D1 })
+  assert.equal(retiredCue.status, 410)
+  const retiredUpload = await worker.fetch(new Request(base + '/api/shiny-cue', { method: 'PUT', body: 'old audio' }), { DB: D1 })
+  assert.equal(retiredUpload.status, 204)
+  assert.equal(statements.length, audioStart)
   const feed = base + '/live/announcements?community=stream'
   const event = { id: 'c'.repeat(32), message: '¡Aparecerá un Pokémon en 2 minutos!' }
   const announce = (headers = {}) => worker.fetch(new Request(base + '/api/announcements', {
@@ -291,10 +347,40 @@ test('a signed-in viewer can submit one shop order while their device is online'
   }), { DB: D1 })
   assert.equal((await webAction('100:1', 'https://other.test')).status, 403)
   assert.match((await webAction('100:0')).headers.get('Location'), /game=expired/)
+  db.prepare("UPDATE web_game_runtime SET catch_until = ?, event_presence = 1 WHERE community_id = 'stream'").run(Date.now() - 1)
+  const expireEncounter = await worker.fetch(new Request(base + '/api/shop', { headers: {
+    ...runtimeHeaders, 'X-Web-Game': '{}', 'X-Shop-Maintenance': '1', 'X-Shop-Presence': '1'
+  } }), { DB: D1 })
+  assert.equal(expireEncounter.status, 200)
+  assert.equal(db.prepare('SELECT encounter_id FROM web_game_runtime').get().encounter_id, '100:1')
+  db.prepare("UPDATE web_game_runtime SET event_presence = 0 WHERE community_id = 'stream'").run()
+  assert.match((await webAction('100:1')).headers.get('Location'), /game=expired/)
+  await pollWeb()
+  const expiredId = crypto.randomUUID()
+  const currentWildId = crypto.randomUUID()
+  const recentId = crypto.randomUUID()
+  const otherCommunityId = crypto.randomUUID()
+  const otherPlayerId = crypto.randomUUID()
+  const seedReceipt = db.prepare("INSERT INTO web_game_actions VALUES (?, ?, ?, 'twitch', '!catch normal', ?, ?, 'escaped', ?)")
+  const old = Date.now() - 3_600_500
+  seedReceipt.run(currentWildId, 'stream', 'twitch:1', '100:1', old - 1, old - 1)
+  seedReceipt.run(expiredId, 'stream', 'twitch:1', '99:1', old, old)
+  seedReceipt.run(recentId, 'stream', 'twitch:1', '99:1', old + 60_000, old + 60_000)
+  seedReceipt.run(otherCommunityId, 'elsewhere', 'twitch:1', '99:1', old - 1, old - 1)
+  seedReceipt.run(otherPlayerId, 'stream', 'twitch:789', '99:1', old - 1, old - 1)
   assert.match((await webAction('100:1')).headers.get('Location'), new RegExp('game=' + actionId))
-  const submitted = await webAction('100:1', base, true)
-  assert.equal(submitted.status, 200)
-  assert.equal((await submitted.json()).id, actionId)
+  const queueRow = db.prepare('SELECT result, finished_at FROM web_game_actions WHERE id = ?')
+  assert.equal(queueRow.get(expiredId), undefined)
+  assert.equal(queueRow.get(actionId).finished_at, null)
+  for (const id of [currentWildId, recentId, otherCommunityId, otherPlayerId]) assert.equal(queueRow.get(id).result, 'escaped')
+  const staleAcknowledgement = await worker.fetch(new Request(base + '/api/web-game', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ viewers: [{ id: expiredId, result: 'escaped' }] })
+  }), { DB: D1 })
+  assert.equal(staleAcknowledgement.status, 200)
+  assert.equal(queueRow.get(actionId).result, null)
+  const retried = await Promise.all([webAction('100:1', base, true), webAction('100:1', base, true)])
+  for (const response of retried) assert.equal((await response.json()).id, actionId)
   const parallel = await worker.fetch(new Request(base + '/live/action?community=stream&platform=kick', {
     method: 'POST', headers: { Origin: base, Cookie: 'sc_session=' + session },
     body: new URLSearchParams({ id: crypto.randomUUID(), action: 'withdraw' })
@@ -315,17 +401,34 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.match(itemsHtml, /data-panel-slot="catch" hidden>/)
   assert.match(itemsHtml, /data-panel-slot="items"><h3>/)
   const [queued] = await pollWeb()
+  assert.deepEqual(await pollWeb(), [queued])
   assert.equal(queued.command, '!catch normal')
   assert.equal(queued.twitchId, 'twitch:1')
   assert.equal(queued.kickId, null)
   assert.equal(queued.encounterId, '100:1')
   const actionStatus = new URL(base + '/live/status?community=stream&platform=twitch&game=' + actionId)
   assert.equal((await worker.fetch(new Request(actionStatus), { DB: D1 })).status, 401)
-  const finish = await worker.fetch(new Request(base + '/api/web-game', {
+  const socketMessages = new Map()
+  const socketFor = viewer => ({ send(message) { socketMessages.set(viewer, JSON.parse(message)) } })
+  const subscribers = new Map([
+    ['receipt:viewer-account', [socketFor('owner')]],
+    ['receipt:other-account', [socketFor('other')]]
+  ])
+  const encounterEvents = new EncounterEvents({
+    getWebSockets: audience => audience ? subscribers.get(audience) ?? [] : Array.from(subscribers.values()).flat()
+  })
+  const finish = () => worker.fetch(new Request(base + '/api/web-game', {
     method: 'POST', headers: { Authorization: 'Bearer ' + token },
     body: JSON.stringify({ viewers: [{ id: actionId, result: 'catchSuccess' }] })
-  }), { DB: D1 })
-  assert.deepEqual(await finish.json(), { received: [actionId] })
+  }), { DB: D1, ENCOUNTER_EVENTS: { getByName(community) {
+    assert.equal(community, 'stream')
+    return { fetch: (url, options) => encounterEvents.fetch(new Request(url, options)) }
+  } } })
+  assert.deepEqual(await (await finish()).json(), { received: [actionId] })
+  assert.deepEqual([...socketMessages], [['owner', { type: 'web-receipt', id: actionId }]])
+  socketMessages.clear()
+  assert.deepEqual(await (await finish()).json(), { received: [actionId] })
+  assert.equal(socketMessages.size, 0)
   assert.deepEqual(await pollWeb(), [])
   const kickStatus = await worker.fetch(new Request(base + '/live/status?community=stream&platform=kick', {
     headers: { Cookie: 'sc_session=' + session }
@@ -335,6 +438,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const complete = await worker.fetch(new Request(actionStatus, { headers: { Cookie: 'sc_session=' + session } }), { DB: D1 })
   const captureFeedback = await complete.json()
   assert.equal(captureFeedback.result, 'catchSuccess')
+  assert.equal(captureFeedback.catchUntil, catchUntil)
   assert.match(captureFeedback.message, /Capturaste/)
   assert.match(liveHtml, /data-live-reaction/)
   const syncCapture = capture => worker.fetch(new Request(base + '/api/sync', {
@@ -429,6 +533,12 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.equal(newReceipt.status, 200, await newReceipt.text())
   status.searchParams.set('purchase', egg)
   assert.deepEqual((await readStatus()).hatch, { ...hatch, xp: 15 })
+  const readCompletedShop = async (section, orderId) => (await worker.fetch(new Request(
+    base + '/?community=stream&tab=shop&section=' + section + '&purchase=' + orderId, { headers: cookie }), { DB: D1 })).text()
+  const completedReceipt = html => JSON.parse(html.match(/data-shop-completed="([^"]*)"/)[1].replaceAll('&quot;', '"'))
+  for (let reload = 0; reload < 2; reload++) {
+    assert.deepEqual(completedReceipt(await readCompletedShop('eggs', egg)), { ...hatch, xp: 15 })
+  }
   assert.match((await order(crypto.randomUUID(), 5000, 1, 'poke-egg')).headers.get('Location'), /retry=1/)
   const acquired = Date.now()
   db.prepare("UPDATE viewer_progress SET payload = json_set(payload, '$.dexAcquired.Rattata', ?) WHERE viewer_id = 'twitch:1'").run(acquired)
@@ -593,8 +703,9 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const recoveredOrder = crypto.randomUUID()
   assert.match((await order(recoveredOrder, 100, 1)).headers.get('Location'), new RegExp('purchase=' + recoveredOrder))
   assert.equal(db.prepare('SELECT result FROM shop_orders WHERE id = ?').get(oldPending).result, 'expired')
-  assert.equal(db.prepare('SELECT result FROM shop_orders WHERE id = ?').get(oldDispatched).result, 'review')
+  assert.equal(db.prepare('SELECT result FROM shop_orders WHERE id = ?').get(oldDispatched).result, null)
   await device('GET', undefined, { 'poke-ball': 100 })
+  assert.equal(db.prepare('SELECT result FROM shop_orders WHERE id = ?').get(oldDispatched).result, 'review')
   assert.ok(db.prepare('SELECT dispatched_at FROM shop_orders WHERE id = ?').get(recoveredOrder).dispatched_at)
   const mixed = await device('POST', { viewers: [
     { id: recoveredOrder, result: 'purchased', viewer: { ...orderViewer, id: 'twitch:9' } },
@@ -657,13 +768,23 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const luckyReceipt = { id: luckyId, result: 'purchased', spins: [{ index: 1 }], credits: 0,
     viewer: { ...luckyViewer, id: 'twitch:1', revision: 1000, pokeDollars: 42_500,
       balls: { ...luckyViewer.balls, normal: luckyViewer.balls.normal + 5 }, luckyBall: { credits: 0, misses: 1, eggs: {} } } }
-  assert.equal((await device('POST', { viewers: [luckyReceipt] })).status, 200)
+  beforeShopCommit = async () => {
+    assert.equal((await device('POST', { viewers: [luckyReceipt] })).status, 200)
+  }
+  const delayedLuckyReceipt = await worker.fetch(new Request(base + '/api/shop', {
+    method: 'POST', headers: { ...luckyHeaders, 'X-Progress-Ack': '1' },
+    body: JSON.stringify({ viewers: [{ ...luckyReceipt, viewer: { ...luckyReceipt.viewer, revision: 1001, pokeDollars: 35_000 } }] })
+  }), { DB: D1 })
+  assert.deepEqual(await delayedLuckyReceipt.json(), { received: [luckyId], synced: [] })
   assert.equal((await device('POST', { viewers: [luckyReceipt] })).status, 200)
   const luckyStatus = await worker.fetch(new Request(base + '/shop/status?community=stream&purchase=' + luckyId,
     { headers: { Cookie: 'sc_session=' + session } }), { DB: D1 })
   const lucky = await luckyStatus.json()
   assert.equal(lucky.balance, 42_500)
   assert.deepEqual(lucky.luckyBall, { spins: [{ index: 1 }], credits: 0 })
+  for (let reload = 0; reload < 2; reload++) {
+    assert.deepEqual(completedReceipt(await readCompletedShop('lucky', luckyId)), lucky.luckyBall)
+  }
   const luckyPage = await worker.fetch(new Request(base + '/?community=stream&tab=shop&section=lucky',
     { headers: { Cookie: 'sc_session=' + session } }), { DB: D1 })
   const luckyHtml = await luckyPage.text()
@@ -671,6 +792,57 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.match(luckyHtml, /lucky-ball-v2\.css/)
   assert.match(luckyHtml, /class="lucky-sector" style="left:50%;top:10%"/)
   assert.equal((luckyHtml.match(/--phase:/g) ?? []).length, 32)
+
+  const syncProgress = (body, enabled = '1') => worker.fetch(new Request(base + '/api/sync', {
+    method: 'POST', headers: diagnosticAuth, body: JSON.stringify(body)
+  }), { DB: D1, SC_PASSIVE_PROGRESS: enabled })
+  const currentViewer = db.prepare("SELECT revision, payload FROM viewer_progress WHERE community_id = 'stream' AND viewer_id = 'twitch:1'")
+  const effectiveViewer = db.prepare("SELECT revision, payload FROM viewer_public_progress WHERE community_id = 'stream' AND viewer_id = 'twitch:1'")
+  const initialProgress = currentViewer.get()
+  const lookupPlan = db.prepare(`EXPLAIN QUERY PLAN
+    SELECT p.payload FROM account_identities i CROSS JOIN viewer_public_progress p ON p.viewer_id = i.viewer_id
+    WHERE p.community_id = ? AND i.account_id = ? AND i.detached_at IS NULL`)
+    .all('stream', 'viewer-account').map(row => row.detail).join('\n')
+  assert.match(lookupPlan, /SEARCH i USING INDEX account_identities_by_account/)
+  assert.match(lookupPlan, /SEARCH p USING INDEX .*community_id=\? AND viewer_id=\?/)
+  assert.match(lookupPlan, /SEARCH c USING PRIMARY KEY/)
+  const snapshot = { ...JSON.parse(initialProgress.payload), id: 'twitch:1', revision: initialProgress.revision + 1 }
+  const patch = { id: snapshot.id, generation: 0, revision: snapshot.revision, fields: { pokeDollars: 32100 } }
+  const applyPatch = async change => {
+    const response = await syncProgress({ passive: [change] })
+    const body = await response.json()
+    assert.equal(response.status, 200, JSON.stringify({ body, change }))
+    return body.received
+  }
+  assert.equal((await syncProgress({ passive: [patch] }, '0')).status, 400)
+  assert.equal((await syncProgress({ passive: [{ ...patch, fields: { collection: {} } }] })).status, 400)
+  assert.equal((await syncProgress({ passive: [{ ...patch, fields: { metrics: { wins: -1 } } }] })).status, 400)
+  assert.equal((await syncProgress({ passive: [{ ...patch, fields: { metrics: { unrelated: 1 } } }] })).status, 400)
+  assert.deepEqual(await applyPatch({ ...patch, revision: patch.revision + 1 }), [])
+  assert.deepEqual(await applyPatch({ ...patch, fields: { collection: { 'unowned test species': 120 } } }), [])
+  assert.deepEqual(await applyPatch(patch), [{ id: patch.id, revision: patch.revision }])
+  assert.deepEqual(currentViewer.get(), initialProgress)
+  assert.equal(JSON.parse(effectiveViewer.get().payload).pokeDollars, 32100)
+  assert.equal((await syncProgress({ viewers: [snapshot] })).status, 200)
+  assert.deepEqual(currentViewer.get(), initialProgress)
+  const nextSnapshot = { ...snapshot, revision: patch.revision + 1, pokeDollars: 31900 }
+  assert.equal((await syncProgress({ viewers: [nextSnapshot] })).status, 200)
+  assert.deepEqual(await applyPatch(patch), [{ id: patch.id, revision: patch.revision }])
+  assert.equal(JSON.parse(effectiveViewer.get().payload).pokeDollars, 31900)
+  await applyPatch({ ...patch, revision: nextSnapshot.revision + 1, fields: { master: 2, metrics: { wins: 7, losses: 2 } } })
+  await applyPatch({ ...patch, revision: nextSnapshot.revision + 2, fields: { metrics: { summonMinutes: 120 } } })
+  assert.equal(JSON.parse(effectiveViewer.get().payload).balls.master, 2)
+  assert.equal(JSON.parse(effectiveViewer.get().payload).pokeDollars, 31900)
+  const summary = await worker.fetch(new Request(base + '/?community=stream&tab=overview', { headers: cookie }), { DB: D1 })
+  assert.match(await summary.text(), /Victorias<\/dt><dd>7<\/dd>[^]*Derrotas<\/dt><dd>2<\/dd>[^]*Tiempo invocado<\/dt><dd>2 h 0 min/)
+  const rollback = (await readFile(new URL('./rollback-passive-progress.sql', import.meta.url), 'utf8'))
+    .split(';').map(sql => sql.trim()).filter(Boolean)
+  const foldProgress = async () => (await D1.batch(rollback.map(sql => D1.prepare(sql).bind('stream'))))
+    .map(result => result.meta.changes)
+  assert.deepEqual(await foldProgress(), [1, 1])
+  assert.deepEqual(await foldProgress(), [0, 0])
+  assert.deepEqual(currentViewer.get(), effectiveViewer.get())
+  await applyPatch({ ...patch, revision: currentViewer.get().revision + 1 })
 
   const confirmPage = await worker.fetch(new Request(base + '/auth/delete', { headers: { Cookie: 'sc_session=' + session } }), { DB: D1 })
   const confirmationCookie = confirmPage.headers.getSetCookie().find(item => item.startsWith('sc_delete=')).split(';')[0]
@@ -680,6 +852,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   }), { DB: D1 })
   assert.match((await deleteWith({ nonce, confirm: 'incorrect' })).headers.get('Location'), /auth\/delete/)
   assert.match((await deleteWith({ nonce, confirm: 'ELIMINAR' })).headers.get('Location'), /deleted=1/)
+  assert.equal(db.prepare('SELECT payload FROM community_passive_progress').get().payload, '{}')
   const upload = (generation, revision = 30) => worker.fetch(new Request(base + '/api/sync', { method: 'POST', headers: { Authorization: 'Bearer ' + token },
     body: JSON.stringify({ viewers: [{ id: 'twitch:1', revision, generation, displayName: 'viewer', balls: { normal: 5, great: 0, ultra: 0, master: 0 }, collection: {} }] })
   }), { DB: D1 })
@@ -688,15 +861,29 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM shop_orders').get().count, 0)
   const privacy = await worker.fetch(new Request(base + '/api/privacy', { headers: { Authorization: 'Bearer ' + token } }), { DB: D1 })
   assert.deepEqual(await privacy.json(), { viewers: ['twitch:1'], erasures: [{ viewer_id: 'twitch:1', generation: 1, active: 0 }] })
+  const linkVersion = () => db.prepare('SELECT revision FROM identity_link_revision WHERE id = 1').get().revision
+  const beforeUnlinkedSignIn = linkVersion()
   await signIn(D1, { viewerId: 'kick:2', login: 'viewer' })
+  assert.equal(linkVersion(), beforeUnlinkedSignIn)
   const account = db.prepare("SELECT account_id FROM account_identities WHERE viewer_id = 'kick:2'").get().account_id
   assert.ok(await signIn(D1, { viewerId: 'twitch:1', login: 'viewer' }, account))
+  const linkedVersion = linkVersion()
+  assert.ok(linkedVersion > beforeUnlinkedSignIn)
+  const refreshLinks = async revision => (await worker.fetch(new Request(base + '/api/stream-status', {
+    method: 'POST', headers: { ...diagnosticAuth, 'X-App-Maintenance': '1', 'X-Identity-Version': String(revision) },
+    body: JSON.stringify({ viewers: [] })
+  }), { DB: D1 })).json()
+  assert.equal((await refreshLinks(linkedVersion)).links, undefined)
+  assert.deepEqual((await refreshLinks(beforeUnlinkedSignIn)).links, [])
   assert.equal(db.prepare("SELECT generation FROM erased_viewers WHERE viewer_id = 'twitch:1'").get().generation, 2)
   assert.equal(db.prepare("SELECT account_id FROM account_identities WHERE viewer_id = 'twitch:1'").get().account_id, account)
   assert.equal((await upload()).status, 200)
   assert.equal((await upload(1)).status, 200)
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM viewer_progress').get().count, 0)
   assert.equal((await upload(2, 1)).status, 200)
+  const refreshedLinks = await refreshLinks(linkedVersion)
+  assert.ok(refreshedLinks.identityRevision > linkedVersion)
+  assert.deepEqual(refreshedLinks.links.map(({ kickId, twitchId }) => ({ kickId, twitchId })), [{ kickId: 'kick:2', twitchId: 'twitch:1' }])
   assert.equal((await upload(undefined, 99)).status, 200)
   assert.equal(db.prepare('SELECT revision FROM viewer_progress').get().revision, 1)
   const newToken = 'c'.repeat(64)
@@ -707,6 +894,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.equal(reset.status, 204)
   assert.equal(db.prepare('SELECT COUNT(*) AS count FROM viewer_progress').get().count, 0)
   assert.equal((await upload(2, 99)).status, 401)
+  assert.equal(db.prepare('SELECT COUNT(*) AS count FROM community_passive_progress').get().count, 0)
   const recovery = await worker.fetch(new Request(base + '/api/devices/status', {
     headers: { Authorization: 'Bearer ' + newToken }
   }), { DB: D1 })

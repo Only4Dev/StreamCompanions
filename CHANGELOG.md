@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.25
+
+- Deliver portal gameplay, shop receipts, and device status through events.
+- Batch passive progression and publish the overview on the first Start of each session.
+- Reuse expired web capture records and give automatic encounters a configurable ten-minute minimum.
+- Show duel streaks in the stream overlay and award a 0.25% summon money and XP bonus per star.
+- Add local SQLite community backups and remove the web shiny sound request.
+
 ## 1.3.24
 
 - Let viewer battles continue until one fighter or team remains.

@@ -63,7 +63,7 @@ export async function tiktokDevice(request, url, env, device) {
   return json({ error: 'not found' }, 404)
 }
 
-export async function tiktokDesktopOAuth(request, url, env) {
+export async function tiktokDesktopOAuth(request, url, env, onConnected) {
   const state = url.searchParams.get('state') ?? ''
   if (!statePattern.test(state) || request.method !== 'GET') return new Response('Invalid pairing', { status: 400 })
   const config = providerConfig(env, 'tiktok')
@@ -95,6 +95,7 @@ export async function tiktokDesktopOAuth(request, url, env) {
   ])
   if (!result[2].results.length) return new Response('Channel or community is already linked.', { status: 409 })
   await db.prepare('UPDATE tiktok_channels SET login = ? WHERE community_id = ? AND broadcaster_id = ?').bind(identity.login, community, identity.viewerId).run()
+  onConnected?.(community, pending.device_hash)
   return new Response('TikTok conectado. Puedes volver a Stream Companions. / TikTok connected. You can return to Stream Companions.', { headers: { 'Cache-Control': 'no-store' } })
 }
 

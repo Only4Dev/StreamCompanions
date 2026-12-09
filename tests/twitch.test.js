@@ -129,6 +129,58 @@ test('a network failure on startup retries the same Twitch session', async t => 
   }
 })
 
+test('Twitch presence follows EventSub and ignores a thumbnail response after going offline', { timeout: 3000 }, async t => {
+  const subscriptions = []
+  let streams = 0
+  let mounted
+  let initialized
+  let finishThumbnail
+  const connected = new Promise(resolve => { mounted = resolve })
+  const ready = new Promise(resolve => { initialized = resolve })
+  class EventSocket extends EventTarget {
+    static OPEN = 1
+    readyState = EventSocket.OPEN
+    constructor() { super(); mounted(this) }
+    close() {}
+    message(type, payload, subscription_type) {
+      this.dispatchEvent(new MessageEvent('message', {
+        data: JSON.stringify({ metadata: { message_type: type, subscription_type }, payload })
+      }))
+    }
+  }
+  const originalSocket = globalThis.WebSocket
+  globalThis.WebSocket = EventSocket
+  t.after(() => { globalThis.WebSocket = originalSocket })
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    switch (new URL(url).pathname) {
+      case '/oauth2/validate': return Response.json({ client_id: 'test', user_id: '1', login: 'owner' })
+      case '/helix/eventsub/subscriptions':
+        subscriptions.push(JSON.parse(options.body).type)
+        return Response.json({}, { status: 202 })
+      case '/helix/streams':
+        if (++streams === 1) return Response.json({ data: [] })
+        return new Promise(resolve => { finishThumbnail = resolve })
+      default: assert.fail(String(url))
+    }
+  })
+  const presence = []
+  const disconnect = connectTwitch({ clientId: 'test', savedToken: { access_token: 'saved' },
+    announceCode: () => assert.fail('unexpected authorization'), onStatus: () => {},
+    onLive: channel => { presence.push(channel.live); initialized() }
+  })
+  t.after(disconnect)
+  const socket = await connected
+  socket.message('session_welcome', { session: { id: 'first' } })
+  await ready
+  socket.message('notification', {}, 'stream.online')
+  socket.message('notification', {}, 'stream.offline')
+  finishThumbnail(Response.json({ data: [{ thumbnail_url: 'https://example.test/thumbnail' }] }))
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(subscriptions, ['channel.chat.message', 'stream.online', 'stream.offline'])
+  assert.deepEqual(presence, [false, true, false])
+  assert.equal(streams, 2)
+})
+
 test('only successful catches are announced in Twitch chat', async () => {
   let time = 0
   let result = 'noBalls'

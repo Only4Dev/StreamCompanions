@@ -143,6 +143,11 @@ export async function eraseAccount(db, accountId) {
     db.prepare('INSERT INTO erased_viewers (viewer_id) ' + identities +
       ' ON CONFLICT(viewer_id) DO UPDATE SET generation = generation + 1').bind(accountId),
     db.prepare('INSERT OR IGNORE INTO erasure_devices SELECT community_id, viewer_id FROM viewer_progress WHERE viewer_id IN (' + identities + ')').bind(accountId),
+    db.prepare(`UPDATE community_passive_progress
+      SET payload = json_patch(payload, (SELECT json_group_object(viewer_id, NULL) FROM (${identities})))
+      WHERE community_id IN (
+        SELECT e.community_id FROM erasure_devices e WHERE e.viewer_id IN (${identities})
+      )`).bind(accountId, accountId),
     db.prepare('DELETE FROM dex_seen WHERE account_id = ?').bind(accountId),
     ...['viewer_progress', 'viewer_movesets', 'viewer_held_items', 'shop_orders', 'web_game_actions', 'web_sessions', 'kick_messages']
       .map(table => db.prepare('DELETE FROM ' + table + ' WHERE viewer_id IN (' + identities + ')').bind(accountId)),

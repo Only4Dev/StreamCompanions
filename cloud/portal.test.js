@@ -163,6 +163,46 @@ test('a signed-in viewer can save unlocked moves for an owned variant only', asy
   assert.match(familyHtml, /Se aprende al Nv\. 31/)
 })
 
+test('a training receipt is fetched on connection and on its own event', async () => {
+  const url = new URL('https://example.test/assets/training.js')
+  const script = await (await portal(new Request(url), url, {})).text()
+  const timers = new Map()
+  let socket
+  let fetched = 0
+  let reloads = 0
+  let finished = false
+  const receipt = { dataset: { trainingReceipt: '/live/status?community=test&platform=twitch&game=expected' } }
+  runInNewContext(script, {
+    URL, AbortSignal,
+    document: { querySelector: selector => selector === '[data-training-receipt]' ? receipt : null },
+    location: { href: url.href, reload: () => { reloads++ } },
+    WebSocket: class extends EventTarget {
+      constructor(endpoint) {
+        super()
+        socket = this
+        assert.equal(endpoint.href, 'wss://example.test/live/events?community=test&platform=twitch')
+      }
+      close() { this.dispatchEvent(new Event('close')) }
+    },
+    fetch: async () => { fetched++; return Response.json({ pending: !finished }) },
+    setTimeout(callback, delay) { timers.set(callback, delay); return callback },
+    clearTimeout(callback) { timers.delete(callback) }
+  })
+  assert.equal(fetched, 0)
+  socket.dispatchEvent(new Event('open'))
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(fetched, 1)
+  assert.deepEqual([...timers.values()], [16000])
+  finished = true
+  socket.dispatchEvent(new MessageEvent('message', { data: '{"type":"web-receipt","id":"unrelated"}' }))
+  assert.equal(fetched, 1)
+  socket.dispatchEvent(new MessageEvent('message', { data: '{"type":"web-receipt","id":"expected"}' }))
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(fetched, 2)
+  assert.equal(reloads, 1)
+  assert.equal(timers.size, 0)
+})
+
 test('moveset selection toggles only Save and leaves an unavailable TM disabled', async () => {
   const url = new URL('https://example.test/assets/moveset.js')
   const response = await portal(new Request(url), url, {})
