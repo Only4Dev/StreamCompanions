@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.26
+
+- Edit shop prices and gameplay rules while the game is stopped. Publish the saved settings when play starts.
+- Keep manual encounters and battles available during play.
+
 ## 1.3.25
 
 - Deliver portal gameplay, shop receipts, and device status through events.

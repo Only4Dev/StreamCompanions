@@ -395,7 +395,7 @@ const shinyCueFile = () => join(app.getPath('userData'), 'shiny-cue')
 const fateCueFile = () => join(app.getPath('userData'), 'fate-cue.mp3')
 
 async function syncAbilityRoster() {
-  if (!syncDevice || syncingAbilityRoster) return
+  if (!syncDevice || game.config.running === false || syncingAbilityRoster) return
   const device = syncDevice
   const roster = abilityRoster()
   if (syncedAbilityRoster?.device === device && syncedAbilityRoster.roster === roster) return
@@ -412,7 +412,7 @@ async function syncAbilityRoster() {
 }
 
 async function syncGameData() {
-  if (!syncDevice || syncingGameData) return false
+  if (!syncDevice || game.config.running === false || syncingGameData) return false
   const device = syncDevice
   const revision = gameDataRevision
   if (syncedGameData?.device === device && syncedGameData.revision === revision) return true
@@ -663,9 +663,7 @@ function connectShopEvents() {
       scheduleKick(0)
     })
     void refreshTikTokLinks()
-    void syncAbilityRoster().catch(() => {})
-    void syncGameData().catch(() => {})
-    schedulePortalSeason()
+    publishGameSettings()
   })
   socket.addEventListener('message', event => {
     if (shopSocket !== socket) return
@@ -717,7 +715,7 @@ function schedulePortalSeason() {
 }
 
 function syncPortalSeason() {
-  if (!syncDevice || pendingReset || kickAbort.signal.aborted || portalSeasonRequest || portalSeasonRetry) return
+  if (!syncDevice || game.config.running === false || pendingReset || kickAbort.signal.aborted || portalSeasonRequest || portalSeasonRetry) return
   const device = syncDevice
   const until = portalWinterUntil()
   if (publishedPortalSeason?.device === device && publishedPortalSeason.until === until) return
@@ -741,6 +739,13 @@ function syncPortalSeason() {
     })
 }
 
+function publishGameSettings() {
+  if (game.config.running === false) return
+  void syncAbilityRoster().catch(() => {})
+  void syncGameData().catch(() => {})
+  schedulePortalSeason()
+}
+
 let shopLocalSignature
 let shopWasActive = false
 function checkShopState() {
@@ -750,8 +755,10 @@ function checkShopState() {
   if (shopLocalSignature !== signature) {
     shopLocalSignature = signature
     if (!active) publishShopPresence(false)
-    if (active && !shopWasActive) requestShopDrain(0)
-    else scheduleShop(0)
+    if (active && !shopWasActive) {
+      publishGameSettings()
+      requestShopDrain(0)
+    } else if (active) scheduleShop(0)
     shopWasActive = active
   }
 }
@@ -1065,7 +1072,7 @@ async function processAdminActions(actions) {
     if (!result) {
       let done = false
       try {
-        if (action.type === 'speciesRules') {
+        if (action.type === 'speciesRules' && game.config.running === false) {
           game.setSpeciesRules(action.kind, action.rules)
           done = true
         }
@@ -2706,6 +2713,7 @@ const server = createServer(async (req, res) => {
       }
       else if (action.clearStatistics === true) game.clearStatistics()
       else if (['catch', 'rarity'].includes(action.speciesRules)) {
+        if (game.config.running !== false) return res.writeHead(409).end()
         const name = action.speciesRules === 'catch' ? 'catch-rates' : 'encounter-rarities'
         if (action.reset === true) {
           game.setSpeciesRules(action.speciesRules, null)
@@ -2720,12 +2728,12 @@ const server = createServer(async (req, res) => {
           const [file] = selected.filePaths
           const bytes = await readFile(file)
           if (bytes.length > 256_000) throw new Error('Species rules exceed size limit')
+          if (game.config.running !== false) return res.writeHead(409).end()
           applyConfigFile(name, parseConfig(name, bytes))
         }
-        void syncGameData().catch(() => {})
       }
       else if (action.restoreGameDefaults === true || action.reloadGameData === true || configFiles.includes(action.balanceData) || action.learnsets === 'choose' || action.raidBosses === 'choose') {
-        if (simulating || battleStarting || communityBattleActive()) { res.writeHead(409).end(); return }
+        if (game.config.running !== false || simulating || battleStarting || communityBattleActive()) return res.writeHead(409).end()
         let report
         if (action.restoreGameDefaults === true) {
           const english = action.defaultsLanguage === 'en'
@@ -2733,11 +2741,11 @@ const server = createServer(async (req, res) => {
             type: 'warning', defaultId: 0, cancelId: 0,
             buttons: english ? ['Cancel', 'Load defaults'] : ['Cancelar', 'Cargar predeterminados'],
             message: english ? 'Restore the JSON files bundled with this version?' : '¿Restaurar los JSON incluidos en esta versión?',
-            detail: english ? 'Your current JSON files will be backed up in DATA. The restored files will be loaded and synced to your community.'
-              : 'Los JSON actuales se respaldarán en DATA. Los archivos restaurados se cargarán y sincronizarán con tu comunidad.'
+            detail: english ? 'Your current JSON files will be backed up in DATA. Changes will sync when you start the game.'
+              : 'Los JSON actuales se respaldarán en DATA. Los cambios se sincronizarán al iniciar el juego.'
           })
           if (choice.response !== 1) { res.writeHead(204).end(); return }
-          if (simulating || battleStarting || communityBattleActive()) { res.writeHead(409).end(); return }
+          if (game.config.running !== false || simulating || battleStarting || communityBattleActive()) return res.writeHead(409).end()
           try { report = restoreBundledGameData() }
           catch (error) { report = { loaded: [], errors: [error.message] } }
         } else if (action.reloadGameData === true) report = reloadGameData()
@@ -2745,23 +2753,24 @@ const server = createServer(async (req, res) => {
           const name = action.learnsets === 'choose' ? 'learnsets' : action.raidBosses === 'choose' ? 'raid-bosses' : action.balanceData
           const selection = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] })
           if (selection.canceled) { res.writeHead(204).end(); return }
-          if (simulating || battleStarting || communityBattleActive()) { res.writeHead(409).end(); return }
+          if (game.config.running !== false || simulating || battleStarting || communityBattleActive()) return res.writeHead(409).end()
           try {
             const data = parseConfig(name, await readFile(selection.filePaths[0]))
+            if (game.config.running !== false) return res.writeHead(409).end()
             applyConfigFile(name, data)
             writeFileSync(join(app.getPath('userData'), name + '.json'), JSON.stringify(data))
             report = { loaded: [name + '.json'], errors: [] }
           } catch (error) { report = { loaded: [], errors: [name + '.json — ' + error.message] } }
         }
         persistGame()
-        await Promise.allSettled([syncAbilityRoster(), syncGameData()])
         res.writeHead(200, { 'Content-Type': 'application/json' })
-        res.end(JSON.stringify({ ...report, synced: Boolean(syncDevice && syncedGameData?.device === syncDevice &&
-          syncedGameData.revision === gameDataRevision && syncedAbilityRoster?.device === syncDevice &&
-          syncedAbilityRoster.roster === abilityRoster()) }))
+        res.end(JSON.stringify({ ...report, pendingSync: Boolean(syncDevice && report.loaded.length) }))
         return
       }
-      else if (action.capturePercentages) game.setCapturePercentages(action.capturePercentages)
+      else if (action.capturePercentages) {
+        if (game.config.running !== false) return res.writeHead(409).end()
+        game.setCapturePercentages(action.capturePercentages)
+      }
       else if (typeof action.holidaysEnabled === 'boolean') {
         if (!game.isPaused()) return res.writeHead(409).end()
         game.config.holidaysEnabled = action.holidaysEnabled
@@ -2769,8 +2778,13 @@ const server = createServer(async (req, res) => {
         portalSeasonRetry = undefined
         schedulePortalSeason()
       }
-      else if (action.shopPrices) game.setShopPrices(action.shopPrices, action.luckyBallSkin)
+      else if (action.shopPrices) {
+        if (game.config.running !== false) return res.writeHead(409).end()
+        game.setShopPrices(action.shopPrices, action.luckyBallSkin)
+      }
       else if (action.config) {
+        if (game.config.running !== false && (action.raidRewards !== undefined ||
+            Object.keys(action.config).some(key => key !== 'encounterCryVolume'))) return res.writeHead(409).end()
         if (action.raidRewards !== undefined && !validRaidRewards(action.raidRewards)) return res.writeHead(400).end()
         if (Object.hasOwn(action.config, 'holidaysEnabled')) return res.writeHead(400).end()
         game.configure({ ...game.config, ...action.config })

@@ -146,3 +146,9 @@ body:has(#overlay:not([hidden])) { overflow: hidden; }
 .source-preview header button{padding:.35rem .65rem}
 .source-preview>div{display:grid;justify-items:center;padding:.45rem;background:#0d181e;border-radius:8px}
 .source-preview iframe,.source-preview canvas{display:block;max-width:100%;height:auto;border:0;background:transparent}
+.offline-settings {
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
+  padding: 0;
+}

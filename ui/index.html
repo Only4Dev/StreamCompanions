@@ -112,14 +112,14 @@
     <p id="statistics-status" role="status"></p>
   </div>
   <div data-pane="capture" hidden><section><h2 data-copy="captureTab"></h2><p data-copy="captureHelp"></p>
-    <form id="capture-settings"><div class="capture-table-wrap"><table class="capture-table">
+    <form id="capture-settings"><p data-rules-gate data-copy="pauseToEditRules" hidden></p><fieldset class="offline-settings" data-offline-settings disabled><div class="capture-table-wrap"><table class="capture-table">
       <thead><tr><th scope="col" data-copy="captureDifficulty"></th><th scope="col">Poké Ball</th><th scope="col" data-copy="captureGreatBall"></th><th scope="col">Ultra Ball</th></tr></thead>
       <tbody id="capture-rows"></tbody>
-    </table></div><button data-copy="save"></button><button type="button" id="capture-defaults" data-copy="captureDefaults"></button></form>
+    </table></div><button data-copy="save"></button><button type="button" id="capture-defaults" data-copy="captureDefaults"></button></fieldset></form>
     <p id="capture-status" role="status"></p>
   </section></div>
   <div data-pane="shop" hidden><section><h2 data-copy="shopTab"></h2><p data-copy="shopPricesHelp"></p>
-    <form id="shop-prices" novalidate><div id="shop-groups" class="overview-actions"></div><div id="shop-price-fields"></div><div id="shop-pages" class="overview-actions"></div><label><span data-copy="luckyBallSkin"></span><select id="lucky-ball-skin"><option value="cyan-dragon" data-copy="luckyBallCyan"></option><option value="classic" data-copy="luckyBallClassic"></option></select></label><button data-copy="publishShopPrices"></button></form>
+    <form id="shop-prices" novalidate><p data-rules-gate data-copy="pauseToEditRules" hidden></p><fieldset class="offline-settings" data-offline-settings disabled><div id="shop-groups" class="overview-actions"></div><div id="shop-price-fields"></div><div id="shop-pages" class="overview-actions"></div><label><span data-copy="luckyBallSkin"></span><select id="lucky-ball-skin"><option value="cyan-dragon" data-copy="luckyBallCyan"></option><option value="classic" data-copy="luckyBallClassic"></option></select></label><button data-copy="publishShopPrices"></button></fieldset></form>
     <p id="shop-price-status" role="status"></p>
   </section></div>
   <div data-pane="connections" hidden>
@@ -154,7 +154,7 @@
   </section></div>
   <div data-pane="events" hidden>
 
-    <form id="event-settings" class="grouped-settings" novalidate>
+    <form id="event-settings" class="grouped-settings" novalidate><p data-rules-gate data-copy="pauseToEditRules" hidden></p><fieldset class="offline-settings" data-offline-settings disabled>
       <section data-event-section="wild"><h2 data-copy="encounterSettings"></h2><div class="settings-grid"><label><span data-copy="wildEnabled"></span><input name="wildEnabled" type="checkbox" checked></label>
     <label><span data-copy="interval"></span><input name="interval" type="number" min="10" max="1440" value="10" required></label>
     <label><span data-copy="duration"></span><input name="duration" type="number" min="1" max="1440" value="3" required></label>
@@ -198,15 +198,15 @@
           <button id="reset-fate-cue" type="button" data-copy="fateRemoveSound"></button>
         </div>
         <p id="fate-cue-status" role="status"></p></article></section>
-</section><button data-copy="saveEvents"></button><p id="event-settings-status" role="status"></p></form></div>
+</section><button data-copy="saveEvents"></button><p id="event-settings-status" role="status"></p></fieldset></form></div>
   <div data-pane="data" hidden>
     <section><h2 data-copy="dataTab"></h2>
-    <p data-copy="dataUpdateNotice"></p>
-    <div class="overview-actions"><button id="open-game-data" type="button" data-copy="openGameData"></button><button id="reload-game-data" type="button" data-copy="reloadGameData"></button><button id="restore-game-defaults" type="button" data-copy="restoreGameDefaults"></button></div>
+    <p data-copy="dataUpdateNotice"></p><p data-rules-gate data-copy="pauseToEditRules" hidden></p>
+    <div class="overview-actions"><button id="open-game-data" type="button" data-copy="openGameData"></button><fieldset class="offline-settings" data-offline-settings disabled><button id="reload-game-data" type="button" data-copy="reloadGameData"></button><button id="restore-game-defaults" type="button" data-copy="restoreGameDefaults"></button></fieldset></div>
     <p class="reserved-status" role="status" id="balance-status"></p></section>
   </div>
   <div data-pane="game">
-  <form id="settings" class="grouped-settings">
+  <form id="settings" class="grouped-settings"><p data-rules-gate data-copy="pauseToEditRules" hidden></p><fieldset class="offline-settings" data-offline-settings disabled>
 <section><h2 data-copy="companionSettings"></h2><div class="settings-grid">
     <label><span data-copy="showPokemonName"></span><input name="showPokemonName" type="checkbox" checked></label>
     <label><span data-copy="showViewerName"></span><input name="showViewerName" type="checkbox" checked></label>
@@ -215,7 +215,7 @@
     <label><span data-copy="spriteScale"></span><input id="sprite-scale" name="spriteScale" type="range" min="50" max="300" step="1" value="100"><output id="sprite-scale-value" for="sprite-scale">100%</output></label>
     <label><span data-copy="summonMoneyPerMinute"></span><input name="summonMoneyPerMinute" type="number" min="0" max="100000" value="200" required></label>
     <label><span data-copy="summonXpPerSecond"></span><input name="summonXpPerSecond" type="number" min="0" max="100" step="0.1" required></label>
-  </div></section><button data-copy="save"></button><p id="settings-status" role="status"></p></form>
+  </div></section><button data-copy="save"></button><p id="settings-status" role="status"></p></fieldset></form>
   </div><div data-pane="obs" hidden>
 <section><h2 data-copy="obsTitle"></h2><p data-copy="obsHelp"></p><div id="sources"></div><p id="obs-status" role="status"></p></section>
   </div>

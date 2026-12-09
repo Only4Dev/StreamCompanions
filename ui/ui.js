@@ -137,9 +137,9 @@ const tips = {
   shopTab: ['Cada comunidad tiene su propio precio y saldo.', 'Prices and balances are separate for each community.']
 }
 
-Object.assign(labels.es, { backupCommunity: 'Respaldar comunidad', totalEncounters: 'Encuentros históricos', totalCaptures: 'Capturas históricas', clearStatistics: 'Borrar estadísticas',
+Object.assign(labels.es, { pauseToEditRules: 'Detén el juego para editar. Los cambios se sincronizan al iniciar.', backupCommunity: 'Respaldar comunidad', totalEncounters: 'Encuentros históricos', totalCaptures: 'Capturas históricas', clearStatistics: 'Borrar estadísticas',
   confirmStatistics: '¿Poner a cero los contadores de Inicio? Tus Pokémon y el progreso de los viewers se conservan.', statisticsCleared: 'Estadísticas borradas.' })
-Object.assign(labels.en, { backupCommunity: 'Back up community', totalEncounters: 'All-time encounters', totalCaptures: 'All-time catches', clearStatistics: 'Clear statistics',
+Object.assign(labels.en, { pauseToEditRules: 'Stop the game to edit. Changes sync when you start.', backupCommunity: 'Back up community', totalEncounters: 'All-time encounters', totalCaptures: 'All-time catches', clearStatistics: 'Clear statistics',
   confirmStatistics: 'Reset the Home counters? Your Pokémon and viewer progress will be kept.', statisticsCleared: 'Statistics cleared.' })
 
 labels.es.openPortal = 'Abrir portal web'
@@ -703,6 +703,9 @@ function renderState(snapshot) {
     }
     translate()
   }
+  const rulesLocked = state.config.running !== false
+  for (const fieldset of document.querySelectorAll('[data-offline-settings]')) fieldset.disabled = rulesLocked
+  for (const hint of document.querySelectorAll('[data-rules-gate]')) hint.hidden = !rulesLocked
   const holidays = $('portal-holidays')
   if (!updatingPortalHolidays) {
     holidays.checked = state.config.holidaysEnabled !== false
@@ -1311,17 +1314,16 @@ if (panel) {
       const response = await testAction(action)
       if (response.status === 204) return
       if (response.status === 409) {
-        status.textContent = en ? 'Wait until the current battle finishes.' : 'Espera a que termine la batalla actual.'
+        status.textContent = en ? 'Stop the game and wait for the current battle to finish.' : 'Detén el juego y espera a que termine la batalla actual.'
         return
       }
       if (!response.ok) throw new Error('Import failed')
-      const { loaded, errors, synced, backupPath } = await response.json()
+      const { loaded, errors, pendingSync, backupPath } = await response.json()
       status.textContent = [
         loaded.length ? (en ? 'Loaded: ' : 'Cargados: ') + loaded.join(', ') : '',
         ...errors,
         backupPath ? (en ? 'Backup: ' : 'Respaldo: ') + backupPath : '',
-        synced ? (en ? 'Portal updated.' : 'Portal actualizado.') :
-          (en ? 'Portal sync pending.' : 'Sincronización con el portal pendiente.')
+        pendingSync ? (en ? 'Changes will sync when you start.' : 'Los cambios se sincronizarán al iniciar.') : ''
       ].filter(Boolean).join(' · ')
       if (loaded.length) await refresh()
     } catch {
