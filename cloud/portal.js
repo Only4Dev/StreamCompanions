@@ -2611,7 +2611,8 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       .bind(selected.community_id, identity.account_id).first()
     const slots = saved ? await teamSlotEquipment(env.DB, selected.community_id, selected.viewer_id, JSON.parse(saved.slots)) : []
     const mode = url.searchParams.get('team')
-    const message = mode === 'invalid' ? (en ? 'Choose Pokémon from different evolutionary lines.' : 'Elige Pokémon de líneas evolutivas distintas.') :
+    const message = mode === 'invalid' ? (en ? 'Team not saved. Choose owned Pokémon from different evolution lines. To swap slots, change both before saving.' :
+      'Equipo sin guardar. Elige Pokémon de tu colección y de líneas evolutivas distintas. Para intercambiar puestos, cambia ambos antes de guardar.') :
       mode === 'item' ? (en ? 'Choose an item from your inventory.' : 'Elige un objeto de tu inventario.') :
       mode === 'behaviour' ? (en ? 'The equipped moves do not meet the selected behaviour requirements.' : 'Los ataques equipados no cumplen los requisitos del comportamiento elegido.') :
       mode === 'saved' ? (en ? 'Team saved.' : 'Equipo guardado.') : ''
@@ -2651,7 +2652,7 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       }).join('') + '</div><button form="save-battle-team" data-save-team>' + (en ? 'Save team' : 'Guardar equipo') +
       '</button><p role="status" data-team-save-status data-waiting="' +
       (en ? 'Checking battle roles…' : 'Validando comportamientos de batalla…') +
-      '"></p><script src="/assets/battle-team.js?v=10" defer></script></section>'
+      '"></p><script src="/assets/battle-team.js?v=11" defer></script></section>'
   }
   const nav = communityTabs(selected.community_id, language, tab, region[0])
   const dexSearch = '<form class="dex-search" method="get" data-dex-search><input type="hidden" name="tab" value="dex">' +

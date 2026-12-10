@@ -5,4 +5,5 @@ export const staticPortalPaths = [
 ]
 const version = '/assets/portal-static-v2/'
 const pattern = new RegExp('/assets/(' + staticPortalPaths.map(name => name.replaceAll('.', '\\.')).join('|') + ')(?:\\?v=\\d+)?', 'g')
-export const staticPortalUrls = content => content.replace(pattern, (_, asset) => version + asset)
+export const staticPortalUrls = content => content.replace(pattern, (url, asset) =>
+  asset === 'battle-team.js' ? url : version + asset)
