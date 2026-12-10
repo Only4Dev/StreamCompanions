@@ -285,6 +285,7 @@ function startDueChallenge() {
   const offer = pendingChallengeStart
   pendingChallengeStart = undefined
   const fail = () => {
+    if (game.config.running === false) return
     finishChallenge(undefined, true)
     announceChallenge('challengeInvalidTeams', offer.names)
   }
@@ -1936,6 +1937,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
   let savedTeams = {}
   if (syncDevice && stopSync) {
     for (let offset = 0; offset < activeIds.length; offset += 12) {
+      if (game.config.running === false) return 409
       try {
         const response = await deviceRequest('/api/movesets', { teams: activeIds.slice(offset, offset + 12) })
         if (response.ok) Object.assign(savedTeams, await response.json())
@@ -1979,6 +1981,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
   if (syncDevice && stopSync) {
     const legacyEntries = entries.filter(entry => !entry.selectedMoves)
     for (let offset = 0; offset < legacyEntries.length; offset += 36) {
+      if (game.config.running === false) return 409
       const batch = legacyEntries.slice(offset, offset + 36)
       try {
         const response = await fetch(new URL('/api/movesets', syncDevice.url), {
@@ -1997,6 +2000,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
       } catch (error) { console.warn('Could not load community movesets:', error.message) }
     }
   }
+  if (game.config.running === false) return 409
   if (waitForBanner) {
     battleBannerUntil = Date.now() + 2000
     await new Promise(resolve => setTimeout(resolve, 2000))
@@ -2750,15 +2754,19 @@ const server = createServer(async (req, res) => {
       }
       let publishSummary = false
       if (typeof action.running === 'boolean') {
+        if (action.running && battleStarting) return res.writeHead(409).end()
         publishSummary = action.running && game.config.running === false
         game.setRunning(action.running)
         battleRetryAt = 0
         if (!action.running) {
           clearInterval(battleTimer)
+          clearInterval(sourcePreviewTimer)
+          sourcePreview = undefined
+          challengeOffer = undefined
+          clearQueuedBattle()
           game.setBattleActive(false)
           if (game.challengePending()) finishChallenge(undefined, true)
           communityBattle = undefined
-          clearQueuedBattle()
           battleBannerUntil = 0
         }
       }

@@ -1192,6 +1192,32 @@ test('a battle pause keeps a live encounter catchable and resets the next spawn'
   assert.equal(game.schedule(), now + 10 * 60_000)
 })
 
+test('stopping a paused game clears live activity and starts a fresh schedule with saved progress', () => {
+  let now = 1_000
+  const game = createGame({
+    catalog: [{ id: 19, name: 'Rattata' }], now: () => now,
+    progress: { viewers: { A: { collection: { Rattata: 0 }, pokeDollars: 3200 } } }
+  })
+  assert.equal(game.chat('A', '!summon Rattata'), 'summoned')
+  game.spawn('Rattata')
+  game.setPaused(true)
+  assert.equal(game.snapshot().paused, true)
+  assert.equal(game.hasEncounter(), true)
+  game.setRunning(false)
+  const stopped = game.snapshot()
+  assert.equal(stopped.paused, false)
+  assert.equal(stopped.config.running, false)
+  assert.equal(stopped.viewers.A.active, null)
+  assert.equal(game.hasEncounter(), false)
+  assert.equal(game.progress().viewers.A.pokeDollars, 3200)
+  assert.deepEqual(game.progress().viewers.A.collection, { Rattata: 0 })
+  game.configure({ ...game.config, interval: 15 })
+  now += 60_000
+  game.setRunning(true)
+  assert.equal(game.schedule(), now + 15 * 60_000)
+  assert.equal(game.snapshot().viewers.A.active, null)
+})
+
 test('standard moves can be unlocked with the configured price only once per family', () => {
   const game = createGame({ catalog: [{ id: 7, name: 'Squirtle' }, { id: 9, name: 'Blastoise' }],
     progress: { viewers: { A: { collection: { Squirtle: 0, Blastoise: 0 }, pokeDollars: 3200 } } } })

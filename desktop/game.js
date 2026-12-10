@@ -1073,9 +1073,11 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       return elapsed
     },
     setRunning(running) {
-      if ((config.running !== false) === running) return
+      if ((config.running !== false) === running && pausedAt === null) return
+      if (running && pausedAt !== null) return this.setPaused(false)
       tick()
       config.running = running
+      pausedAt = null
       notice = ''
       if (running) {
         cycleWilds = cycleRoyales = 0
@@ -1086,6 +1088,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       else {
         encounter = null
         fate = undefined
+        wildPaused = false
         recentCaptures.length = 0
         for (const viewer of viewers.values()) viewer.active = null
       }

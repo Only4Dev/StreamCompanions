@@ -129,7 +129,7 @@ const tips = {
   battleMoneyPerWin: ['Premio para el ganador al cerrar la batalla. 0 desactiva el premio.', 'Paid to the winner when the battle ends. Set to 0 to disable.'],
   battleHpMultiplier: ['Multiplica los PS iniciales en batallas por equipos.', 'Multiplies starting HP in team battles.'],
   ultimateChargePercent: ['100% es la velocidad normal. Ajusta la carga por tiempo, por golpear y por recibir daño en los próximos combates.', '100% is the standard rate. Scales passive, outgoing hit and incoming damage charge in future battles.'],
-  gameToggle: ['Activa encuentros automáticos y comandos del chat. Al detenerlo se limpian los overlays.', 'Enables automatic encounters and gameplay chat. Stopping clears the overlays.'],
+  gameToggle: ['Pausa la partida y conserva los eventos e invocaciones para reanudar.', 'Pauses the game and keeps events and summons ready to resume.'],
   previewLocal: ['Solo aparece en este panel. No modifica el directo ni el progreso.', 'Only shown in this panel. Does not affect the stream or progress.'],
   obsTitle: ['Encuentros muestra el retrato y el reloj. Compañeros también muestra las batallas.', 'Encounters shows the portrait and timer. Companions also shows battles.'],
   connectionsTab: ['En verde cuando la app tiene acceso al chat del canal vinculado.', 'Green when the app has a live chat connection to the linked channel.'],
@@ -763,9 +763,13 @@ function renderState(snapshot) {
   const running = state.config.running !== false
   const english = $('language').value === 'en'
   const toggle = $('game-toggle')
+  const stop = $('game-stop')
   toggle.dataset.running = String(running)
   toggle.textContent = running ? (english ? 'Pause game' : 'Pausar juego') : state.paused ? (english ? 'Resume game' : 'Reanudar juego') : (english ? 'Start game' : 'Iniciar juego')
-  toggle.disabled = toggle.dataset.pending === 'true' || Boolean(state.mandatoryUpdate)
+  const changingGame = toggle.dataset.pending === 'true'
+  toggle.disabled = changingGame || Boolean(state.mandatoryUpdate)
+  stop.textContent = english ? 'Stop game' : 'Detener juego'
+  stop.disabled = changingGame || Boolean(state.mandatoryUpdate) || (!running && !state.paused)
   $('game-status').textContent = state.mandatoryUpdate
     ? (english ? 'Update required. You can retry from About.' : 'Actualización obligatoria. Puedes reintentar desde Acerca de.')
     : running
@@ -862,14 +866,15 @@ if (panel) {
     if (event.submitter.disabled) return
     void adminPost(event.submitter, { adminGrant: { ...values, amount: Number(values.amount) } }, 'adminGranted', 'adminRejected')
   })
-  $('game-toggle').addEventListener('click', async event => {
-    const button = event.currentTarget
+  async function changeGameStatus(action) {
+    const button = $('game-toggle')
     button.dataset.pending = 'true'
     button.disabled = true
+    $('game-stop').disabled = true
     try {
       const response = await fetch('/demo', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paused: button.dataset.running === 'true' })
+        body: JSON.stringify(action)
       })
       if (!response.ok) throw new Error('Could not change game status')
       await refresh()
@@ -877,8 +882,21 @@ if (panel) {
       $('game-status').textContent = $('language').value === 'en' ? 'Could not change game status.' : 'No se pudo cambiar el estado del juego.'
     } finally {
       delete button.dataset.pending
-      button.disabled = false
+      button.disabled = Boolean(state?.mandatoryUpdate)
+      $('game-stop').disabled = Boolean(state?.mandatoryUpdate) || (state?.config.running === false && !state?.paused)
     }
+  }
+  $('game-toggle').addEventListener('click', event => {
+    const running = event.currentTarget.dataset.running === 'true'
+    void changeGameStatus(running ? { paused: true } : state?.paused ? { paused: false } : { running: true })
+  })
+  $('game-stop').addEventListener('click', () => {
+    const active = state?.encounter || state?.nextEvent?.status ||
+      Object.values(state?.viewers ?? {}).some(viewer => viewer.active)
+    if (active && !window.confirm($('language').value === 'en'
+      ? 'Stop the game and clear current summons and events? Saved progress stays.'
+      : '¿Detener la partida y retirar las invocaciones y los eventos activos? El progreso se conserva.')) return
+    void changeGameStatus({ running: false })
   })
   $('add-wheel-outcome').onclick = () => {
     const rows = readWheelRows()

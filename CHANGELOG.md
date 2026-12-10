@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.30
+
+- Stop an active or paused game from the app, edit rules and shop prices, then start a fresh session in the same window.
+
 ## 1.3.29
 
 - Save all four battle slots, including their attacks and held items, in one portal operation.
