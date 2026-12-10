@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.29
+
+- Save all four battle slots, including their attacks and held items, in one portal operation.
+- Allow repeated Pokémon with independent attacks per slot and preserve drafts while switching slots.
+- Revalidate portal assets on navigation so browsers load the current editor.
+
 ## 1.3.28
 
 - Export local gameplay and web synchronization analytics as JSON Lines.
