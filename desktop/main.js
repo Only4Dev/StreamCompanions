@@ -1942,7 +1942,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
       } catch { /* single summon fallback for this batch */ }
     }
   }
-  const entriesForViewer = (viewerId, pokemon, heldItem, behaviour) => {
+  const entriesForViewer = (viewerId, pokemon, heldItem, behaviour, loadout) => {
     const viewer = viewers[viewerId]
     if (!Object.hasOwn(viewer.collection, pokemon)) return null
     const species = byName.get(pokemon.replace(/ ✦$/, '').toLowerCase())
@@ -1959,6 +1959,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
       tmMoves: learnedTmMoves(id, viewer.tmMoves, battleRules.moves),
       selectedAbility: viewer.selectedAbilities?.[pokemon],
       behaviour,
+      ...(loadout ? { selectedMoves: loadout.moves, selectedAt: loadout.selectedAt, selectedUltimate: loadout.ultimate } : {}),
       canMegaEvolve: Boolean(viewer.megaBracelet && form.battleForms?.[heldItem]),
       heldItem: viewer.heldItems?.includes(heldItem) ? heldItem : undefined,
       name: form.name, margin: Math.max(75, ...Object.values(variant?.animations ?? {}).map(clip => clip.width * spriteScale(clip, 3) / 2 + 18)),
@@ -1967,16 +1968,18 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
   }
   let entries = activeIds.flatMap(viewerId => {
     const slots = savedTeams[viewerId] ?? []
-    const team = slots.slice(0, battleRules.battleTeamSize).map(slot => entriesForViewer(viewerId, slot.pokemon, slot.heldItem, slot.behaviour)).filter(Boolean)
-    if (fullDuelTeams) return new Set(team.map(entry => entry.speciesKey)).size === battleRules.battleTeamSize ? team : []
+    const team = slots.slice(0, battleRules.battleTeamSize)
+      .map(slot => entriesForViewer(viewerId, slot.pokemon, slot.heldItem, slot.behaviour, slot.loadout)).filter(Boolean)
+    if (fullDuelTeams) return team.length === battleRules.battleTeamSize ? team : []
     return team.length ? team : [entriesForViewer(viewerId, viewers[viewerId].active.key, slots[0]?.heldItem)].filter(Boolean)
   })
   if (new Set(entries.map(entry => entry.viewerId)).size < (raidBoss ? 1 : 2)) {
     return 422
   }
   if (syncDevice && stopSync) {
-    for (let offset = 0; offset < entries.length; offset += 36) {
-      const batch = entries.slice(offset, offset + 36)
+    const legacyEntries = entries.filter(entry => !entry.selectedMoves)
+    for (let offset = 0; offset < legacyEntries.length; offset += 36) {
+      const batch = legacyEntries.slice(offset, offset + 36)
       try {
         const response = await fetch(new URL('/api/movesets', syncDevice.url), {
           method: 'POST', redirect: 'error', signal: AbortSignal.timeout(2500),

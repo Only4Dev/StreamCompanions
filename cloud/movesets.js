@@ -1,6 +1,5 @@
 import { battleSpecies, battleStatsAtLevel, equippedMoves, moveOptions, moves, ultimateOptions } from '../dev/battle.js'
 import { regionalSpecies } from '../ui/regional-species.js'
-import { familyRoot } from '../ui/evolution.js'
 import { level, maxLevel } from '../ui/levels.js'
 import { kanto } from './kanto.js'
 import { nationalDex } from './national-dex.js'
@@ -12,12 +11,6 @@ const entriesById = new Map(dexEntries.map(entry => [entry[0], entry]))
 export const speciesName = id => kanto[id - 1] ?? entriesById.get(id)?.[2]
 const idsByName = new Map(dexEntries.map(([id]) => [speciesName(id), id]))
 export const pokemonId = name => idsByName.get(name.replace(/ ✦$/, ''))
-
-const regionalBase = new Map(regionalSpecies.map(form => [form.id, form.baseId]))
-export function battleTeamFamily(name) {
-  const id = idsByName.get(name.replace(/ ✦$/, ''))
-  return id && familyRoot(regionalBase.get(id) ?? id)
-}
 
 export async function teamSlotEquipment(db, community, viewerId, slots) {
   const legacy = slots.filter(slot => slot.pokemon && !Object.hasOwn(slot, 'heldItem'))

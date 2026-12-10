@@ -1,8 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import worker from '../cloud/worker.js'
-import { staticPortalPaths, staticPortalUrls } from '../cloud/static-portal.js'
+import { staticPortalDirectory, staticPortalPaths, staticPortalUrls } from '../cloud/static-portal.js'
 
-const directory = new URL('../cloud/public/assets/portal-static-v2/', import.meta.url)
+const directory = new URL('../cloud/public' + staticPortalDirectory, import.meta.url)
 await mkdir(directory, { recursive: true })
 const assets = [...staticPortalPaths.map(name => [name, name]), ...['es', 'en'].map(lang =>
   ['dex-' + lang + '.html', 'dex-catalog-v3.html?lang=' + lang])]

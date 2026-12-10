@@ -563,7 +563,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
     method: 'POST', headers: { ...cookie, Origin: base },
     body: new URLSearchParams({ pokemon0: 'Rattata', support0: 'pollenpuff', pokemon1 })
   }), { DB: D1 })
-  assert.match((await selectTeam('Raticate')).headers.get('Location'), /team=invalid/)
+  assert.match((await selectTeam('Raticate')).headers.get('Location'), /team=saved/)
   assert.match((await selectTeam('Mewtwo')).headers.get('Location'), /team=saved/)
   const saveTeamMoves = await worker.fetch(new Request(base + '/moveset?community=stream&pokemon=Rattata&from=team', {
     method: 'POST', headers: { ...cookie, Origin: base, Accept: 'application/json' },
@@ -577,7 +577,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   }), { DB: D1 })
   const authTeamPage = () => worker.fetch(new Request(base + '/?community=stream&tab=team', { headers: cookie }), { DB: D1 })
   const teamHtml = await (await authTeamPage()).text()
-  assert.match(teamHtml, /src="\/assets\/battle-team\.js\?v=\d+"/)
+  assert.match(teamHtml, /src="\/assets\/portal-static-v3\/battle-team\.js"/)
   assert.match(teamHtml, /class="team-portrait"[^>]*><img[^>]*pokemon\/19\.png/)
   assert.doesNotMatch(teamHtml, /name="support[0-9]/)
   assert.deepEqual(await loadTeams.json(), { 'twitch:1': [{pokemon:'Rattata'}, {pokemon:'Mewtwo'}] })
@@ -598,8 +598,20 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const fetchSlots = () => worker.fetch(new Request(base + '/api/movesets', {
     method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify({ teams: ['twitch:1'] })
   }), { DB: D1 }).then(response => response.json())
-  assert.match((await saveSlots({ pokemon0: 'Mewtwo', pokemon1: 'Mewtwo' })).headers.get('Location'), /team=invalid/)
-  assert.deepEqual((await fetchSlots())['twitch:1'], [{ pokemon: 'Rattata' }, { pokemon: 'Mewtwo' }])
+  const startTeamSave = statements.length
+  const repeatedTeam = { pokemon0: 'Rattata', pokemon1: 'Rattata', movesEdited0: '1', move0: 'tackle', movesEdited1: '1', move1: 'tackle' }
+  assert.match((await saveSlots(repeatedTeam)).headers.get('Location'), /team=saved/)
+  assert.equal(statements.slice(startTeamSave).filter(sql => /^(INSERT|UPDATE|DELETE)\b/.test(sql)).length, 1)
+  const afterFirstSave = db.prepare('SELECT total_changes() AS changes').get().changes
+  assert.match((await saveSlots(repeatedTeam)).headers.get('Location'), /team=saved/)
+  assert.equal(db.prepare('SELECT total_changes() AS changes').get().changes, afterFirstSave)
+  assert.deepEqual((await fetchSlots())['twitch:1'], [
+    { pokemon: 'Rattata', loadout: { moves: ['tackle'], selectedAt: 1 } },
+    { pokemon: 'Rattata', loadout: { moves: ['tackle'], selectedAt: 1 } }
+  ])
+  assert.match((await saveSlots({ pokemon0: 'Rattata', movesEdited0: '1' })).headers.get('Location'), /team=moves/)
+  assert.match((await saveSlots({ pokemon0: 'Rattata', pokemon1: 'Mewtwo', movesEdited0: '1', move0: 'hydro' })).headers.get('Location'), /team=moves/)
+  assert.equal((await fetchSlots())['twitch:1'][1].pokemon, 'Rattata')
   assert.match((await saveSlots({ pokemon0: 'Mewtwo', pokemon1: 'Rattata' })).headers.get('Location'), /team=saved/)
   assert.deepEqual((await fetchSlots())['twitch:1'], [{ pokemon: 'Mewtwo' }, { pokemon: 'Rattata' }])
   assert.match((await selectTeam('Mewtwo')).headers.get('Location'), /team=saved/)

@@ -229,7 +229,7 @@ test('moveset selection toggles only Save and leaves an unavailable TM disabled'
   assert.equal(lockedTm.disabled, true)
   const teamUrl = new URL('https://example.test/assets/battle-team.js')
   const team = await portal(new Request(teamUrl), teamUrl, {})
-  assert.match(await team.text(), /const save = form\.querySelector\('\[data-save-moves\]'\)/)
+  assert.match(await team.text(), /teamForm\.addEventListener\('formdata'/)
 })
 
 const visibleDexCards = html => [...html.matchAll(/<li class="slot [^]*?<\/li>/g)]
