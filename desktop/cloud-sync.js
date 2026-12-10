@@ -1,4 +1,6 @@
-export function startCloudSync({ progress, url, token, onStatus, interval = 5_000 }) {
+import { randomUUID } from 'node:crypto'
+
+export function startCloudSync({ progress, url, token, onStatus, onAnalytics = () => {}, interval = 5_000 }) {
   const endpoint = new URL('/api/sync', url)
   if (endpoint.protocol !== 'https:' || !/^[0-9a-f]{64}$/.test(token)) {
     throw new Error('Configuración de sincronización inválida')
@@ -15,13 +17,27 @@ export function startCloudSync({ progress, url, token, onStatus, interval = 5_00
       void run()
     }, delay)
   }
-  const post = body => fetch(endpoint, {
-    method: 'POST',
-    redirect: 'error',
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
-  })
+  async function post({ viewers, passive = [] }) {
+    const batchId = randomUUID()
+    const body = JSON.stringify({ viewers, ...(passive.length ? { passive } : {}) })
+    const started = performance.now()
+    onAnalytics('progress_send', { batchId, snapshots: viewers.length, patches: passive.length,
+      fields: [...new Set([...viewers, ...passive].flatMap(Object.keys))].sort(), bytes: Buffer.byteLength(body) })
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        redirect: 'error',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body,
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
+      })
+      onAnalytics('progress_http', { batchId, status: response.status, durationMs: Math.round(performance.now() - started) })
+      return response
+    } catch (error) {
+      onAnalytics('progress_http', { batchId, error: error.name, durationMs: Math.round(performance.now() - started) })
+      throw error
+    }
+  }
 
   async function run() {
     if (sending || controller.signal.aborted) return
@@ -67,6 +83,7 @@ export function startCloudSync({ progress, url, token, onStatus, interval = 5_00
       }
       if (controller.signal.aborted) return
       progress.acknowledge(viewers)
+      onAnalytics('progress_ack', { viewers: received.length })
       retryDelay = interval
       const pending = progress.hasPending()
       if (pending) nextDelay = Math.min(100, interval)

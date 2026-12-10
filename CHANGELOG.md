@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.28
+
+- Export local gameplay and web synchronization analytics as JSON Lines.
+- Install verified Windows updates at startup. Running sessions continue until closed.
+
 ## 1.3.27
 
 - Use the standard damage formula for direct raid hits and protect defenders against full-health knockouts from one direct attack.

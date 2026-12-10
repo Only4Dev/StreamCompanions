@@ -14,6 +14,7 @@ import { connectTwitch } from './twitch.js'
 import { startCloudSync } from './cloud-sync.js'
 import { sendLocalState } from './local-state.js'
 import { openProgress } from './progress.js'
+import { openAnalytics } from './analytics.js'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { openKickChatProbe } from './kick-chat-probe.js'
@@ -178,8 +179,15 @@ const lastBotTest = new Map()
 const liveChannels = new Map()
 const activityLog = []
 let diagnosticsFile
+let analytics
+const analyticsSalt = randomBytes(32)
+const auditEvents = new Set([
+  'app_started', 'shop_order_result', 'shop_ack_error', 'shop_ack',
+  'web_game_result', 'web_game_ack_error', 'web_game_ack', 'web_admin_action'
+])
 let lastOverlayRoster = ''
 function logDiagnostic(event, fields = {}) {
+  if (auditEvents.has(event)) analytics?.record(event, fields)
   if (!diagnosticsFile) return
   try {
     if ((statSync(diagnosticsFile, { throwIfNoEntry: false })?.size ?? 0) >= 2_000_000) {
@@ -303,7 +311,10 @@ function chatAction(viewer, displayName, text, platform, save = true, sharedSumm
     if (!['!poke', '!catch', '!summon', '!summonshiny', '!evolve', '!candy', '!balls', '!legendaryticket', '!shiny'].includes(action)) return ''
     const now = Date.now()
     for (const [id, at] of commandTimes) if (now - at >= 5000) commandTimes.delete(id)
-    if (commandTimes.has(viewer)) return ''
+    if (commandTimes.has(viewer)) {
+      if (action === '!catch') analytics?.record('capture_rejected', { platform, reason: 'cooldown' })
+      return ''
+    }
     commandTimes.set(viewer, now)
   }
   const balls = game.ballInventory(viewer)
@@ -318,6 +329,9 @@ function chatAction(viewer, displayName, text, platform, save = true, sharedSumm
     return { code: 'ballInventory', viewer: displayName, inventory: inventory || (en ? 'No Poké Balls' : 'Sin Poké Balls') }
   }
   const result = game.chat(viewer, text, displayName, platform)
+  if (action === '!catch' && !['caught','duplicateReward','escaped'].includes(result)) {
+    analytics?.record('capture_rejected', { platform, encounter: game.encounterId(), reason: result })
+  }
   if (action.startsWith('!')) logDiagnostic('game_command', { source: sharedSummon ? 'web' : 'chat', platform, command: action, result,
     ...(result === 'missingCreature' ? { viewerId: viewer, requested: normalizeCommand(text).slice(0, 100) } : {}) })
   const balance = { ball: names[ball], remaining: balls?.[ball] }
@@ -771,6 +785,27 @@ const defaultClientId = 'm2vfvdba9flbjxhbq3nndyqx4tsdar'
 const publicPortal = 'https://stream-companions.developeronly4g.workers.dev'
 let updateStatus = { status: 'checking' }
 let installingUpdate = false
+let mandatoryUpdate = false
+async function installAvailableUpdate(onReady) {
+  if (installingUpdate || pendingReset || !updateStatus.archive) return false
+  const update = updateStatus
+  installingUpdate = true
+  updateStatus = { ...update, status: 'installing' }
+  try {
+    const exe = await stageUpdate(app.getPath('userData'), update, kickAbort.signal)
+    onReady(() => {
+      app.relaunch({ execPath: exe, args: [...process.argv.slice(1).filter(arg => arg !== '--sc-activate-update'), '--sc-activate-update'] })
+      app.quit()
+    })
+    return true
+  } catch (error) {
+    if (!kickAbort.signal.aborted) {
+      updateStatus = { ...update, status: 'installFailed' }
+      console.warn('Update could not be installed:', error.code ?? error.name)
+    }
+    return false
+  } finally { installingUpdate = false }
+}
 const updateMarker = profile => join(profile, 'app-updates', 'active.json')
 const stageNamePattern = /^v(\d{1,8}\.\d{1,8}\.\d{1,8})-[a-z0-9]{6}$/i
 function useInstalledUpdate(profile) {
@@ -803,7 +838,7 @@ function activateInstalledUpdate(profile) {
 let updateRequest
 let lastUpdateCheck = -Infinity
 function refreshUpdateStatus() {
-  if (installingUpdate || updateRequest || Date.now() - lastUpdateCheck < 10_000) return updateRequest
+  if (mandatoryUpdate || installingUpdate || updateRequest || Date.now() - lastUpdateCheck < 10_000) return updateRequest
   lastUpdateCheck = Date.now()
   updateStatus = { status: 'checking' }
   updateRequest = checkForUpdate(app.getVersion(), kickAbort.signal).then(result => {
@@ -973,6 +1008,11 @@ async function syncShop() {
     }
     const { orders, webActions, links, adminActions } = await response.json()
     if (pendingReset || kickAbort.signal.aborted || game.config.running === false) return
+    analytics?.record('web_received', {
+      orders: Array.isArray(orders) ? orders.length : 0,
+      gameActions: Array.isArray(webActions) ? webActions.length : 0,
+      adminActions: Array.isArray(adminActions) ? adminActions.length : 0
+    })
     drainRead = true
     const linkedKickAccounts = Array.isArray(links) ? applyKickLinks(links) : kickIdentityLinks
     if (Array.isArray(adminActions) && adminActions.length) {
@@ -1353,6 +1393,7 @@ function ensureCloudSync() {
   persistGame()
   try {
     stopSync = startCloudSync({ progress, url: syncDevice.url, token: syncDevice.token,
+      onAnalytics: (event, fields) => analytics?.record(event, fields),
       onStatus: message => { syncStatus = message } })
     connectShopEvents()
   } catch (error) {
@@ -2298,7 +2339,7 @@ const server = createServer(async (req, res) => {
       return sendLocalState(res, searchParams, () => {
         const state = ['encounter', 'companions'].includes(overlay)
           ? { ...game.overlay(overlay), catalogVersion, bot: { language: bot.language } }
-          : { ...game.snapshot(), twitchStatus, kickStatus, tiktokStatus, tiktokConnected: isLive('tiktok'), syncStatus, setup, bot, setupComplete, version: app.getVersion(), updateStatus,
+          : { ...game.snapshot(), twitchStatus, kickStatus, tiktokStatus, tiktokConnected: isLive('tiktok'), syncStatus, setup, bot, setupComplete, version: app.getVersion(), updateStatus, mandatoryUpdate,
             twitchConnected: twitchAllowed() && Boolean(disconnectTwitch?.connected()), kickConnected: Boolean(kickConnected), battleLab: !app.isPackaged, canInstallUpdate: app.isPackaged && process.platform === 'win32', activityLog, localChat, botTestStatus, canReset: syncDevice?.url === publicPortal, resettingCommunity: Boolean(pendingReset), raidBosses: raidBosses.bosses.map(boss => ({ ...boss, name: boss.megaForm ? megaName(megaForms[boss.megaForm]) : manifest.species.find(item => Number(item.id) === boss.species)?.name ?? boss.name })), live: setup.platform !== 'demo' }
         if (!overlay) state.nextEvent = nextScheduledEvent(state.nextAt)
         const test = sourcePreview?.until > Date.now() ? sourcePreview : null
@@ -2411,6 +2452,9 @@ const server = createServer(async (req, res) => {
         if (body.length > 16384) throw new Error('Request too large')
       }
       const action = JSON.parse(body)
+      if (mandatoryUpdate && ![action.installUpdate, action.openUpdateNotes, action.exportAnalytics].includes(true)) {
+        return res.writeHead(409).end()
+      }
       if (action.sourcePreview === 'rewards') {
         broadcastRewardAlert({ kind: 'egg', name: bot.language === 'en' ? 'Test' : 'Prueba', reward: 'Rayquaza' })
         return res.writeHead(204).end()
@@ -2519,6 +2563,21 @@ const server = createServer(async (req, res) => {
         await shell.openExternal(projectLinks.releases + '/tag/v' + updateStatus.version)
         res.writeHead(204).end()
         return
+      }
+      if (action.exportAnalytics === true) {
+        const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+          defaultPath: 'Stream-Companions-analytics-' + new Date().toISOString().slice(0, 10) + '.jsonl',
+          filters: [{ name: 'JSON Lines', extensions: ['jsonl'] }]
+        })
+        if (canceled || !filePath) return res.writeHead(204).end()
+        const destination = resolve(filePath)
+        if (!destination.toLowerCase().endsWith('.jsonl')) return res.writeHead(400).end()
+        const withinProfile = relative(app.getPath('userData'), destination)
+        if (withinProfile !== '..' && !withinProfile.startsWith('..' + sep) && !isAbsolute(withinProfile)) {
+          return res.writeHead(409).end()
+        }
+        writeFileSync(destination, analytics.export())
+        return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ path: destination }))
       }
       if (action.installUpdate === true) {
         if (installingUpdate || pendingReset || !app.isPackaged || process.platform !== 'win32' ||
@@ -2834,7 +2893,7 @@ const server = createServer(async (req, res) => {
   }
 })
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   const profile = app.getPath('userData')
   mkdirSync(profile, { recursive: true })
   try { setShinyCue(readFileSync(shinyCueFile())) } catch { /* use the built-in cue */ }
@@ -2845,6 +2904,11 @@ app.whenReady().then(() => {
     }
   } catch { /* wheel is silent before an MP3 has been selected */ }
   if (useInstalledUpdate(profile)) return
+  if (app.isPackaged && process.platform === 'win32') {
+    updateStatus = await checkForUpdate(app.getVersion(), kickAbort.signal)
+    lastUpdateCheck = Date.now()
+    mandatoryUpdate = updateStatus.status === 'available' && Boolean(updateStatus.archive)
+  }
   setupFile = join(profile, 'startup.json')
   setup = {
     platform: twitchClientId ? 'twitch' : 'demo', clientId: twitchClientId || defaultClientId,
@@ -2889,8 +2953,13 @@ app.whenReady().then(() => {
   lastTeamWinner = savedProgress?.lastTeamWinner
   duelStreak = savedProgress?.duelStreak
   diagnosticsFile = join(profile, 'game-diagnostics.jsonl')
+  analytics = openAnalytics(join(profile, 'game-analytics.jsonl'))
   logDiagnostic('app_started', { version: app.getVersion() })
   game = createGame({ catalog, progress: savedProgress, allowFateWheel: false, streamStarters: setup.platform !== 'demo',
+    onAnalytics(event, { viewerId, ...fields }) {
+      const player = viewerId && createHash('sha256').update(analyticsSalt).update(viewerId).digest('hex').slice(0, 16)
+      analytics.record(event, { ...fields, ...(player ? { player } : {}) })
+    },
     summonBonus: id => duelStreak?.id === id ? duelStreak.count / 400 : 0,
     onWildChanged: checkShopState,
     onFateStart() {
@@ -2936,7 +3005,8 @@ app.whenReady().then(() => {
   } catch (error) {
     if (error.code !== 'ENOENT') console.warn('Could not restore active summons:', error.message)
   }
-  if (savedProgress) persistGame()
+  if (mandatoryUpdate) game.setPaused(true)
+  else if (savedProgress) persistGame()
   else game.setRunning(false)
   if (setup.platform !== 'demo' && safeStorage.isEncryptionAvailable()) {
     const file = join(profile, 'cloud-device.enc')
@@ -2962,7 +3032,7 @@ app.whenReady().then(() => {
       writeFileSync(join(profile, 'cloud-device.fingerprint'), fingerprint)
     }
   }
-  if (!syncDevice && !twitchClientId && safeStorage.isEncryptionAvailable()) {
+  if (!mandatoryUpdate && !syncDevice && !twitchClientId && safeStorage.isEncryptionAvailable()) {
     try {
       kickRegistration = JSON.parse(safeStorage.decryptString(readFileSync(join(profile, 'kick-registration.enc'))))
       if (/^[0-9a-f]{64}$/.test(kickRegistration?.token ?? '')) {
@@ -2976,8 +3046,8 @@ app.whenReady().then(() => {
       if (reset.community === syncDevice.community && /^[0-9a-f]{64}$/.test(reset.previous) && /^[0-9a-f]{64}$/.test(reset.token)) pendingReset = reset
     } catch { /* no pending reset */ }
   }
-  if (syncDevice && !pendingReset) ensureCloudSync()
-  if (twitchClientId) {
+  if (!mandatoryUpdate && syncDevice && !pendingReset) ensureCloudSync()
+  if (!mandatoryUpdate && twitchClientId) {
     twitchStatus = 'Twitch: esperando autorización…'
     const sessionFile = join(profile, 'twitch-session.enc')
     let savedToken
@@ -3072,8 +3142,10 @@ app.whenReady().then(() => {
       })
     }, 1000)
   }
-  void loadTikTokChannel()
-  checkpoint = setInterval(persistGame, 5_000)
+  if (!mandatoryUpdate) {
+    void loadTikTokChannel()
+    checkpoint = setInterval(persistGame, 5_000)
+  }
   const probeChannel = app.commandLine.getSwitchValue('sc-kick-chat-test')
   if (/^[a-z0-9_-]{1,50}$/i.test(probeChannel)) {
     openKickChatProbe(probeChannel, join(app.getPath('userData'), 'kick-chat-probe.jsonl'))
@@ -3105,10 +3177,12 @@ app.whenReady().then(() => {
     mainWindow.on('closed', () => { mainWindow = undefined })
     try { activateInstalledUpdate(profile) } catch { /* current build still runs */ }
     mainWindow.loadURL(localOrigin)
-    refreshUpdateStatus()
+    if (mandatoryUpdate) void installAvailableUpdate(relaunch => relaunch())
+    else if (!app.isPackaged) refreshUpdateStatus()
   })
 })
 app.on('before-quit', () => {
+  analytics?.flush()
   clearInterval(sourcePreviewTimer)
   clearInterval(battleTimer)
   kickAbort.abort()
@@ -3129,7 +3203,7 @@ app.on('before-quit', () => {
   server.close()
   server.closeAllConnections()
   if (progress) {
-    try { persistGame() } catch (error) { console.error('No se pudo guardar el progreso al cerrar:', error.message) }
+    try { if (!mandatoryUpdate) persistGame() } catch (error) { console.error('No se pudo guardar el progreso al cerrar:', error.message) }
     finally { progress.close() }
   }
 })

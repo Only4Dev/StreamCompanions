@@ -45,7 +45,7 @@ function normalizeWheelOutcomes(rows) {
   }
   return !clean.length || weight === 10_000 ? clean : null
 }
-export function createGame({ now = Date.now, random = Math.random, streamStarters = false, allowFateWheel = true, progress, summonBonus = () => 0, onEvolution = () => {}, onSummonChange = () => {}, onEncounter = () => {}, onWildChanged = () => {}, onFateStart = () => {}, catalog = creatures.map(name => ({ name, shiny: true })) } = {}) {
+export function createGame({ now = Date.now, random = Math.random, streamStarters = false, allowFateWheel = true, progress, summonBonus = () => 0, onEvolution = () => {}, onSummonChange = () => {}, onEncounter = () => {}, onWildChanged = () => {}, onFateStart = () => {}, onAnalytics = () => {}, catalog = creatures.map(name => ({ name, shiny: true })) } = {}) {
   const species = catalog.map(item => item.name)
   const starterSpecies = catalog.filter(item => item.id && !item.legendary && !evolutionParent(item.id) && [1,4,7,152,155,158,252,255,258,387,390,393,495,498,501,650,653,656,722,725,728,810,813,816,906,909,912].includes(item.id))
   const shinySpecies = new Set(catalog.filter(item => item.shiny).map(item => item.name))
@@ -506,7 +506,11 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       const misses = missedThrows.get(id) ?? 0
       const chance = catchChanceAfterMisses(ball, species?.id, encounter.legendary, misses,
         config.capturePercentages, catchOverrides?.species[species?.id])
-      if (chance < 1 && random() >= chance) {
+      const escaped = chance < 1 && random() >= chance
+      onAnalytics('capture', { viewerId: id, platform: channel, encounter: encounter.id, species: species?.id,
+        difficulty: catchDifficulty(species?.id, encounter.legendary, 'en', catchOverrides?.species[species?.id]?.rate),
+        ball, attempt: misses + 1, chance, spent: true, result: escaped ? 'escaped' : owned ? 'duplicateReward' : 'caught' })
+      if (escaped) {
         missedThrows.set(id, misses + 1)
         return 'escaped'
       }
@@ -577,9 +581,11 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     const item = available[Math.floor(random() * available.length)]
     if (!viewer.heldItems.includes(item)) {
       viewer.heldItems.push(item)
+      onAnalytics('drop', { source: roaming ? 'summon' : 'battle', item, result: 'new' })
       return 0
     }
     const refund = Math.floor(config.shopPrices[item] / 2)
+    onAnalytics('drop', { source: 'summon', item, result: 'converted', amount: refund })
     viewer.pokeDollars = (viewer.pokeDollars ?? 0) + refund
     return refund
   }

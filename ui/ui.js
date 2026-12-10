@@ -137,9 +137,9 @@ const tips = {
   shopTab: ['Cada comunidad tiene su propio precio y saldo.', 'Prices and balances are separate for each community.']
 }
 
-Object.assign(labels.es, { pauseToEditRules: 'Detén el juego para editar. Los cambios se sincronizan al iniciar.', backupCommunity: 'Respaldar comunidad', totalEncounters: 'Encuentros históricos', totalCaptures: 'Capturas históricas', clearStatistics: 'Borrar estadísticas',
+Object.assign(labels.es, { pauseToEditRules: 'Detén el juego para editar. Los cambios se sincronizan al iniciar.', backupCommunity: 'Respaldar comunidad', exportAnalytics: 'Exportar analíticas', totalEncounters: 'Encuentros históricos', totalCaptures: 'Capturas históricas', clearStatistics: 'Borrar estadísticas',
   confirmStatistics: '¿Poner a cero los contadores de Inicio? Tus Pokémon y el progreso de los viewers se conservan.', statisticsCleared: 'Estadísticas borradas.' })
-Object.assign(labels.en, { pauseToEditRules: 'Stop the game to edit. Changes sync when you start.', backupCommunity: 'Back up community', totalEncounters: 'All-time encounters', totalCaptures: 'All-time catches', clearStatistics: 'Clear statistics',
+Object.assign(labels.en, { pauseToEditRules: 'Stop the game to edit. Changes sync when you start.', backupCommunity: 'Back up community', exportAnalytics: 'Export analytics', totalEncounters: 'All-time encounters', totalCaptures: 'All-time catches', clearStatistics: 'Clear statistics',
   confirmStatistics: 'Reset the Home counters? Your Pokémon and viewer progress will be kept.', statisticsCleared: 'Statistics cleared.' })
 
 labels.es.openPortal = 'Abrir portal web'
@@ -765,8 +765,10 @@ function renderState(snapshot) {
   const toggle = $('game-toggle')
   toggle.dataset.running = String(running)
   toggle.textContent = running ? (english ? 'Pause game' : 'Pausar juego') : state.paused ? (english ? 'Resume game' : 'Reanudar juego') : (english ? 'Start game' : 'Iniciar juego')
-  toggle.disabled = toggle.dataset.pending === 'true'
-  $('game-status').textContent = running
+  toggle.disabled = toggle.dataset.pending === 'true' || Boolean(state.mandatoryUpdate)
+  $('game-status').textContent = state.mandatoryUpdate
+    ? (english ? 'Update required. You can retry from About.' : 'Actualización obligatoria. Puedes reintentar desde Acerca de.')
+    : running
     ? (english ? 'Game active.' : 'Juego activo.')
     : state.paused ? (english ? 'Paused. Events and summons resume where they left off.' : 'En pausa. Los eventos e invocaciones continúan al reanudar.')
     : (english ? 'Game stopped. Your connected accounts stay linked.' : 'Juego detenido. Las cuentas siguen vinculadas.')
@@ -937,6 +939,23 @@ if (panel) {
     } catch {
       status.textContent = document.documentElement.lang === 'en' ? 'Could not save the backup. Choose a folder outside the app profile.' :
         'No se pudo guardar el respaldo. Elige una carpeta fuera del perfil de la app.'
+    } finally { button.disabled = false }
+  })
+  $('export-analytics').addEventListener('click', async event => {
+    const button = event.currentTarget
+    const status = $('analytics-status')
+    const english = $('language').value === 'en'
+    button.disabled = true
+    status.textContent = ''
+    try {
+      const response = await fetch('/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ exportAnalytics: true }) })
+      if (response.status === 204) return
+      if (!response.ok) throw new Error('Export failed')
+      const { path } = await response.json()
+      status.textContent = (english ? 'Analytics saved to ' : 'Analíticas guardadas en ') + path
+    } catch {
+      status.textContent = english ? 'Could not export analytics.' : 'No se pudieron exportar las analíticas.'
     } finally { button.disabled = false }
   })
   $('clear-statistics').addEventListener('click', async event => {
