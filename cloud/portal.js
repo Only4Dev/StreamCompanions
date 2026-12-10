@@ -1325,6 +1325,13 @@ document.addEventListener('keydown', event => {
 `, { headers: { 'Content-Type': 'text/javascript; charset=utf-8' } })
   if (request.method === 'GET' && url.pathname === '/assets/battle-team.js') return new Response(moveFilterScript + `
 const teamForm = document.querySelector('#save-battle-team');
+const teamSave = document.querySelector('[data-save-team]');
+const teamStatus = document.querySelector('[data-team-save-status]');
+function refreshTeamSave() {
+  const waiting = Boolean(document.querySelector('[data-team-behaviour][aria-busy="true"]'));
+  teamSave.disabled = waiting;
+  teamStatus.textContent = waiting ? teamStatus.dataset.waiting : '';
+}
 const catalog = document.querySelector('#team-pokemon-catalog');
 if (catalog) for (const select of document.querySelectorAll('[data-team-card] select[data-picker="pokemon"]')) {
   const selected = select.value;
@@ -1366,8 +1373,14 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       behaviour.value = roles.includes(wanted) ? wanted : 'auto';
     }
     behaviour.disabled = true;
-    if (!pokemon) { behaviour.removeAttribute('aria-busy'); show(['auto']); return; }
+    if (!pokemon) {
+      behaviour.removeAttribute('aria-busy');
+      refreshTeamSave();
+      show(['auto']);
+      return;
+    }
     behaviour.setAttribute('aria-busy', 'true');
+    refreshTeamSave();
     const url = new URL('/', location.origin);
     url.search = new URLSearchParams({community: card.dataset.community, pokemon, roles: '1'});
     try {
@@ -1376,11 +1389,12 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       const { roles } = await response.json();
       if (!request.signal.aborted) { checkedRoles = pokemon; show(roles); }
     } catch {
-      if (!request.signal.aborted) show(['auto']);
+      // Keep the selected role on a network error. The POST validates it against the saved attacks.
     } finally {
       if (!request.signal.aborted) {
         behaviour.removeAttribute('aria-busy');
         behaviour.disabled = false;
+        refreshTeamSave();
       }
     }
   }
@@ -1421,9 +1435,10 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
         event.preventDefault();
         save.disabled = true;
         try {
-          const response = await fetch(form.action, { method: 'POST', body: new URLSearchParams(new FormData(form)),
+          const response = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' },
+            body: new URLSearchParams(new FormData(form)),
             signal: AbortSignal.timeout(8000) });
-          if (!response.ok || !new URL(response.url).searchParams.has('movesSaved')) throw Error('Save failed');
+          if (response.status !== 204 && (!response.ok || !new URL(response.url).searchParams.has('movesSaved'))) throw Error('Save failed');
           feedback.textContent = editor.dataset.saved;
           void updateRoles();
         } catch {
@@ -1949,8 +1964,12 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
       if (!valid) return redirect(teamUrl + '&team=behaviour', [])
     }
     while (slots.length && !slots.at(-1).pokemon && !slots.at(-1).heldItem) slots.pop()
-    await env.DB.prepare('INSERT INTO viewer_battle_teams (community_id, account_id, slots) VALUES (?, ?, ?) ON CONFLICT (community_id, account_id) DO UPDATE SET slots = excluded.slots')
-      .bind(selected.community_id, identity.account_id, JSON.stringify(slots)).run()
+    const write = await env.DB.prepare('INSERT INTO viewer_battle_teams (community_id, account_id, slots) SELECT ?, ?, ? ' +
+      'WHERE EXISTS (SELECT 1 FROM web_sessions s JOIN account_identities i ON i.viewer_id = s.viewer_id ' +
+      'WHERE s.id IN (?, ?) AND s.expires_at > ? AND i.account_id = ? AND i.detached_at IS NULL) ' +
+      'ON CONFLICT (community_id, account_id) DO UPDATE SET slots = excluded.slots')
+      .bind(selected.community_id, identity.account_id, JSON.stringify(slots), session, key, Date.now(), identity.account_id).run()
+    if (!write.meta.changes) return new Response(null, { status: 409 })
     return redirect(teamUrl + '&team=saved', [])
   }
   const requestedTab = url.searchParams.get('tab')
@@ -2086,12 +2105,16 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
         'Elige hasta cuatro ataques aprendidos y una ulti disponible.') +
         ' <a href="/?' + escape(new URLSearchParams({ ...locationParams, pokemon: speciesKey })) + '">' + t('Volver') + '</a></p>', 400)
     }
-    await env.DB.prepare('INSERT INTO viewer_movesets (community_id, viewer_id, species_key, moves) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ? AND account_id = ? AND detached_at IS NULL) AND EXISTS (SELECT 1 FROM web_sessions WHERE id IN (?, ?) AND expires_at > ?) ' +
+    const write = await env.DB.prepare('INSERT INTO viewer_movesets (community_id, viewer_id, species_key, moves) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ? AND account_id = ? AND detached_at IS NULL) AND EXISTS (SELECT 1 FROM web_sessions WHERE id IN (?, ?) AND expires_at > ?) ' +
       'ON CONFLICT (community_id, viewer_id, species_key) DO UPDATE SET moves = excluded.moves')
       .bind(selected.community_id, selected.viewer_id, speciesKey,
         JSON.stringify({ moves: selection, ultimate: equipped[0], selectedAt: detail.rank }), selected.viewer_id, identity.account_id, session, key, Date.now()).run()
-    return new Response(null, { status: 303, headers: { Location: '/?' +
-      new URLSearchParams({ ...locationParams, ...(url.searchParams.get('from') === 'team' ? { tab: 'team', movesSaved: '1' } : { pokemon: speciesKey, saved: '1' }) }) } })
+    if (!write.meta.changes) return new Response(null, { status: 409 })
+    if (request.headers.get('Accept') === 'application/json') {
+      return new Response(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } })
+    }
+    return redirect('/?' + new URLSearchParams({ ...locationParams, ...(url.searchParams.get('from') === 'team'
+      ? { tab: 'team', movesSaved: '1' } : { pokemon: speciesKey, saved: '1' }) }), [])
   }
   if (detail) {
     const en = language === 'en'
@@ -2625,7 +2648,10 @@ for (const card of document.querySelectorAll('[data-team-card]')) {
           Object.entries(battleBehaviours).map(([id, names]) => '<option value="' + id + '"' +
             (slots[index]?.behaviour === id ? ' selected' : '') + '>' + escape(names[Number(en)]) + '</option>').join('') +
           '</select></label></section>'
-      }).join('') + '</div><button form="save-battle-team">' + (en ? 'Save team' : 'Guardar equipo') + '</button><script src="/assets/battle-team.js?v=9" defer></script></section>'
+      }).join('') + '</div><button form="save-battle-team" data-save-team>' + (en ? 'Save team' : 'Guardar equipo') +
+      '</button><p role="status" data-team-save-status data-waiting="' +
+      (en ? 'Checking battle roles…' : 'Validando comportamientos de batalla…') +
+      '"></p><script src="/assets/battle-team.js?v=10" defer></script></section>'
   }
   const nav = communityTabs(selected.community_id, language, tab, region[0])
   const dexSearch = '<form class="dex-search" method="get" data-dex-search><input type="hidden" name="tab" value="dex">' +

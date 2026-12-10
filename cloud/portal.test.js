@@ -107,7 +107,7 @@ test('a signed-in viewer can save unlocked moves for an owned variant only', asy
           Dreepy: 15 ** 2 * 120, Drakloak: 15 ** 2 * 120 }, tmFragments: 1, tmMoves: { 4: ['flareblitz'] } })
       }) }
       if (sql.startsWith('SELECT moves')) return { first: async () => saved ? { moves: saved[3] } : null }
-      return { run: async () => { saved = args } }
+      return { run: async () => { saved = args; return { meta: { changes: 1 } } } }
     } }
   } } }
   const session = 'a'.repeat(64)

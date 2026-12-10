@@ -565,6 +565,13 @@ test('a signed-in viewer can submit one shop order while their device is online'
   }), { DB: D1 })
   assert.match((await selectTeam('Raticate')).headers.get('Location'), /team=invalid/)
   assert.match((await selectTeam('Mewtwo')).headers.get('Location'), /team=saved/)
+  const saveTeamMoves = await worker.fetch(new Request(base + '/moveset?community=stream&pokemon=Rattata&from=team', {
+    method: 'POST', headers: { ...cookie, Origin: base, Accept: 'application/json' },
+    body: new URLSearchParams({ move: 'tackle' })
+  }), { DB: D1 })
+  assert.equal(saveTeamMoves.status, 204)
+  assert.deepEqual(JSON.parse(db.prepare('SELECT moves FROM viewer_movesets WHERE community_id = ? AND viewer_id = ? AND species_key = ?')
+    .get('stream', 'twitch:1', 'Rattata').moves), { moves: ['tackle'], selectedAt: 1 })
   const loadTeams = await worker.fetch(new Request(base + '/api/movesets', {method:'POST',
     headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify({ teams: ['twitch:1'] })
   }), { DB: D1 })
