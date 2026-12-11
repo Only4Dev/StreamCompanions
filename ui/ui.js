@@ -1,4 +1,5 @@
 import { botCopy } from './bot-copy.js'
+import { liveLocalSettings } from './live-local-settings.js'
 import { companionStripHeight, companionWidth, level, showScene } from './sprites.js?v=1.2.7'
 import { captureCategories } from '/ui/capture-rates.js'
 import { shopIconUrl, shopItems } from '/ui/shop.js'
@@ -129,7 +130,7 @@ const tips = {
   battleMoneyPerWin: ['Premio para el ganador al cerrar la batalla. 0 desactiva el premio.', 'Paid to the winner when the battle ends. Set to 0 to disable.'],
   battleHpMultiplier: ['Multiplica los PS iniciales en batallas por equipos.', 'Multiplies starting HP in team battles.'],
   ultimateChargePercent: ['100% es la velocidad normal. Ajusta la carga por tiempo, por golpear y por recibir daño en los próximos combates.', '100% is the standard rate. Scales passive, outgoing hit and incoming damage charge in future battles.'],
-  gameToggle: ['Pausa la partida y conserva los eventos e invocaciones para reanudar.', 'Pauses the game and keeps events and summons ready to resume.'],
+  gameToggle: ['Inicia o termina la partida. Al detenerla se guarda el progreso.', 'Starts or ends the game. Stopping saves progress.'],
   previewLocal: ['Solo aparece en este panel. No modifica el directo ni el progreso.', 'Only shown in this panel. Does not affect the stream or progress.'],
   obsTitle: ['Encuentros muestra el retrato y el reloj. Compañeros también muestra las batallas.', 'Encounters shows the portrait and timer. Companions also shows battles.'],
   connectionsTab: ['En verde cuando la app tiene acceso al chat del canal vinculado.', 'Green when the app has a live chat connection to the linked channel.'],
@@ -706,6 +707,14 @@ function renderState(snapshot) {
   const rulesLocked = state.config.running !== false
   for (const fieldset of document.querySelectorAll('[data-offline-settings]')) fieldset.disabled = rulesLocked
   for (const hint of document.querySelectorAll('[data-rules-gate]')) hint.hidden = !rulesLocked
+  for (const form of [$('settings'), $('event-settings')]) {
+    for (const field of form.querySelectorAll('input[name],select[name]')) {
+      field.disabled = rulesLocked && !liveLocalSettings.has(field.name)
+    }
+    for (const field of form.querySelectorAll('#raid-rewards input,#raid-rewards select,#raid-rewards button,#add-raid-reward,#wheel-outcomes input,#wheel-outcomes select,#wheel-outcomes button,#add-wheel-outcome')) {
+      field.disabled = rulesLocked
+    }
+  }
   const holidays = $('portal-holidays')
   if (!updatingPortalHolidays) {
     holidays.checked = state.config.holidaysEnabled !== false
@@ -763,13 +772,11 @@ function renderState(snapshot) {
   const running = state.config.running !== false
   const english = $('language').value === 'en'
   const toggle = $('game-toggle')
-  const stop = $('game-stop')
   toggle.dataset.running = String(running)
-  toggle.textContent = running ? (english ? 'Pause game' : 'Pausar juego') : state.paused ? (english ? 'Resume game' : 'Reanudar juego') : (english ? 'Start game' : 'Iniciar juego')
   const changingGame = toggle.dataset.pending === 'true'
+  toggle.textContent = changingGame ? toggle.dataset.transition :
+    running ? (english ? 'Stop game' : 'Detener juego') : (english ? 'Start game' : 'Iniciar juego')
   toggle.disabled = changingGame || Boolean(state.mandatoryUpdate)
-  stop.textContent = english ? 'Stop game' : 'Detener juego'
-  stop.disabled = changingGame || Boolean(state.mandatoryUpdate) || (!running && !state.paused)
   $('game-status').textContent = state.mandatoryUpdate
     ? (english ? 'Update required. You can retry from About.' : 'Actualización obligatoria. Puedes reintentar desde Acerca de.')
     : running
@@ -868,9 +875,11 @@ if (panel) {
   })
   async function changeGameStatus(action) {
     const button = $('game-toggle')
+    const english = $('language').value === 'en'
+    button.dataset.transition = action.running ? (english ? 'Starting…' : 'Iniciando…') : (english ? 'Stopping…' : 'Deteniendo…')
+    button.textContent = button.dataset.transition
     button.dataset.pending = 'true'
     button.disabled = true
-    $('game-stop').disabled = true
     try {
       const response = await fetch('/demo', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -883,20 +892,11 @@ if (panel) {
     } finally {
       delete button.dataset.pending
       button.disabled = Boolean(state?.mandatoryUpdate)
-      $('game-stop').disabled = Boolean(state?.mandatoryUpdate) || (state?.config.running === false && !state?.paused)
+      button.textContent = state?.config.running !== false ? (english ? 'Stop game' : 'Detener juego') : (english ? 'Start game' : 'Iniciar juego')
     }
   }
   $('game-toggle').addEventListener('click', event => {
-    const running = event.currentTarget.dataset.running === 'true'
-    void changeGameStatus(running ? { paused: true } : state?.paused ? { paused: false } : { running: true })
-  })
-  $('game-stop').addEventListener('click', () => {
-    const active = state?.encounter || state?.nextEvent?.status ||
-      Object.values(state?.viewers ?? {}).some(viewer => viewer.active)
-    if (active && !window.confirm($('language').value === 'en'
-      ? 'Stop the game and clear current summons and events? Saved progress stays.'
-      : '¿Detener la partida y retirar las invocaciones y los eventos activos? El progreso se conserva.')) return
-    void changeGameStatus({ running: false })
+    void changeGameStatus({ running: event.currentTarget.dataset.running !== 'true' })
   })
   $('add-wheel-outcome').onclick = () => {
     const rows = readWheelRows()
@@ -1406,14 +1406,14 @@ if (panel) {
   for (const id of ['settings', 'event-settings']) {
     $(id).addEventListener('submit', async event => {
       event.preventDefault()
-      const fields = [...event.target.elements].filter(field => !field.closest('section[hidden]'))
+      const fields = [...event.target.elements].filter(field => !field.matches(':disabled') && !field.closest('section[hidden]'))
       if (fields.some(field => !field.checkValidity())) {
         fields.find(field => !field.checkValidity())?.reportValidity()
         return
       }
       const config = Object.fromEntries(fields.filter(field => field.name).map(field => [field.name, field.type === 'checkbox' ? field.checked : field.name === 'teamBattleFormat' ? field.value : Number(field.value)]))
       const action = { config }
-      if (id === 'event-settings' && configSection === 'wheel') {
+      if (id === 'event-settings' && configSection === 'wheel' && state.config.running === false) {
         config.wheelOutcomes = readWheelRows()
         if ((config.wheelEnabled || config.wheelOutcomes.length) &&
             config.wheelOutcomes.reduce((sum, row) => sum + Math.round(row.weight * 100), 0) !== 10_000) {
@@ -1421,7 +1421,7 @@ if (panel) {
           return
         }
       }
-      if (id === 'event-settings' && configSection === 'raid') action.raidRewards = Array.from($('raid-rewards').children, row => ({
+      if (id === 'event-settings' && configSection === 'raid' && state.config.running === false) action.raidRewards = Array.from($('raid-rewards').children, row => ({
         kind: row.querySelector('[data-kind]').value, item: row.querySelector('[data-item]').value, amount: row.querySelector('[data-amount]').valueAsNumber, chance: row.querySelector('[data-drop-chance]').valueAsNumber
       }))
       const result = await fetch('/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action) })

@@ -45,7 +45,7 @@ function normalizeWheelOutcomes(rows) {
   }
   return !clean.length || weight === 10_000 ? clean : null
 }
-export function createGame({ now = Date.now, random = Math.random, streamStarters = false, allowFateWheel = true, progress, summonBonus = () => 0, onEvolution = () => {}, onSummonChange = () => {}, onEncounter = () => {}, onWildChanged = () => {}, onFateStart = () => {}, onAnalytics = () => {}, catalog = creatures.map(name => ({ name, shiny: true })) } = {}) {
+export function createGame({ now = Date.now, random = Math.random, streamStarters = false, allowFateWheel = true, progress, summonBonus = () => 0, onEvolution = () => {}, onSummonChange = () => {}, onEncounter = () => {}, onWildChanged = () => {}, onFateStart = () => {}, onFateResolved = () => {}, onAnalytics = () => {}, catalog = creatures.map(name => ({ name, shiny: true })) } = {}) {
   const species = catalog.map(item => item.name)
   const starterSpecies = catalog.filter(item => item.id && !item.legendary && !evolutionParent(item.id) && [1,4,7,152,155,158,252,255,258,387,390,393,495,498,501,650,653,656,722,725,728,810,813,816,906,909,912].includes(item.id))
   const shinySpecies = new Set(catalog.filter(item => item.shiny).map(item => item.name))
@@ -334,6 +334,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         viewer.materials[item] = Math.min(Number.MAX_SAFE_INTEGER, (viewer.materials[item] ?? 0) + amount)
       }
     }
+    onFateResolved(fate.participants.map(([id]) => id))
   }
 
   function fateParticipants() {

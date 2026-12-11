@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.31
+
+- Sync direct grants, candy evolution and wheel rewards immediately while keeping passive summon rewards batched.
+- Restore verified Kick webhook delivery by default.
+- Use one Start/Stop button, flush pending progress on stop, and keep local overlay and audio settings editable during play.
+
 ## 1.3.30
 
 - Stop an active or paused game from the app, edit rules and shop prices, then start a fresh session in the same window.

@@ -54,6 +54,7 @@ export function openProgress(path, { passiveWindowMs = 0 } = {}) {
   if (!viewerColumns.has('reward_minute')) database.exec('ALTER TABLE viewer_sync ADD COLUMN reward_minute INTEGER')
   database.exec('CREATE INDEX IF NOT EXISTS viewer_sync_pending ON viewer_sync (acknowledged, id) WHERE revision > acknowledged')
   const listeners = new Set()
+  const urgent = new Map()
   const queue = database.prepare(`
     INSERT INTO viewer_sync (id, revision, payload, passive_patch, reward_minute) VALUES (?, 1, ?, ?, ?)
     ON CONFLICT (id) DO UPDATE SET revision = viewer_sync.revision + 1, payload = excluded.payload,
@@ -89,10 +90,10 @@ export function openProgress(path, { passiveWindowMs = 0 } = {}) {
   const store = {
     backup: destination => backup(database, destination),
     load: () => last === undefined ? undefined : JSON.parse(last),
-    save(progress, { clearQueue = false, publishPassive = false, publishSummary = false } = {}) {
+    save(progress, { clearQueue = false, publishPassive = false, publishSummary = false, urgentViewers } = {}) {
       const snapshot = JSON.stringify(progress)
       const updateSummary = publishSummary && !summaryPublished
-      if (snapshot === last && initialized && !clearQueue && !publishPassive && !updateSummary) return
+      if (snapshot === last && initialized && !clearQueue && !publishPassive && !updateSummary && !urgentViewers?.size) return
       let changed = false
       let deferred = false
       transaction(() => {
@@ -121,7 +122,7 @@ export function openProgress(path, { passiveWindowMs = 0 } = {}) {
           const next = JSON.parse(payload)
           const compact = previous && compactChanges(previous, next, summonMinutes > rewardMinute)
           if (compact && !Object.keys(compact.fields).length) continue
-          if (compact?.windowed && passiveWindowMs > 0 && !publishPassive) {
+          if (compact?.windowed && passiveWindowMs > 0 && !publishPassive && !urgentViewers?.has(id)) {
             deferred = true
             continue
           }
@@ -129,7 +130,10 @@ export function openProgress(path, { passiveWindowMs = 0 } = {}) {
             ? JSON.stringify(compact.fields)
             : null
           const result = queue.run(id, payload, patch, summonMinutes)
-          if (result.changes) changed = true
+          if (result.changes) {
+            changed = true
+            if (urgentViewers?.has(id) || urgent.has(id)) urgent.set(id, (row?.revision ?? 0) + 1)
+          }
         }
       })
       last = snapshot
@@ -141,7 +145,7 @@ export function openProgress(path, { passiveWindowMs = 0 } = {}) {
           store.save(JSON.parse(last), { publishPassive: true })
         }, passiveWindowMs)
       }
-      if (changed) for (const listener of listeners) listener()
+      if (changed) for (const listener of listeners) listener(Boolean(urgentViewers?.size))
     },
     onPending(listener) {
       listeners.add(listener)
@@ -157,10 +161,14 @@ export function openProgress(path, { passiveWindowMs = 0 } = {}) {
       return { id, generation, revision, fields: JSON.parse(row.passive_patch) }
     },
     hasPending: () => Boolean(hasPending.get()),
+    urgentIds: batch => batch.filter(({ id, revision }) => urgent.get(id) === revision).map(({ id }) => id),
     pending: (limit = 10) => pending.all(limit).map(row => ({ id: row.id, revision: row.revision, ...JSON.parse(row.payload) })),
     acknowledge(batch) {
       transaction(() => {
-        for (const { id, revision, generation = 0 } of batch) acknowledge.run(revision, id, revision, generation, revision)
+        for (const { id, revision, generation = 0 } of batch) {
+          acknowledge.run(revision, id, revision, generation, revision)
+          if (urgent.get(id) === revision) urgent.delete(id)
+        }
       })
     },
     close() {

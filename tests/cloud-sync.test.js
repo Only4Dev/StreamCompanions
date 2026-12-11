@@ -192,6 +192,28 @@ test('XP and game summaries stay local between session starts', () => {
   }
 })
 
+test('a direct award bypasses the farm window without flushing another viewer', () => {
+  const store = openProgress(':memory:', { passiveWindowMs: 30_000 })
+  try {
+    const viewer = () => ({ collection: { Weedle: 0 }, balls: { normal: 4 }, heldItems: [], pokeDollars: 0 })
+    const a = viewer(), b = viewer()
+    const state = { viewers: { 'twitch:1': a, 'twitch:2': b } }
+    store.save(state)
+    store.acknowledge(store.pending())
+    for (const entry of [a, b]) Object.assign(entry, { pokeDollars: 200, metrics: { summonSeconds: 60 } })
+    store.save(state)
+    assert.deepEqual(store.pending(), [])
+    a.pokeDollars += 500
+    let immediate
+    store.onPending(value => { immediate = value })
+    store.save(state, { urgentViewers: new Set(['twitch:1']) })
+    const rows = store.pending()
+    assert.equal(immediate, true)
+    assert.deepEqual(store.urgentIds(rows), ['twitch:1'])
+    assert.deepEqual(rows.map(row => [row.id, row.pokeDollars]), [['twitch:1', 700]])
+  } finally { store.close() }
+})
+
 test('repeated start and stop actions keep the same published summary until the app reopens', () => {
   const temp = mkdtempSync(join(tmpdir(), 'stream-summary-'))
   const id = 'twitch:1'

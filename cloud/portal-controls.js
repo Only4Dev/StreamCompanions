@@ -477,6 +477,33 @@ export const portalControls = String.raw`(function mountPortalControls() {
   }
   initialize()
   document.documentElement.setAttribute('data-portal-ready', '')
+  const progress = document.querySelector('[data-progress-community]')
+  if (progress) {
+    const endpoint = new URL('/shop/events', location.href)
+    endpoint.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'
+    endpoint.searchParams.set('community', progress.dataset.progressCommunity)
+    let changed = false
+    let dirty = false
+    let connection
+    document.querySelector('.moveset-form')?.addEventListener('change', () => { dirty = true })
+    function refreshProgress() {
+      if (changed && !dirty && !document.hidden) location.reload()
+    }
+    function connectProgress() {
+      if (connection && connection.readyState < WebSocket.CLOSING) return
+      connection = new WebSocket(endpoint)
+      connection.addEventListener('message', event => {
+        try { if (JSON.parse(event.data).type !== 'progress-updated') return } catch { return }
+        changed = true
+        refreshProgress()
+      })
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { refreshProgress(); connectProgress() }
+    })
+    window.addEventListener('online', connectProgress)
+    connectProgress()
+  }
   const team = document.querySelector('.team-grid')
   if (team) new MutationObserver(initialize).observe(team, { subtree: true, childList: true })
 })()`

@@ -42,6 +42,7 @@ test('Kick can create a community and Twitch can join it with the same device', 
     db.exec(await readFile(new URL('./migrations/' + name + '.sql', import.meta.url), 'utf8'))
   }
   const env = {
+    SC_KICK_DIRECT_CHAT: '1',
     KICK_WEB_CLIENT_ID: 'test-client', KICK_WEB_CLIENT_SECRET: 'test-secret', KICK_TOKEN_KEY: Buffer.alloc(32).toString('base64'),
     DB: {
       prepare(sql) { return { bind(...args) { return {

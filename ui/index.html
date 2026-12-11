@@ -74,7 +74,7 @@
   <div data-pane="home" hidden>
     <section id="update-banner" hidden><p id="update-banner-status" role="status"></p><button type="button" id="update-notes" data-about="notes"></button> <button type="button" id="update-home" data-about="install" hidden></button></section>
     <section class="overview-head"><div><h2 data-copy="homeTab"></h2><p id="game-status" role="status"></p></div>
-      <div class="overview-actions"><button type="button" id="game-toggle" disabled></button><button type="button" id="game-stop" disabled></button></div>
+      <div class="overview-actions"><button type="button" id="game-toggle" disabled></button></div>
 
     </section>
     <section class="quick-events"><h2 data-copy="liveEvents"></h2><div class="overview-actions">
@@ -156,7 +156,7 @@
   </section></div>
   <div data-pane="events" hidden>
 
-    <form id="event-settings" class="grouped-settings" novalidate><p data-rules-gate data-copy="pauseToEditRules" hidden></p><fieldset class="offline-settings" data-offline-settings disabled>
+    <form id="event-settings" class="grouped-settings" novalidate><p data-rules-gate data-copy="pauseToEditRules" hidden></p><fieldset class="offline-settings">
       <section data-event-section="wild"><h2 data-copy="encounterSettings"></h2><div class="settings-grid"><label><span data-copy="wildEnabled"></span><input name="wildEnabled" type="checkbox" checked></label>
     <label><span data-copy="interval"></span><input name="interval" type="number" min="10" max="1440" value="10" required></label>
     <label><span data-copy="duration"></span><input name="duration" type="number" min="1" max="1440" value="3" required></label>
@@ -208,7 +208,7 @@
     <p class="reserved-status" role="status" id="balance-status"></p></section>
   </div>
   <div data-pane="game">
-  <form id="settings" class="grouped-settings"><p data-rules-gate data-copy="pauseToEditRules" hidden></p><fieldset class="offline-settings" data-offline-settings disabled>
+  <form id="settings" class="grouped-settings"><p data-rules-gate data-copy="pauseToEditRules" hidden></p><fieldset class="offline-settings">
 <section><h2 data-copy="companionSettings"></h2><div class="settings-grid">
     <label><span data-copy="showPokemonName"></span><input name="showPokemonName" type="checkbox" checked></label>
     <label><span data-copy="showViewerName"></span><input name="showViewerName" type="checkbox" checked></label>

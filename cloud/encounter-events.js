@@ -25,7 +25,7 @@ export const receiptAudience = account => 'receipt:' + account
 export const shopReceiptChannel = community => 'shop-receipts:' + community
 
 export async function notifyWebReceipt(events, community, account, id, type = 'web-receipt') {
-  await events.getByName(type === 'shop-receipt' ? shopReceiptChannel(community) : community).fetch('https://events.internal/receipt', {
+  await events.getByName(type === 'web-receipt' ? community : shopReceiptChannel(community)).fetch('https://events.internal/receipt', {
     method: 'POST', headers: { 'X-Receipt-Audience': receiptAudience(account) },
     body: JSON.stringify({ type, id })
   })

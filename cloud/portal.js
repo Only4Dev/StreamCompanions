@@ -945,7 +945,8 @@ export async function portal(request, url, env, ctx) {
         connection.addEventListener('open', () => { if (socket === connection) void refresh(); });
         connection.addEventListener('message', event => {
           const message = JSON.parse(event.data);
-          if (socket === connection && message.type === 'shop-receipt' && message.id === status.searchParams.get('purchase')) void refresh();
+          if (socket === connection && (message.type === 'progress-updated' ||
+              message.type === 'shop-receipt' && message.id === status.searchParams.get('purchase'))) void refresh();
         });
         connection.addEventListener('close', () => {
           if (socket !== connection) return;
@@ -2367,7 +2368,7 @@ for (const [index, card] of panels.entries()) {
             Math.round(effective[key]) + '</dd></div>').join('') + '</dl><p><strong>' +
           escape(ability.names[Number(en)]) + '</strong> · ' + escape(ability.effects[Number(en)]) + '</p>'
       }).join('') + '</details>'
-    return page(communityHeader(language, identity.login || displayName, selected.community_name ?? selected.community_id) + communityTabs(selected.community_id, language, 'dex', url.searchParams.get('region') ?? 'kanto') + '<section class="sheet creature-summary"><p><a href="' + escape(returnToDex) + '">' +
+    return page(communityHeader(language, identity.login || displayName, selected.community_name ?? selected.community_id) + communityTabs(selected.community_id, language, 'dex', url.searchParams.get('region') ?? 'kanto') + '<section class="sheet creature-summary" data-progress-community="' + escape(selected.community_id) + '"><p><a href="' + escape(returnToDex) + '">' +
       (en ? 'Back to Pokédex' : 'Volver a la Pokédex') + '</a></p>' + familyNav + '<div class="summary-profile"><img alt="" width="120" height="120" src="' + sprite +
       '"><div><h1>' + escape(speciesKey) + '</h1><p class="summary-meta">#' + String(regionalBase.get(detail.id) ?? detail.id).padStart(3, '0') + ' · Lv. ' + detail.rank +
       detail.types.map(type => typeIcon(type, en)).join('') + '</p>' +
@@ -2728,6 +2729,7 @@ for (const [index, card] of panels.entries()) {
     '" data-empty="' + (en ? 'No matches' : 'Sin coincidencias') + '" data-error="' + (en ? 'Search unavailable' : 'No se pudo buscar') + '">' +
     dexStatus + '</p>'
   const response = page(communityHeader(language, identity.login || displayName, selected.community_name ?? selected.community_id) + nav +
+    (['dex', 'inventory', 'overview'].includes(tab) ? '<span hidden data-progress-community="' + escape(selected.community_id) + '"></span>' : '') +
     (tab === 'dex' ? '<section class="sheet"><div class="dex-heading"><div class="dex-title"><h2>Pokédex</h2>' +
       '<p class="dex-progress"><strong>' + collectedSpecies + '/<span>' + nationalDex.length + '</span></strong> ' +
       (en ? 'Species collected' : 'Especies conseguidas') + '</p></div><a class="button" data-dex-control="caught"' + (caughtOnly ? ' aria-current="true"' : '') + ' href="' + escape(href('dex', region[0], !caughtOnly)) + '">' +

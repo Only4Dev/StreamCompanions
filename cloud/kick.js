@@ -229,6 +229,7 @@ async function ensureKickStreamEvents(env, channel) {
 export async function changeKickChatDelivery(request, env, channel) {
   const body = await request.json().catch(() => null)
   if (!['direct', 'webhook'].includes(body?.mode)) return json({ error: 'invalid mode' }, 400)
+  if (body.mode === 'direct' && env.SC_KICK_DIRECT_CHAT !== '1') return json({ error: 'direct chat disabled' }, 409)
   const direct = body.mode === 'direct'
   if (direct === Boolean(channel.direct_chat)) return json({ direct })
   if (direct) {

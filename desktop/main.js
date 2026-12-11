@@ -1,4 +1,5 @@
 import { parseTrainingCommand } from '../ui/training.js'
+import { liveLocalSettings } from '../ui/live-local-settings.js'
 import { activeTmLearn, applyTmLearn, learnedTmMoves, parseTmCommand } from '../ui/tm.js'
 import { hatchAsset } from '../ui/hatch-assets.js'
 import { app, BrowserWindow, dialog, safeStorage, session, shell } from 'electron'
@@ -144,7 +145,7 @@ let syncDevice
 let pendingReset
 let resetRequest
 let kickStatus = ''
-const kickDirectEnabled = !app.commandLine.hasSwitch('sc-kick-webhook-only')
+const kickDirectEnabled = app.commandLine.hasSwitch('sc-kick-direct-pilot') && !app.commandLine.hasSwitch('sc-kick-webhook-only')
 const kickChatReceipts = new Map()
 const kickIdentityLinks = new Map()
 let kickDirectWindow
@@ -342,7 +343,9 @@ function chatAction(viewer, displayName, text, platform, save = true, sharedSumm
       ball, remaining: balance.remaining, ...(result !== 'escaped' ? { pokemon: game.latestCapture()?.pokemon } : {})
     } : undefined
     game.recordAction(viewer, { platform, action: normalizeCommand(text).slice(0, 120), result, ...(capture ? { capture } : {}) })
-    if (save) persistGame()
+    if (save || (platform === 'kick' && !sharedSummon && result === 'candyUsed')) {
+      persistGame(result === 'candyUsed' ? { urgentViewers: new Set([viewer]) } : undefined)
+    }
   }
   if (result === 'caught' || result === 'duplicateReward') return { code: 'catchSuccess', ...game.latestCapture(), ...balance }
   if (result === 'escaped' || result === 'noBalls') return { code: result, viewer: displayName, ...balance }
@@ -756,9 +759,8 @@ function syncPortalSeason() {
 
 function publishGameSettings() {
   if (game.config.running === false) return
-  void syncAbilityRoster().catch(() => {})
-  void syncGameData().catch(() => {})
   schedulePortalSeason()
+  return Promise.allSettled([syncAbilityRoster(), syncGameData()])
 }
 
 let shopLocalSignature
@@ -771,8 +773,10 @@ function checkShopState() {
     shopLocalSignature = signature
     if (!active) publishShopPresence(false)
     if (active && !shopWasActive) {
-      publishGameSettings()
+      const publishing = publishGameSettings()
       requestShopDrain(0)
+      shopWasActive = true
+      return publishing
     } else if (active) scheduleShop(0)
     shopWasActive = active
   }
@@ -1158,7 +1162,7 @@ async function processWebGame(actions) {
     const linked = /^twitch:\d{1,24}$/.test(twitchId ?? '') && /^kick:\d{1,24}$/.test(kickId ?? '') &&
         [twitchId, kickId].includes(viewerId)
     const owner = tiktokLinks.get(viewerId) ?? (linked ? twitchId : viewerId)
-    if (training || tm || ability || command.startsWith('!catch ')) progressionViewers.set(id, owner)
+    if (training || tm || ability || /^!(?:catch|candy) /.test(command)) progressionViewers.set(id, owner)
     if (!result) {
       if (linked) mergeLinkedViewers(kickId, twitchId)
       if (training) result = game.train(owner, training.pokemon, training.operation, training.value)
@@ -1692,6 +1696,7 @@ async function drainKickEvents() {
     kickStatus = kickDirectConnected && kickDirectVerified ? 'Kick directo · ' + data.login : 'Kick · ' + data.login
     if (data.events.length === 50) next = 25
     if (Array.isArray(data.erasures)) applyPrivacy(data.erasures)
+    if (data.events.length && !isLive('kick') && game.config.running !== false) await refreshLiveChannels()
     if (kickDirectEnabled && isLive('kick') && game.config.running !== false) startKickDirect(data.login)
     else kickDirectWindow?.close()
     for (const event of data.events) {
@@ -2550,7 +2555,7 @@ const server = createServer(async (req, res) => {
       }
       if (action.adminGrant) {
         if (!game.grantAdmin(action.adminGrant)) { res.writeHead(422).end(); return }
-        persistGame()
+        persistGame({ urgentViewers: new Set([action.adminGrant.viewerId]) })
         const { viewerId, kind, item, amount } = action.adminGrant
         logDiagnostic('admin_grant', { viewerId, kind, item, amount })
         res.writeHead(204).end()
@@ -2854,7 +2859,7 @@ const server = createServer(async (req, res) => {
       }
       else if (action.config) {
         if (game.config.running !== false && (action.raidRewards !== undefined ||
-            Object.keys(action.config).some(key => key !== 'encounterCryVolume'))) return res.writeHead(409).end()
+            Object.keys(action.config).some(key => !liveLocalSettings.has(key)))) return res.writeHead(409).end()
         if (action.raidRewards !== undefined && !validRaidRewards(action.raidRewards)) return res.writeHead(400).end()
         if (Object.hasOwn(action.config, 'holidaysEnabled')) return res.writeHead(400).end()
         game.configure({ ...game.config, ...action.config })
@@ -2864,8 +2869,12 @@ const server = createServer(async (req, res) => {
         res.writeHead(403).end()
         return
       } else game.chat(String(action.viewer || 'Demo').slice(0, 32), String(action.message || ''))
-      persistGame({ publishSummary })
-      checkShopState()
+      persistGame({ publishSummary, publishPassive: action.running === false })
+      const publication = checkShopState()
+      if (typeof action.running === 'boolean') {
+        if (action.running) await publication
+        else if (!action.running && stopSync) await stopSync.flush()
+      }
       res.writeHead(204).end()
       return
     }
@@ -2975,6 +2984,9 @@ app.whenReady().then(async () => {
     onWildChanged: checkShopState,
     onFateStart() {
       if (fateCue && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('fate-start-cue')
+    },
+    onFateResolved(viewers) {
+      queueMicrotask(() => persistGame({ urgentViewers: new Set(viewers) }))
     },
     onEncounter(cry) {
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('encounter-cry', cry)

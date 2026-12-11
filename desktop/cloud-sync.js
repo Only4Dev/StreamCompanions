@@ -10,16 +10,26 @@ export function startCloudSync({ progress, url, token, onStatus, onAnalytics = (
   let timer
   let retryDelay = interval
   let supportsPassive = true
+  let activeRun
+  let urgent = false
+  function launch() {
+    urgent = false
+    activeRun = run().finally(() => { activeRun = undefined })
+    return activeRun
+  }
   function schedule(delay) {
-    if (timer || sending || controller.signal.aborted) return
+    if (sending || controller.signal.aborted) return
+    if (timer && delay !== 0) return
+    clearTimeout(timer)
     timer = setTimeout(() => {
       timer = undefined
-      void run()
+      void launch()
     }, delay)
   }
   async function post({ viewers, passive = [] }) {
     const batchId = randomUUID()
-    const body = JSON.stringify({ viewers, ...(passive.length ? { passive } : {}) })
+    const notify = progress.urgentIds?.([...viewers, ...passive]) ?? []
+    const body = JSON.stringify({ viewers, ...(passive.length ? { passive } : {}), ...(notify.length ? { notify } : {}) })
     const started = performance.now()
     onAnalytics('progress_send', { batchId, snapshots: viewers.length, patches: passive.length,
       fields: [...new Set([...viewers, ...passive].flatMap(Object.keys))].sort(), bytes: Buffer.byteLength(body) })
@@ -96,14 +106,28 @@ export function startCloudSync({ progress, url, token, onStatus, onAnalytics = (
       }
     } finally {
       sending = false
-      if (nextDelay !== undefined) schedule(nextDelay)
+      if (urgent && retryDelay === interval) schedule(0)
+      else if (nextDelay !== undefined) schedule(nextDelay)
     }
   }
-  const unsubscribe = progress.onPending(() => schedule(interval))
-  void run()
-  return () => {
+  const unsubscribe = progress.onPending(immediate => {
+    if (immediate) urgent = true
+    schedule(immediate ? 0 : interval)
+  })
+  void launch()
+  const stop = () => {
     controller.abort()
     unsubscribe()
     clearTimeout(timer)
   }
+  stop.flush = async () => {
+    const deadline = Date.now() + 10_000
+    do {
+      clearTimeout(timer)
+      timer = undefined
+      await (activeRun ?? launch())
+    } while (progress.hasPending() && retryDelay === interval && Date.now() < deadline && !controller.signal.aborted)
+    return !progress.hasPending()
+  }
+  return stop
 }

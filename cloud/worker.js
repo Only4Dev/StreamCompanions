@@ -99,23 +99,34 @@ async function authorizedDevice(request, db, authorization = request.headers.get
   return db.prepare('SELECT community_id, key_hash FROM devices WHERE key_hash = ? AND revoked_at IS NULL').bind(hash).first()
 }
 
-async function synchronize(request, db, passiveEnabled) {
+async function synchronize(request, db, passiveEnabled, events, ctx) {
   const device = await authorizedDevice(request, db)
   if (!device) return json({ error: 'unauthorized' }, 401)
   let batch
   try { batch = await readBatch(request, null) } catch { return json({ error: 'invalid batch' }, 400) }
   const viewers = batch?.viewers ?? []
   const passive = batch?.passive ?? []
+  const notify = batch?.notify ?? []
   if (!Array.isArray(viewers) || !Array.isArray(passive) || viewers.length + passive.length < 1 ||
       viewers.length + passive.length > (viewers.length ? 10 : 100) || (!passiveEnabled && passive.length) ||
-      viewers.some(viewer => passive.some(patch => patch?.id === viewer?.id))) {
+      viewers.some(viewer => passive.some(patch => patch?.id === viewer?.id)) || !Array.isArray(notify) ||
+      notify.length > viewers.length + passive.length || notify.some(id => ![...viewers, ...passive].some(row => row?.id === id))) {
     return json({ error: 'invalid batch' }, 400)
   }
   const writes = viewerWrites(db, device, viewers)
   if (writes instanceof Response) return writes
   const received = passive.length ? await applyPassiveProgress(db, device, passive) : []
   if (!received) return json({ error: 'invalid passive batch' }, 400)
-  if (writes.length) await db.batch(writes)
+  const results = writes.length ? await db.batch(writes) : []
+  if (events && ctx && notify.length) {
+    const committed = new Set([...received.map(row => row.id), ...viewers.filter((_, index) => results[index * 2]?.meta?.changes).map(row => row.id)])
+    const ids = [...new Set(notify.filter(id => committed.has(id)))]
+    if (ids.length) ctx.waitUntil((async () => {
+      const { results: accounts } = await db.prepare('SELECT DISTINCT account_id FROM account_identities WHERE detached_at IS NULL AND viewer_id IN (' +
+        ids.map(() => '?').join(',') + ')').bind(...ids).all()
+      await Promise.allSettled(accounts.map(({ account_id }) => notifyWebReceipt(events, device.community_id, account_id, '', 'progress-updated')))
+    })().catch(() => {}))
+  }
   return json({ received: [...received, ...viewers.map(({ id, revision }) => ({ id, revision }))], passive: passiveEnabled })
 }
 
@@ -661,7 +672,7 @@ export default {
       return received ? json({ received, ...(request.headers.get('X-Progress-Ack') === '1' ?
         { synced: updates.map(({ id, revision }) => ({ id, revision })) } : {}) }) : json({ error: 'invalid receipts' }, 400)
     }
-    if (request.method === 'POST' && path === '/api/sync') return synchronize(request, env.DB, env.SC_PASSIVE_PROGRESS === '1')
+    if (request.method === 'POST' && path === '/api/sync') return synchronize(request, env.DB, env.SC_PASSIVE_PROGRESS === '1', env.ENCOUNTER_EVENTS, ctx)
     if (request.method === 'POST' && path === '/api/devices/register') return registerDevice(request, env.DB)
     if (request.method === 'POST' && path === '/api/movesets') return movesets(request, env.DB)
     if (path === '/api/identity-link' && request.method === 'GET') {
