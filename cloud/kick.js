@@ -292,9 +292,6 @@ export async function kickDevice(request, url, env, device, notifyDevice) {
   const channel = await env.DB.prepare('SELECT * FROM kick_channels WHERE community_id = ?').bind(community).first()
   if (!channel) return request.method === 'GET' ? json({ connected: false, events: [] }) : json({ error: 'channel not connected' }, 409)
   if (request.method === 'POST' && url.pathname === '/api/kick/desktop-chat') {
-    if (community !== env.SC_KICK_RELAY_COMMUNITY || !(Date.now() < Number(env.SC_KICK_RELAY_UNTIL))) {
-      return new Response(null, { status: 404 })
-    }
     const raw = await request.text()
     if (raw.length > 2048) return json({ error: 'invalid message' }, 400)
     let message

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.33
+
+- Add a permanent Kick chat fallback for connected communities while keeping the official webhook available.
+- Publish privacy and code-signing policies and a workflow for verified Windows build provenance.
+
 ## 1.3.32
 
 - Expand the last-winner badge to display long viewer names and their full streak.

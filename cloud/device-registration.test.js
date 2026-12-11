@@ -120,9 +120,6 @@ test('Kick can create a community and Twitch can join it with the same device', 
     method: 'POST', headers: { Authorization: 'Bearer ' + token },
     body: JSON.stringify({ id: 'relay-proof', userId: '12', sentAt: Date.now() - 12_500, command: '!balls', displayName: 'Viewer' })
   })
-  assert.equal((await relay()).status, 404)
-  env.SC_KICK_RELAY_COMMUNITY = 'kick-55'
-  env.SC_KICK_RELAY_UNTIL = String(Date.now() + 60_000)
   assert.deepEqual(await (await relay()).json(), { queued: true })
   assert.deepEqual(await (await relay()).json(), { queued: false })
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM kick_messages WHERE kick_chat_id = 'relay-proof'").get().n, 1)

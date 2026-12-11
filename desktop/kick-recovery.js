@@ -4,6 +4,7 @@ const recoverable = new Set(['!balls', '!summon', '!summonshiny', '!catch'])
 const idPattern = /^[a-z0-9_-]{1,80}$/i
 
 export function kickChatIdentity(message) {
+  if (message?.sender?.is_bot === true || message?.sender?.is_anonymous === true) return null
   const id = message?.id ?? message?.message_id
   const userId = String(message?.sender?.id ?? message?.sender?.user_id ?? '')
   const sentAt = Date.parse(message?.created_at)

@@ -1,0 +1,46 @@
+name: Verifiable Windows build
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41531a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run import:pmd
+      - run: npm run dist:folder
+      - name: Archive and hash
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist/verified
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $name = "Stream-Companions-v$version-Windows-x64.zip"
+          tar.exe -a -cf "dist/verified/$name" -C dist/win-unpacked .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $digest = (Get-FileHash "dist/verified/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$digest  $name" | Set-Content -Encoding ascii dist/verified/SHA256SUMS.txt
+          Get-AuthenticodeSignature -LiteralPath 'dist/win-unpacked/Stream Companions.exe' |
+            Select-Object Status | Format-Table
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: dist/verified/*.zip
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: stream-companions-windows-x64
+          path: dist/verified/
+          if-no-files-found: error
+          compression-level: 0

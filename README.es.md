@@ -6,6 +6,8 @@ Stream Companions convierte el chat de Twitch y Kick en un juego de captura, col
 
 [Portal para viewers](https://stream-companions.developeronly4g.workers.dev/) · [Código del portal](cloud/) · [Descargas](https://github.com/Only4Dev/StreamCompanions/releases) · [Historial de cambios en inglés](CHANGELOG.md) · [Guía de publicación](RELEASING.es.md)
 
+[Política de privacidad](PRIVACY.md) · [Política de firma de código](CODE_SIGNING.md) · [Evidencia de distribución](RELEASE_ASSURANCE.md)
+
 ## Configuración para streamers
 
 1. Descarga el ZIP para Windows x64, extrae todos los archivos y abre `Stream Companions.exe`.

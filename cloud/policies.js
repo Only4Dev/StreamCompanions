@@ -4,11 +4,13 @@ export function policies(path, en) {
   const sections = privacy ? (en ? [
     ['What we store', 'Stream Companions stores account identifiers and usernames from connected platforms, community membership, game progress, inventory and game activity. The portal also uses cookies for sign-in, account linking, language and theme.'],
     ['TikTok Login Kit', 'We use the application-scoped TikTok identifier to sign you in and the TikTok username to identify a streamer channel or verify a request to link LIVE chat progress. If you link LIVE progress, we also store the chat account identifier.'],
+    ['Kick chat', 'During an active game, the desktop app can read the public chat of the linked Kick channel to recover game commands missed by the official webhook. The fallback sends the game command, sender identifier and visible name to the portal for processing.'],
     ['How we use and display data', 'We use this information to operate the game, sync your progress and handle account linking. Your display name and game actions may appear in the community’s chat, stream overlay or game activity. The desktop app keeps a local copy of community progress and the portal is hosted on Cloudflare.'],
     ['Your choices and contact', 'Use Linked accounts to disconnect a sign-in method or choose Delete my data to delete your Stream Companions account and game progress. The desktop app receives the deletion when it reconnects. Unlinking a sign-in method preserves game progress. For privacy questions contact the project maintainer through the GitHub profile below.']
   ] : [
     ['Qué guardamos', 'Stream Companions guarda identificadores y nombres de usuario de las plataformas conectadas, comunidades, progreso, inventario y actividad del juego. El portal usa cookies para iniciar sesión, vincular cuentas y guardar el idioma y el tema.'],
     ['TikTok Login Kit', 'Usamos el identificador de TikTok asignado a la app para iniciar sesión y el nombre de usuario para identificar el canal del streamer o verificar la vinculación del progreso del chat LIVE. Si vinculas tu progreso del LIVE, guardamos también el identificador de tu cuenta en el chat.'],
+    ['Chat de Kick', 'Durante una partida activa, la app puede leer el chat público del canal de Kick vinculado para recuperar comandos del juego que no lleguen por el webhook oficial. El respaldo envía el comando, el identificador del remitente y su nombre visible al portal para procesarlos.'],
     ['Cómo usamos y mostramos los datos', 'Usamos estos datos para operar el juego, sincronizar el progreso y vincular cuentas. Tu nombre visible y las acciones del juego pueden aparecer en el chat, el overlay del directo o la actividad de la comunidad. La app de escritorio mantiene una copia local del progreso de la comunidad y el portal está alojado en Cloudflare.'],
     ['Tus opciones y contacto', 'En Cuentas vinculadas puedes desvincular un acceso o elegir Eliminar mis datos para borrar tu cuenta de Stream Companions y tu progreso. La app de escritorio recibe el borrado cuando vuelve a conectarse. Desvincular un acceso conserva el progreso. Para consultas de privacidad, contacta con el responsable del proyecto mediante el perfil de GitHub que aparece abajo.']
   ]) : (en ? [
@@ -32,5 +34,6 @@ export function policyLinks(en) {
   return '<footer class="tabs" aria-label="' + (en ? 'Site information' : 'Información del sitio') + '">' +
     '<a href="/?tab=about&amp;lang=' + lang + '">' + (en ? 'About' : 'Acerca de') + '</a>' +
     '<a href="/terms?lang=' + lang + '">' + (en ? 'Terms of Service' : 'Términos de servicio') + '</a>' +
-    '<a href="/privacy?lang=' + lang + '">' + (en ? 'Privacy Policy' : 'Política de privacidad') + '</a></footer>'
+    '<a href="/privacy?lang=' + lang + '">' + (en ? 'Privacy Policy' : 'Política de privacidad') + '</a>' +
+    '<a href="https://github.com/Only4Dev/StreamCompanions/blob/main/RELEASE_ASSURANCE.md">' + (en ? 'Release evidence' : 'Evidencia de distribución') + '</a></footer>'
 }
