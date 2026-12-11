@@ -111,7 +111,10 @@ test('Kick can create a community and Twitch can join it with the same device', 
   assert.deepEqual(await (await delivery('direct', 'proof')).json(), { direct: true })
   assert.deepEqual(deletedSubscriptions, [['own-chat']])
   assert.equal(webhookEnabled, false)
-  assert.deepEqual(await (await delivery('webhook')).json(), { direct: false })
+  assert.deepEqual(await (await delivery('webhook')).json(), { direct: false, subscriptionRestored: true })
+  webhookEnabled = false
+  assert.deepEqual(await (await delivery('webhook')).json(), { direct: false, subscriptionRestored: true })
+  assert.deepEqual(await (await delivery('webhook')).json(), { direct: false, subscriptionRestored: false })
   assert.equal(webhookEnabled, true)
   const twitch = device => request('/api/devices/register', { method: 'POST', headers: {
     Authorization: 'OAuth ' + 't'.repeat(30), 'X-Device-Fingerprint': hash, ...(device ? { 'X-Community-Device': device } : {})

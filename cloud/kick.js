@@ -77,10 +77,16 @@ export async function kickWebhook(request, db, notifyDevice) {
     return new Response(null, { status: 204 })
   }
   const sender = String(event.sender?.user_id ?? '')
+  const content = recognizedChatCommand(event.content)
+  const audit = reason => {
+    if (content) console.info('kick_chat_ingress', { reason, command: content.split(' ')[0] })
+  }
   if (!/^\d{1,24}$/.test(broadcaster) || !/^\d{1,24}$/.test(sender) || event.sender?.is_bot ||
-      event.sender?.is_anonymous || typeof event.content !== 'string') return new Response(null, { status: 204 })
+      event.sender?.is_anonymous || typeof event.content !== 'string') {
+    audit(!/^\d{1,24}$/.test(broadcaster) ? 'missing-broadcaster' : !/^\d{1,24}$/.test(sender) ? 'missing-sender' : 'filtered-sender')
+    return new Response(null, { status: 204 })
+  }
   const displayText = event.content.trim().slice(0, 500)
-  const content = recognizedChatCommand(displayText)
   if (!content) return new Response(null, { status: 204 })
   const chatId = typeof event.message_id === 'string' && /^[a-z0-9_-]{1,80}$/i.test(event.message_id) ? event.message_id : null
   const inserted = await db.prepare('INSERT OR IGNORE INTO kick_messages (message_id, community_id, viewer_id, display_name, content, received_at, kick_chat_id) ' +
@@ -88,6 +94,7 @@ export async function kickWebhook(request, db, notifyDevice) {
     'AND (NOT EXISTS (SELECT 1 FROM erased_viewers WHERE viewer_id = ?) OR EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ?)) RETURNING community_id')
     .bind(id, 'kick:' + sender, String(event.sender.username ?? 'Viewer').slice(0, 100), content, Date.now(), chatId, broadcaster, 'kick:' + sender, 'kick:' + sender).first()
   if (inserted) notifyDevice?.(inserted.community_id)
+  audit(inserted ? 'queued' : 'not-queued')
   return new Response(null, { status: 204 })
 }
 
@@ -231,7 +238,7 @@ export async function changeKickChatDelivery(request, env, channel) {
   if (!['direct', 'webhook'].includes(body?.mode)) return json({ error: 'invalid mode' }, 400)
   if (body.mode === 'direct' && env.SC_KICK_DIRECT_CHAT !== '1') return json({ error: 'direct chat disabled' }, 409)
   const direct = body.mode === 'direct'
-  if (direct === Boolean(channel.direct_chat)) return json({ direct })
+  if (direct && channel.direct_chat) return json({ direct })
   if (direct) {
     if (typeof body.messageId !== 'string' || !/^[a-z0-9_-]{1,80}$/i.test(body.messageId)) return json({ error: 'invalid proof' }, 400)
     const verified = await env.DB.prepare('SELECT 1 AS received FROM kick_messages WHERE community_id = ? AND kick_chat_id = ? AND received_at > ?')
@@ -247,7 +254,7 @@ export async function changeKickChatDelivery(request, env, channel) {
     const { data } = await response.json().catch(() => ({}))
     if (!response.ok || !Array.isArray(data)) return json({ error: 'Kick subscription list unavailable' }, 502)
     const subscriptions = data.filter(item => String(item.broadcaster_user_id) === channel.broadcaster_id &&
-      item.event === chatEvent && item.method === 'webhook')
+      (item.event ?? item.name) === chatEvent && item.method === 'webhook')
     if (direct && subscriptions.length) {
       if (!subscriptions.every(item => typeof item.id === 'string' && /^[a-z0-9_-]{1,80}$/i.test(item.id))) {
         return json({ error: 'invalid Kick subscription' }, 502)
@@ -265,9 +272,11 @@ export async function changeKickChatDelivery(request, env, channel) {
         return json({ error: 'Kick subscription could not be restored' }, 502)
       }
     }
-    await env.DB.prepare('UPDATE kick_channels SET direct_chat = ? WHERE community_id = ? AND broadcaster_id = ?')
-      .bind(Number(direct), channel.community_id, channel.broadcaster_id).run()
-    return json({ direct })
+    if (direct !== Boolean(channel.direct_chat)) {
+      await env.DB.prepare('UPDATE kick_channels SET direct_chat = ? WHERE community_id = ? AND broadcaster_id = ?')
+        .bind(Number(direct), channel.community_id, channel.broadcaster_id).run()
+    }
+    return json({ direct, ...(!direct ? { subscriptionRestored: subscriptions.length === 0 } : {}) })
   } catch {
     return json({ error: 'Kick delivery change unavailable' }, 502)
   }
