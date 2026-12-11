@@ -38,7 +38,7 @@ test('a verified Twitch owner can retry their device registration without replac
 test('Kick can create a community and Twitch can join it with the same device', async t => {
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
-  for (const name of ['0001_sync', '0006_kick', '0008_community_owners', '0016_kick_bots', '0017_project_bots', '0034_kick_chat_id', '0035_kick_direct_chat']) {
+  for (const name of ['0001_sync', '0002_portal', '0003_viewer_login', '0004_accounts', '0006_kick', '0008_community_owners', '0012_account_erasure', '0016_kick_bots', '0017_project_bots', '0034_kick_chat_id', '0035_kick_direct_chat']) {
     db.exec(await readFile(new URL('./migrations/' + name + '.sql', import.meta.url), 'utf8'))
   }
   const env = {
@@ -116,6 +116,16 @@ test('Kick can create a community and Twitch can join it with the same device', 
   assert.deepEqual(await (await delivery('webhook')).json(), { direct: false, subscriptionRestored: true })
   assert.deepEqual(await (await delivery('webhook')).json(), { direct: false, subscriptionRestored: false })
   assert.equal(webhookEnabled, true)
+  const relay = () => request('/api/kick/desktop-chat', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ id: 'relay-proof', userId: '12', sentAt: Date.now() - 12_500, command: '!balls', displayName: 'Viewer' })
+  })
+  assert.equal((await relay()).status, 404)
+  env.SC_KICK_RELAY_COMMUNITY = 'kick-55'
+  env.SC_KICK_RELAY_UNTIL = String(Date.now() + 60_000)
+  assert.deepEqual(await (await relay()).json(), { queued: true })
+  assert.deepEqual(await (await relay()).json(), { queued: false })
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM kick_messages WHERE kick_chat_id = 'relay-proof'").get().n, 1)
   const twitch = device => request('/api/devices/register', { method: 'POST', headers: {
     Authorization: 'OAuth ' + 't'.repeat(30), 'X-Device-Fingerprint': hash, ...(device ? { 'X-Community-Device': device } : {})
   } })

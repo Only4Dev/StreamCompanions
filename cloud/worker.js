@@ -540,7 +540,9 @@ export default {
         .fetch('https://events.internal/pairing', { headers: { Upgrade: 'websocket' } })
     }
     if (path.startsWith('/api/tiktok/')) return tiktokDevice(request, url, env, await authorizedDevice(request, env.DB))
-    if (path.startsWith('/api/kick/')) return kickDevice(request, url, env, await authorizedDevice(request, env.DB))
+    if (path.startsWith('/api/kick/')) return kickDevice(request, url, env, await authorizedDevice(request, env.DB), community => {
+      ctx?.waitUntil(wakeDevice(env.ENCOUNTER_EVENTS, community, 'kick').catch(() => {}))
+    })
     if (request.method === 'GET' && path === '/api/health') {
       const migration = await env.DB.prepare('SELECT version FROM schema_version WHERE version = 1').first()
       return json({ status: migration ? 'ok' : 'unavailable' }, migration ? 200 : 503)

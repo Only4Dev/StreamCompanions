@@ -91,8 +91,9 @@ export async function kickWebhook(request, db, notifyDevice) {
   const chatId = typeof event.message_id === 'string' && /^[a-z0-9_-]{1,80}$/i.test(event.message_id) ? event.message_id : null
   const inserted = await db.prepare('INSERT OR IGNORE INTO kick_messages (message_id, community_id, viewer_id, display_name, content, received_at, kick_chat_id) ' +
     'SELECT ?, k.community_id, ?, ?, ?, ?, ? FROM kick_channels k WHERE broadcaster_id = ? ' +
-    'AND (NOT EXISTS (SELECT 1 FROM erased_viewers WHERE viewer_id = ?) OR EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ?)) RETURNING community_id')
-    .bind(id, 'kick:' + sender, String(event.sender.username ?? 'Viewer').slice(0, 100), content, Date.now(), chatId, broadcaster, 'kick:' + sender, 'kick:' + sender).first()
+    'AND (NOT EXISTS (SELECT 1 FROM erased_viewers WHERE viewer_id = ?) OR EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ?)) ' +
+    'AND NOT EXISTS (SELECT 1 FROM kick_messages WHERE community_id = k.community_id AND kick_chat_id = ?) RETURNING community_id')
+    .bind(id, 'kick:' + sender, String(event.sender.username ?? 'Viewer').slice(0, 100), content, Date.now(), chatId, broadcaster, 'kick:' + sender, 'kick:' + sender, chatId).first()
   if (inserted) notifyDevice?.(inserted.community_id)
   audit(inserted ? 'queued' : 'not-queued')
   return new Response(null, { status: 204 })
@@ -282,7 +283,7 @@ export async function changeKickChatDelivery(request, env, channel) {
   }
 }
 
-export async function kickDevice(request, url, env, device) {
+export async function kickDevice(request, url, env, device, notifyDevice) {
   if (!device) return json({ error: 'unauthorized' }, 401)
   const { community_id: community, key_hash: hash } = device
   if (request.method === 'POST' && url.pathname === '/api/kick/connect') {
@@ -290,6 +291,28 @@ export async function kickDevice(request, url, env, device) {
   }
   const channel = await env.DB.prepare('SELECT * FROM kick_channels WHERE community_id = ?').bind(community).first()
   if (!channel) return request.method === 'GET' ? json({ connected: false, events: [] }) : json({ error: 'channel not connected' }, 409)
+  if (request.method === 'POST' && url.pathname === '/api/kick/desktop-chat') {
+    if (community !== env.SC_KICK_RELAY_COMMUNITY || !(Date.now() < Number(env.SC_KICK_RELAY_UNTIL))) {
+      return new Response(null, { status: 404 })
+    }
+    const raw = await request.text()
+    if (raw.length > 2048) return json({ error: 'invalid message' }, 400)
+    let message
+    try { message = JSON.parse(raw) } catch { return json({ error: 'invalid message' }, 400) }
+    const { id, userId, sentAt, command, displayName } = message ?? {}
+    const content = typeof command === 'string' && command.length <= 120 && recognizedChatCommand(command)
+    if (!content || !/^[a-z0-9_-]{1,80}$/i.test(id ?? '') || !/^\d{1,24}$/.test(userId ?? '') ||
+        typeof id !== 'string' || typeof userId !== 'string' || typeof displayName !== 'string' || displayName.length > 100 ||
+        !Number.isSafeInteger(sentAt) || Math.abs(Date.now() - sentAt) > 45_000) return json({ error: 'invalid message' }, 400)
+    const viewer = 'kick:' + userId
+    const queued = await env.DB.prepare('INSERT OR IGNORE INTO kick_messages (message_id, community_id, viewer_id, display_name, content, received_at, kick_chat_id) ' +
+      'SELECT ?, ?, ?, ?, ?, ?, ? WHERE ' +
+      '(NOT EXISTS (SELECT 1 FROM erased_viewers WHERE viewer_id = ?) OR EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ?)) ' +
+      'AND NOT EXISTS (SELECT 1 FROM kick_messages WHERE community_id = ? AND kick_chat_id = ?) RETURNING sequence')
+      .bind('relay:' + community + ':' + id, community, viewer, displayName, content, Date.now(), id, viewer, viewer, community, id).first()
+    if (queued) notifyDevice?.(community)
+    return json({ queued: Boolean(queued) })
+  }
   if (request.method === 'POST' && url.pathname === '/api/kick/connect-bot') {
     return startKickLink(url, env, hash, community, true)
   }
