@@ -2169,6 +2169,7 @@ const routes = new Map([
   ['/battle-vfx-atlas.webp', ['battle-vfx-atlas.webp', 'image/webp']],
   ['/sfx/shiny.wav', ['sfx/shiny.wav', 'audio/wav']],
   ['/bot-copy.js', ['bot-copy.js', 'text/javascript']],
+  ['/live-local-settings.js', ['live-local-settings.js', 'text/javascript']],
   ['/levels.js', ['levels.js', 'text/javascript']],
   ['/ui/levels.js', ['levels.js', 'text/javascript']],
   ['/ui/held-items.js', ['held-items.js', 'text/javascript']],
