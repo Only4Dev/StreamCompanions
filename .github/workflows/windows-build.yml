@@ -35,11 +35,20 @@ jobs:
         env:
           SC_SPRITECOLLAB_SOURCE: .build/spritecollab
       - run: npm run dist:folder
+        env:
+          SC_BUILD_EDIT_METADATA: '1'
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Archive and hash
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path dist/verified
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $exe = Get-Item -LiteralPath 'dist/win-unpacked/Stream Companions.exe'
+          if ($exe.VersionInfo.ProductName -ne 'Stream Companions' -or
+              $exe.VersionInfo.ProductVersion -notin @($version, "$version.0") -or
+              $exe.VersionInfo.FileVersion -notin @($version, "$version.0")) {
+            throw "Unexpected executable product or version metadata"
+          }
           $name = "Stream-Companions-v$version-Windows-x64.zip"
           tar.exe -a -cf "dist/verified/$name" -C dist/win-unpacked .
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

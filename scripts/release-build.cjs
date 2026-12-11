@@ -18,5 +18,5 @@ module.exports = {
     { from: 'LICENSE', to: 'LICENSE' },
     { from: 'dist/sprite-credits', to: '.', filter: ['SPRITE-CREDITS.md', 'SpriteCollab-LICENSE.md'] }
   ],
-  win: { signAndEditExecutable: false }
+  win: { signAndEditExecutable: process.env.SC_BUILD_EDIT_METADATA === '1' }
 }
