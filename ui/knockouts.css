@@ -15,7 +15,7 @@ html, body { margin: 0; overflow: hidden; background: transparent; }
 #boss-health::-webkit-progress-bar { background: #411c37; border-radius: 5px; }
 #boss-health::-webkit-progress-value { background: linear-gradient(90deg, #fa365e, #ffae9b); border-radius: 5px; }
 #boss-points { display: block; text-align: center; }
-#winner { margin: 4px 6px; padding: 5px 8px; border-inline-start: 4px solid #f6c26f; background: #211823e8; border-radius: 6px; color: #fff5fa; font: 700 19px system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#winner { box-sizing: border-box; width: max-content; min-width: min(350px, var(--winner-width, 350px)); max-width: var(--winner-width, 350px); margin: 4px 6px; padding: 5px 8px; border-inline-start: 4px solid #f6c26f; background: #211823e8; border-radius: 6px; color: #fff5fa; font: 700 19px system-ui, sans-serif; overflow-wrap: anywhere; }
 #feed {
   box-sizing: border-box;
   width: 100%;

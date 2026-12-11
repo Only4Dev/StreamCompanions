@@ -16,6 +16,7 @@ function fitSource() {
   // Leave room for three entries so a new knockout does not resize the HUD.
   const zoom = raid.hidden ? scale / 100 : Math.min(scale / 100, innerWidth / source.offsetWidth, innerHeight / 130)
   source.style.zoom = zoom
+  source.style.setProperty('--winner-width', Math.max(0, innerWidth / zoom - 12) + 'px')
 }
 
 window.addEventListener('resize', fitSource)
@@ -115,7 +116,7 @@ watchLocalState('/knockouts/state' + (preview ? '?preview=' + preview : ''), sta
     render(state.rows, state.language)
     winner.hidden = !state.winner
     winner.textContent = state.winner ? (state.language === 'en' ? 'Last Winner: ' : 'Último ganador: ') + state.winner +
-      (state.winnerStars ? ' ⭐ ×' + state.winnerStars : '') : ''
+      (state.winnerStars ? ' ⭐\u00a0×' + state.winnerStars : '') : ''
     upcoming.hidden = !state.nextEvent
     if (state.nextEvent) {
       const en = state.language === 'en'

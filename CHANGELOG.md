@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.32
+
+- Expand the last-winner badge to display long viewer names and their full streak.
+
 ## 1.3.31
 
 - Sync direct grants, candy evolution and wheel rewards immediately while keeping passive summon rewards batched.
