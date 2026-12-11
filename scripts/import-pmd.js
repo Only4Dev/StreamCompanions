@@ -1,4 +1,5 @@
 import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { battleFormAssets, battleFormFallbacks } from '../ui/abilities.js'
 import { regionalSpecies } from '../ui/regional-species.js'
 import { nationalDex } from '../cloud/national-dex.js'
@@ -7,10 +8,18 @@ import { megaForms } from '../ui/megas.js'
 const revision = 'ef13b72c6cd3de0c0cb5a99c50c22c9c4ace4729'
 const root = new URL('../pmd/', import.meta.url)
 const base = 'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/' + revision + '/'
+const localSource = process.env.SC_SPRITECOLLAB_SOURCE
 const wanted = ['Idle', 'Walk', 'Run', 'Sleep', 'Jump', 'Hop', 'Attack', 'Shoot', 'Hurt', 'Faint',
   'Strike', 'Charge', 'Bite', 'Scratch', 'Kick', 'Roll', 'Slam', 'MultiAttack', 'Twirl', 'Rotate', 'Special0', 'Special1', 'Special2']
 
 async function download(path, optional = false) {
+  if (localSource) {
+    try { return await readFile(resolve(localSource, path)) }
+    catch (error) {
+      if (optional && error.code === 'ENOENT') return null
+      throw error
+    }
+  }
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch(base + path, { signal: AbortSignal.timeout(20_000) })

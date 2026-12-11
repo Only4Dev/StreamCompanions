@@ -12,16 +12,28 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
           node-version: '24'
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Check out pinned SpriteCollab catalog
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          repository: PMDCollab/SpriteCollab
+          ref: ef13b72c6cd3de0c0cb5a99c50c22c9c4ace4729
+          path: .build/spritecollab
+          persist-credentials: false
+          sparse-checkout: |
+            sprite
+            portrait
       - run: npm run import:pmd
+        env:
+          SC_SPRITECOLLAB_SOURCE: .build/spritecollab
       - run: npm run dist:folder
       - name: Archive and hash
         shell: pwsh
@@ -35,10 +47,10 @@ jobs:
           "$digest  $name" | Set-Content -Encoding ascii dist/verified/SHA256SUMS.txt
           Get-AuthenticodeSignature -LiteralPath 'dist/win-unpacked/Stream Companions.exe' |
             Select-Object Status | Format-Table
-      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a
         with:
           subject-path: dist/verified/*.zip
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: stream-companions-windows-x64
           path: dist/verified/
