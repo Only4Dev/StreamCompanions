@@ -389,3 +389,15 @@ test('help is public, localized, and opens without a community', async () => {
   assert.match(spanishHtml, /Cómo jugar/)
   assert.match(spanishHtml, /Comandos de chat/)
 })
+
+test('signed-in navigation links to help before About and keeps navigation on the guide', async () => {
+  for (const [lang, label] of [['es', 'Cómo jugar'], ['en', 'How to play']]) {
+    const wiki = new URL('/wiki/movimientos?community=tempo&lang=' + lang, 'https://example.test')
+    const html = await (await portal(wikiRequest(wiki), wiki, { DB: wikiDb })).text()
+    assert.ok(html.includes('<a href="/?tab=help">' + label + '</a><a href="/?tab=about">'))
+    const help = new URL('/?tab=help&lang=' + lang, wiki)
+    const guide = await (await portal(wikiRequest(help), help, { DB: wikiDb })).text()
+    assert.ok(guide.includes('<a href="/?tab=help" aria-current="page">' + label + '</a>'))
+    assert.match(guide, /!poke help/)
+  }
+})

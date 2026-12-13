@@ -584,7 +584,8 @@ function renderPage(body, status, language, theme, url, signedIn, winter) {
     '<title>Stream Companions</title>' + (winter ? '<link rel="stylesheet" href="/assets/winter-v3.css">' : '') +
     '<link rel="stylesheet" href="/assets/portal-v12.css?v=25"><link rel="preload" href="/assets/portal-controls.js?v=14" as="script">' +
     '<main>' + (signedIn ? '<header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
-    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' :
+    (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=help"' + (url.pathname === '/' && url.searchParams.get('tab') === 'help' ? ' aria-current="page"' : '') + '>' +
+    (language === 'en' ? 'How to play' : 'Cómo jugar') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' :
       url.pathname === '/' && !url.searchParams.get('tab') ?
         '<nav class="tabs guest-language" aria-label="' + (language === 'en' ? 'Language' : 'Idioma') + '" style="justify-content:flex-end">' + languageLinks + '</nav>' : '') +
     (winter ? '<div class="winter-lane" aria-hidden="true">' + lights + '</div>' : '') + body + policyLinks(language === 'en') + '<script src="/assets/descriptions.js?v=2" defer></script><script src="/assets/portal-controls.js?v=14" defer></script></main>' + (winter ? snow : '') + '</html>'), { status, headers })

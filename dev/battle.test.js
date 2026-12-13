@@ -73,26 +73,21 @@ test('six viewers play five consecutive duels with fresh teams of four', () => {
   assert.equal(series.performances.length, 24)
 })
 
-test('a raid includes every viewer once and only rewards those who dealt at least 5% of the boss HP', () => {
+test('a raid rewards all participants once in every difficulty, including fallen and zero-damage players', () => {
   const players = Array.from({ length: 4 }, (_, i) =>
     [25, 19, 122, 6].map(id => ({ ...example(id), team: 'party', viewerId: i + 1 }))).flat()
-  const boss = { ...example(9), boss: true, team: 'boss' }
-  const series = createBatchedBattle(players, { auto: false, raid: true, random: () => .5 }, { boss, intermission: 0 })
-  assert.equal(series.total, 1)
-  assert.equal(series.battle.actors.length, 17)
-  assert.deepEqual([...new Set(series.battle.actors.filter(actor => !actor.boss).map(actor => actor.viewerId))], [1, 2, 3, 4])
-  const raidBoss = series.battle.actors.at(-1)
-  const minimum = raidBoss.maxHp * .05
-  series.battle.actors[0].raidBossDamage = minimum
-  series.battle.actors[4].raidBossDamage = minimum / 2
-  series.battle.actors[5].raidBossDamage = minimum / 2
-  series.battle.actors[5].hp = 0
-  series.battle.actors[8].raidBossDamage = minimum - 1
-  series.battle.actors[12].damageFraction = 1
-  raidBoss.hp = 0
-  series.step(1 / 30)
-  assert.deepEqual(series.rewardedViewers, [1, 2])
-  assert.equal(series.over, true)
+  for (const difficulty of ['easy', 'medium', 'hard', 'expert']) {
+    const boss = { ...example(9), boss: true, team: 'boss', difficulty }
+    const series = createBatchedBattle(players, { auto: false, raid: true, random: () => .5 }, { boss, intermission: 0 })
+    assert.equal(series.total, 1)
+    assert.equal(series.battle.actors.length, 17)
+    assert.deepEqual(series.rewardedViewers, [])
+    for (const actor of series.battle.actors.filter(actor => actor.viewerId === 4)) actor.hp = 0
+    series.battle.actors.at(-1).hp = 0
+    series.step(1 / 30)
+    assert.deepEqual(series.rewardedViewers, [1, 2, 3, 4])
+    assert.equal(series.over, true)
+  }
 })
 
 test('raid bosses receive a single HP bonus within the spawn range', () => {

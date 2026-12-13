@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.34
+
+- Reward every participant when a raid boss is defeated, regardless of damage dealt or difficulty.
+- Allow every participant to attempt the boss capture when enabled.
+- Add How to play to the signed-in portal navigation.
+
 ## 1.3.33
 
 - Add a permanent Kick chat fallback for connected communities while keeping the official webhook available.
