@@ -31,9 +31,13 @@ export function policies(path, en) {
 
 export function policyLinks(en) {
   const lang = en ? 'en' : 'es'
-  return '<footer class="tabs" aria-label="' + (en ? 'Site information' : 'Información del sitio') + '">' +
+  return '<footer class="tabs" style="flex-wrap:wrap" aria-label="' + (en ? 'Site information' : 'Información del sitio') + '">' +
     '<a href="/?tab=about&amp;lang=' + lang + '">' + (en ? 'About' : 'Acerca de') + '</a>' +
     '<a href="/terms?lang=' + lang + '">' + (en ? 'Terms of Service' : 'Términos de servicio') + '</a>' +
     '<a href="/privacy?lang=' + lang + '">' + (en ? 'Privacy Policy' : 'Política de privacidad') + '</a>' +
-    '<a href="https://github.com/Only4Dev/StreamCompanions/blob/main/RELEASE_ASSURANCE.md">' + (en ? 'Release evidence' : 'Evidencia de distribución') + '</a></footer>'
+    '<a href="https://github.com/Only4Dev/StreamCompanions/blob/main/RELEASE_ASSURANCE.md">' + (en ? 'Release evidence' : 'Evidencia de distribución') + '</a>' +
+    '<p style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;flex-basis:100%;margin:6px 0 0;font-size:.9rem"><a href="https://ko-fi.com/onlydev" target="_blank" rel="noopener noreferrer">' +
+    (en ? 'Support Only4Dev on Ko-fi' : 'Apoyar a Only4Dev en Ko-fi') + '</a> ' +
+    (en ? 'Optional donation to the developer. It grants no in-game benefits.' : 'Donación voluntaria al desarrollador. No otorga ventajas en el juego.') +
+    '</p></footer>'
 }
