@@ -36,8 +36,10 @@ export function policyLinks(en) {
     '<a href="/terms?lang=' + lang + '">' + (en ? 'Terms of Service' : 'Términos de servicio') + '</a>' +
     '<a href="/privacy?lang=' + lang + '">' + (en ? 'Privacy Policy' : 'Política de privacidad') + '</a>' +
     '<a href="https://github.com/Only4Dev/StreamCompanions/blob/main/RELEASE_ASSURANCE.md">' + (en ? 'Release evidence' : 'Evidencia de distribución') + '</a>' +
-    '<p style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;flex-basis:100%;margin:6px 0 0;font-size:.9rem"><a href="https://ko-fi.com/onlydev" target="_blank" rel="noopener noreferrer">' +
-    (en ? 'Support Only4Dev on Ko-fi' : 'Apoyar a Only4Dev en Ko-fi') + '</a> ' +
-    (en ? 'Optional donation to the developer. It grants no in-game benefits.' : 'Donación voluntaria al desarrollador. No otorga ventajas en el juego.') +
-    '</p></footer>'
+    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;flex-basis:100%;margin-top:12px">' +
+    '<a class="button" style="display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:9px 18px;background:#ffcb78;color:#222840;border-color:#222840;box-shadow:2px 3px 0 #222840" href="https://ko-fi.com/onlydev" target="_blank" rel="noopener noreferrer">' +
+    '<img src="/assets/kofi-cup.png" width="32" height="26" alt="Ko-fi">' +
+    (en ? 'Buy me a coffee' : 'Regálame un café') + '</a>' +
+    '<small>' + (en ? 'A voluntary tip for my work as a developer.' : 'Un aporte voluntario para apoyar mi trabajo como desarrollador.') +
+    '</small></div></footer>'
 }

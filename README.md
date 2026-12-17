@@ -72,6 +72,6 @@ Stream Companions is an unofficial, noncommercial fan project maintained by [Onl
 
 The public portal runs on Cloudflare Workers Free with a D1 database. During heavy traffic, hitting the plan quotas can temporarily interrupt sign-in, portal pages, or progress sync. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) · [D1 quotas](https://developers.cloudflare.com/d1/platform/pricing/)
 
-## Support the developer
+[<img src="cloud/public/assets/kofi-cup.png" width="32" alt="Ko-fi"> **Buy me a coffee**](https://ko-fi.com/onlydev)
 
-You can [support Only4Dev on Ko-fi](https://ko-fi.com/onlydev). Donations are voluntary, go to the developer personally and grant no additional features or in-game benefits.
+A voluntary tip for my work as a developer. It grants no extra features or in-game benefits.

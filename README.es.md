@@ -67,6 +67,6 @@ Stream Companions es un proyecto fan no oficial y no comercial mantenido por [On
 
 El portal público usa el plan gratuito de Cloudflare Workers con una base de datos D1. Si hay mucho tráfico y se agota una cuota, el inicio de sesión, el portal o la sincronización pueden quedar temporalmente indisponibles. [Límites de Workers](https://developers.cloudflare.com/workers/platform/limits/) · [Cuotas de D1](https://developers.cloudflare.com/d1/platform/pricing/)
 
-## Apoyo al desarrollador
+[<img src="cloud/public/assets/kofi-cup.png" width="32" alt="Ko-fi"> **Regálame un café**](https://ko-fi.com/onlydev)
 
-Puedes [apoyar a Only4Dev en Ko-fi](https://ko-fi.com/onlydev). La donación es voluntaria y personal para el desarrollador. No da acceso a funciones adicionales ni ventajas en el juego.
+Un aporte voluntario para apoyar mi trabajo como desarrollador. No otorga funciones adicionales ni ventajas en el juego.
