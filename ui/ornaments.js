@@ -1,7 +1,7 @@
 // Rows correspond to lab/bake-ornaments.py. Shared by the portal and summon renderer.
 export const rate=100
 export const slots=['aura','spark','trail','pet','scene','growth']
-const decemberItems=new Set(['lights','snowfall','noel','fxs10belen','fxa10gelt','fxs05david','fxs10seviv','fxe20januca'])
+export const decemberItems=new Set(['lights','snowfall','noel','fxs10belen','fxa10gelt','fxs05david','fxs10seviv','fxe20januca'])
 export const isFestive=id=>decemberItems.has(id)
 export function decemberEvent(now=Date.now()){
   // Same December 5–31 calendar as the portal (America/Lima, UTC-5).
@@ -38,7 +38,7 @@ export const ornaments=[
   ['snowfall','spark',0,'Nieve de Navidad','Christmas snow','winter',1],
   ['noel','scene',0,'Villa de Navidad','Christmas village','winter',2],
   ['mushroom','growth',20,'Hongo estelar','Star mushroom','world',2]
-].map(([id,slot,price,es,en,page,row])=>({id,slot,price,es,en,page,row}))
+].map(([id,slot,price,es,en,page,row])=>({id,slot,price:isFestive(id)?0:10,es,en,page,row}))
 const catalog=new Map(ornaments.map(o=>[o.id,o]))
 for(const o of ornaments)if(['rings','power'].includes(o.page))
   catalog.set('front-'+o.id,{page:'veil',row:o.row+(o.page==='power'?7:0)})
@@ -77,7 +77,7 @@ export function effectScale(width,height,pixelScale){
 
 // Frame-rate independent following, without networking or a position history.
 const isOrbit=id=>id==='fxs10belen'||id==='fxs05david'||id==='fxs10seviv'
-export function drawBehind(ctx,data,actor,y,time,scale,phase,elapsed){
+export function drawBehind(ctx,data,actor,y,time,scale,phase,elapsed,zoom=1,width=Infinity){
   const {direction,x}=actor
   if(data.scene){
     drawOrnament(ctx,data.scene,x,y,time,scale*1.25,phase)
@@ -86,6 +86,7 @@ export function drawBehind(ctx,data,actor,y,time,scale,phase,elapsed){
   if(isOrbit(data.spark))drawOrnament(ctx,data.spark,x,y,time,scale,phase)
   if(data.spark==='fxs05embers')drawOrnament(ctx,data.spark,x,y,time,scale,phase,1,-1)
   if(data.aura)drawOrnament(ctx,data.aura,x,y,time,scale,phase,1,data.aura==='fxa10tide'?-1:0)
+  if(data.pet)drawPets(ctx,data,x,y,time,scale,phase,actor,elapsed,zoom,width)
   if(!data.pet&&actor.followX!==undefined)delete actor.followX
 }
 export function drawFront(ctx,data,x,y,time,scale,phase,actor,elapsed,zoom=1,width=Infinity){
@@ -93,7 +94,10 @@ export function drawFront(ctx,data,x,y,time,scale,phase,actor,elapsed,zoom=1,wid
   else if(data.aura)drawOrnament(ctx,'front-'+data.aura,x,y,time,scale,phase)
   if(data.growth)drawOrnament(ctx,data.growth,x,y,time,scale,phase)
   if(data.spark&&!isOrbit(data.spark))drawOrnament(ctx,data.spark,x,y,time,scale,phase,1,data.spark==='fxs05embers'?1:0)
-  if(!data.pet||!actor)return
+}
+
+function drawPets(ctx,data,x,y,time,scale,phase,actor,elapsed,zoom,width){
+  if(!actor)return
   // Use the camera zoom, independent of the owner’s height and growth effect.
   const size=Math.min(3*zoom,width/105)
   const offset=42*scale+12*size
@@ -115,7 +119,7 @@ export const packBase='https://raw.githubusercontent.com/Only4Dev/StreamCompanio
 export const packURL=o=>packBase+o.id+'-'+o.sha256+'.webp'
 export function packPlaceholder(id){
   const m=typeof id==='string'&&/^fx([ase])(05|10|20|50)[a-z0-9]{1,7}$/.exec(id)
-  if(m)return {id,slot:({a:'aura',s:'spark',e:'scene'})[m[1]],price:isFestive(id)?0:Number(m[2]),page:id,row:0,remote:true}
+  if(m)return {id,slot:({a:'aura',s:'spark',e:'scene'})[m[1]],price:isFestive(id)?0:10,page:id,row:0,remote:true}
 }
 export function validatePack(data){
   if(data?.version!==1||!Array.isArray(data.items)||data.items.length>64)throw Error('Invalid ornament catalog')

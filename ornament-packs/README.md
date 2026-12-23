@@ -14,3 +14,5 @@ Del 5 al 31 de diciembre, hora de Lima, el panel permite reclamar ocho regalos a
 El índice inicial contiene cinco regalos descargables y ocho artículos permanentes. Para reproducir las hojas en DEV se usan python lab/bake-winter.py lab/art/holiday-scenes.png y python lab/bake-community.py en ese orden. Revisar el índice con node lab/coleccion.mjs antes de publicar. Conservar las hojas históricas para clientes con caché.
 
 Las hojas fxa10tide y fxs05embers pasan dos veces por el renderizador de la 2.0.0. Las filas 0 a 100 van detrás del compañero y 101 a 159 delante, usando el mismo fotograma y la misma descarga. Mantener ese plano al redibujar. Publicar la web y el escritorio con la versión de ui/ornaments.js que soporta ambas capas.
+
+Revisión 2.0.0. El precio vigente es 10 TP para todos los ornamentos permanentes, incluidos los IDs con importes históricos. Usar 10 en los nuevos IDs. Los ocho festivos se reclaman en una sola operación gratuita, sin duplicar los ya obtenidos.

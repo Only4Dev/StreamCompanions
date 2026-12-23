@@ -1,5 +1,5 @@
 import {gymCount,gymPass,dailyGymLimit,badgeTP,rematchTP,rematchWins,stageWins,fairTotal} from './gym-routes.js'
-import { ornaments, rate, slots, packPlaceholder, isFestive, decemberEvent } from './ornaments.js'
+import { decemberItems, ornaments, rate, slots, packPlaceholder, isFestive, decemberEvent } from './ornaments.js'
 import {variants,hiddenSpecies,selectedVariant} from './variant-data.js'
 import {formFaces} from './form-faces.js'
 export function photoChoices(name){
@@ -71,6 +71,7 @@ export function parseTrainerOrder(command,restore=false) {
   const match=/^!tp1 (0|[1-9]\d{0,14}) (convert|buy|equip|remove) ([a-z0-9]{1,12})$/.exec(command)
   if (!match) return null
   const [,revision,op,key]=match
+  if(op==='buy'&&key==='december')return {revision:Number(revision),op,key,item:{price:0}}
   const item=ornaments.find(o=>o.id===key)??(restore&&op!=='convert'?packPlaceholder(key):undefined)
   if (op==='convert' ? !['1','5','10'].includes(key) : !item) return null
   return {revision:Number(revision),op,key,item}
@@ -83,7 +84,7 @@ export function applyTrainerOrder(viewer,command,at=Date.now()) {
   const {revision,op,key,item}=order
   const w=wallet(t)
   if (revision!==w.revision) return 'tpChanged'
-  if(op==='buy'&&isFestive(key)&&!decemberEvent(at))return 'tpUnavailable'
+  if(op==='buy'&&(key==='december'||isFestive(key))&&!decemberEvent(at))return 'tpUnavailable'
   const cost=op==='convert'? Number(key) : op==='buy'? item.price : 0
   if(w.balance<cost) return 'tpFunds'
   if(op==='variant'){
@@ -118,6 +119,10 @@ export function applyTrainerOrder(viewer,command,at=Date.now()) {
     if(!Number.isSafeInteger(money)) return 'tpUnavailable'
     viewer.pokeDollars=money
   } else {
+    if(op==='buy'&&key==='december'){
+      if([...decemberItems].every(id=>t.owned?.includes(id)))return 'tpChanged'
+      t.owned=[...new Set([...(t.owned??[]),...decemberItems])]
+    }else{
     const owned=t.owned?.includes(key)
     if(op==='buy' ? owned : !owned) return 'tpChanged'
     if(op==='buy') (t.owned??=[]).push(key)
@@ -127,6 +132,7 @@ export function applyTrainerOrder(viewer,command,at=Date.now()) {
       if(t[item.slot]!==key) return 'tpChanged'
       delete t[item.slot]
     }else if(op==='equip') t[item.slot]=key
+    }
   }
   viewer.trainer=t
   t.spent=count(t.spent)+cost
@@ -248,6 +254,8 @@ function gymCredit(t){
 export function trainerState(raw) {
   if (!raw || raw.v !== 1) return undefined
   const state = {v:1,balance:2,activityTP:activityCredit(raw)}
+  if(raw.catalog===2)state.catalog=2
+  if(count(raw.legacyCatches))state.legacyCatches=count(raw.legacyCatches)
   if(count(raw.tpCycle)>0&&raw.tpCycle<catchesPerTP)state.tpCycle=raw.tpCycle
   for (const key of fields) if(count(raw[key])||['captures','chain','run','bestRun','bestChain'].includes(key))state[key]=count(raw[key])
   state.bestChain = Math.min(500,state.captures,state.bestChain)
@@ -327,6 +335,8 @@ export function trainerState(raw) {
 
 export function mergeTrainer(a,b) {
   if (!a || !b) return a ?? b
+  if(b.catalog===2)a.catalog=2
+  if(b.legacyCatches)a.legacyCatches=Math.max(a.legacyCatches??0,b.legacyCatches)
   a.activityTP=Math.min(Number.MAX_SAFE_INTEGER,activityCredit(a)+activityCredit(b))
   a.tpCycle=Math.max(count(a.tpCycle),count(b.tpCycle))
   if (a.spent !== undefined || b.spent !== undefined) {

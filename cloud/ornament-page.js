@@ -1,10 +1,12 @@
 import { wallet } from '../ui/trainer.js'
-import { ornaments, rate, slots, packPlaceholder, isFestive, decemberEvent } from '../ui/ornaments.js'
+import { decemberItems, ornaments, rate, slots, packPlaceholder, isFestive, decemberEvent } from '../ui/ornaments.js'
 
 export function ornamentPage(profile,community,en,escape,receipt,wardrobe=false,at=Date.now()) {
   const tx=(es,english)=>en?english:es
   const t=profile.trainer ?? {}
   const w=wallet(t)
+  const offline=profile.deviceReady===false
+  const outdated=profile.deviceReady===true&&t.catalog!==2
   const names={aura:'Aura',spark:tx('Partículas','Particles'),trail:tx('Estela','Trail'),pet:tx('Mascota','Pet'),scene:tx('Escena','Scene'),growth:tx('Tamaño','Size')}
   const platform=profile.platform
   const query=escape(new URLSearchParams({community,platform}))
@@ -24,13 +26,14 @@ export function ornamentPage(profile,community,en,escape,receipt,wardrobe=false,
     <input type="hidden" name="action" value="trainer">
     <input type="hidden" name="id" value="${crypto.randomUUID()}">
     <input type="hidden" name="order" value="!tp1 ${w.revision} ${op} ${key}">
-    <button${pending||cost>w.balance?' disabled':''}>${label}</button></form>`
+    <button${pending||offline||outdated||cost>w.balance?' disabled':''}>${label}</button></form>`
   const layout=t.layout??slots.map(s=>t[s]).filter(Boolean)
   const available=ornaments.filter(o=>t.owned?.includes(o.id))
   const dialog=`<dialog class="orn-dialog" data-modal><header><h3></h3><button type="button" data-close aria-label="${tx('Cerrar','Close')}">✕</button></header><div data-body></div></dialog>`
   const art=id=>`<canvas class="orn-art" width="260" height="150" data-ornament="${id}"></canvas>`
   const packIds=(t.owned??[]).filter(k=>packPlaceholder(k)).join(',')
   const card=o=>{
+      if(isFestive(o.id))return `<button type="button" class="festive-tile" data-preview="${o.id}" aria-pressed="false">${art(o.id)}<span>${en?o.en:o.es}</span></button>`
       const owned=t.owned?.includes(o.id)
       return `<article class="sheet trainer-goal" data-kind="${o.slot}"><header><h3>${en?o.en:o.es}</h3><b>${names[o.slot]}</b></header>
         ${art(o.id)}<button type="button" data-preview="${o.id}">${tx('Previsualizar','Preview')}</button>
@@ -40,10 +43,12 @@ export function ornamentPage(profile,community,en,escape,receipt,wardrobe=false,
   const shop=wardrobe?'':(event?`<section class="sheet holiday-shop">
     <h2>${tx('Evento Activo: Fiestas Decembrinas','Active event: December Holidays')}</h2>
     <p>${tx('Del 5 al 31 de diciembre · Hora de Lima','December 5–31 · Lima time')}</p>
-    <p>${tx('Desbloquea gratis cada ornamento. Una vez en tu inventario, podrás usarlo todo el año.','Unlock each ornament for free. Keep it in your inventory and use it all year.')}</p>
-    <div class="trainer-grid" data-festive>${ornaments.filter(o=>isFestive(o.id)).map(card).join('')}</div></section>`:'')+
+    <p>${tx('8 efectos gratis · Toca uno para animarlo. Consérvalos todo el año.','8 free effects · Tap one to animate it. Keep them all year.')}</p>
+    <div class="festive-strip" data-festive>${ornaments.filter(o=>isFestive(o.id)).map(card).join('')}</div>
+    <div data-buy>${[...decemberItems].every(id=>t.owned?.includes(id))?'<button disabled>'+tx('En inventario','Owned')+'</button>':order('buy','december',tx('Desbloquear los 8 gratis','Unlock all 8 for free'))}</div></section>`:'')+
     `<h2>${tx('Colección permanente','Permanent collection')}</h2><div class="trainer-grid" data-catalog>${ornaments.filter(o=>!isFestive(o.id)).map(card).join('')}</div>`
-  return `<div data-orn-root data-remote="${packIds}" data-balance="${w.balance}" data-revision="${w.revision}" data-en="${en}" data-mode="${wardrobe?'wardrobe':'shop'}"><section class="sheet trainer-head" data-wallet>
+  return `<div data-orn-root data-inactive="${offline||outdated}" data-remote="${packIds}" data-balance="${w.balance}" data-revision="${w.revision}" data-en="${en}" data-mode="${wardrobe?'wardrobe':'shop'}"><section class="sheet trainer-head" data-wallet>
+     ${offline||outdated?'<p role="status">'+(offline?tx('App desconectada. Puedes explorar la colección.','App offline. You can browse the collection.'):tx('El streamer debe sincronizar la app actualizada para usar la tienda.','The streamer must sync the updated app to use the shop.'))+'</p>':''}
     <header><h2>${tx('Ornamentos','Ornaments')}</h2><strong>${w.balance} TP</strong></header>
     <div data-feedback aria-live="polite">${receipt?`<p role="status" ${pending?'data-tp-wait="'+escape(receipt.id)+'"':''}>${pending?tx('Esperando confirmación…','Awaiting confirmation…'):messages[receipt.result]??tx('Sin confirmar. Comprueba tu saldo antes de repetir.','Unconfirmed. Check your balance before retrying.')}</p>`:''}</div>
     ${wardrobe?`<div data-room data-layout="${escape(layout.join(','))}" data-owned="${available.map(o=>o.id).join(',')}" data-models="${escape(JSON.stringify(Object.keys(profile.collection??{})))}">

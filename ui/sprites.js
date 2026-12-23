@@ -1445,7 +1445,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       if (summonAge < 230) continue
       const clip = readyClip(animation, animations)
       const fxScale=(data.aura || data.scene || data.pet || data.trail || data.growth || data.spark) ? poseScale(standing,scale) : 1
-      if (data.aura || data.scene || data.pet || data.trail || data.spark) drawBehind(crowd || context,data,actor,y,time,fxScale,layer,elapsed)
+      if (data.aura || data.scene || data.pet || data.trail || data.spark) drawBehind(crowd || context,data,actor,y,time,fxScale,layer,elapsed,zoom,width)
       if (crowd && clip) {
         sprite(crowd, clip, actor.x, y, actor.direction, time - actor.since, false, scale, once && clip === animation, true, {headroom:0},art?0:data.variantCode)
         if (data.pet || data.aura || data.spark || data.growth) drawFront(crowd,data,actor.x,y,time,fxScale,layer,actor,elapsed,zoom,width)

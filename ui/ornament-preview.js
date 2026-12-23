@@ -31,6 +31,14 @@ function addRemoteCards(container){
     const event=isFestive(o.id)
     const target=event?container.querySelector('[data-festive]'):list
     if(!target)continue
+    if(event){
+      const tile=target.querySelector('[data-preview]').cloneNode(true)
+      tile.dataset.preview=o.id
+      tile.querySelector('canvas').dataset.ornament=o.id
+      tile.querySelector('span').textContent=label(o)
+      target.append(tile)
+      continue
+    }
     const card=list.querySelector('[data-kind="'+o.slot+'"]').cloneNode(true)
     card.querySelector('h3').textContent=label(o)
     card.querySelector('canvas').dataset.ornament=o.id
@@ -97,7 +105,7 @@ function paint(canvas,time,dt){
   ctx.clearRect(0,0,canvas.width,canvas.height)
   ctx.imageSmoothingEnabled=false
   if(!big&&!o&&!canvas.dataset.species)return
-  drawBehind(ctx,data,a,y,time,scale,0,dt)
+  drawBehind(ctx,data,a,y,time,scale,0,dt,zoom,canvas.width)
   const k=pixels*zoom
   if(img?.[0].naturalWidth){
     ctx.save()
@@ -111,6 +119,7 @@ function paint(canvas,time,dt){
   }
   drawFront(ctx,data,a.x,y,time,scale,0,a,dt,zoom,canvas.width)
 }
+let animated=null,animTime=0
 let dirty=true
 function invalidate(){dirty=true;schedule()}
 function schedule(){
@@ -122,6 +131,10 @@ function render(now){
   queued=false
   if(document.hidden)return
   if(dirty)for(const c of visible)if(c!==live)paint(c,420,.04)
+  if(animated&&visible.has(animated)&&!modal.open&&!reduced.matches){
+    if(now-animTime>=80){paint(animated,now,.085);animTime=now}
+    schedule()
+  }
   if(live&&visible.has(live)&&(!modal.open||body.contains(live))){
     if(dirty||now-last>=40){
       paint(live,reduced.matches?420:now,Math.min(.1,(now-last)/1000))
@@ -211,7 +224,7 @@ function update(){
   const form=room.querySelector('form')
   const field=form.elements.namedItem('order')
   field.value=field.value.split(' set ')[0]+' set '+draft.join(',')
-  form.querySelector('button').disabled=!changed||!!$('[data-tp-wait]')
+  form.querySelector('button').disabled=root.dataset.inactive==='true'||!changed||!!$('[data-tp-wait]')
   $('[data-draft]').textContent=changed?tx('Cambios sin guardar','Unsaved changes'):tx('Elige un espacio para cambiar su ornamento.','Select a slot to change its ornament.')
   actor={}
   invalidate()
@@ -246,7 +259,32 @@ if(room){
   $('[data-filter]').onchange=event=>{
     for(const card of root.querySelectorAll('[data-kind]'))card.style.display=(!event.target.value||card.dataset.kind===event.target.value)?'':'none'
   }
-  for(const b of root.querySelectorAll('[data-preview]'))b.onclick=()=>{
+  const strip=$('[data-festive]')
+  let drag=null,moved=false
+  if(strip){
+    strip.onpointerdown=e=>{
+      moved=false
+      if(e.pointerType==='mouse'&&e.button===0)drag=[e.clientX,strip.scrollLeft]
+    }
+    strip.onpointermove=e=>{
+      if(!drag||!e.buttons)return
+      if(Math.abs(drag[0]-e.clientX)>5){
+        moved=true
+        strip.setPointerCapture(e.pointerId)
+        strip.scrollLeft=drag[1]+drag[0]-e.clientX
+      }
+    }
+    strip.onpointerup=strip.onpointercancel=()=>{drag=null}
+  }
+  for(const b of root.querySelectorAll('[data-preview]'))b.onclick=e=>{
+    if(b.closest('[data-festive]')){
+      if(moved&&e.detail)return
+      const c=b.querySelector('canvas')
+      animated=animated===c?null:c
+      for(const tile of strip.querySelectorAll('button'))tile.setAttribute('aria-pressed',String(tile===b&&animated!==null))
+      invalidate()
+      return
+    }
     const o=find(b.dataset.preview)
     combo={[o.slot]:o.id}
     actor={}
@@ -308,6 +346,7 @@ async function sync(form,existing){
 }
 document.addEventListener('submit',event=>{
   if(!event.target.matches('[data-tp-order]'))return
+  if(root.dataset.inactive==='true'){event.preventDefault();return}
   event.preventDefault()
   void sync(event.target)
 })

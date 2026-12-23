@@ -3,7 +3,7 @@ import {equipped as equippedMedals} from '../ui/badge-rules.js'
 import { ornamentPage } from './ornament-page.js'
 import {medalPage,medalSlots} from './medals.js'
 import { gymPage } from './gym-page.js'
-import { leaderboard, trainerPage, trainerStyles, trainerWiki } from './trainer-page.js'
+import { leaderboard, trainerPage, trainerStyles } from './trainer-page.js'
 import { describeMove } from './move-description.js'
 import { adminPortal } from './admin.js'
 import { expireShopOrders, dispatched } from './shop-queue.js'
@@ -71,7 +71,7 @@ function communityTabs(community, language, current, region = 'kanto', economy =
   const en = language === 'en'
   const tabs = [['dex', 'Pokédex'], ['inventory', en ? 'Inventory' : 'Inventario'], ['shop', en ? 'Shop' : 'Tienda'],
     ['team', en ? 'Battle team' : 'Equipo'], ['craft', en ? 'Craft' : 'Fabricar'], ['live', en ? 'Play on the web' : 'Jugar en web'],
-    ['overview', en ? 'Overview' : 'Resumen'], ['achievements', en ? 'Achievements' : 'Logros'], ['wiki', 'Wiki']]
+    ['overview', en ? 'Overview' : 'Resumen'], ['achievements', en ? 'Achievements' : 'Logros'], ['wiki', en?'Help':'Ayuda']]
   const sections={
     achievements:[['achievements',en?'Trainer card':'Tarjeta de entrenador'],['ranking',en?'Ranking':'Clasificación'],['goals',en?'Achievements':'Logros'],['medals',en?'Badges':'Medallas']],
     inventory:[['inventory',en?'Items':'Objetos'],['wardrobe',en?'Ornaments':'Ornamentos'],['craft',en?'Craft':'Fabricar']],
@@ -151,7 +151,7 @@ function pokemonOption(name, sprite, selected = false, xp, avatar=false,trainer)
   const secret=hiddenSpecies.find(s=>s.name===base?.replace(/ ✦$/,''))
   const choice=selectedVariant(trainer,id)
   const alt=secret??choice
-  const face=shiny=>alt?formFace(id,alt.code,shiny):avatar?'/assets/portal-static-v4/faces/'+id+(shiny?'-s':'')+(variant&&/^[a-z]+$/.test(variant)?'-'+variant:'')+'.png':portraitPath(id,shiny)
+  const face=shiny=>alt?formFace(id,alt.code,shiny):avatar||id>1025?'/assets/portal-static-v4/faces/'+id+(shiny?'-s':'')+(variant&&/^[a-z]+$/.test(variant)?'-'+variant:'')+'.png':portraitPath(id,shiny)
   return '<option value="' + escape(name) + '" data-species="' + (id ?? 0) + '" data-sprite="' + escape(avatar||alt?face(base.endsWith(' ✦')):sprite ?? (id ? encounterSprite(id, name.endsWith(' ✦')) : '')) +
     '" data-portrait-fallback="' + face(false) + '" data-portrait="' + face(base.endsWith(' ✦')) + '" data-group="' + (id ? dexBattleRoles(id, tmOptions(id)).join(' ') : '') + '"' +
     (xp === undefined ? '' : ' data-level="' + level(xp) + '"') + (selected ? ' selected' : '') + '>' + escape(name+(choice?' · '+choice.label:'')) + '</option>'
@@ -1724,7 +1724,7 @@ for (const [index, card] of panels.entries()) {
       communityName = name ?? community
     })
     return page(communityHeader(language, identity.login, communityName) + communityTabs(community, language, 'wiki', region,env.SC_TRAINER_DEV==='1') +
-      (env.SC_TRAINER_DEV==='1'?trainerWiki(language==='en'):'')+withBattleData(rules, () => renderMovesWiki(url, language, escape)))
+      withBattleData(rules, () => renderMovesWiki(url, language, escape,env.SC_TRAINER_DEV==='1')))
   }
   if (request.method === 'GET' && url.pathname === '/' && url.searchParams.get('tab') === 'live') {
     if (!identity) return redirect('/', [])
@@ -2053,12 +2053,15 @@ for (const [index, card] of panels.entries()) {
   }
   const communityId = url.searchParams.get('community')
   const gymView = request.method === 'GET' && url.searchParams.get('tab') === 'gyms' && env.SC_TRAINER_DEV === '1'
+  const checkDevice=gymView||env.SC_TRAINER_DEV==='1'&&['ornaments','wardrobe'].includes(url.searchParams.get('tab'))
   const selected = communityId ? await env.DB.prepare(
     "SELECT p.community_id, p.viewer_id, p.payload, p.updated_at, COALESCE(k.login, p.community_id) AS community_name, s.winter_until " +
+    (checkDevice?', runtime.seen_at, runtime.event_presence ':'') +
     (gymView ? ', teams.slots AS gym_slots ' : '') +
     'FROM account_identities i CROSS JOIN viewer_public_progress p ON p.viewer_id = i.viewer_id ' +
     "LEFT JOIN kick_channels k ON k.community_id = p.community_id AND p.community_id LIKE 'kick-%' " +
     'LEFT JOIN shop_online s ON s.community_id = p.community_id ' +
+    (checkDevice?'LEFT JOIN web_game_runtime runtime ON runtime.community_id=p.community_id ':'') +
     (gymView ? 'LEFT JOIN viewer_battle_teams teams ON teams.community_id=p.community_id AND teams.account_id=i.account_id ' : '') +
     'WHERE i.account_id = ? AND i.detached_at IS NULL AND p.community_id = ? ' +
     "ORDER BY CASE WHEN p.viewer_id LIKE 'twitch:%' THEN 0 ELSE 1 END, p.updated_at DESC, p.viewer_id LIMIT 1"
@@ -2077,7 +2080,7 @@ for (const [index, card] of panels.entries()) {
     return page('<div class="toolbar"><p class="meta">Viewer · ' + escape(identity.login || 'Viewer') + '</p>' + '<div class="album-actions"><a class="button" href="/?account=1">' + t("Cuentas vinculadas") + '</a>' + logout + '</div>' +
       '</div><section class="sheet"><h1>' + t("Elige un streamer") + '</h1><p class="meta community-intro">' + (en ? 'This list shows the streamers whose communities you joined with !poke join.' : 'Aquí aparecen los streamers en los que te registraste con !poke join.') + '</p>' +
       (env.SC_TRAINER_DEV==='1'?welcome(communities?'choose':'pending',en):'')+
-      (communities ? '<ul class="community-list">' + communities + '</ul>' :
+      (communities ? '<ul class="community-list" style="margin-top:16px">' + communities + '</ul>' :
         '<p class="empty">' + t("Aún no tienes comunidades sincronizadas. Usa !poke join en el chat de un streamer participante.") + '</p>') +
       '</section>')
   }
@@ -2176,8 +2179,14 @@ for (const [index, card] of panels.entries()) {
     return result('saved',devTeam?await teamVersion(serialized):undefined)
   }
   const requestedTab = url.searchParams.get('tab')
+  const deviceReady=checkDevice&&!!selected?.seen_at&&await deviceAvailable(env.ENCOUNTER_EVENTS,communityId,selected,20_000)
+  const syncInfo=()=>{
+    const stamp=Number(selected.updated_at)
+    const when=stamp?new Intl.DateTimeFormat(en?'en-GB':'es-PE',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Lima'}).format(stamp):'—'
+    return '<p class="meta">'+(en?'Last profile sync':'Última sincronización del perfil')+' · '+when+' (Lima)'+(!profileData.trainer?(en?' · Waiting for the streamer to open the updated app.':' · Pendiente de que el streamer abra la app actualizada.'):'')+'</p>'
+  }
   if(gymView){
-    const gym=gymPage(communityId,selected.gym_slots?JSON.parse(selected.gym_slots):[],en,escape,profileData,selected.viewer_id,url.searchParams.get('league'))
+    const gym=gymPage(communityId,selected.gym_slots?JSON.parse(selected.gym_slots):[],en,escape,profileData,selected.viewer_id,url.searchParams.get('league'),deviceReady)
     if(request.headers.get('X-Gym-Panel')==='1')return Response.json({gym},{headers:{'Cache-Control':'private, no-store'}})
     return page(communityHeader(language,identity.login||displayName,selected.community_name??communityId)+
       communityTabs(communityId,language,'gyms',url.searchParams.get('region')??'kanto',true)+
@@ -2186,7 +2195,7 @@ for (const [index, card] of panels.entries()) {
   if(request.method==='GET' && requestedTab==='ranking' && env.SC_TRAINER_DEV==='1'){
     return page(communityHeader(language,identity.login || displayName,selected.community_name ?? communityId)+
       communityTabs(communityId,language,'ranking',url.searchParams.get('region')??'kanto',true)+
-      await leaderboard(env.DB,communityId,selected.viewer_id,url.searchParams.get('p'),en,escape,url.searchParams.get('metric')))
+      syncInfo()+await leaderboard(env.DB,communityId,selected.viewer_id,url.searchParams.get('p'),en,escape,url.searchParams.get('metric')))
   }
   if (request.method === 'GET' && ['ornaments','wardrobe'].includes(requestedTab) && env.SC_TRAINER_DEV === '1') {
     const wardrobe=requestedTab==='wardrobe'
@@ -2194,7 +2203,7 @@ for (const [index, card] of panels.entries()) {
     const receipt = !id ? null : ['offline','pending','cooldown','tpChanged'].includes(id) ?
       {result:id} : await webGameStatus(env.DB,identity.account_id,communityId,id)
     const platform=selected.viewer_id.startsWith('kick:')?'kick':selected.viewer_id.startsWith('tiktok-chat:')?'tiktok':'twitch'
-    const content=ornamentPage({...profileData,platform},communityId,en,escape,receipt,wardrobe)
+    const content=ornamentPage({...profileData,platform,deviceReady},communityId,en,escape,receipt,wardrobe)
     if(request.headers.get('X-Ornament-Fragment')==='1')
       return new Response(content,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store'}})
     return page(communityHeader(language,identity.login || displayName,selected.community_name ?? communityId) +
@@ -2210,7 +2219,7 @@ for (const [index, card] of panels.entries()) {
     return page(communityHeader(language, identity.login || displayName, selected.community_name ?? selected.community_id) +
       communityTabs(selected.community_id,language,requestedTab==='goals'?'goals':'achievements',region,env.SC_TRAINER_DEV==='1') +
       '<span hidden data-progress-community="' + escape(selected.community_id) + '"></span>' +
-      trainerPage(profileData,en,escape,selected.community_id,requestedTab==='goals',selected.viewer_id,env.SC_TRAINER_DEV==='1',pokemonOption))
+      syncInfo()+trainerPage(profileData,en,escape,selected.community_id,requestedTab==='goals',selected.viewer_id,env.SC_TRAINER_DEV==='1',pokemonOption))
   }
   const tab = ['inventory', 'overview', 'shop', 'team', 'craft'].includes(requestedTab) ? requestedTab : 'dex'
   const speciesKey = url.searchParams.get('pokemon')

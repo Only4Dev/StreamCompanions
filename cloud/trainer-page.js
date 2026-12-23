@@ -33,7 +33,7 @@ const tips={
 }
 import {dailyGymLimit,badgeTP,rematchTP,challengeRules,gymAt} from '../ui/gym-routes.js'
 
-function gymGuide(en){
+export function gymGuide(en){
   const limits=Array.from({length:8},(_,i)=>challengeRules(gymAt(i),0).trainingCap).join(' · ')
   return en?`<section class="sheet" id="gym-guide">
     <h2>Gyms and badges</h2>
@@ -62,7 +62,7 @@ function gymGuide(en){
 export function trainerWiki(en){
   return gymGuide(en)+trainerBasics(en)
 }
-function trainerBasics(en){
+export function trainerBasics(en){
   return en?`<section class="sheet"><h2>Trainer guide</h2>
     <h3>Trainer Points (TP)</h3><p>Earn 1 TP per stream battle win, per defeated boss you helped beat and per ${catchesPerTP} natural catches. Achievements grant prestige only. Spend them in Shop → Ornaments. Equip up to three in Inventory → Ornaments. Converting TP to Poké Dollars is irreversible.</p>
     <h3>Prestige and progress</h3><p>Each milestone earns one permanent prestige star. Follow the rank journey to Myth at 338 stars. Secret achievements also award a star. Progress shows your trainer card. Achievements lists the next target and remaining steps. Your first star unlocks First star. Complete a track to unlock its title.</p>
@@ -97,7 +97,7 @@ export function trainerPage(viewer,en,escape,community='',goalsOnly=false,viewer
       return `<article class="sheet achievement" data-track="${key}">
         <div><header><h3>${label}${key==='gymStages'?' · '+value+'/'+levels.at(-1):''}</h3><b>${done} / ${levels.length} ★</b></header><p>${hint}</p>
         <small>${t.legacyTitles?.includes(key)||finished?tx('Título obtenido','Title earned'):tx('Título final','Final title')} · ${titleName(key,en)}</small></div>
-        <div class="goal-meter"><div class="goal-steps">${levels.map((n,i)=>`<span class="${i<done?'earned':i===done?'next':''}" title="${n}${hours?' h':''}"><b>${i<done?'★':'☆'}</b>${n>=1000000?n/1000000+'M':!hours&&n>=1000?n/1000+'k':n}${hours?'h':''}</span>`).join('')}</div>
+        <div class="goal-meter"><div class="goal-steps">${levels.map((n,i)=>`<span class="${i<done?'earned':i===done?'next':''}" title="${n}${hours?' h':''}"><b>${i<done?'★':'☆'}</b>${n>=1000000?n/1000000+'M':n===1025?(en?'1,025':'1.025'):!hours&&n>=1000?n/1000+'k':n}${hours?'h':''}</span>`).join('')}</div>
         <progress aria-label="${label}" max="${next*unit}" value="${Math.min(actual,next*unit)}"></progress>
         <header><strong>${finished?tx('Completado','Complete'):remaining(actual)+' / '+next+(hours?' h':'')}</strong>
         <span>${finished?'':tx(left===1?'Falta ':'Faltan ','Remaining · ')+remaining(left)+' · +1 ★'}</span></header>
@@ -132,7 +132,8 @@ export function trainerPage(viewer,en,escape,community='',goalsOnly=false,viewer
     <label>${tx('Título','Title')} <select name="order">${['x',...unlocked].map(k=>`<option value="!tp1 ${w.revision} title ${k}" ${k===t.title?'selected':''}>${titleName(k,en)||tx('Sin título','No title')}</option>`).join('')}</select></label>
     <button data-save-card>${tx('Guardar tarjeta','Save card')}</button><span role="status"></span></form>
     <script type="module" src="/assets/portal-static-v4/trainer-title.js"></script>
-    <p>${tx('Saldo','Balance')} · ${w.balance} TP · ${tx('Capturas para el próximo TP','Catches toward next TP')} ${t.tpCycle??0}/${catchesPerTP} · <a href="/?${escape(new URLSearchParams({community,tab:'goals'}))}">${tx('Ver logros','View achievements')}</a></p>`:''}
+    <p>${tx('Saldo','Balance')} · ${w.balance} TP · <a href="/?${escape(new URLSearchParams({community,tab:'goals'}))}">${tx('Ver logros','View achievements')}</a></p>`:''}
+  ${t.legacyCatches?'<p class="meta">'+tx('Capturas reconocidas al migrar','Catches credited on migration')+' · '+t.legacyCatches+'</p>':''}
   <dl class="overview-stats">${[[tx('Capturas','Catches'),t.captures],[tx('Cadena de captura actual','Current catch chain'),t.chain],[tx('Victorias','Wins'),t.wins],[tx('Derrotas','Losses'),t.losses],[tx('Mejor racha de victorias','Winning streak record'),t.bestRun],[tx('Especies capturadas','Species caught'),t.species],[tx('Tiempo invocado','Time summoned'),t.hours+' h '+t.minutes%60+' min']].map(([label,n])=>`<div><dt>${label}</dt><dd>${n}</dd></div>`).join('')}</dl>
   <p>${tx('Bonificación de cadena','Chain bonus')} · +${Math.min(10,t.chain)} ${tx('puntos de captura','catch percentage points')} · +${Math.min(10,t.chain)}% EXP</p>
   <p class="meta">${tx('Consulta tu tarjeta en el chat con','Show your card in chat with')} <code>!trainercard</code></p></section>`
@@ -180,7 +181,9 @@ export const trainerStyles=`
 [data-title] label{max-width:100%;display:grid;gap:6px}
 .trainer-head.trainer-head header strong,.trainer-grid .trainer-goal header b{color:#16273c;background:#88e6cb}
 .trainer-head .overview-stats{grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr))}
-.trainer-head .overview-stats>div:last-child:nth-child(odd){grid-column:auto}
+.trainer-head .overview-stats>div:last-child:nth-child(odd){grid-column:1/-1;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.trainer-head .overview-stats>div:last-child dd{white-space:nowrap;margin:0;font-size:1.3rem}
+[data-buy]{margin-top:12px}
 @media(max-width:520px){.trainer-head .overview-stats>div:last-child:nth-child(odd){grid-column:1/-1}}
 .rank-line{display:grid;grid-template-columns:3em minmax(0,1fr) auto;align-items:center;gap:10px;padding:14px 4px;border-bottom:1px solid #8997af55;overflow-wrap:anywhere}
 .rank-line[data-self]{border-left:5px solid #52ceaa;padding-left:10px}
@@ -205,7 +208,12 @@ export const trainerStyles=`
 .holiday-shop>h2{color:#ffe4a4;margin:0}
 .holiday-shop>p{margin:8px 0}
 .holiday-shop [data-buy] button:not(:disabled){background:#ffe19c;color:#322339;border-color:#896231}
-.holiday-shop .trainer-grid{margin-bottom:0}
+.holiday-shop{min-width:0;max-width:100%;box-sizing:border-box}
+.festive-strip{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;padding:6px 4px 14px;cursor:grab;user-select:none}
+.festive-strip .festive-tile{display:block;flex:0 0 172px;padding:6px 8px 12px;cursor:inherit;white-space:normal;font-size:14px}
+.festive-strip .festive-tile[aria-pressed=true]{border-color:#ffe090;box-shadow:0 0 0 2px #ffe090}
+.festive-strip canvas{margin:0 0 6px;pointer-events:none}
+.festive-strip:active{cursor:grabbing}
 :is([data-catalog],[data-festive]) .trainer-goal{display:flex;flex-direction:column}
 [data-catalog] h3{font-size:1.05rem}
 

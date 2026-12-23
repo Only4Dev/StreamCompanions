@@ -157,7 +157,7 @@ export async function enqueueWebGame(db, account, community, platform, form, onQ
     command = form.get('order')
     const order=parseTrainerOrder(command,true)
     if (!order) return null
-    if(order.op==='buy'&&isFestive(order.key)&&!decemberEvent())return 'tpUnavailable'
+    if(order.op==='buy'&&(order.key==='december'||isFestive(order.key))&&!decemberEvent())return 'tpUnavailable'
     if(order.op==='gym'){
       if(!gymRemaining(progress.trainer))return 'gymLimit'
       if(order.index>gymCount(progress.trainer)||(order.mode==='rematch'&&order.index===gymCount(progress.trainer)))return 'tpChanged'

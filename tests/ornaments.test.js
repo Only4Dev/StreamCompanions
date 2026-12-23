@@ -27,7 +27,9 @@ test('TP cannot be minted from chat, old statistics, negative values or stale fo
 })
 
 test('ornaments persist per owner, stay outside combat and preserve prestige',()=>{
-  const game=make()
+  const profile=make().progress()
+  profile.viewers[id].trainer.activityTP=23
+  const game=make(profile)
   const before=trainerSummary(game.progress().viewers[id]).stars
   assert.equal(game.trainerOrder(id,'!tp1 0 buy aurora'),'tpPurchased')
   assert.equal(game.trainerOrder(id,'!tp1 0 buy aurora'),'tpChanged')
@@ -120,4 +122,33 @@ test('shop sells only, inventory has three slots and saving rejects unowned effe
   assert.equal(applyTrainerOrder(viewer,'!tp1 0 set x,dragon,x'),'tpChanged')
   assert.equal(viewer.trainer.aura,'aurora')
   assert.equal(viewer.trainer.spent,5)
+})
+
+test('legacy credit uses the higher estimate once, new players get no migration',()=>{
+  for(const [n,total] of [[2,2],[19,19],[37,20]]){
+    const profile=make({viewers:{[id]:{collection:{Rattata:0},shinyCaptures:{19:n},balls:{}}}}).progress()
+    const t=profile.viewers[id].trainer
+    assert.equal(t.captures,total)
+    assert.equal(wallet(t).balance,Math.floor(total/10))
+    assert.equal(t.tpCycle??0,total%10)
+    const restored=make(JSON.parse(JSON.stringify(profile))).progress().viewers[id].trainer
+    assert.equal(restored.captures,total)
+    assert.equal(wallet(restored).balance,wallet(t).balance)
+  }
+  const fresh=make({viewers:{}})
+  fresh.chat(id,'!poke join')
+  assert.equal(make(fresh.progress()).progress().viewers[id].trainer.captures,0)
+})
+test('one December claim, permanent ten TP price and preserved ownership',async()=>{
+  const {applyTrainerOrder}=await import('../ui/trainer.js')
+  const {isFestive,ornaments}=await import('../ui/ornaments.js')
+  const v={trainer:{v:1,tiers:10,owned:['lights']}}
+  const submit=(rev,m=11)=>applyTrainerOrder(v,'!tp1 '+rev+' buy december',Date.UTC(2026,m,10))
+  assert.equal(submit(0,9),'tpUnavailable')
+  assert.equal(submit(0),'tpPurchased')
+  assert.equal(submit(1),'tpChanged')
+  const saved=trainerState(v.trainer)
+  assert.equal(saved.owned.filter(isFestive).length,8)
+  assert.equal(wallet(saved).balance,0)
+  for(const o of ornaments)assert.equal(o.price,isFestive(o.id)?0:10)
 })

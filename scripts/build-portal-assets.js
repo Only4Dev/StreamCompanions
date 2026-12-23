@@ -25,6 +25,11 @@ for(const entry of manifest.species){
     const clip=clips?.Idle??clips?.Walk
     if(!clip)continue
     const file=Number(entry.id)+(variant==='shiny'?'-s':'')+'.png'
+    const portrait=variant==='normal'?entry.portrait:entry.shinyPortrait
+    if(portrait){
+      try{await copyFile(new URL('..'+portrait,import.meta.url),new URL(file,faces));continue}
+      catch(error){if(error.code!=='ENOENT')throw error}
+    }
     if(existing.has(file))continue
     const source=new URL('Portrait.png',new URL('..'+clip.url,import.meta.url))
     try{await copyFile(source,new URL(file,faces))}catch(error){if(error.code!=='ENOENT')throw error}

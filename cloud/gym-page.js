@@ -26,7 +26,7 @@ const paths=[
 
 const badge=(g,earned)=>`<img width="36" height="36" style="object-fit:contain;opacity:${earned?1:.52}" src="${assets}medals/b${g.index}.png" alt="">`
 
-export function gymPage(community,raw,en,escape,viewer={},viewerId='',requested){
+export function gymPage(community,raw,en,escape,viewer={},viewerId='',requested,online=true){
  const t=viewer.trainer,progress=gymCount(t),unlocked=Math.min(8,Math.floor(progress/8))
  const region=/^[0-8]$/.test(requested)&&Number(requested)<=unlocked?Number(requested):unlocked
  const points=paths[region]
@@ -87,7 +87,7 @@ export function gymPage(community,raw,en,escape,viewer={},viewerId='',requested)
  <nav class="g-regions">${routes.map((r,i)=>i<=unlocked?`<a href="${href('gyms',{league:i})}" ${i===region?'aria-current="page"':''}>${r.name}</a>`:`<button disabled title="${tx('Completa','Complete')} ${routes[i-1].name}">◇ ${r.name}</button>`).join('')}</nav>
  <section class="gym-view">
  <article class="sheet"><div class="g-heading"><h2>${route.name}</h2><b>${done} / 8 · ${tx('Medallas','Badges')}</b></div>
- <div class="g-pass"><a class="g-guide" href="${href('wiki')}#gym-guide">${tx('Guía de gimnasios','Gym guide')}</a><br><b>${tx('Desafíos de hoy','Today’s challenges')} · ${remaining}/${dailyGymLimit} ${tx('disponibles','left')}</b>
+ <div class="g-pass"><a class="g-guide" href="${href('wiki',{topic:'gyms'})}">${tx('Guía de gimnasios','Gym guide')}</a><br><b>${tx('Desafíos de hoy','Today’s challenges')} · ${remaining}/${dailyGymLimit} ${tx('disponibles','left')}</b>
  <small>${tx('Una serie completa consume un intento, ganes o pierdas. Reinicio a las 00:00 UTC.','One attempt per completed series, win or lose. Resets at 00:00 UTC.')}</small>
  ${remaining?'':`<a href="${href('gyms',{league:region})}">${tx('Actualizar tras el reinicio','Refresh after reset')}</a>`}</div>
  ${!progress&&!last?`<p>${tx('Para empezar, guarda tu equipo y selecciona a Brock en el mapa. Puedes revisar sus ataques antes de desafiarlo.','Save a team and select Brock on the map. You can review his moves before challenging him.')}</p>`:''}
@@ -140,7 +140,8 @@ export function gymPage(community,raw,en,escape,viewer={},viewerId='',requested)
  <form method="post" data-leader="${leader.name}" data-gym-order action="/live/action?${escape(new URLSearchParams({community,platform}))}">
  <input type="hidden" name="action" value="trainer"><input type="hidden" name="id" value="${crypto.randomUUID()}"><input type="hidden" name="order" value="!tp1 ${wallet(t).revision} gym ${g.index}">
  <small>${remaining?tx('Quedan','Remaining')+' '+remaining+'/'+dailyGymLimit:tx('Sin intentos · Vuelve a las 00:00 UTC','No attempts left · Return at 00:00 UTC')}</small>
- <button type="submit" data-challenge ${!remaining||locked?'data-blocked':''} disabled>${g.rematch?tx('Revancha','Rematch'):tx('Desafiar','Challenge')}</button></form></div>`
+ ${online?'':'<p role="status">'+tx('La app del streamer está desconectada. Puedes consultar los equipos.','The streamer app is offline. You can still inspect teams.')+'</p>'}
+ <button type="submit" data-challenge ${!online||!remaining||locked?'data-blocked':''} disabled>${g.rematch?tx('Revancha','Rematch'):tx('Desafiar','Challenge')}</button></form></div>`
  }).join('')}</dialog>`
  }).join('')}</div><script type="module" src="${assets}gym.js?v=4"></script>`
 }

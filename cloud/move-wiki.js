@@ -3,7 +3,8 @@ import { categories, describeMove, get, languagePair } from './move-description.
 import { tacticalTags } from '../ui/tactical-move-details.js'
 import { attackRangeClass, rangeLabels } from './move-range.js'
 
-export function renderMovesWiki(url, language, escape) {
+import {gymGuide,trainerBasics} from './trainer-page.js'
+export function renderMovesWiki(url, language, escape,trainer=false) {
   const en = language === 'en'
   const index = Number(en)
   const l = (es, english) => en ? english : es
@@ -66,6 +67,7 @@ export function renderMovesWiki(url, language, escape) {
   const context = [...filters].map(([key, value]) => '<input type="hidden" name="' + key + '" value="' + escape(value) + '">').join('')
   const topics = {
     intro: l('Qué es Stream Companions', 'What is Stream Companions'),
+    ...(trainer?{gyms:l('Gimnasios','Gyms'),trainer:l('Guía del entrenador','Trainer guide')}:{}),
     companion: l('Compañero invocado', 'Summoned companion'),
     moves: l('Movimientos', 'Moves'), battle: l('Batalla', 'Battle'), raids: l('Incursiones', 'Raids'), synergies: l('Sinergias', 'Synergies')
   }
@@ -74,10 +76,10 @@ export function renderMovesWiki(url, language, escape) {
   const defaultTopic = url.searchParams.get('guide') === 'synergies' ? 'synergies' : defaultsToMoves ? 'moves' : 'intro'
   const requestedTopic = url.searchParams.get('topic') ?? defaultTopic
   const topic = Object.hasOwn(topics, requestedTopic) ? requestedTopic : 'intro'
-  const nav = '<nav data-local-nav="topic" data-default-panel="intro" class="tabs" aria-label="Wiki">' + Object.entries(topics).map(([id, title]) =>
+  const nav = '<nav data-local-nav="topic" data-default-panel="intro" class="tabs" aria-label="'+l('Ayuda','Help')+'" >' + Object.entries(topics).map(([id, title]) =>
     '<a data-panel="' + id + '" href="/wiki?' + escape(new URLSearchParams([...filters, ['topic', id]])) + '"' +
       (id === topic ? ' aria-current="page"' : '') + '>' + title + '</a>').join('') + '</nav>'
-  const prefix = '<section class="sheet wiki"><h1>Wiki</h1>' + nav
+  const prefix = '<section class="sheet wiki"><h1>'+l('Ayuda','Help')+'</h1>' + nav
   const guide = {
     battle: [
       [l('1. Completa los cuatro puestos', '1. Fill all four slots'), l('Abre Equipo, elige cuatro Pokémon de líneas evolutivas distintas y guarda. Puedes participar con menos, pero un equipo completo te da más opciones. Si lo dejas vacío, entra tu compañero invocado.', 'Open Team, pick four Pokémon from distinct evolution lines and save. You can enter with fewer, but a full team gives you more options. If the team is empty, your summoned companion joins.')],
@@ -111,7 +113,7 @@ export function renderMovesWiki(url, language, escape) {
     'While your companion is summoned, it gains experience over time and you earn Pokédollars for every minute it stays active. It can also find items on the ground. If it finds a held item you already own, you earn extra money.') + '</p><p>' + l(
     'Algunos Pokémon tienen la habilidad <strong>Recogida</strong>. Con esta habilidad activa, tu compañero tiene más probabilidades de encontrar objetos mientras está invocado y, con ello, más oportunidades de conseguir dinero extra. Es una buena forma de acumular objetos y Pokédólares mientras disfrutas del directo.',
     'Some Pokémon have the <strong>Pickup</strong> ability. With this ability active, your summoned companion is more likely to find items, giving you more chances to earn extra money. It’s a good way to collect items and Pokédollars while you enjoy the stream.') + '</p>'
-  return prefix + panel('intro', introduction) + panel('companion', companion) + panel('moves', movesPanel) + Object.entries(guide).map(([id, lessons]) =>
+  return prefix + panel('intro', introduction) + (trainer?panel('gyms',gymGuide(language==='en'))+panel('trainer',trainerBasics(language==='en')):'') + panel('companion', companion) + panel('moves', movesPanel) + Object.entries(guide).map(([id, lessons]) =>
     panel(id, '<div class="wiki-grid">' + lessons.map(([title, body]) =>
       '<article class="wiki-move portal-card"><h3>' + title + '</h3><p>' + body + '</p></article>').join('') + '</div>')).join('') + '</section>'
 }

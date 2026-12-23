@@ -382,3 +382,11 @@ test('normal retry after a badge earns missing challenge once without TP or rema
   }
  }
 })
+
+test('offline gym keeps the map readable and blocks every challenge even with attempts',()=>{
+ const html=gymPage('dev',[{pokemon:'Bulbasaur'}],false,String,{collection:{Bulbasaur:0}},id,'0',false)
+ assert.match(html,/Brock/)
+ assert.match(html,/app del streamer está desconectada/)
+ assert.equal((html.match(/data-challenge data-blocked disabled/g)??[]).length,8)
+ assert.match(gymPage('dev',[],false,String,{},id,'0',true),/data-challenge  disabled/)
+})

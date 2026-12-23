@@ -1,6 +1,6 @@
 import {hiddenSpecies,selectedVariant,slotVariant} from '../ui/variant-data.js'
 import {gymCount,routes as gymRoutes} from '../ui/gym-routes.js'
-import { rewardActivity, randomLetter, collectLetter, applyTrainerOrder, trainerState, trainerCard, trainerSummary, milestone, mergeTrainer, trackCapture, advance, regionEnds, upgradeTiers } from '../ui/trainer.js'
+import { catchesPerTP, rewardActivity, randomLetter, collectLetter, applyTrainerOrder, trainerState, trainerCard, trainerSummary, milestone, mergeTrainer, trackCapture, advance, regionEnds, upgradeTiers } from '../ui/trainer.js'
 import { encounterRarities, normalizeSpeciesRules, rarityFor, specialRarities } from '../ui/species-rules.js'
 import { decodeAllocation, validTraining, normalizeTraining, trainingRules, trainingKey } from '../ui/training.js'
 import { regionalSpecies } from '../ui/regional-species.js'
@@ -118,7 +118,22 @@ export function createGame({ trainerEnabled = false, now = Date.now, random = Ma
     if(trainerEnabled)for(const s of hiddenSpecies){
       if(viewer.trainer?.hidden?.includes(s.id))viewer.collection[s.name]??=0
     }
+    const legacy=trainerEnabled&&!viewer.trainer
     collectionGoals(viewer,true)
+    if(trainerEnabled){
+      const t=viewer.trainer??=trainerState({v:1,tiers:10})
+      t.catalog=2
+      if(legacy){
+        // The old shiny counters were capped. Credit the larger lower bound once.
+        const recorded=Object.values(viewer.shinyCaptures??{}).reduce((sum,n)=>sum+(Number.isSafeInteger(n)&&n>0?Math.min(n,shinyCaptureGoal):0),0)
+        const total=Math.max(t.dex??0,recorded)
+        if(total){
+          t.captures=t.legacyCatches=total
+          t.activityTP=Math.floor(total/catchesPerTP)
+          t.tpCycle=total%catchesPerTP
+        }
+      }
+    }
     if(trainerEnabled&&!viewer.trainer&&Object.keys(viewer.collection??{}).some(n=>/^Unown( ✦)?$/.test(n)))collectLetter(viewer,'A',now())
     if (!viewer.trainer) continue
     viewer.trainer = trainerState(viewer.trainer)
@@ -501,7 +516,7 @@ export function createGame({ trainerEnabled = false, now = Date.now, random = Ma
         collection[starterSpecies[Math.floor(random() * starterSpecies.length)].name] = 0
       }
       if (!viewer) viewers.set(id, { displayName, balls: { normal: 5, great: 0, ultra: 0, master: 0 },
-        collection, metrics: initialMetrics(), active: null })
+        collection, ...(trainerEnabled?{trainer:trainerState({v:1,tiers:10,catalog:2})}:{}), metrics: initialMetrics(), active: null })
       return 'joined'
     }
     if (viewer && displayName) viewer.displayName = displayName
