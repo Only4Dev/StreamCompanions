@@ -1353,3 +1353,18 @@ test('admin Pokédollar gifts update only the chosen viewer and reject invalid a
   assert.equal(restored['twitch:1'].pokeDollars, 6000)
   assert.equal(restored['twitch:2'].pokeDollars, 250)
 })
+
+test('Lucky Ball converts a duplicate Mega Bracelet to half the configured price once', async () => {
+  const { prizes } = await import('../ui/lucky-ball.js')
+  const index = prizes.findIndex(prize => prize.icon === 'mega-bracelet')
+  const roll = (prizes.slice(0, index).reduce((sum, prize) => sum + prize.weight, 0) + 1) / 10000
+  const game = createGame({ random: () => roll, progress: {
+    config: { shopPrices: { 'mega-bracelet': 82000 } },
+    viewers: { A: { collection: {}, pokeDollars: 7500, megaBracelet: true } }
+  } })
+  const order = { id: 'duplicate-bracelet', viewerId: 'A', price: 7500 }
+  const receipt = game.fulfillLuckyBall(order)
+  assert.deepEqual(receipt.spins, [{ index, refund: 41000 }])
+  assert.deepEqual(game.fulfillLuckyBall(order), receipt)
+  assert.equal(game.progress().viewers.A.pokeDollars, 41000)
+})

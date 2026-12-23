@@ -1,8 +1,11 @@
+import {isFestive,decemberEvent} from '../ui/ornaments.js'
+import { parseTrainerOrder, wallet } from '../ui/trainer.js'
 import { deviceAvailable } from './encounter-events.js'
 import { decodeAllocation, trainingRules } from '../ui/training.js'
 import { captureCategories, catchDifficulty } from '../ui/capture-rates.js'
 import { encounterRarities, rarityFor, specialRarities } from '../ui/species-rules.js'
-import { pokemonId, speciesName } from './movesets.js'
+import {gymDay,gymRemaining,gymCount} from '../ui/gym-routes.js'
+import { pokemonId, speciesName, readBattleTeams } from './movesets.js'
 import { tmCost } from '../ui/tm.js'
 import { battleSpecies } from '../dev/battle.js'
 import { regionalSpecies } from '../ui/regional-species.js'
@@ -17,7 +20,7 @@ export function encounterPokemon(id) {
   return { id, name: speciesName(id), ...(baseId ? { baseId } : {}) }
 }
 
-const pendingMs = 15_000
+export const pendingMs = 15_000
 const cooldownMs = 5_000
 const receiptRetentionMs = 3_600_000
 const accountActions = ' FROM account_identities i CROSS JOIN web_game_actions a ON i.viewer_id = a.viewer_id WHERE a.community_id = ? AND i.account_id = ? AND i.detached_at IS NULL '
@@ -67,7 +70,7 @@ export async function deviceWebGame(db, device, header, onEncounter, drainQueue 
     ).bind(device.community_id, now, id, difficulty('en'), difficulty('es'), Number(Boolean(id && runtime.shiny === true)), speciesId, rarity, catchUntil, eventPresence)
   let actions = []
   if (drainQueue) {
-    const [, pending] = await db.batch([online, db.prepare('SELECT a.id, a.viewer_id AS viewerId, a.platform, a.command, a.encounter_id AS encounterId, ' +
+    const [, pending] = await db.batch([online, db.prepare('SELECT a.id, a.viewer_id AS viewerId, a.platform, a.command, a.created_at AS queuedAt, a.encounter_id AS encounterId, ' +
       "(SELECT linked.viewer_id FROM account_identities linked WHERE linked.account_id = i.account_id AND linked.detached_at IS NULL " +
       "AND linked.viewer_id LIKE 'twitch:%' ORDER BY linked.viewer_id LIMIT 1) AS twitchId, " +
       "(SELECT linked.viewer_id FROM account_identities linked WHERE linked.account_id = i.account_id AND linked.detached_at IS NULL " +
@@ -76,6 +79,23 @@ export async function deviceWebGame(db, device, header, onEncounter, drainQueue 
       'WHERE a.community_id = ? AND a.result IS NULL AND a.created_at > ? ORDER BY a.created_at, a.id LIMIT 10')
       .bind(device.community_id, now - 15000)])
     actions = pending.results
+    const gyms=[]
+    for(const action of actions){
+      if(action.command.startsWith('!tp1 ')&&parseTrainerOrder(action.command)?.op==='gym'){
+        action.serverDay=gymDay(action.queuedAt)
+        gyms.push(action)
+      }
+      delete action.queuedAt
+    }
+    if(gyms.length){
+      const selections=new Map()
+      for(const a of gyms){
+        const preset=parseTrainerOrder(a.command).preset
+        if(preset)selections.set(a.viewerId,preset)
+      }
+      const teams=await readBattleTeams(db,device.community_id,[...new Set(gyms.map(a=>a.viewerId))],selections)
+      for(const a of gyms)a.gymTeam=teams[a.viewerId]??[]
+    }
   } else await online.run()
   if (onEncounter) await onEncounter({ encounter: id, catchUntil, species: encounterPokemon(speciesId), rarity, en: difficulty('en'), es: difficulty('es'), shiny: Boolean(id && runtime.shiny === true) })
   return actions
@@ -111,7 +131,7 @@ export function webGameAccess(db, account, community, platform) {
     .bind(account, community).first()
 }
 
-export async function enqueueWebGame(db, account, community, platform, form, onQueued, events) {
+export async function enqueueWebGame(db, account, community, platform, form, onQueued, events, economy = false) {
   const id = form.get('id')
   const action = form.get('action')
   if (!actionId.test(id ?? '') || !isPlatform(platform)) return null
@@ -121,18 +141,29 @@ export async function enqueueWebGame(db, account, community, platform, form, onQ
   const training = action === 'train'
   const tm = action === 'learnTm'
   const ability = action === 'changeAbility'
-  const progression = training || tm || ability
+  const trainer = action === 'trainer' && economy
+  const progression = training || tm || ability || trainer
   const runtime = await db.prepare('SELECT seen_at, encounter_id, catch_until, event_presence FROM web_game_runtime WHERE community_id = ?')
     .bind(community).first()
   if (!await deviceAvailable(events, community, runtime, 20_000)) return 'offline'
-  const stream = await db.prepare('SELECT platforms, seen_at, event_presence, disconnected FROM community_stream_status WHERE community_id = ?')
+  const stream = progression ? null : await db.prepare('SELECT platforms, seen_at, event_presence, disconnected FROM community_stream_status WHERE community_id = ?')
     .bind(community).first()
   if (!progression && !(stream && (stream.event_presence ? !stream.disconnected : stream.seen_at > Date.now() - 90000) && JSON.parse(stream.platforms).some(channel => channel.live && channel.provider === platform))) {
     return 'offline'
   }
   let command
   let encounter = null
-  if (training) {
+  if (trainer) {
+    command = form.get('order')
+    const order=parseTrainerOrder(command,true)
+    if (!order) return null
+    if(order.op==='buy'&&isFestive(order.key)&&!decemberEvent())return 'tpUnavailable'
+    if(order.op==='gym'){
+      if(!gymRemaining(progress.trainer))return 'gymLimit'
+      if(order.index>gymCount(progress.trainer)||(order.mode==='rematch'&&order.index===gymCount(progress.trainer)))return 'tpChanged'
+    }
+    if (wallet(progress.trainer).revision !== order.revision) return 'tpChanged'
+  } else if (training) {
     const pokemon = form.get('pokemon') ?? ''
     const operation = form.get('operation')
     let stat = form.get('stat') ?? '-'
@@ -151,7 +182,9 @@ export async function enqueueWebGame(db, account, community, platform, form, onQ
         if (!/^\d{1,2}$/.test(stat ?? '') || Number(stat) < 1 || Number(stat) > trainingRules.maxPoints) return null
       }
     } else if (operation === 'apply' || operation === 'reset') stat = '-'
-    command = '!training ' + operation + ' ' + stat + ' ' + pokemon
+    const code=economy?form.get('variant'):null
+    if(code!=null&&!/^[0-9]{1,2}$/.test(code))return null
+    command = '!training ' + operation + ' ' + stat + ' ' + (code==null?'':'@'+code+':') + pokemon
   } else if (tm) {
     const pokemon = form.get('pokemon') ?? ''
     const move = form.get('move')

@@ -1,3 +1,7 @@
+import {equipped as equippedMedals} from '../ui/badge-rules.js'
+import {collectionStore} from './ornament-packs.js'
+let ornamentStore
+import {parseTrainerOrder} from '../ui/trainer.js'
 import { parseTrainingCommand } from '../ui/training.js'
 import { liveLocalSettings } from '../ui/live-local-settings.js'
 import { activeTmLearn, applyTmLearn, learnedTmMoves, parseTmCommand } from '../ui/tm.js'
@@ -18,6 +22,8 @@ import { openProgress } from './progress.js'
 import { openAnalytics } from './analytics.js'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
+import { createBotSocket } from './bot-socket.js'
+import { createChatClock } from './chat-clock.js'
 import { openKickChatProbe } from './kick-chat-probe.js'
 import { readTikTokChat } from './tiktok.js'
 import { botCategory, chatBotEnabled, botCopy, botResponse, botSignature, defaultBot, formatBotReply, validateBot } from '../ui/bot-copy.js'
@@ -133,6 +139,7 @@ let lastTeamWinner
 let duelStreak
 let previewBattle
 const attackPreviews = new Map()
+import {createRosterLease} from './battle-roster.js'
 let battleTimer
 function communityBattleActive() {
   return Boolean(communityBattle && !(communityBattle.series ?? communityBattle.battle).over)
@@ -169,7 +176,7 @@ const tikTokNotice = message => {
 }
 
 let kickCursor = 0
-const openedAt = Date.now()
+const chatClock = createChatClock()
 let kickTimer
 const botTestStatus = {}
 const lastBotTest = new Map()
@@ -305,9 +312,17 @@ function chatAction(viewer, displayName, text, platform, save = true, sharedSumm
   if (pendingReset || !isLive(platform)) return ''
   const [action, ball = 'normal'] = normalizeCommand(text).split(' ')
   if (['!challenge', '!accept', '!decline'].includes(action)) return challengeCommand(viewer, text, platform)
+  if (!sharedSummon && action === '!top' && game.trainerEnabled && normalizeCommand(text) === '!top') {
+    const message = game.prestigePosition(viewer, bot.language === 'en')
+    return message ? {code:'trainerCard',message} : {code:'joinFirst',viewer:displayName}
+  }
+  if (!sharedSummon && (action === '!trainercard' || (action === '!medallas' && game.trainerEnabled))) {
+    const message = action === '!medallas' ? game.medalCard(viewer, bot.language === 'en') : game.trainerCard(viewer, bot.language === 'en')
+    return message ? {code:'trainerCard',message} : {code:'joinFirst',viewer:displayName}
+  }
   if (action.startsWith('!') && action !== '!balls') {
     if (!['!poke', '!catch', '!summon', '!summonshiny', '!evolve', '!candy', '!balls', '!legendaryticket', '!shiny'].includes(action)) return ''
-    const now = Date.now()
+    const now = performance.now()
     for (const [id, at] of commandTimes) if (now - at >= 5000) commandTimes.delete(id)
     if (commandTimes.has(viewer)) {
       if (action === '!catch') analytics?.record('capture_rejected', { platform, reason: 'cooldown' })
@@ -588,7 +603,9 @@ if (!manifest && app.isPackaged) {
 manifest ??= { species: creatures.map(name => ({ name, normal: null, shiny: null })) }
 const catalogVersion = createHash('sha256').update(JSON.stringify(manifest.species))
   .update(await readFile(new URL('../ui/ui.js', import.meta.url)))
+  .update(await readFile(new URL('../ui/ornaments.js', import.meta.url)))
   .update(await readFile(new URL('../ui/sprites.js', import.meta.url)))
+  .update(await readFile(new URL('../ui/sprite-instances.js', import.meta.url)))
   .update(await readFile(new URL('../ui/battle-fx.js', import.meta.url)))
   .update(await readFile(new URL('../ui/battle-elemental.js', import.meta.url)))
   .update(await readFile(new URL('../ui/battle-signatures.js', import.meta.url)))
@@ -609,6 +626,7 @@ function broadcastRewardAlert(alert) {
 }
 let shopDue = Infinity
 let shopBusy = false
+const botSocket = createBotSocket()
 let shopSocket
 let shopSocketDevice
 let shopEventPresence = false
@@ -660,14 +678,15 @@ function connectShopEvents() {
   if (!syncDevice || shopSocket || shopConnectTimer || kickAbort.signal.aborted) return
   const endpoint = new URL('/api/shop/events', syncDevice.url)
   endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:'
-  const socket = new WebSocket(endpoint, ['sc-wake-v2', 'sc-wake-v1', 'auth.' + syncDevice.token])
+  const socket = new WebSocket(endpoint, ['sc-wake-v3', 'sc-wake-v2', 'sc-wake-v1', 'auth.' + syncDevice.token])
   shopSocket = socket
   const timeout = setTimeout(() => { if (socket.readyState === WebSocket.CONNECTING) socket.close() }, 8000)
   socket.addEventListener('open', () => {
     clearTimeout(timeout)
     if (shopSocket !== socket) return
     shopRetryMs = 1000
-    shopEventPresence = socket.protocol === 'sc-wake-v2'
+    if (socket.protocol === 'sc-wake-v3') botSocket.open(socket)
+    shopEventPresence = ['sc-wake-v2','sc-wake-v3'].includes(socket.protocol)
     socketRunning = undefined
     publishedShopState = undefined
     void Promise.resolve(refreshLiveChannels()).then(() => {
@@ -681,6 +700,7 @@ function connectShopEvents() {
   })
   socket.addEventListener('message', event => {
     if (shopSocket !== socket) return
+    if (botSocket.receive(socket,event.data)) return
     if (event.data === 'wake') requestShopDrain(40)
     if (event.data === 'kick') scheduleKick(40)
     if (event.data === 'kick-connected') {
@@ -694,6 +714,7 @@ function connectShopEvents() {
     if (event.data === 'tiktok-links') void refreshTikTokLinks()
   })
   socket.addEventListener('close', () => {
+    botSocket.close(socket)
     clearTimeout(timeout)
     if (shopSocket !== socket) return
     shopSocket = undefined
@@ -883,6 +904,7 @@ function applyPrivacy(erasures) {
   if (changed.includes(duelStreak?.id)) duelStreak = undefined
   if (communityBattle?.battle.actors.some(actor => changed.includes(actor.viewerId))) {
     clearInterval(battleTimer)
+    void communityBattle?.lease?.release()
     game.setBattleActive(false)
     if (communityBattle.challenge) finishChallenge(undefined, true)
     communityBattle = undefined
@@ -1154,19 +1176,36 @@ async function processWebGame(actions) {
     const training = parseTrainingCommand(command)
     const tm = parseTmCommand(command)
     const ability = parseAbilityCommand(command)
+    const trainer = typeof command === 'string' && command.startsWith('!tp1 ')
     if (!/^[a-f0-9-]{36}$/.test(id) || !/^(twitch|kick|tiktok-chat):\d{1,24}$/.test(viewerId) ||
         !['twitch', 'kick', 'tiktok'].includes(platform) || typeof command !== 'string' || command.length > 120 ||
-        (!training && !tm && !ability && !/^!(?:catch (?:normal|great|ultra|master)|summon .+|summonshiny .+|candy \d{1,2}|legendaryticket|shiny)$/.test(command))) continue
+        (!training && !tm && !ability && !trainer && !/^!(?:catch (?:normal|great|ultra|master)|summon .+|summonshiny .+|candy \d{1,2}|legendaryticket|shiny)$/.test(command))) continue
     let result = game.webReceipt(id)
     const replay = Boolean(result)
     const linked = /^twitch:\d{1,24}$/.test(twitchId ?? '') && /^kick:\d{1,24}$/.test(kickId ?? '') &&
         [twitchId, kickId].includes(viewerId)
     const owner = tiktokLinks.get(viewerId) ?? (linked ? twitchId : viewerId)
-    if (training || tm || ability || /^!(?:catch|candy) /.test(command)) progressionViewers.set(id, owner)
+    if (training || tm || ability || trainer || /^!(?:catch|candy) /.test(command)) progressionViewers.set(id, owner)
     if (!result) {
       if (linked) mergeLinkedViewers(kickId, twitchId)
-      if (training) result = game.train(owner, training.pokemon, training.operation, training.value)
+      if (training) result = game.train(owner, training.pokemon, training.operation, training.value, training.expectedForm)
       else if (tm) result = game.learnTm(owner, tm[2], tm[1])
+      else if (trainer){
+        if(ornamentStore && /[ ,]fx[ase]/.test(command) && !parseTrainerOrder(command))
+          await Promise.race([ornamentStore.refresh(),new Promise(resolve=>setTimeout(resolve,2500))])
+        const order=parseTrainerOrder(command)
+        if(game.trainerEnabled&&order?.op==='gym'){
+          try{
+            if(Number.isSafeInteger(action.serverDay))order.serverDay=action.serverDay
+            if(owner===viewerId&&Array.isArray(action.gymTeam)){
+              result=await game.gym(owner,action.gymTeam,order)
+            }else{
+              const res=await deviceRequest('/api/movesets',{teams:[owner]})
+              result=res.ok?await game.gym(owner,(await res.json())[owner]??[],order):'tpUnavailable'
+            }
+          }catch(error){console.warn('DEV gym',error.message);result='tpUnavailable'}
+        }else result=game.trainerOrder(owner,command)
+      }
       else if (ability) result = game.changeAbility(owner, ability[2], ability[1])
       else if (!isLive(platform)) result = 'offline'
       else if (encounterId && game.currentEncounter()?.id !== encounterId) result = 'expired'
@@ -1280,6 +1319,7 @@ function finishCommunityReset() {
       if (kickAbort.signal.aborted) return false
       const profile = app.getPath('userData')
       clearInterval(battleTimer)
+      void communityBattle?.lease?.release()
       game.setBattleActive(false)
       communityBattle = undefined
       clearQueuedBattle()
@@ -1388,6 +1428,8 @@ async function startKickRegistration(profile) {
   return response
 }
 
+import {publishRankings} from './rankings.js'
+let finishRanks
 function ensureCloudSync() {
   if (!syncDevice || pendingReset) return
   if (stopSync) { connectShopEvents(); return }
@@ -1396,6 +1438,8 @@ function ensureCloudSync() {
     stopSync = startCloudSync({ progress, url: syncDevice.url, token: syncDevice.token,
       onAnalytics: (event, fields) => analytics?.record(event, fields),
       onStatus: message => { syncStatus = message } })
+    if (game.trainerEnabled && new URL(syncDevice.url).origin === new URL(publicPortal).origin)
+      finishRanks = publishRankings(game, syncDevice, publicPortal)
     connectShopEvents()
   } catch (error) {
     syncStatus = error.message
@@ -1499,7 +1543,7 @@ function connectTikTok(login) {
       const result = chatAction(viewer, event.login, command, 'tiktok')
       if (result?.code === 'joined') tikTokNotice('@' + event.login + (bot.language === 'en' ? ' received ' : ' recibió a ') +
         result.pokemon + ' · !summon ' + result.pokemon)
-      else if (['catchSuccess', 'escaped', 'noBalls', 'joinFirst', 'ballInventory'].includes(result?.code)) {
+      else if (['catchSuccess', 'escaped', 'noBalls', 'joinFirst', 'ballInventory', 'trainerCard'].includes(result?.code)) {
         tikTokNotice(formatBotReply(bot, result.code, result) || (result.code === 'escaped'
           ? '@' + event.login + (bot.language === 'en' ? ' · The Pokémon escaped.' : ' · El Pokémon escapó.') : ''))
       }
@@ -1530,6 +1574,13 @@ function announceInLiveChats(message) {
   publishPortalMessage(message)
   if (isLive('tiktok')) tikTokNotice(message)
   if (!chatBotEnabled(bot, 'announcement')) return
+  if (shopSocket?.protocol === 'sc-wake-v3') {
+    const platforms = []
+    if (twitchAllowed() && isLive('twitch') && syncDevice?.url === publicPortal && disconnectTwitch?.canAnnounce()) platforms.push('twitch')
+    if (kickConnected && isLive('kick')) platforms.push('kick')
+    if (platforms.length) return botSocket.send(shopSocket, platforms, message)
+    return
+  }
   return Promise.allSettled([
     twitchAllowed() && isLive('twitch') ? disconnectTwitch?.announce(message) : undefined,
     kickConnected && isLive('kick') ? sendKickMessage(message) : undefined
@@ -1537,6 +1588,11 @@ function announceInLiveChats(message) {
 }
 
 async function sendKickMessage(message, test = false) {
+  if (shopSocket?.protocol === 'sc-wake-v3') {
+    const result = (await botSocket.send(shopSocket,['kick'],message))?.kick
+    if (result === 'bot') return result
+    return test && ['kickPermission','kickRateLimited','kickRejected','kickSameAccount','kickUnavailable'].includes(result) ? result : false
+  }
   const response = await kickRequest('reply', { message: message.slice(0, 500), projectBotOnly: true })
   if (!response.ok) {
     if (!test) return false
@@ -1550,7 +1606,7 @@ let kickDue = Infinity
 let kickBusy = false
 
 function scheduleKick(delay) {
-  const due = Date.now() + delay
+  const due = performance.now() + delay
   if (kickAbort.signal.aborted || due >= kickDue) return
   kickDue = due
   if (kickBusy) return
@@ -1566,11 +1622,9 @@ function runKickCommand({ id, viewer, name, content, receivedAt, encounterId }) 
   if (encounterId && game.encounterId() !== encounterId) return
   let reply
   if (id) {
-    kickChatReceipts.set(id, Date.now())
-    for (const [messageId, at] of kickChatReceipts) {
-      if (kickChatReceipts.size <= 1000 && Date.now() - at <= 600_000) break
-      kickChatReceipts.delete(messageId)
-    }
+    // Keep the recent ID window across clock corrections and app restarts.
+    kickChatReceipts.set(id, receivedAt)
+    if (kickChatReceipts.size > 1000) kickChatReceipts.delete(kickChatReceipts.keys().next().value)
   }
   if (['!web', '!poke web', '!poke help'].includes(text)) {
     const help = text === '!poke help'
@@ -1580,8 +1634,8 @@ function runKickCommand({ id, viewer, name, content, receivedAt, encounterId }) 
       lastKickLink.set(help, Date.now())
     }
   } else {
-    if (Date.now() - receivedAt >= 7000) {
-      const receivedMs = Date.now() - receivedAt
+    if (chatClock.now() - receivedAt >= 7000) {
+      const receivedMs = Math.round(chatClock.now() - receivedAt)
       logDiagnostic('chat_ingress_delay', { platform: 'kick', receivedMs })
       queueChatDiagnostic({ platform: 'kick', kind: 'ingress', result: 'sent', receivedMs })
     }
@@ -1606,11 +1660,13 @@ function startKickDirect(login) {
       kickDirectConnected = connected
       kickStatus = connected ? 'Kick · ' + login + ' · chat de respaldo listo' : 'Kick · ' + login
     },
+    now: chatClock.now,
     receivedIds: () => kickChatReceipts.keys(),
     encounter: () => null,
     onCommand(command) {
       if (syncDevice !== device || !isLive('kick') || game.config.running === false || pendingReset ||
           kickChatReceipts.has(command.id) || pendingKickRelay.has(command.id) || pendingKickRelay.size >= 128) return
+      if (chatClock.check(command.sentAt, command.command)) return
       const catchCommand = command.command.split(' ', 1)[0] === '!catch'
       const encounter = catchCommand ? game.encounterId() : undefined
       if (catchCommand && !encounter) return
@@ -1648,12 +1704,15 @@ async function drainKickEvents() {
   let next = Infinity
   try {
     if (pendingReset) return
+    const started = performance.now()
     const response = await kickRequest('events?privacy=2&after=' + kickCursor)
     if (!response.ok) throw Error('Kick gateway HTTP ' + response.status)
     const data = await response.json()
     if (pendingReset) return
     kickConnected = data.connected === true
     if (!kickConnected) { kickStatus = ''; return }
+    const server = data.serverNow ?? Date.parse(response.headers.get('Date'))
+    if (!chatClock.sample(server, started)) throw Error('Kick time sample unavailable')
     ensureCloudSync()
     kickDirectLogin = data.login
     if (data.direct) {
@@ -1669,7 +1728,12 @@ async function drainKickEvents() {
     for (const event of data.events) {
       if (!Number.isSafeInteger(event.sequence) || event.sequence <= kickCursor) continue
       kickCursor = event.sequence
-      if (!(event.received_at >= openedAt)) continue
+      const ignored = kickChatReceipts.has(event.kick_chat_id) ? 'duplicate' :
+        chatClock.check(event.received_at, event.content)
+      const message = event.kick_chat_id && createHash('sha256').update(event.kick_chat_id).digest('hex').slice(0, 20)
+      logDiagnostic('kick_delivery', { sequence: event.sequence, origin: event.origin ?? 'legacy', message,
+        ageMs: Math.round(chatClock.now() - event.received_at), ignored: ignored || undefined })
+      if (ignored) continue
       if (game.viewerGeneration(event.viewer_id) !== event.kick_generation ||
           (event.twitch_id && game.viewerGeneration(event.twitch_id) !== event.twitch_generation)) continue
       if (event.twitch_id) mergeLinkedViewers(event.viewer_id, event.twitch_id)
@@ -1685,7 +1749,7 @@ async function drainKickEvents() {
     if (!kickAbort.signal.aborted) kickStatus = 'Kick · reconectando'
   } finally {
     kickBusy = false
-    const pendingDelay = kickDue - Date.now()
+    const pendingDelay = kickDue - performance.now()
     kickDue = Infinity
     if (Number.isFinite(Math.min(next, pendingDelay))) scheduleKick(Math.max(0, Math.min(next, pendingDelay)))
   }
@@ -1823,53 +1887,9 @@ function launchBattlePreview(mode, species) {
   return 204
 }
 
-function publicBattle(battle, series) {
-  const teams = [...new Set(battle.actors.map(actor => actor.team).filter(Boolean))]
-  const winner = battle.over && series ? series.winner : battle.winner
-  return { over: battle.over, winner: winner?.ownerName || winner?.name,
-    challengeTitle: battle.challengeTitle,
-    raidDifficulty: raidDifficulties[battle.actors.find(actor => actor.boss)?.difficulty]?.[Number(bot.language === 'en')],
-    raidArmorHitsLeft: battle.actors.find(actor => actor.raidArmorActive)?.raidArmorHitsLeft,
-    ...(series && { duelRound: series.round, duelTotal: series.total, stagePhase: series.phase }),
-    time: battle.time, raid: battle.raid, remaining: battle.remaining, raidEnragePercent: battle.raidEnragePercent,
-    megaIntro: battle.megaIntro, field: battle.field, effects: battle.effects,
-    projectiles: battle.projectiles.map(({ x, origin, at, end, move, direction, actor, groundPulse }) => ({
-      x, origin, at, end, groundPulse, move: { type: move.type, effect: move.effect, visual: move.visual, animationProfile: move.animationProfile },
-      direction, actor: { types: actor.types }
-    })),
-    actors: battle.actors.map(actor => {
-      const ultimate = battle.ultimateFor(actor)
-      const { name, ownerName, shiny, hp, maxHp, x, direction, motion, level, types, status, ongoing, boosts, flinchUntil } = actor
-      const physicalScreen = actor.screens?.physical?.until > battle.time ? actor.screens.physical.hp : 0
-      const specialScreen = actor.screens?.special?.until > battle.time ? actor.screens.special.hp : 0
-      const genericShield = actor.teamShield?.until > battle.time ? actor.teamShield.hp : 0
-      return { id: actor.id, name, ownerName, shiny, ulting: ultimate?.index === actor.index, teamIndex: actor.boss ? 0 : teams.indexOf(actor.team) + 1, bossHop: actor.boss && actor.dashUntil > battle.time ? Math.sin(Math.PI * Math.min(1, (actor.dashUntil - battle.time) / .46)) * 62 : 0, bossLift: battleRules.bossAttackLift(actor, battle.time, ultimate), boss: Boolean(actor.boss), bossScale: actor.bossScale, form: actor.bossForm ?? actor.form, appearance: actor.appearance, hp, maxHp, x, direction, motion, level, flying: types.includes('flying') || actor.abilities.has('levitate'), status: status?.kind,
-        dragonAuras: battle.activeDragonAuras(actor),
-        synergyIcons: battle.synergyIcons(actor),
-        dragonChannel: ultimate?.index === actor.index && ultimate.type === 'dragon',
-        bossOpacity: actor.bossOpacity,
-        ultimateCharge: actor.hasUltimate && actor.ultimatePp > 0 ? actor.ultimateCharge : undefined,
-        motionSince: actor.motionSince, stages: actor.stages, warpAt: actor.warpAt,
-        buffed: battle.hasTeamBoost(actor) || Object.values(boosts).some(until => until > battle.time),
-        debuffed: battle.hasTacticalDebuff(actor),
-        slowed: actor.slowUntil > battle.time, intimidated: actor.intimidated,
-        temporaryStats: [
-          boosts.speed > battle.time ? 'speed' : '',
-          boosts.mind > battle.time ? 'specialDefense' : '',
-          boosts.evasion > battle.time ? 'evasion' : ''
-        ].filter(Boolean),
-        ongoing: ongoing?.kind, maneuver: battleRules.battleManeuver(actor, battle.time),
-        physicalBarrier: physicalScreen > 0 || genericShield > 0 && actor.teamShield.kind !== 'special',
-        barrierHp: physicalScreen + specialScreen + genericShield,
-        statusBarrier: actor.screens?.status?.until > battle.time,
-        healingCast: Boolean(actor.cast?.move.healingCast),
-        sanctuary: actor.sanctuaryUntil > battle.time,
-        secondaryStatuses: Object.keys(actor.damageStatuses ?? {}),
-        healingAura: battle.hasHealingAura(actor),
-        specialBarrier: specialScreen > 0 || genericShield > 0 && actor.teamShield.kind !== 'physical',
-        enraged: Boolean(actor.enteredEnrage), ghost: actor.ghostUntil > battle.time, aromaRange: battle.aromaRange(actor), rooted: actor.rootedUntil > battle.time, vineRoot: actor.vineRootUntil > battle.time,
-        evasion: boosts.evasion > battle.time, flinched: flinchUntil > battle.time }
-    }) }
+import {battleView} from '../dev/battle-view.js'
+function publicBattle(battle,series){
+  return battleView(battle,series,raidDifficulties,bot)
 }
 
 const sheets = new Set(manifest.species.flatMap(item => [item, ...Object.values(item.battleForms ?? {})]).flatMap(item => [
@@ -1881,11 +1901,21 @@ async function startCommunityBattle(waitForBanner = false, raidBoss, manual = fa
       !manual && !raidBoss && !game.config.battleEnabled) return 409
   battleStarting = true
   startingEvent = challenge ? 'challenge' : raidBoss ? 'raid' : 'royale'
-  try { return await runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, challenge, format) }
-  finally { battleStarting = false; startingEvent = undefined }
+  const device=syncDevice
+  const lease=game.trainerEnabled && device && stopSync && !communityBattleActive()
+    ?createRosterLease((path,body)=>{
+      if(syncDevice!==device)throw Error('Device changed')
+      return deviceRequest(path,body)
+    }):null
+  try { return await runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, challenge, format,lease) }
+  finally {
+    if(lease&&communityBattle?.lease!==lease)await lease.release()
+    battleStarting = false
+    startingEvent = undefined
+  }
 }
 
-async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, challenge, format) {
+async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, challenge, format,lease) {
   if (!battleRules || (!twitchClientId && !syncDevice) || game.config.running === false || (communityBattleActive())) {
     return 409
   }
@@ -1901,7 +1931,13 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
     ;[activeIds[index], activeIds[next]] = [activeIds[next], activeIds[index]]
   }
   let savedTeams = {}
-  if (syncDevice && stopSync) {
+  if(lease){
+    try{savedTeams=await lease.prepare(activeIds)}
+    catch(error){
+      console.warn('Could not confirm battle teams:',error.message)
+      return 503
+    }
+  }else if (syncDevice && stopSync) {
     for (let offset = 0; offset < activeIds.length; offset += 12) {
       if (game.config.running === false) return 409
       try {
@@ -1910,42 +1946,59 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
       } catch { /* single summon fallback for this batch */ }
     }
   }
-  const entriesForViewer = (viewerId, pokemon, heldItem, behaviour, loadout) => {
+  const entriesForViewer = (viewerId, pokemon, heldItem, behaviour, loadout,code) => {
     const viewer = viewers[viewerId]
     if (!Object.hasOwn(viewer.collection, pokemon)) return null
-    const species = byName.get(pokemon.replace(/ ✦$/, '').toLowerCase())
+    const secret=game.secret(pokemon)
+    const species = secret?manifest.species.find(s=>Number(s.id)===secret.source):byName.get(pokemon.replace(/ ✦$/, '').toLowerCase())
     if (!species) return null
     const rank = level(viewer.collection[pokemon])
     const id = Number(species.id)
     const row = battleStats(id)
     if (!row) return null
-    const [, stats, types, final] = row
+    const selected=game.variant(viewer,id,code)
+    const letter=id===201&&game.trainerEnabled?(viewer.trainer?.letters?.includes(code)?code:viewer.trainer?.letter??viewer.trainer?.letters?.[0]??'A'):undefined
+    const [, baseStats, baseTypes, final] = row
+    const stats=selected?.stats??baseStats, types=selected?.types??baseTypes
     const form = manifest.species.find(item => Number(item.id) === id) ?? species
     const variant = pokemon.endsWith(' ✦') ? form.shiny ?? form.normal : form.normal
     return { viewerId, speciesKey: pokemon, team: teamMode ? viewerId : 'raid-party', id, stats, types, final, level: rank,
-      training: game.battleTraining(viewer, pokemon, id),
+      training: game.battleTraining(viewer, pokemon, id,code),
+      ...(id===351 && game.trainerEnabled ? {forecast:['auto','sun','rain','hail'].includes(code)?code:viewer.trainer?.forecast??'auto'} : {}),
       tmMoves: learnedTmMoves(id, viewer.tmMoves, battleRules.moves),
+      ...(id===555 && game.trainerEnabled ? {normalOnly:true} : {}),
       selectedAbility: viewer.selectedAbilities?.[pokemon],
       behaviour,
       ...(loadout ? { selectedMoves: loadout.moves, selectedAt: loadout.selectedAt, selectedUltimate: loadout.ultimate } : {}),
       canMegaEvolve: Boolean(viewer.megaBracelet && form.battleForms?.[heldItem]),
       heldItem: viewer.heldItems?.includes(heldItem) ? heldItem : undefined,
-      name: form.name, margin: Math.max(75, ...Object.values(variant?.animations ?? {}).map(clip => clip.width * spriteScale(clip, 3) / 2 + 18)),
+      ...(selected?{variantLabel:selected.label,variantCode:selected.code}:{}),
+      ...(letter?{variantLabel:letter,artKey:'alt'+'ABCDEFGHIJKLMNOPQRSTUVWXYZ!?'.indexOf(letter)}:{}),
+      ...(secret?{variantCode:-1,artKey:'alt'+secret.code}:{}),
+      name: secret?.name??form.name, margin: Math.max(75, ...Object.values(variant?.animations ?? {}).map(clip => clip.width * spriteScale(clip, 3) / 2 + 18)),
       ownerName: viewer.displayName,
       shiny: pokemon.endsWith(' ✦') }
   }
   let entries = activeIds.flatMap(viewerId => {
     const slots = savedTeams[viewerId] ?? []
     const team = slots.slice(0, battleRules.battleTeamSize)
-      .map(slot => entriesForViewer(viewerId, slot.pokemon, slot.heldItem, slot.behaviour, slot.loadout)).filter(Boolean)
+      .map(slot => entriesForViewer(viewerId, slot.pokemon, slot.heldItem, slot.behaviour, slot.loadout,slot.form)).filter(Boolean)
+    if(!team.length&&!fullDuelTeams){
+      const lead=entriesForViewer(viewerId,viewers[viewerId].active.key,slots[0]?.heldItem)
+      if(lead)team.push(lead)
+    }
+    if(game.trainerEnabled){
+      const medals=equippedMedals(slots[0]?.medals,viewers[viewerId].trainer?.badges??0)
+      if(team.length&&medals.length)team[0].medals=medals
+    }
     if (fullDuelTeams) return team.length === battleRules.battleTeamSize ? team : []
-    return team.length ? team : [entriesForViewer(viewerId, viewers[viewerId].active.key, slots[0]?.heldItem)].filter(Boolean)
+    return team
   })
   if (new Set(entries.map(entry => entry.viewerId)).size < (raidBoss ? 1 : 2)) {
     return 422
   }
   if (syncDevice && stopSync) {
-    const legacyEntries = entries.filter(entry => !entry.selectedMoves)
+    const legacyEntries = entries.filter(entry => !entry.selectedMoves && (!lease || !savedTeams[entry.viewerId]?.some(slot=>slot.pokemon===entry.speciesKey)))
     for (let offset = 0; offset < legacyEntries.length; offset += 36) {
       if (game.config.running === false) return 409
       const batch = legacyEntries.slice(offset, offset + 36)
@@ -1984,15 +2037,14 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
   if (new Set(entries.map(entry => entry.viewerId)).size < (raidBoss ? 1 : 2)) return 422
   if (challenge && entries.length !== 2 * battleRules.battleTeamSize) return 422
   const raidEntry = raidBoss && makeRaidBoss(raidBoss)
+  const moveRewards = new Map()
   const options = {
     ultimateChargePercent: game.config.ultimateChargePercent,
     ...(raidBoss ? raidBattleOptions() :
       { bodyCollision: duels, hpMultiplier: game.config.battleHpMultiplier }),
     onMoveReward(actor, amount) {
-      if (challenge) return
-      if (game.creditBattleMove(actor.viewerId, amount)) {
-        logDiagnostic('battle_move_reward', { species: actor.id, amount })
-        persistGame()
+      if (actor.viewerId != null) {
+        moveRewards.set(actor.viewerId, (moveRewards.get(actor.viewerId) ?? 0) + amount)
       }
     }
   }
@@ -2006,7 +2058,7 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
   logDiagnostic('battle_started', { participants: entries.length, viewers: viewerCount,
     ...(boss ? { boss: boss.id, baseHp: boss.raidBaseHp, maxHp: boss.maxHp, hpMultiplier: boss.hpBoost,
       duration: game.config.raidDuration } : {}) })
-  const current = { battle, series, finishedAt: 0, rewarded: new Set(), challenge }
+  const current = { battle, series, finishedAt: 0, rewarded: new Set(), challenge,lease }
   communityBattle = current
   battleTimer = battleTicker(series ?? battle, () => {
     if (communityBattle !== current || current.finishedAt) return
@@ -2023,7 +2075,10 @@ async function runCommunityBattle(waitForBanner, raidBoss, manual, cycleEvent, c
     if (!(series ?? battle).over) return
     const winner = challenge ? battle.winner : series?.winner ?? battle.winner
     current.finishedAt = Date.now()
+    game.recordSupport(series?.performances ?? battle.actors)
+    for (const [id, amount] of moveRewards) game.creditBattleMove(id, amount)
     clearInterval(battleTimer)
+    void communityBattle?.lease?.release()
     game.setBattleActive(false)
     if (cycleEvent) game.completeCycleEvent(cycleEvent)
     if (raidBoss) {
@@ -2118,7 +2173,10 @@ const feedSpecies = new Map(manifest.species.map(entry => [entry.name, entry]))
 const routes = new Map([
   ['/animation-preview.js', ['animation-preview.js', 'text/javascript']],
   ['/', ['index.html', 'text/html']],
+  ...['power','rings','world','pets','trails','veil','winter','rare'].map(p=>['/fx-'+p+'.webp',['fx-'+p+'.webp','image/webp']]),
+  ['/ornaments.js', ['ornaments.js', 'text/javascript']],
   ['/sprites.js', ['sprites.js', 'text/javascript']],
+  ['/sprite-instances.js', ['sprite-instances.js', 'text/javascript']],
   ['/battle-fx.js', ['battle-fx.js', 'text/javascript']],
   ['/battle-fx-gpu.js', ['battle-fx-gpu.js', 'text/javascript']],
   ['/battle-elemental.js', ['battle-elemental.js', 'text/javascript']],
@@ -2181,6 +2239,7 @@ const server = createServer(async (req, res) => {
   try {
     if (req.headers.host !== new URL(localOrigin).host) { res.writeHead(403).end(); return }
     const { pathname, searchParams } = new URL(req.url, 'http://localhost')
+    if (req.method === 'GET' && pathname.startsWith('/ornament-packs/') && ornamentStore) return await ornamentStore.serve(req,res,pathname)
     if (req.method === 'GET' && pathname === '/legendary-rewards/events') {
       if (rewardSourceClients.size >= 12) return res.writeHead(503).end()
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' })
@@ -2266,8 +2325,9 @@ const server = createServer(async (req, res) => {
       const clock = battle ? battle.time + (current.finishedAt ? (now - current.finishedAt) / 1000 : 0) : 0
       const portrait = fighter => {
         const appearance = fighter.appearance ?? fighter
-        const entry = feedSpecies.get(appearance.name)
-        const art = entry?.battleForms?.[appearance.form ?? fighter.bossForm ?? fighter.form] ?? entry
+        const entry = feedSpecies.get(appearance.name)??manifest.species.find(s=>Number(s.id)===appearance.id)
+        const extra=appearance.disguised?undefined:entry?.battleForms?.[fighter.artKey??('alt'+fighter.variantCode)]
+        const art = entry?.battleForms?.[appearance.form ?? fighter.bossForm ?? fighter.form] ?? extra??entry
         const animations = (appearance.shiny ? art?.shiny ?? art?.normal : art?.normal)?.animations
         const frame = animations?.Idle ?? animations?.Walk ?? Object.values(animations ?? {})[0]
         return {
@@ -2648,6 +2708,7 @@ const server = createServer(async (req, res) => {
           pendingReset = reset
           stopSync?.()
           stopSync = undefined
+          finishRanks = undefined
         }
         const result = await finishCommunityReset()
         res.writeHead(result ? 204 : 503).end()
@@ -2727,6 +2788,7 @@ const server = createServer(async (req, res) => {
         battleRetryAt = 0
         if (!action.running) {
           clearInterval(battleTimer)
+          void communityBattle?.lease?.release()
           clearInterval(sourcePreviewTimer)
           sourcePreview = undefined
           challengeOffer = undefined
@@ -2918,6 +2980,11 @@ app.whenReady().then(async () => {
   })
   const catalog = manifest.species.map(item => ({ id: Number(item.id), name: item.name, shiny: !item.normal || Boolean(item.shiny),
     legendary: Boolean(battleStats(Number(item.id))?.[5]) }))
+  if(app.isPackaged)ornamentStore=collectionStore(profile)
+  if(ornamentStore){
+    await ornamentStore.restore()
+    void ornamentStore.refresh()
+  }
   const savedProgress = progress.load()
   const savedGameConfig = savedProgress?.config
   if (savedGameConfig && !savedGameConfig.eventDefaultsMigrated) {
@@ -2928,7 +2995,7 @@ app.whenReady().then(async () => {
     if (savedGameConfig.battleMoneyPerWin === 0) savedGameConfig.battleMoneyPerWin = 5000
   }
   for (const [id, at] of (savedProgress?.kickChatReceipts ?? []).slice(-1000)) {
-    if (typeof id === 'string' && Number.isFinite(at) && Date.now() - at <= 600_000) kickChatReceipts.set(id, at)
+    if (typeof id === 'string' && Number.isFinite(at)) kickChatReceipts.set(id, at)
   }
   activityLog.push(...(savedProgress?.activityLog ?? []).slice(-100))
   kickCursor = savedProgress?.kickCursor ?? 0
@@ -2937,13 +3004,17 @@ app.whenReady().then(async () => {
   diagnosticsFile = join(profile, 'game-diagnostics.jsonl')
   analytics = openAnalytics(join(profile, 'game-analytics.jsonl'))
   logDiagnostic('app_started', { version: app.getVersion() })
-  game = createGame({ catalog, progress: savedProgress, allowFateWheel: false, streamStarters: setup.platform !== 'demo',
+  game = createGame({ trainerEnabled: app.isPackaged && JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8')).scBigUpdate === true,
+    catalog, progress: savedProgress, allowFateWheel: false, streamStarters: setup.platform !== 'demo',
     onAnalytics(event, { viewerId, ...fields }) {
       const player = viewerId && createHash('sha256').update(analyticsSalt).update(viewerId).digest('hex').slice(0, 16)
       analytics.record(event, { ...fields, ...(player ? { player } : {}) })
     },
     summonBonus: id => duelStreak?.id === id ? duelStreak.count / 400 : 0,
-    onWildChanged: checkShopState,
+    onWildChanged() {
+      chatClock.encounter(Boolean(game?.encounterId()))
+      checkShopState()
+    },
     onFateStart() {
       if (fateCue && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('fate-start-cue')
     },
@@ -3068,6 +3139,8 @@ app.whenReady().then(async () => {
       onReplyStatus: reportChatReply('twitch'),
       async sendReply(_broadcaster, message) {
         if (!syncDevice || syncDevice.url !== publicPortal) return false
+        if (shopSocket?.protocol === 'sc-wake-v3')
+          return (await botSocket.send(shopSocket,['twitch'],message))?.twitch === 'bot'
         return deviceRequest('/api/twitch/bot-reply', { message: message.slice(0, 500) })
           .then(response => response.ok, () => false)
       },
@@ -3166,10 +3239,12 @@ app.whenReady().then(async () => {
     else if (!app.isPackaged) refreshUpdateStatus()
   })
 })
-app.on('before-quit', () => {
+app.on('before-quit', event => {
+  if (finishRanks?.(event, app)) return
   analytics?.flush()
   clearInterval(sourcePreviewTimer)
   clearInterval(battleTimer)
+  void communityBattle?.lease?.release()
   kickAbort.abort()
   stopTikTokPairing?.()
   stopTikTok?.()

@@ -1109,7 +1109,7 @@ test('Zorua keeps its appearance while equipment changes the form and signature 
   assert.equal(zorua.appearance, undefined)
 })
 
-test('signature moves unlock and reward once per completed cast even with multiple targets', () => {
+test('money moves reward each damaging impact', () => {
   const entries = [example(1000), example(19), example(20), example(52)]
   const rewards = []
   const battle = createBattle(entries, { auto: false, random: () => .5, onMoveReward: (actor, amount) => rewards.push([actor.id, amount]) })
@@ -1118,11 +1118,11 @@ test('signature moves unlock and reward once per completed cast even with multip
   battle.actors.forEach((actor, index) => { actor.x = 500 + index * 75 })
   assert.ok(battle.manual(0, 'makeitrain'))
   run(battle, 1)
-  assert.deepEqual(rewards, [[1000, 100]])
+  assert.deepEqual(rewards, [[1000, 400], [1000, 400], [1000, 400]])
   run(battle, 1)
   assert.ok(battle.manual(3, 'payday'))
   run(battle, 1)
-  assert.deepEqual(rewards, [[1000, 100], [52, 50]])
+  assert.deepEqual(rewards, [[1000, 400], [1000, 400], [1000, 400], [52, 100]])
 })
 
 test('Dragon Darts emits two separate Dreepy shots', () => {
@@ -2867,4 +2867,59 @@ test('Trickster lands dedicated status and sleep coexists with paralysis and bur
   assert.equal(target.status?.kind, 'sleep')
   assert.ok(target.damageStatuses?.paralysis)
   assert.ok(target.damageStatuses?.burn)
+})
+
+test('Loaded Dice stacks with Skill Link and doubles Population Bomb to twenty 20-BP shots', () => {
+  for (const [id, move, count, ability] of [[91, 'spear', 12, 'skill-link'], [924, 'populationbomb', 20, 'technician']]) {
+    const battle = createBattle([{ ...example(id), heldItem: 'loaded-dice', selectedAbility: ability }, example(19)],
+      { auto: false, random: () => .5 })
+    const [actor, target] = battle.actors
+    actor.x = 500
+    target.x = 700
+    target.hp = target.maxHp = 100000
+    actor.kit = [move]
+    assert.ok(actor.abilities.has(ability))
+    assert.ok(battle.manual(0, move))
+    const projectiles = new Set()
+    for (let tick = 0; tick < 260; tick++) {
+      battle.step(1 / 60)
+      for (const shot of battle.projectiles) if (shot.actor === actor) projectiles.add(shot)
+    }
+    assert.equal(projectiles.size, count)
+    if (id === 924) assert.ok([...projectiles].every(shot => shot.move.power === 20))
+  }
+})
+
+test('Eviolite reduces physical and special damage only for a Pokémon that can still evolve', () => {
+  function damage(id, move, heldItem) {
+    const battle = createBattle([example(25), { ...example(id), heldItem }], { auto: false, random: () => .5 })
+    const [attacker, target] = battle.actors
+    attacker.x = 500
+    target.x = 590
+    attacker.kit = [move]
+    const hp = target.hp
+    assert.ok(battle.manual(0, move))
+    run(battle, 1)
+    return hp - target.hp
+  }
+  for (const move of ['tackle', 'swift']) {
+    assert.ok(damage(4, move, 'eviolite') < damage(4, move))
+    assert.ok(damage(6, move) > 0)
+    assert.equal(damage(6, move, 'eviolite'), damage(6, move))
+  }
+})
+
+test('Forecast locks weather and leaves nine seconds after defeat',()=>{
+  for(const kind of ['sun','rain','hail']){
+    const battle=createBattle([{...example(351),forecast:kind},example(25),example(19)],{auto:false})
+    for(const a of battle.actors)a.next=100
+    assert.equal(battle.actors[0].form,kind)
+    run(battle,1)
+    assert.equal(battle.field.ends,Infinity)
+    battle.actors[0].hp=0
+    run(battle,8)
+    assert.equal(battle.field.kind,kind)
+    run(battle,2)
+    assert.equal(battle.field,null)
+  }
 })

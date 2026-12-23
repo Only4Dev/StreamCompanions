@@ -1,9 +1,10 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { readFile, readdir, mkdir, writeFile, copyFile, cp } from 'node:fs/promises'
 import worker from '../cloud/worker.js'
 import { staticPortalDirectory, staticPortalPaths, staticPortalUrls } from '../cloud/static-portal.js'
 
 const directory = new URL('../cloud/public' + staticPortalDirectory, import.meta.url)
 await mkdir(directory, { recursive: true })
+await cp(new URL('../ui/medals/',import.meta.url),new URL('medals/',directory),{recursive:true})
 const assets = [...staticPortalPaths.map(name => [name, name]), ...['es', 'en'].map(lang =>
   ['dex-' + lang + '.html', 'dex-catalog-v3.html?lang=' + lang])]
 for (const [name, route] of assets) {
@@ -11,4 +12,22 @@ for (const [name, route] of assets) {
   if (!response.ok) throw new Error('Could not build portal asset ' + route)
   await writeFile(new URL(name, directory), staticPortalUrls(await response.text()))
 }
-console.log('Generated ' + assets.length + ' versioned portal assets')
+const poses=(await readdir(new URL('../ui/',import.meta.url))).filter(f=>/^pose-\d+\.webp$/.test(f)||f==='poses.json')
+for(const file of [...poses,'welcome.js','welcome.css','medals.js','medals.css','gym.js','gym.css','gym-kanto.webp',...Array.from({length:8},(_,i)=>'gym-'+(i+1)+'.webp'),'trainer-faces.webp','trainer-title.js','ornaments.js','ornament-preview.js',...['power','rings','world','pets','trails','veil','winter','rare','models'].map(p=>'fx-'+p+'.webp')]) await copyFile(new URL('../ui/'+file, import.meta.url),new URL(file,directory))
+// Reuse the bundled portraits without loading third-party images in the picker.
+const faces=new URL('faces/',directory)
+await mkdir(faces,{recursive:true})
+const existing=new Set(await readdir(faces))
+const manifest=JSON.parse(await readFile(new URL('../pmd/manifest.json',import.meta.url)))
+for(const entry of manifest.species){
+  for(const variant of ['normal','shiny']){
+    const clips=entry[variant]?.animations
+    const clip=clips?.Idle??clips?.Walk
+    if(!clip)continue
+    const file=Number(entry.id)+(variant==='shiny'?'-s':'')+'.png'
+    if(existing.has(file))continue
+    const source=new URL('Portrait.png',new URL('..'+clip.url,import.meta.url))
+    try{await copyFile(source,new URL(file,faces))}catch(error){if(error.code!=='ENOENT')throw error}
+  }
+}
+console.log('Generated ' + (assets.length+12+poses.length) + ' versioned portal assets')

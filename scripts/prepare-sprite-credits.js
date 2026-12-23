@@ -1,8 +1,10 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { nationalDex } from '../cloud/national-dex.js'
 
-const output = new URL('../dist/sprite-credits/', import.meta.url)
-const catalog = new URL(process.env.SC_LOSSLESS_ASSETS === '1' ? '../dist/pmd-lossless/manifest.json' : '../pmd/manifest.json', import.meta.url)
+const rehearsal = process.env.SC_PACKAGE_CHECK === '1'
+if(rehearsal&&!/^\d+$/.test(process.env.SC_CHECK_ID))throw Error('Invalid DEV run')
+const output = new URL(rehearsal ? '../.sc-dev/checks/'+process.env.SC_CHECK_ID+'/credits/' : '../dist/sprite-credits/', import.meta.url)
+const catalog = new URL(rehearsal ? '../.sc-dev/checks/'+process.env.SC_CHECK_ID+'/catalog/manifest.json' : '../dist/catalog/manifest.json', import.meta.url)
 const { revision, species } = JSON.parse(await readFile(catalog, 'utf8'))
 const available = new Set(species.map(entry => Number(entry.id)))
 if (!/^[0-9a-f]{40}$/.test(revision) || nationalDex.some(([id]) => !available.has(id))) {

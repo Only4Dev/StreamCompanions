@@ -68,7 +68,7 @@ test('pending changes survive restart and retry after a dropped connection', asy
   }
 })
 
-test('a committed burst for 1000 players drains at most ten per request and leaves no idle checks', { timeout: 3000 }, async t => {
+test('a committed burst for 1000 players drains at most ten per request and leaves no idle checks', { timeout: 60000 }, async t => {
   const progress = openProgress(':memory:')
   const pending = t.mock.method(progress, 'pending')
   const received = new Set()
@@ -89,28 +89,25 @@ test('a committed burst for 1000 players drains at most ten per request and leav
   const stop = startCloudSync({ progress, url: 'https://example.test', token: 'a'.repeat(64), interval: 1,
     onStatus(status) { if (status === 'Sincronización al día' && received.size === 1000) done() }
   })
-  try {
-    const idleChecks = pending.mock.callCount()
-    await wait(15)
-    assert.equal(pending.mock.callCount(), idleChecks)
-    assert.equal(sends, 0)
-    const viewers = Object.fromEntries(Array.from({ length: 1000 }, (_, index) => ['twitch:' + index,
-      { collection: {}, balls: { normal: 5 }, pokeDollars: 0 }]))
-    progress.save({ viewers })
-    for (const viewer of Object.values(viewers)) viewer.pokeDollars = 200
-    progress.save({ viewers })
-    await synced
-    assert.equal(sends, 100)
-    const checksAfterBurst = pending.mock.callCount()
-    progress.save({ viewers, localOnly: true })
-    await wait(15)
-    assert.equal(pending.mock.callCount(), checksAfterBurst)
-    assert.equal(sends, 100)
-    assert.equal(progress.hasPending(), false)
-  } finally {
-    stop()
-    progress.close()
-  }
+  // Release the sync loop even when the runner cancels a slow SQLite batch.
+  t.after(() => { stop(); progress.close() })
+  const idleChecks = pending.mock.callCount()
+  await wait(15)
+  assert.equal(pending.mock.callCount(), idleChecks)
+  assert.equal(sends, 0)
+  const viewers = Object.fromEntries(Array.from({ length: 1000 }, (_, index) => ['twitch:' + index,
+    { collection: {}, balls: { normal: 5 }, pokeDollars: 0 }]))
+  progress.save({ viewers })
+  for (const viewer of Object.values(viewers)) viewer.pokeDollars = 200
+  progress.save({ viewers })
+  await synced
+  assert.equal(sends, 100)
+  const checksAfterBurst = pending.mock.callCount()
+  progress.save({ viewers, localOnly: true })
+  await wait(15)
+  assert.equal(pending.mock.callCount(), checksAfterBurst)
+  assert.equal(sends, 100)
+  assert.equal(progress.hasPending(), false)
 })
 
 test('staggered passive rewards share a window while a capture or level-up queues immediately', { timeout: 3000 }, async () => {

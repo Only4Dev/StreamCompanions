@@ -94,8 +94,8 @@ const moves = {
   multiattack: { name: 'Multiataque', type: 'normal', kind: 'rush', power: 53, reach: 140 },
   technoblast: { name: 'Tecno Shock', type: 'normal', kind: 'projectile', power: 56, reach: 520 },
   relicsong: { name: 'Canto Arcaico', type: 'normal', kind: 'area', power: 36, reach: 350 },
-  payday: { name: 'Día de Pago', type: 'normal', kind: 'projectile', power: 32, reach: 480, reward: 50 },
-  makeitrain: { name: 'Fiebre Dorada', type: 'steel', kind: 'area', power: 45, reach: 375, reward: 100 },
+  payday: { name: 'Día de Pago', type: 'normal', kind: 'projectile', power: 32, reach: 480, pp: 60, cooldown: 1, reward: 100 },
+  makeitrain: { name: 'Fiebre Dorada', type: 'steel', kind: 'area', power: 45, reach: 375, cooldown: 2, reward: 400 },
   dragondarts: { name: 'Dracoflechas', type: 'dragon', kind: 'projectile', damageClass: 'physical', power: 26, reach: 510, count: 2, visual: 'dreepy' },
   tackle: { name: 'Placaje', type: 'normal', kind: 'rush', power: 34, reach: 110 },
   ember: { name: 'Ascuas', type: 'fire', kind: 'projectile', power: 28, reach: 510, effect: 'burn', chance: .1 },
@@ -123,7 +123,7 @@ const moves = {
   rain: { name: 'Danza Lluvia', kind: 'guard', field: 'rain', cooldown: 15 },
   toxic: { name: 'Tóxico', type: 'poison', kind: 'target', power: 0, reach: 350, pp: 15, cooldown: 7, effect: 'poison', chance: .5 },
   confuseray: { name: 'Rayo Confuso', type: 'ghost', kind: 'target', visual: 'telekinesis', power: 0, reach: 340, pp: 12, cooldown: 8, confuse: true },
-  populationbomb: { name: 'Proliferación', type: 'normal', kind: 'projectile', visual: 'swift', damageClass: 'physical', power: 7, reach: 260, pp: 10, cooldown: 5.5, count: 5, maxCount: 10, push: 14 },
+  populationbomb: { name: 'Proliferación', type: 'normal', kind: 'projectile', visual: 'swift', damageClass: 'physical', power: 20, reach: 300, pp: 10, cooldown: 5.5, count: 10, push: 14 },
   sun: { name: 'Día Soleado', kind: 'guard', field: 'sun', cooldown: 15 },
   hail: { name: 'Granizo', type: 'ice', kind: 'guard', field: 'hail', cooldown: 15 },
   sandstorm: { name: 'Tormenta de Arena', type: 'rock', kind: 'guard', field: 'sandstorm', cooldown: 15 },
@@ -284,14 +284,16 @@ export function applyLearnsets(data) {
     for (const [field, min, max] of [['power', 0, 200], ['pp', 1, 99], ['cooldown', .1, 60], ['reach', 0, 4000], ['chance', 0, 1], ['flinch', 0, 1], ['duration', .1, 30], ['trueDamage', 0, 1]]) {
       const value = field === 'trueDamage' ? settings?.[field] ?? bundledLearnsets.moves[key]?.mechanics?.[field] :
         formerPollenPuff && (field === 'pp' || field === 'cooldown') ? move[field] : settings?.[field]
-      if (value === undefined) continue
+      const oldEconomyDefault = (key === 'payday' && (field === 'pp' && value === 20 || field === 'cooldown' && value === 1.1)) ||
+        (key === 'makeitrain' && field === 'cooldown' && value === 3.4)
+      if (value === undefined || oldEconomyDefault) continue
       if (!Number.isFinite(value) || value < min || value > max || field === 'pp' && !Number.isInteger(value)) throw new Error('Invalid move setting: ' + key + '.' + field)
       adjusted[key][field] = value
     }
     const ppChange = combatBalance.support.existingPp[key]
     if (ppChange && (adjusted[key].pp === undefined || adjusted[key].pp === ppChange[0])) adjusted[key].pp = ppChange[1]
     const attack = adjusted[key]
-    if (attack.power > 0 && !attack.ultimate && !attack.struggle && !key.startsWith('raid') && !key.startsWith('ancestral')) {
+    if (attack.power > 0 && !attack.ultimate && !attack.struggle && !key.startsWith('raid') && !key.startsWith('ancestral') && key !== 'populationbomb') {
       const rules = combatBalance.power
       const strength = moveCooldown(attack) <= rules.quickSeconds ? rules.quickCap :
         moveCooldown(attack) >= rules.heavySeconds ? rules.heavyCap : rules.standardCap
@@ -595,7 +597,7 @@ const soundFamilies = new Set([39, 60, 163, 174, 293, 333, 358, 401, 441, 479, 5
 const dogFamilies = new Set([58, 209, 228, 235, 261, 309, 506, 676, 744, 835, 926, 942, 10158])
 const starterFamilies = new Set([1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393, 495, 498, 501, 650, 653, 656, 722, 725, 728, 810, 813, 816, 906, 909, 912])
 const synergyIcons = {
-  garden: '✿', couples: '♥', music: '♫', dragon: '🐉', dogs: '🐾', fairy: '✦', ghosts: '👻', rotom: '⚙',
+  polar:'❅', tempest:'☈', garden: '✿', couples: '♥', music: '♫', dragon: '🐉', dogs: '🐾', fairy: '✦', ghosts: '👻', rotom: '⚙',
   legendary: '♛', starters: '◉', bugs: '🦋', rats: '♛', flying: '➶', poison: '☠', ice: '❄', electric: 'ϟ',
   water: '💧', fighting: '✊', nurses: '✚', tauros: '★', dark: '☾', fire: '☀'
 }
@@ -975,6 +977,10 @@ function recordSeriesPerformance(performances, actor) {
   const key = JSON.stringify([actor.viewerId ?? actor.team, actor.speciesKey ?? actor.id])
   const prior = performances.get(key)
   performances.set(key, { viewerId: actor.viewerId, speciesKey: actor.speciesKey,
+    id:actor.id,hp:actor.hp,maxHp:actor.maxHp,fainted:prior?.fainted||actor.hp<=0,
+    synergies:new Set([...(prior?.synergies??[]),...(actor.synergies??[])]),
+    healing:(prior?.healing??0)+(actor.healing??0),tanking:(prior?.tanking??0)+(actor.tanking??0),
+    statuses:(prior?.statuses??0)+(actor.statuses??0),
     damageFraction: (prior?.damageFraction ?? 0) + (actor.damageFraction ?? 0),
     knockouts: (prior?.knockouts ?? 0) + (actor.knockouts ?? 0) })
 }
@@ -1105,8 +1111,9 @@ export function createRoyalePreview({ teamCount, level, seed, infinitePp, specie
   return battle
 }
 
+import {badgeEffects} from './badge-effects.js'
 export function createBattle(entries, { auto = true, random = Math.random, hpMultiplier = 1, raid = false, duration = raid ? 60 : Infinity,
-  stagedRaid = false, bodyCollision = !raid, raidDamageMultiplier = 1, raidBossBaseHpMultiplier = 1, raidHpPerViewer = 1, spreadFocus = false, infinitePp = false, ultimateChargePercent = 100, duelBurnAfter = Infinity, onMoveReward = () => {}, onCombatEvent } = {}) {
+  weatherDuos = true, stagedRaid = false, bodyCollision = !raid, raidDamageMultiplier = 1, raidBossBaseHpMultiplier = 1, raidHpPerViewer = 1, spreadFocus = false, infinitePp = false, ultimateChargePercent = 100, duelBurnAfter = Infinity, onMoveReward = () => {}, onCombatEvent } = {}) {
   let time = 0
   let winner = null
   let over = false
@@ -1194,7 +1201,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       ...entry, ...stats, raidBaseHp, hpWithoutPocket, types, equipmentForm,
       index, hp: stats.maxHp,
       behaviour: validBattleBehaviour(entry.behaviour, chosen) ? entry.behaviour : 'auto',
-      abilities: new Set(profile ? [] : [activeAbility(entry.id, entry.selectedAbility)]),
+      abilities: new Set(profile ? [] : [entry.id===351 && entry.forecast ? 'forecast' : activeAbility(entry.id, entry.selectedAbility)]),
       bestBaseStat: stageStats.reduce((best, key) => stats[key] > stats[best] ? key : best),
       margin, x: clamp(150 + index * (arena.width - 300) / Math.max(1, entries.length - 1), margin, arena.width - margin),
       direction: index < entries.length / 2 ? 1 : -1, next: entry.boss ? .25 : .5 + index * .12,
@@ -1240,7 +1247,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const forms = {
       351: ['sun', 'rain', 'hail'].includes(field?.kind) ? field.kind : null,
       421: field?.kind === 'sun' ? 'sunshine' : null,
-      555: half ? 'zen' : null,
+      555: half && !actor.normalOnly ? 'zen' : null,
       10177: half ? 'zen' : null,
       648: actor.signatureChanged ? 'pirouette' : null,
       658: actor.ashForm ? 'ash' : null,
@@ -1265,6 +1272,17 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
   }
 
+  const forecasters=actors.filter(a=>a.id===351 && ['sun','rain','hail'].includes(a.forecast))
+  function updateForecast(){
+    const owner=forecasters.find(a=>a.hp>0)
+    if(owner && (!field?.forecast || field.owner!==owner.index)){
+      field={kind:owner.forecast,owner:owner.index,start:time,ends:Infinity,next:time+(owner.forecast==='hail'?3:1),forecast:true}
+    }else if(!owner && field?.forecast){
+      field.forecast=false
+      field.ends=time+9
+    }
+  }
+  if(forecasters.length)updateForecast()
   for (const actor of actors) updateForm(actor)
   function combatStrength(actor) {
     return actor.maxHp + actor.attack + actor.defense + actor.specialAttack + actor.specialDefense + actor.speed
@@ -1306,6 +1324,22 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   const raidRivals = stagedRaid ? actors.map(actor => actors.filter(enemy => rivals(actor, enemy))) : null
   const viewerTeamOf = actor => actor.viewerId ?? teamOf(actor)
   const sameSquad = (a, b) => !rivals(a, b) && viewerTeamOf(a) === viewerTeamOf(b)
+  const badges=entries.some(e=>e.medals?.length)&&badgeEffects(entries,actors,{
+    sameSquad,rivals,random,
+    heal:(a,b,n,name)=>restoreHealth(a,b,Math.max(1,Math.round(b.maxHp*n/100)),name,false,true),
+    chip:(a,b,n,type)=>dealChip(b,n/100,type,'Medalla',a),
+    status:(a,b,k,n)=>{if(canReceiveStatus(b,k))applyTimedStatus(b,k,n,a.index)},
+    clear:clearStatus,
+    weather:(a,kind,n)=>{
+      if(field?.forecast||field?.synergySun||field?.kind===kind)return false
+      field={kind,owner:a.index,start:time,ends:time+n,next:time+1}
+      return true
+    },
+    emit:(a,id,what,name)=>{
+      effects.push({kind:'medal',id,name,what,target:a.index,at:time,expires:time+(['tree','bees'].includes(what)?6:1.5)})
+      onCombatEvent?.({kind:'medal',source:a.index,effect:String(id),time})
+    }
+  }) || null
   const squads = new Map()
   for (const actor of actors) if (!actor.boss && actor.team != null) {
     const key = viewerTeamOf(actor)
@@ -1330,6 +1364,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     if (has(311, 312, 313, 314)) grant('couples')
     if (roots.filter(root => soundFamilies.has(root)).length >= 2) grant('music')
     if (allType('dragon')) grant('dragon')
+    if(weatherDuos){
+      if(has(460,362))grant('polar')
+      if(has(279,310))grant('tempest')
+    }
     if (squad.length === 4 && roots.every(root => dogFamilies.has(root))) grant('dogs')
     if (allType('fairy')) { grant('fairy'); for (const actor of squad) actor.supportPower += 40 }
     if (has(92, 93, 94)) grant('ghosts', squad.filter(actor => [92, 93, 94].includes(actor.id)))
@@ -1773,6 +1811,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       tick: previous?.tick ?? time + 1, severity: kind === 'poison' ? Math.min(
         combatBalance.status.maxPoisonStacks, (previous?.severity ?? 0) + (activeSynergy(actors[source], 'poison') ? combatBalance.status.maxPoisonStacks : 1)) : 0 }
     storeStatus(target, status)
+    const owner=actors[source]
+    if(owner && rivals(owner,target))owner.statuses=(owner.statuses??0)+1
     if (timedControl(kind)) {
       target.cast = null
       target.knockback = 0
@@ -1930,7 +1970,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   const sleepBlocked = () => field?.kind === 'electric'
 
   const fieldSpeedAbility = { sun: 'chlorophyll', rain: 'swift-swim', sandstorm: 'sand-rush', hail: 'slush-rush', electric: 'surge-surfer' }
-  const weatherSpeed = actor => actor.abilities.has(fieldSpeedAbility[field?.kind]) ? 1.3 : 1
+  // These pair bonuses do not stack with a stronger personal weather ability.
+  const weatherSpeed = actor => actor.abilities.has(fieldSpeedAbility[field?.kind]) ? 1.3 :
+    (field?.kind==='hail'&&actor.synergies?.has('polar') || field?.kind==='rain'&&actor.synergies?.has('tempest')) ? 1.12 : 1
 
   function abilityDamage(actor, defender, move, type, physical, matchup) {
     const has = key => actor.abilities.has(key)
@@ -2028,7 +2070,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const resistance = usesPhysical ? 'defense' : 'specialDefense'
     const weatherDefense = usesPhysical && field?.kind === 'sandstorm' && defender.types.some(type => type === 'rock' || type === 'ground') ||
       !usesPhysical && field?.kind === 'hail' && defender.types.includes('ice')
-    const defense = defender[resistance] * (defender.abilities.has('sturdy') ? abilityRules.sturdyDefense : 1) *
+    const eviolite = defender.heldItem === 'eviolite' && evolutionChildren(defender.id).length > 0
+    const defense = defender[resistance] * (eviolite ? 2 : 1) * (defender.abilities.has('sturdy') ? abilityRules.sturdyDefense : 1) *
       (!usesPhysical && defender.boosts.mind > time ? 1.65 : 1) * (weatherDefense ? 1.5 : 1)
     const levelFactor = battleLevelFactor(actor.level)
     const k = 150 * levelFactor
@@ -2143,6 +2186,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       defender.hp = Math.max(0, defender.hp - damage)
       const fraction = inflicted / defender.maxHp
       creditDamage(actor, defender, inflicted, move.name)
+      if (inflicted > 0 && move.reward && !actor.boss) onMoveReward(actor, move.reward)
       if (defender.raidArmorActive && inflicted > 0 && --defender.raidArmorHitsLeft === 0) {
         defender.raidArmorActive = false
         onCombatEvent?.({ kind: 'raid-armor-break', time, source: actor.index, target: defender.index })
@@ -2445,7 +2489,6 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     actor.cast = null
     const point = move.kind === 'target' && cast.target?.hp ? cast.target.x : actor.x
     effects.push({ ...cast.cue, x: point, origin: actor.x, stage: 'release', at: time, expires: time + .5 })
-    if (move.reward) onMoveReward(actor, move.reward)
     if (actor.id === 845 && move.type === 'water' && move.power) {
       actor.gulped = true
       updateForm(actor)
@@ -2473,7 +2516,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         actor.x = bound(actor.x + (Math.abs(bound(actor.x + away * 250, actor) - actor.x) >= 100 ? away : -away) * 250, actor)
         actor.warpAt = time
         effects.push({ kind: 'warp', origin, x: actor.x, at: time, expires: time + .58 })
-      } else if (move.field) field = { kind: move.field, owner: actor.index, start: time,
+      } else if (move.field && !field?.forecast) field = { kind: move.field, owner: actor.index, start: time,
         ends: time + (['grass', 'electric'].includes(move.field) ? 10 : 9) +
           (actor.heldItem === { rain: 'damp-rock', sun: 'heat-rock' }[move.field] && actor.heldItem ? 5 : 0) +
           (actor.abilities.has('weathercraft') && ['rain', 'sun', 'hail', 'sandstorm'].includes(move.field) ? 2 : 0),
@@ -2496,9 +2539,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       if (move.recoil) actor.knockback = -actor.direction * move.recoil
       launch(actor, move, actor.direction, cast.target)
       const bonusHit = !move.count && move.power && actor.abilities.has('parental-bond')
-      const count = move.maxCount ? actor.abilities.has('ojo-de-loca') ? move.maxCount :
+      const baseCount = move.maxCount ? actor.abilities.has('ojo-de-loca') ? move.maxCount :
         move.count + Math.floor(random() * (move.maxCount - move.count + 1)) :
         move.count ? move.count * (actor.abilities.has('skill-link') ? 2 : 1) : bonusHit ? 2 : 1
+      const count = baseCount * (move.count && actor.heldItem === 'loaded-dice' ? 2 : 1)
       const followUp = bonusHit ? { ...move, power: Math.round(move.power * .3) } : move
       for (let i = 1; i < count; i++) queuedShots.push({ actor, move: followUp, direction: actor.direction,
         target: actor.boss || move.visual === 'dreepy' ? cast.target : undefined, at: time + i * .16 })
@@ -2540,7 +2584,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
               target.flinchUntil = Math.max(target.flinchUntil ?? 0, time + stun)
               target.cast = null
             }
-            for (let index = 1; index < move.count; index++) queuedMelee.push({
+            for (let index = 1; index < move.count * (actor.heldItem === 'loaded-dice' ? 2 : 1); index++) queuedMelee.push({
               actor, target, move, at: time + index * .14, direction
             })
           }
@@ -2601,6 +2645,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const amount = Math.min(target.maxHp - target.hp, raw * (1 - penalty))
     target.hp += amount
     if (amount > 0) {
+      if(source!==target)source.healing=(source.healing??0)+amount
+      badges?.event(source,'heal',target)
       onCombatEvent?.({ kind: 'heal', time, source: source.index, target: target.index, amount, move })
       if (amount >= 1) effects.push({ kind: 'heal-feedback', target: target.index, amount, periodic, at: time, expires: time + .9 })
     }
@@ -2884,7 +2930,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   function creditDamage(source, target, amount, move) {
     if (amount > 0) onCombatEvent?.({ kind: 'damage', time, source: source?.index ?? null, target: target.index, amount, move })
     if (!source || !rivals(source, target) || amount <= 0) return
+    if(badges){badges.event(source,'hit',target);badges.event(target,'hurt',source)}
     if (raid && target.boss && !source.boss) source.raidBossDamage = (source.raidBossDamage ?? 0) + amount
+    target.tanking=(target.tanking??0)+amount
     source.damageFraction = (source.damageFraction ?? 0) + amount / target.maxHp
     if (!target.hp) {
       source.knockouts = (source.knockouts ?? 0) + 1
@@ -2956,8 +3004,9 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   }
 
   function dealChip(actor, fraction, type, visual, source, useMaxHp = false) {
-    if (actor.sanctuaryUntil > time) return
-    if (source && !rivals(source, actor)) return
+    // Drain heals for actual chip damage, including zero under Sanctuary.
+    if (actor.sanctuaryUntil > time) return 0
+    if (source && !rivals(source, actor)) return 0
     const hp = useMaxHp ? actor.maxHp : damageHealth(actor)
     const multiplier = source ? fallenAllyMultiplier(source) * raidDamageScale(source) *
       (activeSynergy(source, 'bugs') && ['bug', 'poison'].includes(type) ? 1.05 : 1) : 1
@@ -3523,9 +3572,11 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       const medics = actors.filter(actor => actor.hp && !actor.firstAidUsed && actor.abilities.has('first-aid'))
       const previousHp = medics.length ? actors.map(actor => actor.hp) : null
       time += dt
+      badges?.step(time,field)
+      if(forecasters.length)updateForecast()
       const solar = solarSquad()
       if (!solar && field?.synergySun) field = null
-      if (solar && !field?.synergySun) {
+      if (solar && !field?.forecast && !field?.synergySun) {
         field = { kind: 'sun', owner: solar.index, start: time, ends: Infinity, next: time + 1, synergySun: true }
         for (const target of actors) if (target.hp && rivals(solar, target) && canReceiveStatus(target, 'burn') && !target.types.includes('fire')) {
           applyTimedStatus(target, 'burn', -1, solar.index)

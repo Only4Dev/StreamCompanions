@@ -66,6 +66,10 @@ export function applyAbilities(data, { legacy = false } = {}) {
       customAbilities[id] = { ...entry, abilities: [...entry.abilities, 'ojo-de-loca'] }
     }
   }
+  const tandemaus = customAbilities[924]
+  if (tandemaus.abilities.length < maxAbilityOptions && !tandemaus.abilities.includes('technician')) {
+    customAbilities[924] = { ...tandemaus, abilities: [...tandemaus.abilities, 'technician'] }
+  }
   for (const id of [335, 336]) {
     const entry = species[id]
     if (!data.definitions?.['piercing-edge'] && !entry.abilities.includes('piercing-edge') && entry.abilities.length < maxAbilityOptions) {

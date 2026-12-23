@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "fxs10belen",
+      "es": "Estrellas de Belén",
+      "en": "Stars of Bethlehem",
+      "sha256": "12d7e68d6a4b098f9bc603d6c43bba0f5e73be63ca934d85ed932ddcad521790"
+    },
+    {
+      "id": "fxa10gelt",
+      "es": "Monedas de Janucá",
+      "en": "Hanukkah gelt",
+      "sha256": "87288be82590aabae5d8c6726bb2b85d29fa1ad2c44d82438ce9597395b948cc"
+    },
+    {
+      "id": "fxs05david",
+      "es": "Estrellas de David",
+      "en": "Stars of David",
+      "sha256": "4806cbb506b4a6140bbeb83a30ba8925cd1d04ef7a8100346c271d2f36db8bb9"
+    },
+    {
+      "id": "fxs10seviv",
+      "es": "Dreidels de oro",
+      "en": "Golden dreidels",
+      "sha256": "987a0be6a82e6053e6bad9a79842b50f19cc0ca51680d91b75aa47116fa66741"
+    },
+    {
+      "id": "fxe20januca",
+      "es": "Luces de Janucá",
+      "en": "Hanukkah lights",
+      "sha256": "ea57d434c508dd40f5c216bb641600a7f9ae213165ede6d3220b5f18103a141f"
+    },
+    {
+      "id": "fxa10mist",
+      "es": "Nubes de jade",
+      "en": "Jade clouds",
+      "sha256": "ab5bf9763c29b0bf5c85231b74103be81ad869bbd8cac13c011f406e8ac414eb"
+    },
+    {
+      "id": "fxa10garden",
+      "es": "Jardín de pétalos",
+      "en": "Petal garden",
+      "sha256": "0cca3e50c0a730b772c7de5e2a797f719e88e8783057c54e74e0d2cd0265b5a8"
+    },
+    {
+      "id": "fxa10tide",
+      "es": "Danza del agua",
+      "en": "Water dance",
+      "sha256": "4d860af11141b588251747fedab4fb989379b797db6eec2c52d267357e3a7a36"
+    },
+    {
+      "id": "fxs05embers",
+      "es": "Brasas de fuego",
+      "en": "Fire embers",
+      "sha256": "8ff281edc5136ebedd7ded2f29ff334052a6683769271d2e02fbd79db9d0a674"
+    },
+    {
+      "id": "fxs05rain",
+      "es": "Lluvia emo",
+      "en": "Emo rain",
+      "sha256": "0a5354f4269279c3a850f3d62a4e29f8ed8869b813126e71bab774703011f4e6"
+    },
+    {
+      "id": "fxe20poke",
+      "es": "I ♥ Pokémon!",
+      "en": "I ♥ Pokémon!",
+      "sha256": "7e0c82dff609956aa7ebf8a79bd27fbd813f551de4c770949d636836ec9d1b04"
+    },
+    {
+      "id": "fxe20stream",
+      "es": "I ♥ Stream Companions!",
+      "en": "I ♥ Stream Companions!",
+      "sha256": "e27ab3ee0e814ffcb1a26900bda980bc6fa3e0cabe76358f7f0853d78b7db9bf"
+    },
+    {
+      "id": "fxe20tempo",
+      "es": "TempoVTuber!",
+      "en": "TempoVTuber!",
+      "sha256": "40215a40cc659e79e7fd5060b9c5a4ba9cdd281cc4530843813b841fdb4d105e"
+    }
+  ]
+}

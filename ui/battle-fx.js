@@ -37,6 +37,31 @@ function orb(context, x, y, radius, light, color) {
   context.fill()
 }
 
+// Fixed-radius projectile glows share one small sheet; leave dynamic glows procedural.
+let glowSheet
+const glows = new Map()
+function projectileGlow(context, x, y, radius, light, color) {
+  const key = light + color + radius
+  let tile = glows.get(key)
+  if (!tile) {
+    if (glows.size >= 128 || radius > 31 || typeof document === 'undefined') {
+      return orb(context, x, y, radius, light, color)
+    }
+    if (!glowSheet) {
+      glowSheet = document.createElement('canvas')
+      glowSheet.width = 1024
+      glowSheet.height = 512
+    }
+    const cx = glows.size % 16 * 64 + 32
+    const cy = Math.floor(glows.size / 16) * 64 + 32
+    orb(glowSheet.getContext('2d'), cx, cy, radius, light, color)
+    const pad = Math.ceil(radius) + 1
+    glows.set(key, tile = { x: cx - pad, y: cy - pad, pad, size: pad * 2 })
+  }
+  context.drawImage(glowSheet, tile.x, tile.y, tile.size, tile.size,
+    Math.round(x) - tile.pad, Math.round(y) - tile.pad, tile.size, tile.size)
+}
+
 function hudTile(name, color) {
   if (!hudAtlas) {
     hudAtlas = new Image()
@@ -100,9 +125,9 @@ export function createBattleParticles(anchor) {
           (7 + index % 4 * 4) * strength, type, fade, index % 3 === 0 ? elementTile[type] ?? 0 : 0, angle + phase)
       }
     },
-    paint(context, width, height) {
+    paint(context, width, height, clock) {
       if (!items.length && !water && !volumes.length) { surface?.hide(); return }
-      try { if (surface?.draw(items, width, height, water, volumes)) return } catch {
+      try { if (surface?.draw(items, width, height, water, volumes, clock)) return } catch {
         surface?.dispose()
         surface = undefined
         unavailable = true
@@ -296,15 +321,46 @@ function drawTacticalCue(context, particles, effect, x, y, age, released) {
   context.restore()
 }
 
-export function drawSpellProjectile(context, particles, shot, y, time) {
+// Bake recurring 2D projectile cores only. The luminous particle layer keeps its live clock.
+const projectileFrames = new Map()
+const silent = { add() {} }
+export function drawSpellProjectile(context, particles, shot, y, time, batch, bakedPhase) {
   const { x, direction, move } = shot
   const dx = direction || 1
   const color = battleFxColor(move.type)
-  const phase = time * 24 + (shot.at ?? 0) * 19
+  const phase = bakedPhase ?? time * 24 + (shot.at ?? 0) * 19
   for (let i = 0; i < 6; i++) {
     const px = x - i * 12 * dx
     const py = y + Math.sin(phase - i * 1.17) * (4 + i * 2)
     particles.add(px, py, 22 - i * 1.8, move.type, .75 - i * .09, i % 3 !== 1 ? elementTile[move.type] ?? 0 : 2, phase + i)
+  }
+  if (batch && !shot.groundPulse && !move.visual) {
+    const key = color + dx
+    let sheet = projectileFrames.get(key)
+    if (!sheet && projectileFrames.size < 8) {
+      sheet = document.createElement('canvas')
+      sheet.width = 128 * 8
+      sheet.height = 64 * 8
+      projectileFrames.set(key, sheet)
+    }
+    if (sheet) {
+      const slot = ((Math.round(phase * 64 / tau) % 64) + 64) % 64
+      const left = slot % 8 * 128, top = Math.floor(slot / 8) * 64
+      const anchor = dx > 0 ? 96 : 32
+      if (!sheet.frames) sheet.frames = new Set()
+      if (!sheet.frames.has(slot)) {
+        sheet.frames.add(slot)
+        drawSpellProjectile(sheet.getContext('2d'), silent, { ...shot, x: left + anchor },
+          top + 32, time, null, slot * tau / 64)
+      }
+      if (move.type === 'fire') for (let i = 6; i >= 0; i--) {
+        const px = x - i * 12 * dx, py = y + Math.sin(phase - i) * (5 + i)
+        particles.add(px, py - 11 - i * 2, 30 - i, i % 3 ? 'fire' : 'steel', .9 - i * .095, i % 3 ? 6 : 2, dx * -1.15)
+      }
+      batch.drawImage(sheet,left,top,128,64,Math.round(x)-anchor,Math.round(y)-32,128,64)
+      return true
+    }
+    batch.flush()
   }
   if (shot.groundPulse) {
     context.save()
@@ -324,7 +380,7 @@ export function drawSpellProjectile(context, particles, shot, y, time) {
     for (let i = 4; i >= 0; i--) {
       const px = x - i * 17 * dx, py = y + Math.sin(phase - i) * (7 + i)
       const r = 10 + (i * 7 % 15)
-      orb(context, px, py, r, '#f4ffffaf', '#75cfff')
+      projectileGlow(context, px, py, r, '#f4ffffaf', '#75cfff')
       context.strokeStyle = i % 2 ? '#c4faff' : '#b1b0ff'
       context.lineWidth = 2
       arc(context, px, py, r * .91, r, .2, 5.65)
@@ -334,7 +390,7 @@ export function drawSpellProjectile(context, particles, shot, y, time) {
   } else if (move.visual === 'hydro') {
     for (let i = 10; i >= 0; i--) {
       const px = x - i * 10 * dx, py = y + Math.sin(phase - i * .8) * (5 + i * 1.8)
-      orb(context, px, py, 15 + (10 - i) * 1.6, '#e5ffff', i % 2 ? '#5dcaff' : '#4d8cff')
+      projectileGlow(context, px, py, 15 + (10 - i) * 1.6, '#e5ffff', i % 2 ? '#5dcaff' : '#4d8cff')
       if (i % 2) particles.add(px, py - 14, 17, 'water', .58, 3, phase - i)
     }
   } else if (move.type === 'electric') {
@@ -351,11 +407,11 @@ export function drawSpellProjectile(context, particles, shot, y, time) {
       const px = x - i * 12 * dx
       const py = y + Math.sin(phase - i) * (5 + i)
       particles.add(px, py - 11 - i * 2, 30 - i, i % 3 ? 'fire' : 'steel', .9 - i * .095, i % 3 ? 6 : 2, dx * -1.15)
-      orb(context, px, py, 22 - i * 1.8, '#fff3b1', '#fa6632')
+      projectileGlow(context, px, py, 22 - i * 1.8, '#fff3b1', '#fa6632')
     }
   } else {
     const radius = move.type === 'normal' ? 16 : 21
-    for (let i = 3; i >= 0; i--) orb(context, x - i * 13 * dx, y + Math.sin(phase - i) * i * 3, radius - i * 2, '#fffdf4', color)
+    for (let i = 3; i >= 0; i--) projectileGlow(context, x - i * 13 * dx, y + Math.sin(phase - i) * i * 3, radius - i * 2, '#fffdf4', color)
     context.strokeStyle = color
     context.lineWidth = 2.2
     arc(context, x, y, radius * 1.1, radius * .58, phase, phase + Math.PI, -.36)
@@ -364,7 +420,8 @@ export function drawSpellProjectile(context, particles, shot, y, time) {
   return true
 }
 
-export function drawImpact(context, particles, x, y, hit, time) {
+const shockRings=new Map()
+export function drawImpact(context, particles, x, y, hit, time, batch) {
   const age = Math.max(0, time - hit.at)
   if (age > .53) return
   const phase = age / .53
@@ -376,6 +433,27 @@ export function drawImpact(context, particles, x, y, hit, time) {
   if (melee && phase < .72) particles.volume('slash', x, y, radius * .74, radius * .61, type,
     (1 - phase / .72) * .92, phase * 2, .52, hit.direction)
   particles.burst(x, y, type, phase, strength, true)
+  if (batch) {
+    const color=battleFxColor(type)
+    let ring=shockRings.get(color)
+    if (!ring) {
+      ring=document.createElement('canvas')
+      ring.width=ring.height=160
+      const pen=ring.getContext('2d')
+      pen.strokeStyle=color
+      pen.lineWidth=4
+      arc(pen,80,80,76,76*.69,0,tau,.18)
+      pen.strokeStyle='#fff8dd'
+      pen.lineWidth=1.8
+      arc(pen,80,80,76*.78,76*.49,.1,4.8,-.27)
+      shockRings.set(color,ring)
+    }
+    const r=radius*80/76
+    batch.setPose((1-phase)**2,0)
+    batch.drawImage(ring,0,0,160,160,x-r,y-r,r*2,r*2)
+    batch.setPose(1,0)
+    return
+  }
   context.save()
   context.globalAlpha = (1 - phase) ** 2
   context.strokeStyle = battleFxColor(type)
@@ -416,6 +494,7 @@ export function drawStageAura(context, particles, fighter, x, y, time) {
   const types = []
   if (fighter.buffed || values.some(value => value > 0)) types.push(['grass', '#9effa4', 1])
   if (fighter.debuffed || fighter.slowed || fighter.intimidated || values.some(value => value < 0)) types.push(['fire', '#ff817d', -1])
+  if (!types.length) return
   context.save()
   for (const [type, color, direction] of types) {
     const r = 37 + (direction < 0 ? 9 : 0)

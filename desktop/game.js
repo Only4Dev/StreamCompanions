@@ -1,3 +1,6 @@
+import {hiddenSpecies,selectedVariant,slotVariant} from '../ui/variant-data.js'
+import {gymCount,routes as gymRoutes} from '../ui/gym-routes.js'
+import { rewardActivity, randomLetter, collectLetter, applyTrainerOrder, trainerState, trainerCard, trainerSummary, milestone, mergeTrainer, trackCapture, advance, regionEnds, upgradeTiers } from '../ui/trainer.js'
 import { encounterRarities, normalizeSpeciesRules, rarityFor, specialRarities } from '../ui/species-rules.js'
 import { decodeAllocation, validTraining, normalizeTraining, trainingRules, trainingKey } from '../ui/training.js'
 import { regionalSpecies } from '../ui/regional-species.js'
@@ -45,7 +48,7 @@ function normalizeWheelOutcomes(rows) {
   }
   return !clean.length || weight === 10_000 ? clean : null
 }
-export function createGame({ now = Date.now, random = Math.random, streamStarters = false, allowFateWheel = true, progress, summonBonus = () => 0, onEvolution = () => {}, onSummonChange = () => {}, onEncounter = () => {}, onWildChanged = () => {}, onFateStart = () => {}, onFateResolved = () => {}, onAnalytics = () => {}, catalog = creatures.map(name => ({ name, shiny: true })) } = {}) {
+export function createGame({ trainerEnabled = false, now = Date.now, random = Math.random, streamStarters = false, allowFateWheel = true, progress, summonBonus = () => 0, onEvolution = () => {}, onSummonChange = () => {}, onEncounter = () => {}, onWildChanged = () => {}, onFateStart = () => {}, onFateResolved = () => {}, onAnalytics = () => {}, catalog = creatures.map(name => ({ name, shiny: true })) } = {}) {
   const species = catalog.map(item => item.name)
   const starterSpecies = catalog.filter(item => item.id && !item.legendary && !evolutionParent(item.id) && [1,4,7,152,155,158,252,255,258,387,390,393,495,498,501,650,653,656,722,725,728,810,813,816,906,909,912].includes(item.id))
   const shinySpecies = new Set(catalog.filter(item => item.shiny).map(item => item.name))
@@ -81,6 +84,59 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   const initialMetrics = () => ({ wins: 0, losses: 0, summonSeconds: 0 })
   const viewers = new Map(Object.entries(progress?.viewers ?? {}).map(([id, viewer]) =>
     [id, { ...viewer, metrics: { ...initialMetrics(), ...viewer.metrics }, active: null }]))
+  function reward(v,key,n=1){
+    if(trainerEnabled && v)advance(v,key,n,now())
+  }
+  const hisuiForms=new Set(regionalSpecies.filter(form=>form.region==='hisui').map(form=>form.id))
+  function collectionGoals(v,history=false){
+    if(!trainerEnabled || !v)return
+    const ids=new Set(),regions=regionEnds.map(()=>0)
+    let trained=0,sparkles=0
+    for(const [name,xp] of Object.entries(v.collection??{})){
+      const species=byName.get(name.replace(/ ✦$/,''))
+      if(name.endsWith(' ✦'))sparkles++
+      if(level(xp)===maxLevel)trained++
+      const id=Number(species?.id)
+      if(!id||ids.has(id))continue
+      ids.add(id)
+      const region=hisuiForms.has(id)?8:regionEnds.findIndex(end=>id<=end)
+      if(region>=0)regions[region]++
+    }
+    const uniqueItems=new Set(v.heldItems??[])
+    const stones=[...uniqueItems].filter(id=>Object.hasOwn(megaRecipes,id)).length
+    const facts={dex:ids.size,sparkles,trained,items:uniqueItems.size,crafts:stones}
+    regions.forEach((n,i)=>{if(n)facts['region'+i]=n})
+    for(const [key,value] of Object.entries(facts)){
+      const delta=value-(v.trainer?.[key]??0)
+      if(delta<=0)continue
+      if(history)(v.trainer??=trainerState({v:1,tiers:10}))[key]=value
+      else reward(v,key,delta)
+    }
+  }
+  const chained = new Set()
+  for (const [id,viewer] of viewers) {
+    if(trainerEnabled)for(const s of hiddenSpecies){
+      if(viewer.trainer?.hidden?.includes(s.id))viewer.collection[s.name]??=0
+    }
+    collectionGoals(viewer,true)
+    if(trainerEnabled&&!viewer.trainer&&Object.keys(viewer.collection??{}).some(n=>/^Unown( ✦)?$/.test(n)))collectLetter(viewer,'A',now())
+    if (!viewer.trainer) continue
+    viewer.trainer = trainerState(viewer.trainer)
+    if(trainerEnabled){
+      upgradeTiers(viewer)
+      if(!viewer.trainer?.letters&&Object.keys(viewer.collection??{}).some(n=>/^Unown( ✦)?$/.test(n)))collectLetter(viewer,'A',now())
+    }
+    if (viewer.trainer?.chain) chained.add(id)
+  }
+  function settleChains() {
+    if (!encounter?.natural) return
+    for (const id of chained) {
+      const v = viewers.get(id)
+      if (v?.caughtEncounter === encounter.id) continue
+      if (v?.trainer) v.trainer.chain = 0
+      chained.delete(id)
+    }
+  }
   const shopReceipts = new Map(Object.entries(progress?.shopReceipts ?? {}))
   const viewerGenerations = new Map(Object.entries(progress?.viewerGenerations ?? {}))
   const erasedViewers = new Set(progress?.erasedViewers ?? [])
@@ -168,6 +224,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   let captureBaseline = 0
   const statistics = () => ({ encounters: savedEncounters + encounterCount - encounterBaseline,
     captures: savedCaptures + captureSequence - captureBaseline })
+  let wildPity=trainerEnabled && Number.isSafeInteger(progress?.wildPity)?Math.max(0,Math.min(59,progress.wildPity)):0
   let nextLegendary = specialSpecies.includes(progress?.nextLegendary) ? progress.nextLegendary : undefined
   let trackerAt = nextLegendary && Number.isSafeInteger(progress?.trackerAt) ? progress.trackerAt : undefined
   let nextAt = trackerAt ?? now() + config.interval * 60_000
@@ -201,9 +258,11 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     const shiny = key.endsWith(' ✦')
     const suffix = shiny ? ' ✦' : ''
     const entry = byName.get(key.replace(/ ✦$/, ''))
+    const reachedCap=xp>=maxXp && viewer.collection[key]<maxXp
     const members = entry?.id ? families.get(familyRoot(entry.id)) : null
     if (!members) {
       viewer.collection[key] = xp
+      if(reachedCap)collectionGoals(viewer)
       return
     }
     const unlocked = new Set(members.filter(item => Object.hasOwn(viewer.collection, item.name + suffix)).map(item => item.id))
@@ -240,6 +299,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       viewer.collection[form] = xp
     }
     if (!shiny) syncShinyUnlocks(viewer, shinyRoot(entry.id))
+    if (announce && (newForms.length || reachedCap))collectionGoals(viewer)
     if (!announce || !newForms.length) return
     if (viewer.active?.key === key) {
       const next = newForms.filter(form => {
@@ -295,7 +355,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     for (const key of Object.keys(viewer.collection)) shareFamily(viewer, key, familyXp(viewer, key), false)
   }
 
-  function spawn(name, eligible, { manual = false } = {}) {
+  function spawn(name, eligible, { manual = false, weighted = false } = {}) {
     if (wildPaused || challenge || fate) throw new Error("Wild encounters are paused for an active event")
     const entry = byName.get(name)
     const rarity = entry && rarityOf(entry)
@@ -305,14 +365,17 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     const legendary = Boolean(specialTag)
     const endsAt = time + (specialTag ? 5 : config.duration) * 60_000
     const catchUntil = endsAt + config.catchGraceSeconds * 1000
-    encounter = { id: time + ':' + ++encounterCount, name, level: 1, legendary, specialTag, rarity,
+    if (!manual && !eligible) settleChains()
+    encounter = { natural: trainerEnabled && !manual && !eligible, id: time + ':' + ++encounterCount, name, level: 1, legendary, specialTag, rarity,
       ...(eligible ? { eligible } : {}), shiny: shinySpecies.has(name) && ((!eligible && forceShiny) || random() < 1 / config.shiny), endsAt, catchUntil }
     missedThrows.clear()
     lastWildAt = time
+    if(trainerEnabled && Number(entry.id)===201)encounter.letter=randomLetter(random)
     if (!eligible && encounter.shiny) forceShiny = false
     if (!manual && !eligible && config.battleEnabled && config.battleEveryEncounters) {
       cycleWilds = Math.min(config.battleEveryEncounters, cycleWilds + 1)
     }
+    if(weighted&&encounter.natural)wildPity=encounter.legendary?0:Math.min(59,wildPity+1)
     if (!manual) nextAt = Math.max(trackerAt ?? time + config.interval * 60_000, catchUntil)
     onWildChanged()
     if (config.encounterCryEnabled && config.encounterCryVolume > 0) {
@@ -354,13 +417,15 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
   }
 
   function spawnWeightedWild(options) {
-    const shinyWild = forceShiny ? wildSpecies.filter(item => shinySpecies.has(item.name)) : []
-    const pool = shinyWild.length ? shinyWild : specialSpecies.length && random() < config.legendaryChancePercent / 100 ?
+    const automatic=trainerEnabled&&!options?.manual&&!options?.eligible
+    const guaranteed=automatic&&wildPity>=59&&specialSpecies.length>0
+    const shinyWild = forceShiny && !guaranteed ? wildSpecies.filter(item => shinySpecies.has(item.name)) : []
+    const pool = shinyWild.length ? shinyWild : specialSpecies.length && (guaranteed || random() < config.legendaryChancePercent / 100) ?
       specialSpecies.map(name => ({ name })) : null
     const roll = pool || !wildWeight ? 0 : random() * wildWeight
     const selected = pool ? pool[Math.floor(random() * pool.length)] : wildSpecies.find(item => roll < item.upper)
     if (!selected) return false
-    spawn(selected.name, undefined, options)
+    spawn(selected.name, undefined, {...options,weighted:automatic})
     return true
   }
 
@@ -368,6 +433,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     if (config.running === false) return
     const time = now()
     if (!challenge && encounter?.catchUntil <= time) {
+      settleChains()
       encounter = null
       onWildChanged()
     }
@@ -391,10 +457,12 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       const xp = viewer.collection[active.key] ?? 0
       const bonus = summonBonus(id)
       if (seconds && config.summonXpPerSecond && xp < maxXp) shareFamily(viewer, active.key,
-        Math.min(maxXp, xp + seconds * config.summonXpPerSecond * (1 + bonus)))
+        Math.min(maxXp, xp + seconds * config.summonXpPerSecond * (1 + bonus + (trainerEnabled ? Math.min(10,viewer.trainer?.chain ?? 0) : 0) / 100)))
       const before = Math.floor(viewer.metrics.summonSeconds / 60)
       viewer.metrics.summonSeconds += seconds
       const after = Math.floor(viewer.metrics.summonSeconds / 60)
+      if (trainerEnabled && after !== before && Math.floor(after / 60) > Math.floor(before / 60))
+        milestone(viewer,'hours',Math.floor(before / 60),Math.floor(after / 60),time)
       const speciesId = byName.get(active.key.replace(/ ✦$/, ''))?.id
       const itemDropChance = activeAbility(speciesId, viewer.selectedAbilities?.[active.key]) === 'pickup' ? .052 : .002
       for (let minute = before; minute < after; minute++) {
@@ -505,8 +573,9 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       if (!viewer.balls[ball]) return 'noBalls'
       viewer.balls[ball]--
       const misses = missedThrows.get(id) ?? 0
-      const chance = catchChanceAfterMisses(ball, species?.id, encounter.legendary, misses,
+      const baseChance = catchChanceAfterMisses(ball, species?.id, encounter.legendary, misses,
         config.capturePercentages, catchOverrides?.species[species?.id])
+      const chance = Math.min(1, baseChance + (encounter.natural ? Math.min(10,viewer.trainer?.chain ?? 0) : 0) / 100)
       const escaped = chance < 1 && random() >= chance
       onAnalytics('capture', { viewerId: id, platform: channel, encounter: encounter.id, species: species?.id,
         difficulty: catchDifficulty(species?.id, encounter.legendary, 'en', catchOverrides?.species[species?.id]?.rate),
@@ -517,6 +586,18 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       }
       missedThrows.delete(id)
       viewer.caughtEncounter = encounter.id
+      if (encounter.natural) {
+        const t = viewer.trainer ??= trainerState({v:1,tiers:10})
+        if(trainerEnabled)rewardActivity(viewer,true)
+        t.captures++
+        if(trainerEnabled&&Number(species.id)===201)collectLetter(viewer,encounter.letter??randomLetter(random),now())
+        trackCapture(viewer,species,encounter,owned,misses,now())
+        t.chain = Math.min(500,t.chain+1)
+        chained.add(id)
+        milestone(viewer,'captures',t.captures-1,t.captures,now())
+        milestone(viewer,'bestChain',t.bestChain,t.chain,now())
+        t.bestChain = Math.max(t.bestChain,t.chain)
+      }
       recentCaptures.push({ id: ++captureSequence, encounterId: encounter.id, viewer: viewer.displayName || id,
         pokemon: key, at: now() })
       if (recentCaptures.length > 40) recentCaptures.shift()
@@ -537,10 +618,13 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         ;(viewer.dexAcquired ??= {})[shinyKey] ??= now()
         shareFamily(viewer, shinyKey, viewer.collection[shinyKey])
       }
+      if(!owned||canProgressShiny && viewer.shinyCaptures[species.id]===shinyCaptureGoal)collectionGoals(viewer)
+      if(encounter.natural && Number(species?.id)>10000 && encounter.shiny)reward(viewer,'rarity')
       return owned ? 'duplicateReward' : 'caught'
     }
     if (command === '!summon' || command === '!summonshiny') {
-      const name = species.find(item => item.toLowerCase() === argument)
+      const name = species.find(item => item.toLowerCase() === argument) ??
+        (trainerEnabled?hiddenSpecies.find(s=>s.name.toLowerCase()===argument&&viewer.trainer?.hidden?.includes(s.id))?.name:undefined)
       if (!name) return 'missingCreature'
       const key = name + (command === '!summonshiny' ? ' ✦' : '')
       if (!Object.hasOwn(viewer.collection, key)) return 'missingCreature'
@@ -570,6 +654,9 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       ;(viewer.dexAcquired ??= {})[key] = now()
     }
     shareFamily(viewer, key, xp + earned)
+    if(trainerEnabled&&Number(pokemon.id)===201)collectLetter(viewer,randomLetter(random),now())
+    reward(viewer,'eggs')
+    collectionGoals(viewer)
     if (!legendary) viewer.eggPity = nextEggPity(viewer.eggPity, rarity)
     return { id: pokemon.id, name: pokemon.name, rarity, duplicate, xp: earned, rules: 5,
       ...(shiny ? { shiny: true } : {}), ...(duplicate && earned > 0 ? { levelUp: true } : {}) }
@@ -582,6 +669,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     const item = available[Math.floor(random() * available.length)]
     if (!viewer.heldItems.includes(item)) {
       viewer.heldItems.push(item)
+      collectionGoals(viewer)
       onAnalytics('drop', { source: roaming ? 'summon' : 'battle', item, result: 'new' })
       return 0
     }
@@ -595,7 +683,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     config,
     creditBattleMove(id, amount) {
       const viewer = viewers.get(id)
-      if (!viewer || !battleActive || ![50, 100].includes(amount)) return false
+      if (!viewer || !battleActive || (!Number.isSafeInteger(amount) || amount <= 0)) return false
       viewer.pokeDollars = (viewer.pokeDollars ?? 0) + amount
       return true
     },
@@ -605,6 +693,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       if (generation < previous) return false
       if (generation === previous && erasedViewers.has(id) === !active) return false
       if (generation > previous || !active) {
+        chained.delete(id)
         viewers.delete(id)
         missedThrows.delete(id)
       }
@@ -640,6 +729,11 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       const awardQuantity = amount => Math.floor(amount) + Number(amount % 1 > 0 && random() < amount % 1)
       const roll = chance => chance >= 100 || chance > 0 && random() * 100 < chance
       for (const viewerId of new Set(viewerIds)) {
+        const participant=viewers.get(viewerId)
+        if(trainerEnabled&&participant){
+          rewardActivity(participant)
+          advance(participant,'raids',1,now())
+        }
         for (const reward of rewards) {
           const chance = reward.chance ?? 100
           if (reward.kind === 'held') {
@@ -705,26 +799,37 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
             'vitamin-complex': 'vitamins', 'legendary-tracker': 'legendaryTrackers', 'shiny-dust': 'shinyDust' }
           while (remaining > 0 && spins.length < 40) {
             const prize = roll(random, lucky.misses)
+            if(prize.tier==='rainbow')reward(next,'rainbow')
             lucky.misses = nextMisses(lucky.misses, prize)
             remaining += prize.credits - 1
+            let refund
             if (prize.money) next.pokeDollars += prize.money
             else if (prize.eggs) {
               const { type, count } = prize.eggs
               lucky.eggs[type] = (lucky.eggs[type] ?? 0) + count
             } else if (prize.stone) {
-              next.heldItems = [...new Set([...(next.heldItems ?? []), prize.stone])]
-            } else if (prize.icon === 'mega-bracelet') next.megaBracelet = true
-            else if (shopItems[prize.icon]?.ball) {
+              if (next.heldItems?.includes(prize.stone)) {
+                const value = Object.entries(megaRecipes[prize.stone]).reduce((sum, [item, count]) =>
+                  sum + (config.shopPrices[item] ?? 0) * count, 0)
+                refund = Math.floor(value / 2)
+              } else (next.heldItems ??= []).push(prize.stone)
+            } else if (prize.icon === 'mega-bracelet') {
+              if (next.megaBracelet) refund = Math.floor(config.shopPrices[megaBracelet] / 2)
+              else next.megaBracelet = true
+            } else if (shopItems[prize.icon]?.ball) {
               const ball = shopItems[prize.icon].ball
               next.balls[ball] = (next.balls[ball] ?? 0) + prize.quantity
             } else if (Object.hasOwn(counters, prize.icon)) {
               const key = counters[prize.icon]
               next[key] = (next[key] ?? 0) + prize.quantity
             }
-            spins.push(prize.stone ? { index: prize.index, stone: prize.stone } : { index: prize.index })
+            if (refund) next.pokeDollars += refund
+            spins.push({ index: prize.index, ...(prize.stone && { stone: prize.stone }), ...(refund && { refund }) })
           }
           lucky.credits = remaining
           next.luckyBall = lucky
+          reward(next,'spins',spins.length)
+          collectionGoals(next)
           viewers.set(viewerId, next)
           const receipt = { result: 'purchased', spins, credits: remaining }
           shopReceipts.set(id, receipt)
@@ -750,6 +855,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
           else if (canCraftMega(item, viewer.materials, viewer.heldItems)) {
             for (const [material, total] of Object.entries(megaRecipes[item])) viewer.materials[material] -= total
             ;(viewer.heldItems ??= []).push(item)
+            collectionGoals(viewer)
             result = 'purchased'
           }
         }
@@ -796,6 +902,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
           result = 'purchased'
         }
       }
+      if(result==='purchased')collectionGoals(viewer)
       shopReceipts.set(id, hatch ? { result, hatch } : result)
       return result
     },
@@ -803,16 +910,27 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       const viewer = viewers.get(viewerId)
       if (!viewer || erasedViewers.has(viewerId) || !Number.isSafeInteger(amount) || amount < 1) return false
       if (kind === 'pokemon') {
+        const secret=trainerEnabled&&hiddenSpecies.find(s=>s.name===String(item).replace(/ ✦$/,''))
+        if(secret){
+          if(amount!==1||Object.hasOwn(viewer.collection,item)||item!==secret.name&&!viewer.trainer?.hidden?.includes(secret.id))return false
+          const t=viewer.trainer??=trainerState({v:1,tiers:10})
+          if(!(t.hidden??=[]).includes(secret.id))t.hidden.push(secret.id)
+          viewer.collection[item]??=0
+          ;(viewer.dexAcquired??={})[item]=now()
+          return true
+        }
         const entry = byName.get(typeof item === 'string' ? item.replace(/ ✦$/, '') : '')
         if (amount !== 1 || !entry || item.endsWith(' ✦') && !entry.shiny || Object.hasOwn(viewer.collection, item)) return false
         ;(viewer.dexAcquired ??= {})[item] = now()
         viewer.collection[item] = familyXp(viewer, item)
         shareFamily(viewer, item, viewer.collection[item])
+        collectionGoals(viewer)
         return true
       }
       if (kind === 'held') {
         if (amount !== 1 || !Object.hasOwn(heldItems, item) || viewer.heldItems?.includes(item)) return false
         ;(viewer.heldItems ??= []).push(item)
+        collectionGoals(viewer)
         return true
       }
       if (kind === 'balls') {
@@ -829,7 +947,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         viewer.materials[item] = total
         return true
       }
-      const counter = { money: 'pokeDollars', candy: 'rareCandies', tracker: 'legendaryTrackers', dust: 'shinyDust' }
+      const counter = { money: 'pokeDollars', candy: 'rareCandies', tracker: 'legendaryTrackers', dust: 'shinyDust', ...(trainerEnabled?{vitamin:'vitamins'}:{}) }
       if (!Object.hasOwn(counter, kind) || amount > (kind === 'money' ? 1_000_000 : 999)) return false
       const key = counter[kind]
       const total = (viewer[key] ?? 0) + amount
@@ -842,6 +960,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       const id = byName.get(pokemon.replace(/ ✦$/, ''))?.id
       if (!id || !viewer || !Object.hasOwn(viewer.collection, pokemon)) return 'missingCreature'
       if (battleActive) return 'battleLocked'
+      if (trainerEnabled && Number(id)===351) return 'abilityUnavailable'
       if (!abilitiesFor(id).includes(ability)) return 'abilityUnavailable'
       if (activeAbility(id, viewer.selectedAbilities?.[pokemon]) === ability) return 'abilityAlreadyActive'
       if (!(viewer.abilityCapsules > 0)) return 'abilityNoCapsule'
@@ -871,13 +990,15 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       ;(viewer.tmMoves ??= {})[family] = [...learned, move]
       return 'tmLearned'
     },
-    train(viewerId, pokemon, operation, stat) {
+    train(viewerId, pokemon, operation, stat, expectedForm) {
       const viewer = viewers.get(viewerId)
-      const id = byName.get(pokemon.replace(/ ✦$/, ''))?.id
+      const id = byName.get(pokemon.replace(/ ✦$/, ''))?.id??(trainerEnabled?hiddenSpecies.find(s=>s.name===pokemon?.replace(/ ✦$/,''))?.source:undefined)
       if (!id || !viewer || !Object.hasOwn(viewer.collection, pokemon)) return 'missingCreature'
       if (battleActive) return 'battleLocked'
-      const key = trainingKey(id)
-      const legacy = familyDnaCount(viewer.dnaBoosters, dnaKeys(viewer, pokemon))
+      const variant=trainerEnabled&&(hiddenSpecies.find(s=>s.name===pokemon?.replace(/ ✦$/,''))||selectedVariant(viewer.trainer,id))
+      if(expectedForm!==undefined&&expectedForm!==(variant?.code??0))return 'trainingUnavailable'
+      const key = variant?.training??trainingKey(id)
+      const legacy = variant?.training?0:familyDnaCount(viewer.dnaBoosters, dnaKeys(viewer, pokemon))
       const family = viewer.training?.[key] ?? normalizeTraining(undefined, legacy)
       const row = normalizeTraining(family, legacy, id)
       const spent = Object.values(row.stats).reduce((a,b)=>a+b,0)
@@ -903,7 +1024,12 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       }
       return 'trainingUpdated'
     },
-    battleTraining: (viewer, pokemon, id) => normalizeTraining(viewer.training?.[trainingKey(id)], familyDnaCount(viewer.dnaBoosters, dnaKeys(viewer, pokemon)), id).stats,
+    secret(name){return trainerEnabled?hiddenSpecies.find(s=>s.name===name?.replace(/ ✦$/,'')):undefined},
+    variant: (viewer,id,code)=>trainerEnabled?slotVariant(viewer.trainer,id,code):undefined,
+    battleTraining(viewer,pokemon,id,code){
+      const key=trainerEnabled&&(hiddenSpecies.find(s=>s.name===pokemon?.replace(/ ✦$/,''))?.training??slotVariant(viewer.trainer,id,code)?.training)
+      return normalizeTraining(viewer.training?.[key||trainingKey(id)], key?0:familyDnaCount(viewer.dnaBoosters,dnaKeys(viewer,pokemon)),id).stats
+    },
     shopHatch: id => shopReceipts.get(id)?.hatch,
     dnaCount: (viewer, key) => familyDnaCount(viewer.dnaBoosters, dnaKeys(viewer, key)),
     acknowledgeOrders(ids) {
@@ -1019,7 +1145,10 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
     settleChallenge(winner, refundTicket = false) {
       if (!challenge) return 0
       const { ids, stake, since } = challenge
-      if (ids.includes(winner) && viewers.has(winner)) viewers.get(winner).pokeDollars += 2 * stake
+      if (ids.includes(winner) && viewers.has(winner)) {
+        viewers.get(winner).pokeDollars += 2 * stake
+        if(trainerEnabled&&!refundTicket)rewardActivity(viewers.get(winner))
+      }
       else for (const id of ids) {
         const viewer = viewers.get(id)
         if (viewer) viewer.pokeDollars += stake
@@ -1120,6 +1249,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       return result
     },
     resetCommunity() {
+      chained.clear()
       viewers.clear()
       missedThrows.clear()
       lastWildAt = undefined
@@ -1140,6 +1270,37 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       const viewer = viewers.get(id)
       if (viewer) viewer.log = [...(viewer.log ?? []).slice(-29), { ...action, at: now() }]
     },
+    trainerEnabled,
+    async gym(id,slots,order){
+      if(!trainerEnabled)return 'tpUnavailable'
+      const {challengeGym}=await import('./gym-engine.js')
+      const viewer=viewers.get(id)
+      return challengeGym(this,viewer,slots,order,name=>byName.get(name)?.id,
+        ()=>!!fate||viewers.get(id)!==viewer||erasedViewers.has(id),random)
+    },
+    trainerOrder(id,command) {
+      if (!trainerEnabled || erasedViewers.has(id)) return 'tpUnavailable'
+      return applyTrainerOrder(viewers.get(id),command)
+    },
+    prestigePosition(id,en=false){
+      const viewer=viewers.get(id)
+      if(!viewer||!trainerEnabled)return null
+      const {stars,rank}=trainerSummary(viewer,en)
+      let place=1
+      for(const other of viewers.values()){
+        if(other!==viewer&&trainerSummary(other,false,false).stars>stars)place++
+      }
+      const total=viewers.size
+      const position=en?'#'+place+' of '+total+(total===1?' trainer':' trainers'):'#'+place+' de '+total+(total===1?' entrenador':' entrenadores')
+      return ['🏆 '+viewer.displayName,position,rank,'⭐ '+stars+(en?' prestige':' de prestigio')].join(' · ')
+    },
+    medalCard(id,en=false){
+      const viewer=viewers.get(id)
+      if(!viewer||!trainerEnabled)return null
+      const total=gymCount(viewer.trainer)
+      return [viewer.displayName,(en?'Badges ':'Medallas ')+total+'/'+gymRoutes.length*8].filter(Boolean).join(' · ')
+    },
+    trainerCard: (id,en) => viewers.has(id) ? trainerCard(viewers.get(id),en) : null,
     starterName: id => Object.keys(viewers.get(id)?.collection ?? {})[0],
     encounterSpecies: name => byName.get(name)?.id,
     encounterDifficulty: (name, language) => catchDifficulty(byName.get(name)?.id, encounter?.name === name ? encounter.legendary : specialRarities.has(rarityOf(byName.get(name))), language, catchOverrides?.species[byName.get(name)?.id]?.rate),
@@ -1220,6 +1381,9 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         missedThrows.set(twitchId, (missedThrows.get(twitchId) ?? 0) + sourceMisses)
         missedThrows.delete(kickId)
       }
+      chained.delete(kickId)
+      if (target && source.trainer) target.trainer = mergeTrainer(target.trainer,source.trainer)
+      if (viewers.get(twitchId)?.trainer?.chain) chained.add(twitchId)
       viewers.delete(kickId)
       return true
     },
@@ -1241,7 +1405,19 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       for (const [id, viewer] of viewers) {
         const { active, displayName, collection } = viewer
         if (!active) continue
-        activeViewers.push([id, { active, displayName, collection: { [active.key]: collection[active.key] } }])
+        const secret=trainerEnabled&&hiddenSpecies.find(s=>s.name===active.key?.replace(/ ✦$/,''))
+        const variant=trainerEnabled&&selectedVariant(viewer.trainer,byName.get(active.key.replace(/ ✦$/,''))?.id)
+        activeViewers.push([id, { active, displayName,
+          ...(secret?{sourceId:secret.source,variantCode:-1,artKey:'alt'+secret.code}:{}),
+          ...(variant?{variantLabel:variant.label,variantCode:variant.code}:{}),
+          ...(trainerEnabled && /^Unown( ✦)?$/.test(active.key) ? {letter:viewer.trainer?.letter??viewer.trainer?.letters?.[0]} : {}),
+          ...(trainerEnabled && /^Castform( ✦)?$/.test(active.key) && viewer.trainer?.forecast ? {form:viewer.trainer.forecast} : {}),
+          ...(trainerEnabled && viewer.trainer?.pet ? {pet:viewer.trainer.pet} : {}),
+          ...(trainerEnabled && viewer.trainer?.trail ? {trail:viewer.trainer.trail} : {}),
+          ...(trainerEnabled && viewer.trainer?.scene ? {scene:viewer.trainer.scene} : {}),
+          ...(trainerEnabled && viewer.trainer?.growth ? {growth:viewer.trainer.growth} : {}),
+          ...(trainerEnabled && viewer.trainer?.aura ? {aura:viewer.trainer.aura} : {}),
+          ...(trainerEnabled && viewer.trainer?.spark ? {spark:viewer.trainer.spark} : {}), collection: { [active.key]: collection[active.key] } }])
       }
       return { config, viewers: Object.fromEntries(activeViewers) }
     },
@@ -1251,12 +1427,22 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
         config, catchOverrides, rarityOverrides,
         statistics: statistics(),
         nextLegendary,
+        ...(trainerEnabled?{wildPity}:{}),
         trackerAt, lastWildAt, forceShiny, challengeEscrow: challenge,
         erasedViewers: [...erasedViewers],
         viewerGenerations: Object.fromEntries(viewerGenerations),
         shopReceipts: Object.fromEntries(shopReceipts),
-        viewers: Object.fromEntries([...viewers].map(([id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, luckyBall, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials, challengeTickets, summonBonusRemainder }]) =>
-          [id, { balls, collection, displayName, metrics, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, luckyBall, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials, challengeTickets, summonBonusRemainder }]))
+        viewers: Object.fromEntries([...viewers].map(([id, { balls, collection, displayName, metrics, trainer, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, luckyBall, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials, challengeTickets, summonBonusRemainder }]) =>
+          [id, { balls, collection, displayName, metrics, ...(trainer ? { trainer } : {}), heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, luckyBall, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials, challengeTickets, summonBonusRemainder }]))
+      }
+    },
+    recordSupport(performances){
+      if(!trainerEnabled)return
+      for(const actor of performances){
+        const v=viewers.get(actor.viewerId)
+        if(!v||actor.boss)continue
+        for(const key of ['healing','tanking','statuses'])if(actor[key]>0)reward(v,key,Math.floor(actor[key]))
+        if(actor.tanking>=1000)reward(v,'shield')
       }
     },
     recordBattle(participants, winner, speciesKey, performances = []) {
@@ -1277,9 +1463,29 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
       if (!winner || !fighters.has(winner)) return 0
       for (const id of fighters) {
         const metrics = viewers.get(id)?.metrics
-        if (metrics) metrics[id === winner ? 'wins' : 'losses']++
+        if (!metrics) continue
+        metrics[id === winner ? 'wins' : 'losses']++
+        if (!trainerEnabled) continue
+        const player = viewers.get(id)
+        if (id === winner) {
+          const t = player.trainer ??= trainerState({v:1,tiers:10})
+          rewardActivity(player)
+          t.run++
+          milestone(player,'wins',metrics.wins-1,metrics.wins,now())
+          milestone(player,'bestRun',t.bestRun,t.run,now())
+          t.bestRun = Math.max(t.bestRun,t.run)
+        } else if (player.trainer) player.trainer.run = 0
       }
       const viewer = viewers.get(winner)
+      if(trainerEnabled&&viewer){
+        const team=performances.filter(a=>a.viewerId===winner)
+        if(team.some(a=>a.synergies?.size))reward(viewer,'synergy')
+        for(const key of ['rats','ghosts'])if(team.some(a=>a.synergies?.has(key)))reward(viewer,key)
+        if(team.length===4&&team.every(a=>a.id&&isFirstStage(a.id)))reward(viewer,'babies')
+        const alive=team.filter(a=>a.hp>0)
+        if(team.length>=2&&alive.length===team.length&&team.every(a=>!a.fainted))reward(viewer,'untouched')
+        if(team.length>=2&&alive.length===1&&alive[0].hp<alive[0].maxHp*.05)reward(viewer,'miracle')
+      }
       const money = viewer && fighters.size > 1 ? config.battleMoneyPerWin : 0
       if (money) viewer.pokeDollars = (viewer.pokeDollars ?? 0) + money
       if (viewer && speciesKey && Object.hasOwn(viewer.collection, speciesKey)) {
@@ -1307,7 +1513,7 @@ export function createGame({ now = Date.now, random = Math.random, streamStarter
           !Number.isInteger(catchGraceSeconds) || catchGraceSeconds < 0 || catchGraceSeconds > 120 ||
           !Number.isInteger(shiny) || shiny < 1 || shiny > 100000 ||
           !Number.isInteger(nameLimit) || nameLimit < 0 || nameLimit > 250 ||
-          !Number.isInteger(visibleLimit) || visibleLimit < 1 || visibleLimit > 250 ||
+          !Number.isInteger(visibleLimit) || visibleLimit < 1 || visibleLimit > 1000 ||
           !Number.isInteger(spriteScale) || spriteScale < 50 || spriteScale > 300 ||
           !Number.isInteger(summonMoneyPerMinute) || summonMoneyPerMinute < 0 || summonMoneyPerMinute > 100_000 ||
           !Number.isFinite(summonXpPerSecond) || summonXpPerSecond < 0 || summonXpPerSecond > 100 ||

@@ -3,7 +3,7 @@ const aliases = new Map([
   ['!invocar', '!summon'], ['!invocarshiny', '!summonshiny'],
   ['!retirar', '!summon out'], ['!registrar', '!poke join'],
   ['!challengue', '!challenge'], ['!reto', '!challenge'],
-  ['!caramelo', '!candy'], ['!bolas', '!balls'], ['!inventory', '!balls'], ['!inventario', '!balls'],
+  ['!badges', '!medallas'], ['!caramelo', '!candy'], ['!bolas', '!balls'], ['!inventory', '!balls'], ['!inventario', '!balls'],
   ['!evolución', '!evolve'], ['!evolucion', '!evolve'], ['!evolucionar', '!evolve']
 ])
 const ballAliases = { ball: 'normal', normal: 'normal', super: 'great', 'súper': 'great', ultra: 'ultra', maestra: 'master' }
@@ -33,7 +33,7 @@ export function recognizedChatCommand(raw) {
   if (typeof raw !== 'string' || !raw.trimStart().startsWith('!')) return null
   const text = normalizeCommand(raw)
   const [command, ...args] = text.split(' ')
-  if (gameCommands.has(command)) return text
+  if (text === '!top' || text === '!trainercard' || text === '!medallas' || gameCommands.has(command)) return text
   if (command === '!poke' && ['join', 'web', 'help'].includes(args.join(' '))) return text
   return null
 }

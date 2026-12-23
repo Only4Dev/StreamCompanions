@@ -1,5 +1,6 @@
 import { authorizeUrl, platformIdentity, providerConfig } from './auth.js'
 
+import { freshChatTime } from '../desktop/chat-clock.js'
 import { recognizedChatCommand } from '../desktop/commands.js'
 
 const api = 'https://api.kick.com/public/v1/'
@@ -88,12 +89,18 @@ export async function kickWebhook(request, db, notifyDevice) {
   }
   const displayText = event.content.trim().slice(0, 500)
   if (!content) return new Response(null, { status: 204 })
+  const now = Date.now()
+  const sent = Date.parse(event.created_at ?? stamp)
+  if (!freshChatTime(sent, now)) {
+    audit('stale')
+    return new Response(null, { status: 204 })
+  }
   const chatId = typeof event.message_id === 'string' && /^[a-z0-9_-]{1,80}$/i.test(event.message_id) ? event.message_id : null
   const inserted = await db.prepare('INSERT OR IGNORE INTO kick_messages (message_id, community_id, viewer_id, display_name, content, received_at, kick_chat_id) ' +
     'SELECT ?, k.community_id, ?, ?, ?, ?, ? FROM kick_channels k WHERE broadcaster_id = ? ' +
     'AND (NOT EXISTS (SELECT 1 FROM erased_viewers WHERE viewer_id = ?) OR EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ?)) ' +
     'AND NOT EXISTS (SELECT 1 FROM kick_messages WHERE community_id = k.community_id AND kick_chat_id = ?) RETURNING community_id')
-    .bind(id, 'kick:' + sender, String(event.sender.username ?? 'Viewer').slice(0, 100), content, Date.now(), chatId, broadcaster, 'kick:' + sender, 'kick:' + sender, chatId).first()
+    .bind(id, 'kick:' + sender, String(event.sender.username ?? 'Viewer').slice(0, 100), content, Math.min(sent, now), chatId, broadcaster, 'kick:' + sender, 'kick:' + sender, chatId).first()
   if (inserted) notifyDevice?.(inserted.community_id)
   audit(inserted ? 'queued' : 'not-queued')
   return new Response(null, { status: 204 })
@@ -300,13 +307,13 @@ export async function kickDevice(request, url, env, device, notifyDevice) {
     const content = typeof command === 'string' && command.length <= 120 && recognizedChatCommand(command)
     if (!content || !/^[a-z0-9_-]{1,80}$/i.test(id ?? '') || !/^\d{1,24}$/.test(userId ?? '') ||
         typeof id !== 'string' || typeof userId !== 'string' || typeof displayName !== 'string' || displayName.length > 100 ||
-        !Number.isSafeInteger(sentAt) || Math.abs(Date.now() - sentAt) > 45_000) return json({ error: 'invalid message' }, 400)
+        !freshChatTime(sentAt, Date.now())) return json({ error: 'invalid message' }, 400)
     const viewer = 'kick:' + userId
     const queued = await env.DB.prepare('INSERT OR IGNORE INTO kick_messages (message_id, community_id, viewer_id, display_name, content, received_at, kick_chat_id) ' +
       'SELECT ?, ?, ?, ?, ?, ?, ? WHERE ' +
       '(NOT EXISTS (SELECT 1 FROM erased_viewers WHERE viewer_id = ?) OR EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ?)) ' +
       'AND NOT EXISTS (SELECT 1 FROM kick_messages WHERE community_id = ? AND kick_chat_id = ?) RETURNING sequence')
-      .bind('relay:' + community + ':' + id, community, viewer, displayName, content, Date.now(), id, viewer, viewer, community, id).first()
+      .bind('relay:' + community + ':' + id, community, viewer, displayName, content, Math.min(sentAt, Date.now()), id, viewer, viewer, community, id).first()
     if (queued) notifyDevice?.(community)
     return json({ queued: Boolean(queued) })
   }
@@ -330,7 +337,7 @@ export async function kickDevice(request, url, env, device, notifyDevice) {
     if (!Number.isSafeInteger(cursor) || cursor < 0) return json({ error: 'invalid cursor' }, 400)
     const modern = url.searchParams.get('privacy') === '2'
     const { results } = await env.DB.prepare(
-      "WITH messages AS (SELECT m.sequence, m.kick_chat_id, m.viewer_id, m.display_name, m.content, CASE WHEN m.received_at > ? THEN m.display_text END AS display_text, m.received_at, (SELECT i.viewer_id FROM account_identities k JOIN account_identities i ON i.account_id = k.account_id WHERE k.viewer_id = m.viewer_id AND k.detached_at IS NULL AND i.viewer_id LIKE 'twitch:%' AND i.detached_at IS NULL ORDER BY i.viewer_id LIMIT 1) AS twitch_id " +
+      "WITH messages AS (SELECT m.sequence, CASE WHEN m.message_id LIKE 'relay:%' THEN 'relay' ELSE 'webhook' END AS origin, m.kick_chat_id, m.viewer_id, m.display_name, m.content, CASE WHEN m.received_at > ? THEN m.display_text END AS display_text, m.received_at, (SELECT i.viewer_id FROM account_identities k JOIN account_identities i ON i.account_id = k.account_id WHERE k.viewer_id = m.viewer_id AND k.detached_at IS NULL AND i.viewer_id LIKE 'twitch:%' AND i.detached_at IS NULL ORDER BY i.viewer_id LIMIT 1) AS twitch_id " +
       'FROM kick_messages m WHERE m.community_id = ? AND m.sequence > ? AND m.received_at > ?) ' +
       'SELECT m.*, COALESCE(k.generation, 0) AS kick_generation, COALESCE(t.generation, 0) AS twitch_generation ' +
       'FROM messages m LEFT JOIN erased_viewers k ON k.viewer_id = m.viewer_id LEFT JOIN erased_viewers t ON t.viewer_id = m.twitch_id ' +
@@ -343,7 +350,7 @@ export async function kickDevice(request, url, env, device, notifyDevice) {
       if (event.twitch_generation) erasures.set(event.twitch_id, { viewer_id: event.twitch_id, generation: event.twitch_generation, active: 1 })
     }
     if (cursor || results.length) await env.DB.prepare('DELETE FROM kick_messages WHERE received_at < ?').bind(Date.now() - 600_000).run()
-    return json({ connected: true, login: channel.login, direct: Boolean(channel.direct_chat), botLogin: url.searchParams.has('bot') ? (await ownBot())?.login ?? null : undefined, events: results, erasures: [...erasures.values()] })
+    return json({ serverNow: Date.now(), connected: true, login: channel.login, direct: Boolean(channel.direct_chat), botLogin: url.searchParams.has('bot') ? (await ownBot())?.login ?? null : undefined, events: results, erasures: [...erasures.values()] })
   }
   if (request.method === 'POST' && url.pathname === '/api/kick/reply') {
     const data = await request.json().catch(() => null)

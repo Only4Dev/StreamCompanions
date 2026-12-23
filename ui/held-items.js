@@ -1,8 +1,10 @@
 import { megaForms } from './megas.js'
 
-export const arenaShopItems = ['toxic-orb', 'flame-orb', 'pocket-stomach', 'quick-claw', 'damp-rock', 'heat-rock', 'grip-claw', 'wise-glasses', 'shell-bell', 'leppa-berry', 'leftovers', 'rusted-sword', 'rusted-shield', 'douse-drive', 'shock-drive', 'burn-drive', 'chill-drive']
+export const arenaShopItems = ['eviolite', 'loaded-dice', 'toxic-orb', 'flame-orb', 'pocket-stomach', 'quick-claw', 'damp-rock', 'heat-rock', 'grip-claw', 'wise-glasses', 'shell-bell', 'leppa-berry', 'leftovers', 'rusted-sword', 'rusted-shield', 'douse-drive', 'shock-drive', 'burn-drive', 'chill-drive']
 
 const effects = {
+  eviolite: ['Duplica Defensa y Defensa Especial si el Pokémon puede evolucionar normalmente.', 'Doubles Defense and Special Defense if the holder can still evolve normally.'],
+  'loaded-dice': ['Duplica los impactos de los ataques múltiples. Se combina con Encadenado.', 'Doubles the hits of multi-hit moves. Stacks with Skill Link.'],
   'ability-capsule': ['Cambia la habilidad activa desde la ficha de un Pokémon.', 'Changes the active ability from a Pokémon’s card.'],
   'vitamin-complex': ['Otorga un punto de entrenamiento para asignar en la ficha de un Pokémon.', 'Grants one training point to allocate from a Pokémon card.'],
   'shiny-dust': ['Convierte tu compañero invocado en shiny con !shiny.', 'Makes your summoned companion shiny with !shiny.'],
@@ -79,5 +81,7 @@ export const heldItems = {
   'dragon-fang': ['Colmillo Dragón', 'Dragon Fang', 'dragon'],
   'black-glasses': ['Gafas de Sol', 'Black Glasses', 'dark'],
   'pixie-plate': ['Tabla Duende', 'Pixie Plate', 'fairy'],
+  eviolite: ['Mineral Evolutivo', 'Eviolite'],
+  'loaded-dice': ['Dado Trucado', 'Loaded Dice'],
   ...Object.fromEntries(Object.entries(megaForms).map(([stone, form]) => [stone, form.stoneNames]))
 }

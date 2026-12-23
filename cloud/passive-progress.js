@@ -53,6 +53,11 @@ export async function applyPassiveProgress(db, device, batch) {
           SELECT 1 FROM json_each(i.fields, '$.collection') AS changed
           WHERE NOT EXISTS (
             SELECT 1 FROM json_each(p.payload, '$.collection') AS owned WHERE owned.key = changed.key
+          ) AND NOT EXISTS (
+            -- A batched capture may have added the species after the base snapshot.
+            SELECT 1 FROM json_each(json_extract(c.payload, '$."' || i.id || '"'), '$.fields.collection') AS added
+            WHERE added.key = changed.key
+              AND json_extract(json_extract(c.payload, '$."' || i.id || '"'), '$.base') = p.revision
           )
         )
     ), current AS (

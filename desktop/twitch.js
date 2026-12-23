@@ -361,6 +361,7 @@ export function connectTwitch({ clientId, announceCode, onStatus, onAuthorized, 
     })
     return sent.data?.[0]?.is_sent ? 'channel' : false
   }
+  disconnect.canAnnounce = () => Boolean(chatConnected && identity && !signal.aborted && onLive && liveChannel?.live)
   disconnect.announce = async message => {
     if (!chatConnected || signal.aborted) return false
     if (onLive) return liveChannel?.live ? sendChat(message) : false

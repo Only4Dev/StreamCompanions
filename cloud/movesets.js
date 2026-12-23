@@ -1,4 +1,5 @@
 import { battleSpecies, battleStatsAtLevel, equippedMoves, moveOptions, moves, ultimateOptions } from '../dev/battle.js'
+import { hiddenSpecies } from '../ui/variant-data.js'
 import { regionalSpecies } from '../ui/regional-species.js'
 import { level, maxLevel } from '../ui/levels.js'
 import { kanto } from './kanto.js'
@@ -10,7 +11,7 @@ export const dexEntries = [...nationalDex, ...regionalSpecies.map(form => [form.
 const entriesById = new Map(dexEntries.map(entry => [entry[0], entry]))
 export const speciesName = id => kanto[id - 1] ?? entriesById.get(id)?.[2]
 const idsByName = new Map(dexEntries.map(([id]) => [speciesName(id), id]))
-export const pokemonId = name => idsByName.get(name.replace(/ ✦$/, ''))
+export const pokemonId = name => idsByName.get(name.replace(/ ✦$/, ''))??hiddenSpecies.find(s=>s.name===name?.replace(/ ✦$/,''))?.source
 
 export async function teamSlotEquipment(db, community, viewerId, slots) {
   const legacy = slots.filter(slot => slot.pokemon && !Object.hasOwn(slot, 'heldItem'))
@@ -21,19 +22,29 @@ export async function teamSlotEquipment(db, community, viewerId, slots) {
   return slots.map(slot => !Object.hasOwn(slot, 'heldItem') && equipped.has(slot.pokemon) ? { ...slot, heldItem: equipped.get(slot.pokemon) } : slot)
 }
 
-export async function readBattleTeams(db, community, viewerIds) {
+export const presets=['A','B','C']
+export function teamBook(raw){
+  if(Array.isArray(raw))return {active:'A',A:raw,B:[],C:[]}
+  return {active:presets.includes(raw?.active)?raw.active:'A',...Object.fromEntries(presets.map(k=>[k,Array.isArray(raw?.[k])?raw[k]:[]]))}
+}
+export function activeSlots(raw){
+  const book=teamBook(raw)
+  return book[book.active]
+}
+export async function readBattleTeams(db, community, viewerIds, selections) {
   const { results } = await db.prepare('SELECT i.viewer_id, t.slots FROM viewer_battle_teams t JOIN account_identities i ON i.account_id = t.account_id ' +
     'WHERE t.community_id = ? AND i.detached_at IS NULL AND i.viewer_id IN (' + viewerIds.map(() => '?').join(',') + ')')
     .bind(community, ...viewerIds).all()
   return Object.fromEntries(await Promise.all(results.map(async ({ viewer_id, slots }) =>
-    [viewer_id, await teamSlotEquipment(db, community, viewer_id, JSON.parse(slots))])))
+    [viewer_id, await teamSlotEquipment(db, community, viewer_id, selections?.has(viewer_id) ? teamBook(JSON.parse(slots))[selections.get(viewer_id)] : activeSlots(JSON.parse(slots)))])))
 }
 
-export function creatureMoves(speciesKey, xp, dna = 0, training, tmMoves) {
+export function creatureMoves(speciesKey, xp, dna = 0, training, tmMoves,variant) {
   const id = pokemonId(speciesKey)
   if (!id) return null
   const rank = level(xp)
-  const [form, stats, types, final] = battleSpecies(id)
+  const [form, baseStats, baseTypes, final] = battleSpecies(id)
+  const stats=variant?.stats??baseStats, types=variant?.types??baseTypes
   const unlockedAt = new Map()
   for (let rank = 1; rank <= maxLevel; rank++) {
     for (const key of moveOptions(form, types, final, rank)) {

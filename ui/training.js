@@ -33,5 +33,7 @@ export function decodeAllocation(raw) {
 export function parseTrainingCommand(command) {
   if (typeof command !== 'string' || command.length > 120) return null
   const match = /^!training (apply|plus|minus|reset|save) (-|[A-Za-z]+|[0-9,]{1,20}) (.+)$/.exec(command)
-  return match ? { operation: match[1], value: match[2], pokemon: match[3] } : null
+  if(!match)return null
+  const v=/^@([0-9]{1,2}):(.+)$/.exec(match[3])
+  return {operation:match[1],value:match[2],pokemon:v?v[2]:match[3],...(v?{expectedForm:Number(v[1])}:{})}
 }

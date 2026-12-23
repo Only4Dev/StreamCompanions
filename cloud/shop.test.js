@@ -29,6 +29,10 @@ test('compacting and restoring shop orders preserves recent and older purchases'
 })
 
 test('a signed-in viewer can submit one shop order while their device is online', async t => {
+  // This scenario manipulates timestamps explicitly. Wall time spent rendering
+  // the portal must not expire the device or its five-second cooldown.
+  const nowForScenario = Date.now()
+  t.mock.method(Date, 'now', () => nowForScenario)
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
   for (const migration of ['0001_sync', '0002_portal', '0003_viewer_login', '0004_accounts', '0005_movesets', '0006_kick',
@@ -577,7 +581,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   }), { DB: D1 })
   const authTeamPage = () => worker.fetch(new Request(base + '/?community=stream&tab=team', { headers: cookie }), { DB: D1 })
   const teamHtml = await (await authTeamPage()).text()
-  assert.match(teamHtml, /src="\/assets\/portal-static-v3\/battle-team\.js"/)
+  assert.match(teamHtml, /src="\/assets\/portal-static-v4\/battle-team\.js"/)
   assert.match(teamHtml, /class="team-portrait"[^>]*><img[^>]*pokemon\/19\.png/)
   assert.doesNotMatch(teamHtml, /name="support[0-9]/)
   assert.deepEqual(await loadTeams.json(), { 'twitch:1': [{pokemon:'Rattata'}, {pokemon:'Mewtwo'}] })

@@ -216,7 +216,7 @@ test('moveset selection toggles only Save and leaves an unavailable TM disabled'
     querySelector: selector => selector === 'output' ? output : selector === '[data-save-moves]' ? button : lockedTm,
     addEventListener: (_, listener) => { change = listener }
   }
-  runInNewContext(await response.text(), { document: { querySelector: () => form, addEventListener() {} } })
+  runInNewContext(await response.text(), { document: { documentElement: { lang: "es" }, querySelector: () => form, addEventListener() {} } })
   assert.equal(button.disabled, false)
   assert.equal(lockedTm.disabled, true)
   choice.checked = false

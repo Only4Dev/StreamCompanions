@@ -83,7 +83,7 @@ export async function playLuckyBallReceipt(receipt) {
   let angle = 0
   panel.dataset.playing = '1'
   try {
-    for (const [number, { index, stone }] of receipt.spins.entries()) {
+    for (const [number, { index, stone, refund }] of receipt.spins.entries()) {
       const sector = sectors[index]
       if (!sector) continue
       const end = Math.ceil(angle / 360) * 360 + 2160 - index * 360 / sectors.length
@@ -110,7 +110,8 @@ export async function playLuckyBallReceipt(receipt) {
       angle = end
       const stoneArt = stone && panel.querySelector('[data-stone="' + CSS.escape(stone) + '"]')
       const icon = stoneArt?.dataset.icon ?? sector.querySelector('img')?.src
-      const name = stoneArt?.dataset.name ?? sector.dataset.name
+      const prizeName = stoneArt?.dataset.name ?? sector.dataset.name
+      const name = refund ? prizeName + ' · +$' + new Intl.NumberFormat(en ? 'en' : 'es').format(refund) : prizeName
       names.push(name)
       result.replaceChildren()
       result.dataset.tier = sector.dataset.tier

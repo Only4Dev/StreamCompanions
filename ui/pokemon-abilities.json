@@ -1017,7 +1017,7 @@
     "921": {"name":"Pawmi","abilities":["pressure-strike","sniper"]},
     "922": {"name":"Pawmo","abilities":["iron-fist","sniper"]},
     "923": {"name":"Pawmot","abilities":["iron-fist","sniper"]},
-    "924": {"name":"Tandemaus","abilities":["ojo-de-loca","pickup"]},
+    "924": {"name":"Tandemaus","abilities":["technician","ojo-de-loca","pickup"]},
     "925": {"name":"Maushold","abilities":["ojo-de-loca","pickup"]},
     "926": {"name":"Fidough","abilities":["pressure-strike","sniper"]},
     "927": {"name":"Dachsbun","abilities":["natural-protector","sturdy"]},

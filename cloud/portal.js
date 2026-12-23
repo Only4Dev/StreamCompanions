@@ -1,11 +1,18 @@
+import {rosterGuard} from './battle-roster.js'
+import {equipped as equippedMedals} from '../ui/badge-rules.js'
+import { ornamentPage } from './ornament-page.js'
+import {medalPage,medalSlots} from './medals.js'
+import { gymPage } from './gym-page.js'
+import { leaderboard, trainerPage, trainerStyles, trainerWiki } from './trainer-page.js'
 import { describeMove } from './move-description.js'
 import { adminPortal } from './admin.js'
-import { expireShopOrders } from './shop-queue.js'
+import { expireShopOrders, dispatched } from './shop-queue.js'
 import { wakeDevice } from './encounter-events.js'
 import { deviceAvailable, receiptAudience, shopReceiptChannel } from './encounter-events.js'
-import { encounterPokemon, enqueueWebGame, webActionLock, webGameAccess, webGameStatus, webGameViewer } from './web-game.js'
+import { pendingMs as actionPendingMs, encounterPokemon, enqueueWebGame, webActionLock, webGameAccess, webGameStatus, webGameViewer } from './web-game.js'
 import learnsetData from '../ui/learnsets.json' with { type: 'json' }
 import moveCatalog from '../ui/moves.json' with { type: 'json' }
+import { variants, selectedVariant, hiddenSpecies, slotVariant, slotOptions, pinnedForm } from '../ui/variant-data.js'
 import { normalizeTraining, trainingKey, trainingRules } from '../ui/training.js'
 import { eggPool } from '../ui/egg-rules.js'
 import statusMoves from '../ui/statusmoves.json' with { type: 'json' }
@@ -16,6 +23,7 @@ import { encounterRarities } from '../ui/species-rules.js'
 import { abilitiesData, abilityDetails, activeAbility } from '../ui/abilities.js'
 import { readAbilityRoster } from './ability-roster.js'
 import { botCopy } from '../ui/bot-copy.js'
+import {welcome} from './welcome.js'
 import { helpPage } from './help.js'
 import { aboutCopy, projectLinks } from '../ui/about.js'
 import appPackage from '../package.json' with { type: 'json' }
@@ -40,9 +48,9 @@ import { hatchDialog } from '../ui/hatch-ui.js'
 import { ancestralFragmentCost, learnedTmMoves, tmLearn, tmOptions } from '../ui/tm.js'
 import { familyDnaCount, familyRoot, maxDnaBoosters, sharesRegionalBase } from '../ui/evolution.js'
 import { regionalSpecies } from '../ui/regional-species.js'
-import { creatureMoves, dexEntries, parseLoadout, speciesName, teamSlotEquipment, validMoveset } from './movesets.js'
+import { activeSlots, teamBook, presets, creatureMoves, dexEntries, parseLoadout, speciesName, teamSlotEquipment, validMoveset } from './movesets.js'
 import { portalControlStyles, portalControls } from './portal-controls.js'
-import { portalStyles, dexStyles, providerStyles, languageStyles, helpStyles, darkStyles, mobileStyles, liveReactionStyles, sharedBackgroundStyles } from './portal-style.js'
+import { navigationStyles, portalStyles, dexStyles, providerStyles, languageStyles, helpStyles, darkStyles, mobileStyles, liveReactionStyles, sharedBackgroundStyles } from './portal-style.js'
 import { level, maxLevel, ultimateLevel } from '../ui/levels.js'
 import { arenaShopItems, heldItems, itemEffect } from '../ui/held-items.js'
 import { featuredShopItems, legendaryEggChance, maxShopQuantity, shopIconUrl, shopItems, stackableKeyItems, validShopQuantity } from '../ui/shop.js'
@@ -50,23 +58,43 @@ import { activeMegaBalance, canCraftMega, megaBracelet, megaForms, megaName, meg
 
 function communityHeader(language, viewer, communityName) {
   const en = language === 'en'
-  return '<div class="toolbar"><div><p class="meta">Viewer · ' + escape(viewer || 'Viewer') + '</p><h1>' +
-    (en ? 'Your album' : 'Tu álbum') + '</h1></div><div class="album-actions">' +
+  return '<div class="toolbar album-head"><div><p class="meta">Viewer · ' + escape(viewer || 'Viewer') + '</p><h1>' +
+    (en ? 'Your album' : 'Tu álbum') + '</h1></div><details class="album-menu"><summary>' + (en?'Account':'Cuenta') + '</summary><div class="album-actions">' +
     '<a class="button" href="/?account=1">' + (en ? 'Linked accounts' : 'Cuentas vinculadas') + '</a>' +
     '<a class="button" href="/">' + (en ? 'Switch streamer' : 'Cambiar streamer') + '</a>' +
     '<form class="logout" method="post" action="/auth/logout"><button>' + (en ? 'Sign out' : 'Cerrar sesión') +
-    '</button></form></div></div><p class="meta community-label">' + (en ? 'Community · ' : 'Comunidad · ') +
+    '</button></form></div></details></div><p class="meta community-label">' + (en ? 'Community · ' : 'Comunidad · ') +
     escape(communityName) + '</p>'
 }
 
-function communityTabs(community, language, current, region = 'kanto') {
+function communityTabs(community, language, current, region = 'kanto', economy = false, shopSection='shop', nested=false) {
   const en = language === 'en'
   const tabs = [['dex', 'Pokédex'], ['inventory', en ? 'Inventory' : 'Inventario'], ['shop', en ? 'Shop' : 'Tienda'],
     ['team', en ? 'Battle team' : 'Equipo'], ['craft', en ? 'Craft' : 'Fabricar'], ['live', en ? 'Play on the web' : 'Jugar en web'],
-    ['overview', en ? 'Overview' : 'Resumen'], ['wiki', 'Wiki']]
-  return '<nav class="tabs community-tabs" aria-label="' + (en ? 'Community' : 'Comunidad') + '">' + tabs.map(([tab, label]) =>
+    ['overview', en ? 'Overview' : 'Resumen'], ['achievements', en ? 'Achievements' : 'Logros'], ['wiki', 'Wiki']]
+  const sections={
+    achievements:[['achievements',en?'Trainer card':'Tarjeta de entrenador'],['ranking',en?'Ranking':'Clasificación'],['goals',en?'Achievements':'Logros'],['medals',en?'Badges':'Medallas']],
+    inventory:[['inventory',en?'Items':'Objetos'],['wardrobe',en?'Ornaments':'Ornamentos'],['craft',en?'Craft':'Fabricar']],
+    shop:[['shop',en?'Items':'Objetos'],['ornaments',en?'Ornaments':'Ornamentos']],
+    live:[['live',en?'Stream':'Directo'],['gyms',en?'Gyms':'Gimnasios']]
+  }
+  if(economy){
+    tabs.splice(6,2,['achievements',en?'Progress':'Progreso'])
+    tabs.splice(4,1)
+    const selected=shopSection==='shop'?current:shopSection
+    current=Object.keys(sections).find(key=>sections[key].some(([tab])=>tab===selected))??current
+    shopSection=selected
+  }
+  const nav = '<nav class="tabs community-tabs" aria-label="' + (en ? 'Community' : 'Comunidad') + '">' + tabs.map(([tab, label]) =>
     '<a href="/?' + escape(new URLSearchParams({ community, tab, region })) + '"' + (current === tab ? ' aria-current="page"' : '') +
     '>' + label + '</a>').join('') + '</nav>'
+  if(!economy||!sections[current])return nav
+  const title=tabs.find(t=>t[0]===current)[1]
+  const local='<nav class="section-links" data-section="'+current+'" aria-label="'+title+'">'+
+    sections[current].map(([tab,label])=>
+      '<a href="/?'+escape(new URLSearchParams({community,tab,region}))+'"'+(tab===shopSection?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>'
+  if(current==='inventory'&&shopSection==='inventory')return nested?local:nav
+  return nav+'<section class="section-head"><h2>'+title+'</h2>'+local+'</section>'
 }
 
 function encounterSprite(id, shiny) {
@@ -94,11 +122,39 @@ const categoryTabs = (en, items) => '<div class="portal-tabs" role="tablist" dat
   itemGroups(en).split('|').map(entry => entry.split(':')).filter(([id]) => items.some(item => itemGroup(item) === id))
     .map(([id, label], index) => '<button type="button" role="tab" data-filter="' + id + '" aria-selected="' + (index === 0) + '">' + label + '</button>').join('') +
   '</div>'
-function pokemonOption(name, sprite, selected = false, xp) {
-  const id = dexByName.get(name.replace(/ ✦$/, ''))
-  return '<option value="' + escape(name) + '" data-species="' + (id ?? 0) + '" data-sprite="' + escape(sprite ?? (id ? encounterSprite(id, name.endsWith(' ✦')) : '')) +
-    '" data-portrait-fallback="' + portraitPath(id, false) + '" data-portrait="' + portraitPath(id, name.endsWith(' ✦')) + '" data-group="' + (id ? dexBattleRoles(id, tmOptions(id)).join(' ') : '') + '"' +
-    (xp === undefined ? '' : ' data-level="' + level(xp) + '"') + (selected ? ' selected' : '') + '>' + escape(name) + '</option>'
+function formFace(id,code,shiny=false){
+  return '/assets/portal-static-v4/faces/'+id+'-alt'+code+(shiny?'-s':'')+'.png'
+}
+function formPanel(id,t,community,platform,en){
+  const group=variants[id]
+  if((!group&&![201,351].includes(Number(id)))||!platform)return ''
+  const selected=selectedVariant(t,id)
+  const options=group?[{code:0,label:en?'Base form':'Forma base'},...group.forms]:null
+  const unown=Number(id)===201
+  const letters=t?.letters||'A'
+  const choices=group?options.map(f=>f.label+(f.types?' · '+f.types.join('/'):' ')):unown?[...letters]:en?['Automatic','Sunny','Rainy','Snowy']:['Automática','Soleada','Lluviosa','Nevada']
+  const values=group?options.map(f=>id+'-'+f.code):unown?choices:['auto','sun','rain','hail']
+  const op=group?'variant':unown?'letter':'forecast'
+  const hint=group?(selected?.training?(en?'Independent vitamins':'Vitaminas independientes'):(en?'Uses base training':'Usa el entrenamiento base'))+
+    (selected?' · '+selected.label:''):unown?[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ!?'].map(l=>letters.includes(l)?l:'·').join(' '):en?'Applies to both variants. Fixed weather lasts until defeat, then fades in 9 s.':'Se aplica a ambas variantes. El clima fijo se mantiene hasta la derrota y dura 9 s más.'
+  return `<form class="toolbar" data-weather method="post" action="/live/action?${escape(new URLSearchParams({community,platform}))}">
+    <input type="hidden" name="action" value="trainer"><input type="hidden" name="id" value="${crypto.randomUUID()}">
+    <label>${group?(en?'Form':'Forma'):unown?'Unown · '+letters.length+'/28':'Forecast'} <select name="order">${values.map((v,i)=>`<option value="!tp1 ${Number(t?.revision)||0} ${op} ${v}" ${v===(group?id+'-'+(selected?.code??0):t?.[op])?'selected':''}>${choices[i]}</option>`).join('')}</select></label>
+    <button>${en?'Save form':'Guardar forma'}</button><span role="status"></span>
+    <small>${hint}</small>
+    </form><script type="module" src="/assets/portal-static-v4/trainer-title.js"></script>`
+}
+
+function pokemonOption(name, sprite, selected = false, xp, avatar=false,trainer) {
+  const [base,variant]=avatar?name.split(' · '):[name]
+  const id = dexByName.get(base.replace(/ ✦$/, ''))
+  const secret=hiddenSpecies.find(s=>s.name===base?.replace(/ ✦$/,''))
+  const choice=selectedVariant(trainer,id)
+  const alt=secret??choice
+  const face=shiny=>alt?formFace(id,alt.code,shiny):avatar?'/assets/portal-static-v4/faces/'+id+(shiny?'-s':'')+(variant&&/^[a-z]+$/.test(variant)?'-'+variant:'')+'.png':portraitPath(id,shiny)
+  return '<option value="' + escape(name) + '" data-species="' + (id ?? 0) + '" data-sprite="' + escape(avatar||alt?face(base.endsWith(' ✦')):sprite ?? (id ? encounterSprite(id, name.endsWith(' ✦')) : '')) +
+    '" data-portrait-fallback="' + face(false) + '" data-portrait="' + face(base.endsWith(' ✦')) + '" data-group="' + (id ? dexBattleRoles(id, tmOptions(id)).join(' ') : '') + '"' +
+    (xp === undefined ? '' : ' data-level="' + level(xp) + '"') + (selected ? ' selected' : '') + '>' + escape(name+(choice?' · '+choice.label:'')) + '</option>'
 }
 
 const rarityLabels = {
@@ -206,15 +262,30 @@ function connect() {
   events.pathname = '/live/events';
   events.protocol = events.protocol === 'https:' ? 'wss:' : 'ws:';
   events.searchParams.delete('game');
-  socket = new WebSocket(events);
+  events.searchParams.delete('initial');
+  const initial = !endpoint.searchParams.has('game') && !submitting;
+  if (initial) events.searchParams.set('initial', '1');
+  const connection = socket = new WebSocket(events);
+  const atOpen = version, encounterAtOpen = encounterVersion;
+  let waiting = initial;
   socket.addEventListener('open', () => {
-    if (!submitting) schedule(0);
+    if (connection !== socket || submitting || atOpen !== version) return;
+    schedule(initial ? 3000 : 0);
   });
   socket.addEventListener('message', event => {
+    if (connection !== socket) return;
     const state = JSON.parse(event.data);
+    if (state.type === 'initial-state') {
+      if (waiting && atOpen === version && !submitting && !document.hidden) {
+        clearTimeout(timer);
+        void refresh(state.state, encounterAtOpen);
+      }
+      waiting = false;
+      return;
+    }
     if (state.type === 'web-receipt') {
       if (submitting) earlyReceipts.add(state.id);
-      else if (endpoint.searchParams.get('game') === state.id || locked) schedule(0);
+      else if (waiting || endpoint.searchParams.get('game') === state.id || locked) { waiting = false; schedule(0); }
       return;
     }
     encounterVersion++;
@@ -281,21 +352,23 @@ root.addEventListener('submit', async event => {
     else schedule(16000);
   }
 });
-async function refresh() {
-  const current = version;
-  const encounterAtRequest = encounterVersion;
+async function refresh(initial, encounterAtRequest = encounterVersion) {
+  const current = ++version;
   try {
     if (document.hidden && !endpoint.searchParams.has('game')) return;
-    const url = new URL(endpoint);
-    const response = await fetch(url, {cache: 'no-store', signal: AbortSignal.timeout(8000)});
-    if (current !== version) return;
-    if (response.status === 401 || response.status === 404) {
-      status.textContent = root.dataset.failed;
-      return;
+    let state = initial;
+    if (!state) {
+      const url = new URL(endpoint);
+      const response = await fetch(url, {cache: 'no-store', signal: AbortSignal.timeout(8000)});
+      if (current !== version) return;
+      if (response.status === 401 || response.status === 404) {
+        status.textContent = root.dataset.failed;
+        return;
+      }
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      state = await response.json();
+      if (current !== version) return;
     }
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    const state = await response.json();
-    if (current !== version) return;
     if (encounterAtRequest === encounterVersion) renderEncounter(state);
     if (state.owned && state.species) collection.add(state.species.name + (state.shiny ? ' ✦' : ''));
     for (const input of capture.querySelectorAll('input[name="ball"]')) {
@@ -345,6 +418,7 @@ function webGameState(runtime, row, language, online = Boolean(runtime?.seen_at 
   const pending = Boolean(row && !row.result && row.created_at > Date.now() - 15000)
   const result = row?.result || (row && !pending ? 'expired' : '')
   const messages = {
+    gymLimit: en ? 'No attempts left. Resets at 00:00 UTC.' : 'Agotaste los intentos de hoy. Reinicio a las 00:00 UTC.',
     abilityChanged: en ? 'Active ability changed.' : 'Habilidad activa cambiada.',
     abilityAlreadyActive: en ? 'This ability is already active.' : 'Esta habilidad ya está activa.',
     abilityNoCapsule: en ? 'You need one Ability Capsule.' : 'Necesitas una Cápsula Habilidad.',
@@ -452,7 +526,7 @@ async function renderLiveGame(request, db, url, language, events) {
     (shinyDust ? disabled : ' disabled') + '>' + (en ? 'Use Shiny Dust' : 'Usar Shiny Dust') + '</button></form></section>' +
     '</div>' +
     '<details class="live-activity"><summary>' + (en ? 'Your game activity' : 'Tu actividad de juego') +
-    '</summary><ol data-live-activity></ol></details></section><script type="module" src="/assets/web-game.js?v=22"></script>'
+    '</summary><ol data-live-activity></ol></details></section><script type="module" src="/assets/web-game.js?v=23"></script>'
 
 }
 
@@ -465,6 +539,7 @@ for (const entry of dexEntries) {
 }
 const familyLinks = id => families.get(familyRoot(id)) ?? []
 const dexByName = new Map(dexEntries.map(([id]) => [speciesName(id), id]))
+for(const s of hiddenSpecies)dexByName.set(s.name,s.source)
 function sharedDna(boosters, key) {
   const name = key.replace(/ ✦$/, '')
   const id = dexByName.get(name)
@@ -582,7 +657,7 @@ function renderPage(body, status, language, theme, url, signedIn, winter) {
   headers.append('Set-Cookie', cookie('sc_theme', theme, 31_536_000))
   return new Response(staticPortalUrls('<!doctype html><html' + (winter ? ' data-season="winter"' : '') + ' lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
     '<title>Stream Companions</title>' + (winter ? '<link rel="stylesheet" href="/assets/winter-v3.css">' : '') +
-    '<link rel="stylesheet" href="/assets/portal-v12.css?v=25"><link rel="preload" href="/assets/portal-controls.js?v=14" as="script">' +
+    '<link rel="stylesheet" href="/assets/portal-v13.css"><link rel="preload" href="/assets/portal-controls.js?v=14" as="script">' +
     '<main>' + (signedIn ? '<header class="mast"><span class="mark" aria-hidden="true">✦</span>Stream Companions<nav class="web-language" aria-label="' + (language === 'en' ? 'Portal navigation' : 'Navegación del portal') + '"><a href="/">' +
     (language === 'en' ? 'Home' : 'Inicio') + '</a><a href="/?tab=live">' + (language === 'en' ? 'Live' : 'En directo') + '</a><a href="/?tab=help"' + (url.pathname === '/' && url.searchParams.get('tab') === 'help' ? ' aria-current="page"' : '') + '>' +
     (language === 'en' ? 'How to play' : 'Cómo jugar') + '</a><a href="/?tab=about">' + aboutCopy[language].about + '</a>' + themeLink + languageLinks + '</nav></header>' :
@@ -687,6 +762,12 @@ async function readPortalForm(request, maxBytes) {
   }
 }
 
+// Optimistic concurrency token for the entire preset book, including its active slot.
+async function teamVersion(slots=''){
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(slots))
+  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+}
+
 export async function portal(request, url, env, ctx) {
   function notifyDevice(community, message) {
     const notification = wakeDevice(env.ENCOUNTER_EVENTS, community, message).catch(() => {})
@@ -722,9 +803,10 @@ export async function portal(request, url, env, ctx) {
     'Cache-Control': asset.immutable ? 'public, max-age=31536000, immutable' : 'no-cache',
     'X-Content-Type-Options': 'nosniff'
   } })
-  if (request.method === 'GET' && ['/assets/portal-v1.css', '/assets/portal-v2.css', '/assets/portal-v3.css', '/assets/portal-v4.css', '/assets/portal-v5.css', '/assets/portal-v6.css', '/assets/portal-v7.css', '/assets/portal-v8.css', '/assets/portal-v9.css', '/assets/portal-v10.css', '/assets/portal-v11.css', '/assets/portal-v12.css'].includes(url.pathname)) {
-    return new Response(portalStyles + dexStyles + providerStyles + languageStyles + helpStyles + darkStyles + mobileStyles + liveReactionStyles + portalControlStyles + '.platform-beta{background:#2c5d46;color:#d0ffe1;border-radius:99px;padding:2px 6px}' +
-      (url.pathname === '/assets/portal-v12.css' ? sharedBackgroundStyles : ''), { headers: {
+
+  if (request.method === 'GET' && ['/assets/portal-v1.css', '/assets/portal-v2.css', '/assets/portal-v3.css', '/assets/portal-v4.css', '/assets/portal-v5.css', '/assets/portal-v6.css', '/assets/portal-v7.css', '/assets/portal-v8.css', '/assets/portal-v9.css', '/assets/portal-v10.css', '/assets/portal-v11.css', '/assets/portal-v12.css', '/assets/portal-v13.css'].includes(url.pathname)) {
+    return new Response(portalStyles + trainerStyles + dexStyles + providerStyles + languageStyles + helpStyles + darkStyles + mobileStyles + liveReactionStyles + portalControlStyles + '.platform-beta{background:#2c5d46;color:#d0ffe1;border-radius:99px;padding:2px 6px}' +
+      (url.pathname === '/assets/portal-v13.css' ? sharedBackgroundStyles + navigationStyles : url.pathname === '/assets/portal-v12.css' ? sharedBackgroundStyles : ''), { headers: {
       'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff'
     } })
   }
@@ -777,6 +859,7 @@ export async function portal(request, url, env, ctx) {
             if (Object.hasOwn(roles, current.dataset.dexId)) current.dataset.dexRoles = roles[current.dataset.dexId];
             return current;
           });
+          cards.push(...grid.querySelectorAll('[data-secret-id]'));
           update(desired, false);
           grid.replaceChildren(...cards);
         }).catch(() => {
@@ -826,6 +909,7 @@ export async function portal(request, url, env, ctx) {
       }
       function update(url, push) {
         const current = url.searchParams;
+        if(current.get('region')==='secret'&&!cards.some(c=>c.dataset.secretId))current.set('region','kanto');
         navigation(url);
         if (push) history.pushState(null, '', url);
         else if (location.href !== url.href) history.replaceState(null, '', url);
@@ -838,7 +922,8 @@ export async function portal(request, url, env, ctx) {
         let matches = 0;
         highlight(null);
         for (const card of cards) {
-          const visible = (terms.length ? terms.every(term => card.dataset.dexSearch.includes(term)) : region === 'all' || card.dataset.dexRegion === region) &&
+          const visible = (region==='secret')===Boolean(card.dataset.secretId) &&
+            (terms.length ? terms.every(term => card.dataset.dexSearch.includes(term)) : region === 'all' || card.dataset.dexRegion === region) &&
             (!role || card.dataset.dexRoles.split(' ').includes(role)) &&
             (!current.has('caught') || card.classList.contains('owned')) &&
             (!ranged || (card.dataset.dexLevels || '').split(' ').some(value => Number(value) >= min && Number(value) <= max));
@@ -929,9 +1014,10 @@ export async function portal(request, url, env, ctx) {
       status.searchParams.set('community', query.get('community'));
       if (query.has('purchase')) status.searchParams.set('purchase', query.get('purchase'));
       if (query.has('pokemon')) status.searchParams.set('pokemon', query.get('pokemon'));
-      let refresh, expiryTimer, reconnectTimer, socket;
+      let refresh, expiryTimer, reconnectTimer, recoveryTimer, socket;
       const stopWatching = () => {
         clearTimeout(expiryTimer);
+        clearTimeout(recoveryTimer);
         clearTimeout(reconnectTimer);
         const previous = socket;
         socket = undefined;
@@ -941,13 +1027,31 @@ export async function portal(request, url, env, ctx) {
         if (socket || document.hidden || !status.searchParams.has('purchase')) return;
         const endpoint = new URL('/shop/events', location.origin);
         endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:';
-        endpoint.searchParams.set('community', status.searchParams.get('community'));
+        endpoint.search = status.search;
+        endpoint.searchParams.set('initial', '1');
+        let waiting = true;
         const connection = socket = new WebSocket(endpoint);
-        connection.addEventListener('open', () => { if (socket === connection) void refresh(); });
+        connection.addEventListener('open', () => {
+          if (socket !== connection) return;
+          recoveryTimer = setTimeout(() => {
+            waiting = false;
+            if (socket === connection) void refresh();
+          }, 3000);
+        });
         connection.addEventListener('message', event => {
           const message = JSON.parse(event.data);
+          if (socket === connection && waiting && message.type === 'initial-state') {
+            waiting = false;
+            clearTimeout(recoveryTimer);
+            void refresh(message.state);
+            return;
+          }
           if (socket === connection && (message.type === 'progress-updated' ||
-              message.type === 'shop-receipt' && message.id === status.searchParams.get('purchase'))) void refresh();
+              message.type === 'shop-receipt' && message.id === status.searchParams.get('purchase'))) {
+            waiting = false;
+            clearTimeout(recoveryTimer);
+            void refresh();
+          }
         });
         connection.addEventListener('close', () => {
           if (socket !== connection) return;
@@ -1059,16 +1163,19 @@ export async function portal(request, url, env, ctx) {
         const dnaCount = document.querySelector('[data-shop-dna-count]');
         let balance = wallet ? Number(wallet.dataset.shopWallet) : null;
         let refreshGeneration = 0;
-        refresh = async function () {
+        refresh = async function (initial) {
           if (!status.searchParams.has('purchase')) return;
           const generation = ++refreshGeneration;
           try {
             if (document.hidden) return;
             const purchase = status.searchParams.get('purchase');
-            const response = await fetch(status, {cache: 'no-store'});
-            if (response.status === 401 || response.status === 404) return;
-            if (!response.ok) throw new Error('HTTP ' + response.status);
-            const state = await response.json();
+            let state = initial;
+            if (!state) {
+              const response = await fetch(status, {cache: 'no-store'});
+              if (response.status === 401 || response.status === 404) return;
+              if (!response.ok) throw new Error('HTTP ' + response.status);
+              state = await response.json();
+            }
             if (generation !== refreshGeneration || purchase !== status.searchParams.get('purchase')) return;
             clearTimeout(expiryTimer);
             if (state.pending && state.expiresAt > Date.now()) expiryTimer = setTimeout(refresh, state.expiresAt - Date.now() + 250);
@@ -1132,10 +1239,36 @@ export async function portal(request, url, env, ctx) {
     return new Response(moveFilterScript + `const form = document.querySelector('.moveset-form');
       const choices = [...form.querySelectorAll('input[name=move]')];
       const save = form.querySelector('[data-save-moves]');
+      const status = form.querySelector('[data-move-status]');
+      let saving=false,revision=0;
+      if(status&&save){
+        const en=document.documentElement.lang.startsWith('en');
+        const pending=en?'Unsaved moves.':'Movimientos sin guardar.';
+        form.addEventListener('change',()=>{revision++;status.textContent=pending});
+        form.addEventListener('submit',async event=>{
+          event.preventDefault();
+          if(saving||save.disabled)return;
+          const current=revision;
+          saving=true;
+          update();
+          status.textContent=en?'Saving…':'Guardando…';
+          try{
+            const response=await fetch(form.action,{method:'POST',body:new URLSearchParams(new FormData(form)),
+              headers:{Accept:'application/json'},signal:AbortSignal.timeout(8000)});
+            if(response.status===409){
+              status.textContent=en?'Not saved. Retry after the battle.':'Sin guardar. Reintenta al terminar el combate.';
+            }else if(response.status===204){
+              status.textContent=current!==revision?pending:(en?'Moves saved.':'Ataques guardados.');
+            }else throw Error('Moves');
+          }catch{
+            status.textContent=en?'Save not confirmed. Check your connection and retry.':'Guardado sin confirmar. Revisa tu conexión y reintenta.';
+          }finally{saving=false;update()}
+        });
+      }
       function update() {
         const selected = choices.filter(choice => choice.checked).length;
         for (const choice of choices) choice.disabled = selected >= 4 && !choice.checked;
-        save.disabled = selected === 0;
+        if(save)save.disabled = saving || selected === 0;
         form.querySelector('output').textContent = selected + ' / 4';
       }
       form.addEventListener('change', update);
@@ -1336,6 +1469,7 @@ function refreshTeamSave() {
   else if (teamStatus.textContent === teamStatus.dataset.waiting) teamStatus.textContent = '';
 }
 const catalog = document.querySelector('#team-pokemon-catalog');
+const teamForms=JSON.parse(catalog?.dataset.forms||'{}');
 if (catalog) for (const select of document.querySelectorAll('[data-team-card] select[data-picker="pokemon"]')) {
   const selected = select.value;
   select.length = 1;
@@ -1369,7 +1503,11 @@ teamForm?.addEventListener('submit', async event => {
     const response = await fetch(teamForm.action, {
       method: 'POST', headers: { Accept: 'application/json' }, body, signal: AbortSignal.timeout(8000)
     });
-    const { result } = await response.json();
+    const { result,version } = await response.json();
+    if(result==='saved'&&body.has('preset')){
+      if(version&&teamForm.elements.teamVersion)teamForm.elements.teamVersion.value=version;
+      for(const a of document.querySelectorAll('[data-presets] a'))a.textContent=a.textContent.replace(' ✓','')+(a.getAttribute('aria-current')?' ✓':'');
+    }
     teamStatus.textContent = result === 'saved' && revision !== draftRevision
       ? teamStatus.dataset.pending : teamStatus.dataset[result] ?? teamStatus.dataset.failed;
   } catch {
@@ -1388,11 +1526,25 @@ for (const [index, card] of panels.entries()) {
   const equipment = card.querySelector('[data-team-equipment]');
   const editor = card.querySelector('[data-team-moves]');
   const behaviour = card.querySelector('[data-team-behaviour]');
+  const picker=card.querySelector('[data-slot-form]');
+  function forms(saved){
+    if(!picker)return;
+    const group=teamForms[select.selectedOptions[0]?.dataset.species];
+    picker.replaceChildren();
+    picker.disabled=!group;
+    picker.parentElement.hidden=!group;
+    if(!group)return;
+    for(const o of group.choices)picker.add(new Option(o.label,o.value));
+    picker.value=saved==null||saved===''?group.initial:saved;
+    if(picker.selectedIndex<0)picker.selectedIndex=0;
+  }
+  forms(picker?.dataset.saved);
+  const key=()=>select.value+'|'+(picker?.value||'');
   const drafts = new Map();
   const loadout = JSON.parse(card.dataset.loadout);
-  if (loadout) drafts.set(select.value, loadout);
+  if (loadout) drafts.set(key(), loadout);
   teamForm.addEventListener('formdata', event => {
-    const draft = drafts.get(select.value);
+    const draft = drafts.get(key());
     if (!draft) return;
     event.formData.set('movesEdited' + index, '1');
     for (const move of draft.moves) event.formData.append('move' + index, move);
@@ -1420,13 +1572,14 @@ for (const [index, card] of panels.entries()) {
     refreshTeamSave();
     const url = new URL('/', location.origin);
     url.search = new URLSearchParams({community: card.dataset.community, pokemon, roles: '1'});
+    if(picker?.value)url.searchParams.set('form',picker.value);
     try {
       const response = await fetch(url, {signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)])});
       if (!response.ok) throw Error('Roles unavailable');
       const { roles } = await response.json();
       if (!request.signal.aborted) {
-        checkedRoles = pokemon;
-        show(drafts.has(pokemon) ? Array.from(behaviour.options, option => option.value) : roles);
+        checkedRoles = key();
+        show(drafts.has(key()) ? Array.from(behaviour.options, option => option.value) : roles);
       }
     } catch {
       // Keep the selected role on a network error. The POST validates it against the saved attacks.
@@ -1446,6 +1599,7 @@ for (const [index, card] of panels.entries()) {
     const request = editorRequest = new AbortController();
     const url = new URL('/', location.origin);
     url.search = new URLSearchParams({community: card.dataset.community, pokemon, from: 'team'});
+    if(picker?.value)url.searchParams.set('form',picker.value);
     editor.textContent = editor.dataset.loading;
     try {
       const response = await fetch(url, {signal: AbortSignal.any([request.signal, AbortSignal.timeout(8000)])});
@@ -1456,7 +1610,7 @@ for (const [index, card] of panels.entries()) {
       if (request.signal.aborted || select.value !== pokemon) return;
       const tmForms = html.querySelector('[data-tm-forms]');
       const inputs = Array.from(form.querySelectorAll('input[name="move"]'));
-      const draft = drafts.get(pokemon);
+      const draft = drafts.get(key());
       if (draft) {
         for (const input of inputs) input.checked = draft.moves.includes(input.value);
         form.querySelector('.move-options').dataset.activeMoves = draft.moves.join(' ');
@@ -1472,7 +1626,7 @@ for (const [index, card] of panels.entries()) {
       form.addEventListener('change', () => {
         updateMoves();
         const fields = new FormData(form);
-        drafts.set(pokemon, { moves: fields.getAll('move'), ultimate: fields.get('ultimate') });
+        drafts.set(key(), { moves: fields.getAll('move'), ultimate: fields.get('ultimate') });
         for (const option of behaviour.options) option.disabled = false;
       });
       updateMoves();
@@ -1487,10 +1641,12 @@ for (const [index, card] of panels.entries()) {
   function update(refreshRoles = true) {
     const option = select.selectedOptions[0];
     const src = option?.dataset.sprite;
+    const code=option?.dataset.species==='201'?'ABCDEFGHIJKLMNOPQRSTUVWXYZ!?'.indexOf(picker?.value):Number(picker?.value);
+    const face=code>0?'/assets/portal-static-v4/faces/'+option.dataset.species+'-alt'+code+(option.value.endsWith(' ✦')?'-s':'')+'.png':null;
     portrait.hidden = !src;
     details.hidden = !src;
     empty.hidden = Boolean(src);
-    if (src) { portrait.src = src; portrait.alt = option.value; }
+    if (src) { portrait.src = face||src; portrait.alt = option.value; }
     else { portrait.removeAttribute('src'); portrait.alt = ''; }
     for (const item of equipment.options) {
       item.disabled = Boolean(item.dataset.requiresSpecies && item.dataset.requiresSpecies !== option?.dataset.species);
@@ -1508,7 +1664,9 @@ for (const [index, card] of panels.entries()) {
     if (src) itemArt.src = src; else itemArt.removeAttribute('src');
   }
   equipment.addEventListener('change', showItem);
-  select.addEventListener('change', () => {
+  select.addEventListener('change',()=>{forms();resetSlot()});
+  picker?.addEventListener('change',resetSlot);
+  function resetSlot(){
     editorRequest?.abort();
     editorRequest = undefined;
     details.open = false;
@@ -1516,9 +1674,9 @@ for (const [index, card] of panels.entries()) {
     loaded = undefined;
     behaviour.value = 'auto';
     update();
-  });
+  }
   card.addEventListener('team-slot-open', () => {
-    if (checkedRoles !== select.value && behaviour.getAttribute('aria-busy') !== 'true') void updateRoles();
+    if (checkedRoles !== key() && behaviour.getAttribute('aria-busy') !== 'true') void updateRoles();
   });
   if (card.hidden) {
     for (const option of behaviour.options) option.disabled = option.value !== 'auto' && !option.selected;
@@ -1565,8 +1723,8 @@ for (const [index, card] of panels.entries()) {
       applyWinter(until)
       communityName = name ?? community
     })
-    return page(communityHeader(language, identity.login, communityName) + communityTabs(community, language, 'wiki', region) +
-      withBattleData(rules, () => renderMovesWiki(url, language, escape)))
+    return page(communityHeader(language, identity.login, communityName) + communityTabs(community, language, 'wiki', region,env.SC_TRAINER_DEV==='1') +
+      (env.SC_TRAINER_DEV==='1'?trainerWiki(language==='en'):'')+withBattleData(rules, () => renderMovesWiki(url, language, escape)))
   }
   if (request.method === 'GET' && url.pathname === '/' && url.searchParams.get('tab') === 'live') {
     if (!identity) return redirect('/', [])
@@ -1624,7 +1782,7 @@ for (const [index, card] of panels.entries()) {
       (community ? '' : '<ul class="community-list live-communities">' + cards + '</ul>') + '</section>'
     const game = channels.some(channel => channel.provider === platform) && !tikTokSelected
       ? await renderLiveGame(request, env.DB, url, language, env.ENCOUNTER_EVENTS) : ''
-    return page((community ? communityHeader(language, identity.login, selectedStream?.community_name ?? community) + communityTabs(community, language, 'live', url.searchParams.get('region') ?? 'kanto') : '') +
+    return page((community ? communityHeader(language, identity.login, selectedStream?.community_name ?? community) + communityTabs(community, language, 'live', url.searchParams.get('region') ?? 'kanto',env.SC_TRAINER_DEV==='1') : '') +
       (game ? '<div class="live-layout">' + watch + game + '</div>' : watch) )
   }
   if (request.method === 'GET' && ['/privacy', '/terms'].includes(url.pathname)) {
@@ -1641,7 +1799,7 @@ for (const [index, card] of panels.entries()) {
   if (request.method === 'GET' && url.pathname === '/' && url.searchParams.get('tab') === 'help') {
     const nav = '<nav class="tabs help-public-nav"><a href="/">' + (language === 'en' ? 'Back to portal' : 'Volver al portal') +
       '</a><a href="/?tab=help&amp;lang=es" lang="es">ES</a><a href="/?tab=help&amp;lang=en" lang="en">EN</a></nav>'
-    return page(helpPage(language, nav))
+    return page(helpPage(language, nav,env.SC_TRAINER_DEV==='1'))
   }
   const route = url.pathname.match(/^\/auth\/(twitch|kick|tiktok)(?:\/(callback|link))?$/)
   if (url.pathname === '/admin') return adminPortal(request, url, env.DB, identity, language === 'en', escape, page, notifyDevice)
@@ -1666,47 +1824,8 @@ for (const [index, card] of panels.entries()) {
   }
 
   if (request.method === 'GET' && url.pathname === '/shop/status') {
-    const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } })
-    if (!identity) return json({ error: 'authentication required' }, 401)
-    const community = url.searchParams.get('community')
-    const viewer = await env.DB.prepare(
-      'SELECT p.payload, s.seen_at, s.event_presence, s.supports_quantity, s.supports_dna, s.prices, o.id AS order_id, o.result, o.hatch, o.created_at, o.dispatched_at FROM account_identities i CROSS JOIN viewer_public_progress p ON p.viewer_id = i.viewer_id ' +
-      'LEFT JOIN shop_online s ON s.community_id = p.community_id ' +
-      'LEFT JOIN shop_orders o ON o.community_id = p.community_id AND o.viewer_id = p.viewer_id AND o.id = COALESCE(?, (SELECT pending.id FROM account_identities owner CROSS JOIN shop_orders pending ON owner.viewer_id = pending.viewer_id WHERE owner.account_id = i.account_id AND owner.detached_at IS NULL AND pending.community_id = p.community_id AND pending.result IS NULL ORDER BY pending.created_at LIMIT 1)) ' +
-      'WHERE i.account_id = ? AND i.detached_at IS NULL AND p.community_id = ? ORDER BY o.id IS NOT NULL DESC, (p.viewer_id LIKE \'twitch:%\') DESC, p.updated_at DESC, p.viewer_id LIMIT 1'
-    ).bind(url.searchParams.get('purchase'), identity.account_id, community).first()
-    if (!viewer) return json({ error: 'community not found' }, 404)
-    if (viewer.order_id && viewer.result === null && viewer.created_at <= Date.now() - 120_000 &&
-        (!viewer.dispatched_at || viewer.dispatched_at <= Date.now() - 600_000)) {
-      await expireShopOrders(env.DB, community, Date.now(), viewer.order_id).run()
-      const row = await env.DB.prepare('SELECT result, hatch FROM shop_orders WHERE id = ? AND community_id = ?').bind(viewer.order_id, community).first()
-      if (row) Object.assign(viewer, row)
-    }
-    const pending = Boolean(viewer.order_id && viewer.result === null)
-    const expiresAt = pending ? Math.max(viewer.created_at + 120000, (viewer.dispatched_at ?? 0) + 600000) : null
-    const online = await deviceAvailable(env.ENCOUNTER_EVENTS, community, viewer, 70_000)
-    const { pokeDollars: balance = 0, balls = {}, heldItems = [], megaBracelet: ownsMegaBracelet = false, dnaBoosters = {}, collection = {}, luckyBall: luckyInventory } = JSON.parse(viewer.payload)
-    const species = url.searchParams.get('pokemon')
-    const dnaCount = species && Object.hasOwn(collection, species) ? sharedDna(dnaBoosters, species) : undefined
-    const messages = {
-      expired: language === 'en' ? 'The order expired before processing. You can retry.' : 'El pedido caducó antes de procesarse. Puedes volver a comprar.',
-      review: language === 'en' ? 'The app did not confirm the order. Check your inventory and balance.' : 'La app no confirmó el pedido. Revisa tu inventario y saldo.',
-      purchased: language === 'en' ? 'Purchase complete.' : 'Compra realizada.',
-      owned: language === 'en' ? 'Already owned.' : 'Ya tienes ese objeto.',
-      funds: language === 'en' ? 'Not enough Pokédollars.' : 'No tienes suficientes Pokédólares.',
-      repriced: language === 'en' ? 'The price changed.' : 'El precio cambió.',
-      battleLocked: botCopy[language].battleLocked,
-      maxed: language === 'en' ? 'That Pokémon is at the DNA limit.' : 'Ese Pokémon ya alcanzó el máximo de DNA.',
-      unavailable: language === 'en' ? 'Purchase could not be completed.' : 'No se pudo completar la compra.'
-    }
-    const message = pending && !online
-      ? (language === 'en' ? 'Streamer app disconnected. Order still pending.' : 'App del streamer desconectada. El pedido sigue pendiente.')
-      : (viewer.result && messages[viewer.result]) || ''
-    const prices = viewer.prices ? JSON.parse(viewer.prices) : {}
-    const master = Object.hasOwn(prices, 'master-ball')
-    const featured = featuredShopItems.filter(id => Object.hasOwn(prices, id))
-    const hatch = viewer.hatch ? JSON.parse(viewer.hatch) : null
-    return json({ balance, balls, heldItems: ownsMegaBracelet ? [...heldItems, megaBracelet] : heldItems, pending, ...(expiresAt ? { expiresAt } : {}), online, ...(master ? { master: true } : {}), ...(featured.length ? { featured } : {}), ...(hatch?.spins ? { luckyBall: hatch } : hatch ? { hatch } : {}), ...(luckyInventory ? { luckyInventory: { eggs: luckyInventory.eggs, credits: luckyInventory.credits } } : {}), bulk: Boolean(viewer.supports_quantity), ...(viewer.supports_quantity >= 3 ? { keyBulk: true } : {}), ...(viewer.supports_quantity >= 2 ? { eggBulk: true } : {}), dnaCount, ...(dnaCount !== undefined ? { dna: viewer.supports_dna >= 3 } : {}), message })
+    return shopStatus(env, identity, url, language)
+
   }
 
   if (url.pathname === '/live/events' || url.pathname === '/shop/events') {
@@ -1717,8 +1836,20 @@ for (const [index, card] of panels.entries()) {
     const platform = url.pathname === '/shop/events' ? 'twitch' : url.searchParams.get('platform')
     if (!await webGameAccess(env.DB, identity.account_id, community, platform)) return new Response(null, { status: 404 })
     const channel = url.pathname === '/shop/events' ? shopReceiptChannel(community) : community
+    const headers = { Upgrade: 'websocket', 'X-Receipt-Audience': receiptAudience(identity.account_id) }
+    if (url.searchParams.get('initial') === '1') {
+      const initial = new URL('https://events.internal' + url.pathname)
+      initial.searchParams.set('community', community)
+      initial.searchParams.set('platform', platform)
+      initial.searchParams.set('lang', language)
+      for (const key of ['purchase', 'pokemon']) {
+        const value = url.searchParams.get(key)
+        if (value && value.length <= 128) initial.searchParams.set(key, value)
+      }
+      headers['X-Initial-State'] = initial.href
+    }
     return env.ENCOUNTER_EVENTS ? env.ENCOUNTER_EVENTS.getByName(channel).fetch('https://events.internal/viewer', {
-      headers: { Upgrade: 'websocket', 'X-Receipt-Audience': receiptAudience(identity.account_id) }
+      headers
     }) : new Response(null, { status: 503 })
   }
 
@@ -1733,13 +1864,14 @@ for (const [index, card] of panels.entries()) {
         form = await readPortalForm(request, 2048)
         if (!form) return new Response(null, { status: 413 })
       } catch { return new Response(null, { status: 400 }) }
-      const result = await enqueueWebGame(env.DB, identity.account_id, community, platform, form, notifyDevice, env.ENCOUNTER_EVENTS)
+      const result = await enqueueWebGame(env.DB, identity.account_id, community, platform, form, notifyDevice, env.ENCOUNTER_EVENTS, env.SC_TRAINER_DEV === '1')
       if (!result) return new Response(null, { status: 400 })
       if (request.headers.get('Accept') === 'application/json') {
         const id = /^[a-f0-9-]{36}$/.test(result) ? result : null
         const state = webGameState(null, id ? { created_at: Date.now() } : { result }, language)
         return Response.json({ id, message: state.message, ...(state.result ? { result: state.result } : {}) }, { headers: { 'Cache-Control': 'private, no-store' } })
       }
+      if (form.get('action') === 'trainer') return redirect('/?' + new URLSearchParams({community,tab:'ornaments',receipt:result}),[])
       if (form.get('action') === 'train') return redirect('/?' + new URLSearchParams({ community, pokemon: form.get('pokemon'), training: result }), [])
       if (form.get('action') === 'learnTm') return redirect('/?' + new URLSearchParams({ community, pokemon: form.get('pokemon'), tm: result }), [])
       if (form.get('action') === 'changeAbility') return redirect('/?' + new URLSearchParams({ community, pokemon: form.get('pokemon'), ability: result }), [])
@@ -1747,30 +1879,12 @@ for (const [index, card] of panels.entries()) {
     }
     if (request.method !== 'GET' || url.pathname !== '/live/status') return new Response(null, { status: 405 })
     const row = await webGameStatus(env.DB, identity.account_id, community, url.searchParams.get('game'))
-    const viewer = await webGameViewer(env.DB, identity.account_id, community, platform)
-    if (!viewer) return new Response(null, { status: 404 })
-    const runtime = await env.DB.prepare('SELECT * FROM web_game_runtime WHERE community_id = ?').bind(community).first()
-    const progress = JSON.parse(viewer.payload)
-    const trainingPokemon = url.searchParams.get('trainingPokemon')
-    if (trainingPokemon && row?.result === 'trainingUpdated' && Object.hasOwn(progress.collection, trainingPokemon)) {
-      const id = dexByName.get(trainingPokemon.replace(/ ✦$/, ''))
-      if (id) {
-        const learned = normalizeTraining(progress.training?.[trainingKey(id)], sharedDna(progress.dnaBoosters, trainingPokemon), id)
-        const rules = await readCommunityGameData(env.DB, community)
-        const detail = withBattleData(rules, () => creatureMoves(trainingPokemon, progress.collection[trainingPokemon], 0, learned.stats))
-        return Response.json({ ...webGameState(null, row, language), training: {
-          points: learned.points, vitamins: progress.vitamins ?? 0,
-          allocation: trainingRules.stats.map(stat => learned.stats[stat] ?? 0),
-          battleStats: Object.fromEntries(Object.entries(detail.stats).map(([stat, value]) => [stat, Math.round(value)]))
-        } }, { headers: { 'Cache-Control': 'private, no-store' } })
-      }
+    if(env.SC_TRAINER_DEV==='1'&&url.searchParams.get('receiptOnly')==='1'){
+      // webGameStatus already scopes the receipt to the authenticated account and community.
+      return Response.json({found:!!row,pending:!!row&&!row.result,result:row?.result??null},
+        {headers:{'Cache-Control':'private, no-store'}})
     }
-    const { balls = {}, log = [], legendaryTrackers = 0, rareCandies = 0, shinyDust = 0 } = progress
-    const activity = log.slice(-8).reverse().map(({ action, result }) => ({ action,
-      message: webGameState(null, { result: result === 'caught' || result === 'duplicateReward' ? 'catchSuccess' : result }, language).message }))
-    const lock = await webActionLock(env.DB, identity.account_id, community)
-    const state = webGameState(runtime, row, language, await deviceAvailable(env.ENCOUNTER_EVENTS, community, runtime, 20_000))
-    return Response.json({ ...state, owned: ownsEncounter(state, progress.collection), locked: lock.pending, cooldown: lock.cooldown, balls, activity, ...(shinyDust ? { shinyDust } : {}), ...(legendaryTrackers ? { legendaryTrackers } : {}), ...(rareCandies ? { rareCandies } : {}) }, { headers: { 'Cache-Control': 'private, no-store' } })
+    return liveStatus(env, identity, url, language, community, platform, row)
   }
 
   if (route) {
@@ -1892,8 +2006,8 @@ for (const [index, card] of panels.entries()) {
     (url.searchParams.has('unlinked') ? '<p role="status">' + (language === 'en' ? 'Sign in with your other platform. Your progress is still saved.' : 'Entra con tu otra plataforma. Tu progreso sigue guardado.') + '</p>' : '') +
     '<section class="hero"><div><h1>' + t("Tu álbum de compañeros") + '</h1><p>' + t("Consulta tus capturas, sus variantes y las Poké Balls de cada comunidad.") + '</p>' +
     '<div class="providers">' + platformButton('twitch', providerConfig(env, 'twitch'), t, language) + platformButton('kick', providerConfig(env, 'kick'), t, language) + platformButton('tiktok', providerConfig(env, 'tiktok'), t, language) +
-    '</div><p class="provider-hint">' + (en ? 'First, type <code>!poke join</code> in the streamer’s chat. Then sign in here with the same account to see your community.' :
-      'Primero escribe <code>!poke join</code> en el chat del streamer. Luego entra aquí con esa misma cuenta para ver tu comunidad.') + '</p>' +
+    '</div>' + (env.SC_TRAINER_DEV==='1'?welcome('guest',en):'<p class="provider-hint">' + (en ? 'First, type <code>!poke join</code> in the streamer’s chat. Then sign in here with the same account to see your community.' :
+      'Primero escribe <code>!poke join</code> en el chat del streamer. Luego entra aquí con esa misma cuenta para ver tu comunidad.') + '</p>') +
     '<p class="provider-hint">' + (en ? 'Does the streamer go live on Twitch and Kick? Link your other account after signing in to play in either chat with shared progress.' :
       '¿El streamer transmite en Twitch y Kick? Después de entrar, vincula tu otra cuenta para jugar en ambos chats con el mismo progreso.') + '</p>' +
     '<a class="guest-help" href="/?tab=help">' + (en ? 'How to play' : 'Cómo jugar') + '</a></div><div class="art" aria-hidden="true"><div class="stars"><span>✦</span><span>✧</span></div><div class="mascot">••' + (winter ? '<span class="winter-hat"></span>' : '') + '</div></div></section>'
@@ -1938,11 +2052,14 @@ for (const [index, card] of panels.entries()) {
       '</ul>' + tikTokLink + '<p class="account-back"><a class="button" href="/">' + t("Volver a comunidades") + '</a></p><hr><p><a class="danger-action" href="/auth/delete">' + deleteLabel + '</a></p></section>')
   }
   const communityId = url.searchParams.get('community')
+  const gymView = request.method === 'GET' && url.searchParams.get('tab') === 'gyms' && env.SC_TRAINER_DEV === '1'
   const selected = communityId ? await env.DB.prepare(
     "SELECT p.community_id, p.viewer_id, p.payload, p.updated_at, COALESCE(k.login, p.community_id) AS community_name, s.winter_until " +
+    (gymView ? ', teams.slots AS gym_slots ' : '') +
     'FROM account_identities i CROSS JOIN viewer_public_progress p ON p.viewer_id = i.viewer_id ' +
     "LEFT JOIN kick_channels k ON k.community_id = p.community_id AND p.community_id LIKE 'kick-%' " +
     'LEFT JOIN shop_online s ON s.community_id = p.community_id ' +
+    (gymView ? 'LEFT JOIN viewer_battle_teams teams ON teams.community_id=p.community_id AND teams.account_id=i.account_id ' : '') +
     'WHERE i.account_id = ? AND i.detached_at IS NULL AND p.community_id = ? ' +
     "ORDER BY CASE WHEN p.viewer_id LIKE 'twitch:%' THEN 0 ELSE 1 END, p.updated_at DESC, p.viewer_id LIMIT 1"
   ).bind(identity.account_id, communityId).first() : null
@@ -1959,22 +2076,33 @@ for (const [index, card] of panels.entries()) {
       escape(new URLSearchParams({ community: row.community_id })) + '">' + escape(row.community_name ?? row.community_id) + '</a></li>').join('')
     return page('<div class="toolbar"><p class="meta">Viewer · ' + escape(identity.login || 'Viewer') + '</p>' + '<div class="album-actions"><a class="button" href="/?account=1">' + t("Cuentas vinculadas") + '</a>' + logout + '</div>' +
       '</div><section class="sheet"><h1>' + t("Elige un streamer") + '</h1><p class="meta community-intro">' + (en ? 'This list shows the streamers whose communities you joined with !poke join.' : 'Aquí aparecen los streamers en los que te registraste con !poke join.') + '</p>' +
+      (env.SC_TRAINER_DEV==='1'?welcome(communities?'choose':'pending',en):'')+
       (communities ? '<ul class="community-list">' + communities + '</ul>' :
         '<p class="empty">' + t("Aún no tienes comunidades sincronizadas. Usa !poke join en el chat de un streamer participante.") + '</p>') +
       '</section>')
   }
   applyWinter(selected.winter_until)
-  const { displayName, balls, collection, metrics = {}, heldItems: ownedItems = [], rareCandies = 0, legendaryTrackers = 0, shinyDust = 0, vitamins = 0, training = {}, pokeDollars = 0, dnaBoosters = {}, log = [], dexAcquired = {}, shinyCaptures = {}, tmDisks = 0, tmFragments = 0, tmMoves = {}, abilityCapsules = 0, challengeTickets = 0, selectedAbilities = {}, materials = {}, megaBracelet: ownsMegaBracelet = false, luckyBall: luckyInventory } = JSON.parse(selected.payload)
+  const profileData = JSON.parse(selected.payload)
+  const { displayName, balls, collection, metrics = {}, heldItems: ownedItems = [], rareCandies = 0, legendaryTrackers = 0, shinyDust = 0, vitamins = 0, training = {}, pokeDollars = 0, dnaBoosters = {}, log = [], dexAcquired = {}, shinyCaptures = {}, tmDisks = 0, tmFragments = 0, tmMoves = {}, abilityCapsules = 0, challengeTickets = 0, selectedAbilities = {}, materials = {}, megaBracelet: ownsMegaBracelet = false, luckyBall: luckyInventory } = profileData
   const teamUrl = '/?' + new URLSearchParams({ community: selected.community_id, tab: 'team' })
   if (editingTeam) {
-    const result = code => request.headers.get('Accept') === 'application/json'
-      ? Response.json({ result: code }, { status: code === 'saved' ? 200 : 400, headers: { 'Cache-Control': 'no-store' } })
+    const result = (code,version) => request.headers.get('Accept') === 'application/json'
+      ? Response.json({ result: code,version }, { status: code === 'saved' ? 200 : code==='conflict'?409:400, headers: { 'Cache-Control': 'no-store' } })
       : redirect(teamUrl + '&team=' + code, [])
     const form = await readPortalForm(request, 4096)
     if (!form) return new Response(null, { status: 413 })
     const slots = Array.from({ length: battleTeamSize }, (_, index) => ({ pokemon: form.get('pokemon' + index) ?? '',
       ...(form.has('behaviour' + index) && form.get('behaviour' + index) !== 'auto' ? { behaviour: form.get('behaviour' + index) } : {}),
       ...(form.has('item' + index) ? { heldItem: form.get('item' + index) } : {}) }))
+    const trainer=env.SC_TRAINER_DEV==='1'?profileData.trainer:undefined
+    if(env.SC_TRAINER_DEV==='1')for(const [i,slot] of slots.entries()){
+      const value=form.get('form'+i)
+      if(value===null||value==='')continue
+      const id=dexByName.get(slot.pokemon.replace(/ ✦$/,''))
+      const selected=slotOptions(trainer,id).find(o=>String(o.value)===value)
+      if(!selected)return result('invalid')
+      slot.form=selected.value
+    }
     const team = slots.filter(slot => slot.pokemon)
     if (team.some(({pokemon}) => !dexByName.has(pokemon.replace(/ ✦$/, '')) ||
       !Object.hasOwn(collection, pokemon))) return result('invalid')
@@ -1989,7 +2117,8 @@ for (const [index, card] of panels.entries()) {
     if (configured.some(slot => !Object.hasOwn(battleBehaviours, slot.behaviour))) return result('behaviour')
     const roleData = edited.length || configured.length ? await readCommunityGameData(env.DB, selected.community_id) : undefined
     const validEdits = withBattleData(roleData, () => edited.every(({ slot, selection, ultimate }) => {
-      const detail = creatureMoves(slot.pokemon, collection[slot.pokemon], 0, undefined, tmMoves)
+      const detail = creatureMoves(slot.pokemon, collection[slot.pokemon], 0, undefined, tmMoves,
+        env.SC_TRAINER_DEV==='1'?slotVariant(trainer,dexByName.get(slot.pokemon.replace(/ ✦$/,'')),slot.form):undefined)
       if (!validMoveset(selection, detail.options) || ultimate.length > 1 ||
         (ultimate.length && !detail.ultimates.includes(ultimate[0]))) return false
       slot.loadout = { moves: selection, ultimate: ultimate[0], selectedAt: detail.rank }
@@ -2003,9 +2132,10 @@ for (const [index, card] of panels.entries()) {
           .bind(selected.community_id, selected.viewer_id, pokemon).first()
         return parseLoadout(row?.moves)
       }))
-      const valid = withBattleData(roleData, () => configured.every(({ pokemon, behaviour }, index) => {
+      const valid = withBattleData(roleData, () => configured.every(({ pokemon, behaviour, form:code }, index) => {
         const id = dexByName.get(pokemon.replace(/ ✦$/, ''))
-        const [form, , types, final] = battleSpecies(id)
+        const [form, , baseTypes, final] = battleSpecies(id)
+        const types=slotVariant(trainer,id,code)?.types??baseTypes
         const { moves: selectedMoves, selectedAt } = loadouts[index]
         return validBattleBehaviour(behaviour, equippedMoves(form, types, final, level(collection[pokemon]),
           selectedMoves, selectedAt, learnedTmMoves(id, tmMoves, moves)))
@@ -2013,23 +2143,75 @@ for (const [index, card] of panels.entries()) {
       if (!valid) return result('behaviour')
     }
     while (slots.length && !slots.at(-1).pokemon && !slots.at(-1).heldItem) slots.pop()
-    const serialized = JSON.stringify(slots)
+    const preset=env.SC_TRAINER_DEV==='1'?form.get('preset'):null
+    if(preset!==null&&!presets.includes(preset))return result('invalid')
+    const previous=env.SC_TRAINER_DEV==='1'?await env.DB.prepare('SELECT slots FROM viewer_battle_teams WHERE community_id = ? AND account_id = ?')
+      .bind(selected.community_id,identity.account_id).first():null
+    const book=teamBook(previous?JSON.parse(previous.slots):[])
+    const activePreset=preset??book.active
+    if(env.SC_TRAINER_DEV==='1'){
+      const ids=form.has('medals')?form.getAll('medals').filter(x=>x!=='').map(Number):book[activePreset][0]?.medals??[]
+      if(equippedMedals(ids,trainer?.badges??0).length!==ids.length)return result('invalid')
+      if(ids.length){slots[0]??={pokemon:''};slots[0].medals=ids}
+    }
+    const serialized = JSON.stringify(env.SC_TRAINER_DEV==='1'?{...book,active:activePreset,[activePreset]:slots}:slots)
+    const devTeam=env.SC_TRAINER_DEV==='1'
+    if(devTeam&&form.has('teamVersion')&&previous?.slots!==serialized&&
+       form.get('teamVersion')!==await teamVersion(previous?.slots))return result('conflict')
+    // Check in the write itself. The app resolves the active preset when it drains the queue.
+    const gymGuard=devTeam?" AND NOT EXISTS (SELECT 1 FROM account_identities i CROSS JOIN web_game_actions a ON a.viewer_id=i.viewer_id WHERE i.account_id=? AND i.detached_at IS NULL AND a.community_id=? AND a.result IS NULL AND a.created_at>? AND a.command LIKE '!tp1 % gym %') ":''
     const sessionAt = Date.now()
     const write = await env.DB.prepare('INSERT INTO viewer_battle_teams (community_id, account_id, slots) SELECT ?, ?, ? ' +
       'WHERE EXISTS (SELECT 1 FROM web_sessions s JOIN account_identities i ON i.viewer_id = s.viewer_id ' +
       'WHERE s.id IN (?, ?) AND s.expires_at > ? AND i.account_id = ? AND i.detached_at IS NULL) ' +
-      'ON CONFLICT (community_id, account_id) DO UPDATE SET slots = excluded.slots WHERE viewer_battle_teams.slots <> excluded.slots')
-      .bind(selected.community_id, identity.account_id, serialized, session, key, sessionAt, identity.account_id).run()
+      gymGuard+(devTeam?rosterGuard:'')+'ON CONFLICT (community_id, account_id) DO UPDATE SET slots = excluded.slots WHERE viewer_battle_teams.slots <> excluded.slots'+(env.SC_TRAINER_DEV==='1'?' AND viewer_battle_teams.slots = ?':''))
+      .bind(selected.community_id, identity.account_id, serialized, session, key, sessionAt, identity.account_id,...(env.SC_TRAINER_DEV==='1'?[identity.account_id,selected.community_id,sessionAt-actionPendingMs,selected.community_id,sessionAt,identity.account_id,previous?.slots??'']:[])).run()
     if (!write.meta.changes) {
       const unchanged = await env.DB.prepare('SELECT 1 FROM viewer_battle_teams t WHERE t.community_id = ? AND t.account_id = ? AND t.slots = ? ' +
         'AND EXISTS (SELECT 1 FROM web_sessions s JOIN account_identities i ON i.viewer_id = s.viewer_id ' +
         'WHERE s.id IN (?, ?) AND s.expires_at > ? AND i.account_id = t.account_id AND i.detached_at IS NULL)')
         .bind(selected.community_id, identity.account_id, serialized, session, key, sessionAt).first()
-      if (!unchanged) return new Response(null, { status: 409 })
+      if (!unchanged) return devTeam?result('conflict'):new Response(null, { status: 409 })
     }
-    return result('saved')
+    return result('saved',devTeam?await teamVersion(serialized):undefined)
   }
   const requestedTab = url.searchParams.get('tab')
+  if(gymView){
+    const gym=gymPage(communityId,selected.gym_slots?JSON.parse(selected.gym_slots):[],en,escape,profileData,selected.viewer_id,url.searchParams.get('league'))
+    if(request.headers.get('X-Gym-Panel')==='1')return Response.json({gym},{headers:{'Cache-Control':'private, no-store'}})
+    return page(communityHeader(language,identity.login||displayName,selected.community_name??communityId)+
+      communityTabs(communityId,language,'gyms',url.searchParams.get('region')??'kanto',true)+
+      gym)
+  }
+  if(request.method==='GET' && requestedTab==='ranking' && env.SC_TRAINER_DEV==='1'){
+    return page(communityHeader(language,identity.login || displayName,selected.community_name ?? communityId)+
+      communityTabs(communityId,language,'ranking',url.searchParams.get('region')??'kanto',true)+
+      await leaderboard(env.DB,communityId,selected.viewer_id,url.searchParams.get('p'),en,escape,url.searchParams.get('metric')))
+  }
+  if (request.method === 'GET' && ['ornaments','wardrobe'].includes(requestedTab) && env.SC_TRAINER_DEV === '1') {
+    const wardrobe=requestedTab==='wardrobe'
+    const id = url.searchParams.get('receipt')
+    const receipt = !id ? null : ['offline','pending','cooldown','tpChanged'].includes(id) ?
+      {result:id} : await webGameStatus(env.DB,identity.account_id,communityId,id)
+    const platform=selected.viewer_id.startsWith('kick:')?'kick':selected.viewer_id.startsWith('tiktok-chat:')?'tiktok':'twitch'
+    const content=ornamentPage({...profileData,platform},communityId,en,escape,receipt,wardrobe)
+    if(request.headers.get('X-Ornament-Fragment')==='1')
+      return new Response(content,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store'}})
+    return page(communityHeader(language,identity.login || displayName,selected.community_name ?? communityId) +
+      communityTabs(communityId,language,wardrobe?'inventory':'shop',url.searchParams.get('region') ?? 'kanto',true,requestedTab) +
+      content)
+  }
+  if(request.method==='GET'&&requestedTab==='medals'&&env.SC_TRAINER_DEV==='1'){
+    return page(communityHeader(language,identity.login||displayName,selected.community_name??selected.community_id)+
+      communityTabs(selected.community_id,language,'medals','kanto',true)+medalPage(profileData.trainer,en))
+  }
+  if (request.method === 'GET' && (requestedTab === 'achievements' || (['goals','overview'].includes(requestedTab) && env.SC_TRAINER_DEV==='1'))) {
+    const region = url.searchParams.get('region') ?? 'kanto'
+    return page(communityHeader(language, identity.login || displayName, selected.community_name ?? selected.community_id) +
+      communityTabs(selected.community_id,language,requestedTab==='goals'?'goals':'achievements',region,env.SC_TRAINER_DEV==='1') +
+      '<span hidden data-progress-community="' + escape(selected.community_id) + '"></span>' +
+      trainerPage(profileData,en,escape,selected.community_id,requestedTab==='goals',selected.viewer_id,env.SC_TRAINER_DEV==='1',pokemonOption))
+  }
   const tab = ['inventory', 'overview', 'shop', 'team', 'craft'].includes(requestedTab) ? requestedTab : 'dex'
   const speciesKey = url.searchParams.get('pokemon')
   if (request.method === 'GET' && url.searchParams.has('roles')) {
@@ -2042,7 +2224,9 @@ for (const [index, card] of panels.entries()) {
     ])
     const choices = parseLoadout(saved?.moves)
     const roles = withBattleData(rules, () => {
-      const [form, , types, final] = battleSpecies(id)
+      const [form, , baseTypes, final] = battleSpecies(id)
+      const types=env.SC_TRAINER_DEV==='1'?slotVariant(profileData.trainer,id,
+        url.searchParams.has('form')?Number(url.searchParams.get('form')):undefined)?.types??baseTypes:baseTypes
       const kit = equippedMoves(form, types, final, level(collection[speciesKey]), choices.moves, choices.selectedAt, learnedTmMoves(id, tmMoves, moves))
       return Object.keys(battleBehaviours).filter(role => validBattleBehaviour(role, kit))
     })
@@ -2127,7 +2311,7 @@ for (const [index, card] of panels.entries()) {
       if (product.held && ownedItems.includes(item)) return new Response(null, { status: 409 })
     } else return redirect('/?' + new URLSearchParams({ community: selected.community_id, ...destination, repriced: '1' }), [])
     const now = Date.now()
-    const [, queued] = await env.DB.batch([expireShopOrders(env.DB, selected.community_id, now, undefined, identity.account_id), env.DB.prepare('INSERT OR IGNORE INTO shop_orders (id, community_id, viewer_id, item, created_at, price, species_key, quantity) ' +
+    const [, queued] = await env.DB.batch([expireShopOrders(env.DB, selected.community_id, now, undefined, identity.account_id, env.SC_BATCH_DISPATCH === '1'), env.DB.prepare('INSERT OR IGNORE INTO shop_orders (id, community_id, viewer_id, item, created_at, price, species_key, quantity) ' +
       'SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM shop_online WHERE community_id = ? AND (event_presence = 1 OR seen_at > ?) AND prices IS ? AND (? IS NULL OR supports_dna >= 3) AND supports_quantity >= ?) ' +
       'AND EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ? AND account_id = ? AND detached_at IS NULL) AND EXISTS (SELECT 1 FROM web_sessions WHERE id IN (?, ?) AND expires_at > ?) ' +
       'AND NOT EXISTS (SELECT 1 FROM account_identities i CROSS JOIN shop_orders o ON i.viewer_id = o.viewer_id WHERE o.community_id = ? AND i.account_id = ? AND i.detached_at IS NULL AND o.result IS NULL) ' +
@@ -2146,10 +2330,15 @@ for (const [index, card] of panels.entries()) {
   const locationParams = { community: selected.community_id, ...(regionQuery ? { region: regionQuery } : {}) }
   const dna = speciesKey ? sharedDna(dnaBoosters, speciesKey) : 0
   const speciesId = speciesKey && dexByName.get(speciesKey.replace(/ ✦$/, ''))
-  const learned = speciesId ? normalizeTraining(training[trainingKey(speciesId)], dna, speciesId) : null
+  const trainerData=env.SC_TRAINER_DEV==='1'?profileData.trainer:undefined
+  const secret=hiddenSpecies.find(s=>s.name===speciesKey?.replace(/ ✦$/,''))
+  const teamCode=env.SC_TRAINER_DEV==='1'&&url.searchParams.get('from')==='team'&&url.searchParams.has('form')?Number(url.searchParams.get('form')):undefined
+  const variant=secret??slotVariant(trainerData,speciesId,teamCode)
+  const formField=env.SC_TRAINER_DEV==='1'&&variants[speciesId]?'<input type="hidden" name="variant" value="'+(variant?.code??0)+'">':''
+  const learned = speciesId ? normalizeTraining(training[variant?.training??trainingKey(speciesId)], variant?.training?0:dna, speciesId) : null
   const supportsVitamins = Object.hasOwn(published ?? {}, 'vitamin-complex')
   const detail = speciesKey && Object.hasOwn(collection, speciesKey) ? withBattleData(gameData, () =>
-    creatureMoves(speciesKey, collection[speciesKey], dna, supportsVitamins ? learned?.stats : undefined, tmMoves)) : null
+    creatureMoves(speciesKey, collection[speciesKey], variant?.training?0:dna, supportsVitamins ? learned?.stats : undefined, tmMoves,variant)) : null
   if (editing) {
     if (!detail || !selected.viewer_id) return new Response(null, { status: 404 })
     const fields = await readPortalForm(request, 700)
@@ -2163,9 +2352,11 @@ for (const [index, card] of panels.entries()) {
         ' <a href="/?' + escape(new URLSearchParams({ ...locationParams, pokemon: speciesKey })) + '">' + t('Volver') + '</a></p>', 400)
     }
     const write = await env.DB.prepare('INSERT INTO viewer_movesets (community_id, viewer_id, species_key, moves) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM account_identities WHERE viewer_id = ? AND account_id = ? AND detached_at IS NULL) AND EXISTS (SELECT 1 FROM web_sessions WHERE id IN (?, ?) AND expires_at > ?) ' +
-      'ON CONFLICT (community_id, viewer_id, species_key) DO UPDATE SET moves = excluded.moves')
+      (env.SC_TRAINER_DEV==='1'?rosterGuard:'')+'ON CONFLICT (community_id, viewer_id, species_key) DO UPDATE SET moves = excluded.moves')
       .bind(selected.community_id, selected.viewer_id, speciesKey,
-        JSON.stringify({ moves: selection, ultimate: equipped[0], selectedAt: detail.rank }), selected.viewer_id, identity.account_id, session, key, Date.now()).run()
+        JSON.stringify({ moves: selection, ultimate: equipped[0], selectedAt: detail.rank }), selected.viewer_id, identity.account_id, session, key, Date.now(),
+        ...(env.SC_TRAINER_DEV==='1'?[selected.community_id,Date.now(),identity.account_id]:[])).run()
+    if (!write.meta.changes && env.SC_TRAINER_DEV==='1')return page('<p>'+(language==='en'?'Moves not saved. Retry after the battle.':'Movimientos sin guardar. Reintenta al terminar el combate.')+'</p>',409)
     if (!write.meta.changes) return new Response(null, { status: 409 })
     if (request.headers.get('Accept') === 'application/json') {
       return new Response(null, { status: 204, headers: { 'Cache-Control': 'private, no-store' } })
@@ -2223,7 +2414,7 @@ for (const [index, card] of panels.entries()) {
       const row = trainingId && await webGameStatus(env.DB, identity.account_id, selected.community_id, trainingId)
       const pending = Boolean(row && !row.result && row.created_at > Date.now() - 15000)
       const form = (operation, label, disabled, stat = '') => '<form method="post" action="' + escape(trainingAction) + '">' +
-        '<input type="hidden" name="id" value="' + crypto.randomUUID() + '"><input type="hidden" name="action" value="train">' +
+        '<input type="hidden" name="id" value="' + crypto.randomUUID() + '"><input type="hidden" name="action" value="train">' + formField +
         '<input type="hidden" name="pokemon" value="' + escape(speciesKey) + '"><input type="hidden" name="operation" value="' + operation +
         '">' + (stat ? '<input type="hidden" name="stat" value="' + stat + '">' : '') +
         '<button' + (disabled || pending ? ' disabled' : '') + ' aria-label="' + escape(operation === 'plus' || operation === 'minus' ? label + ' ' + stat : label) + '">' + label + '</button></form>'
@@ -2236,7 +2427,7 @@ for (const [index, card] of panels.entries()) {
       const batch = online?.supports_dna >= 4
       const maxVitamins = Math.min(vitamins, trainingRules.maxPoints - learned.points)
       const batchForm = (operation) => '<form method="post" action="' + escape(trainingAction) + '">' +
-        '<input type="hidden" name="id" value="' + crypto.randomUUID() + '"><input type="hidden" name="action" value="train">' +
+        '<input type="hidden" name="id" value="' + crypto.randomUUID() + '"><input type="hidden" name="action" value="train">' + formField +
         '<input type="hidden" name="pokemon" value="' + escape(speciesKey) + '"><input type="hidden" name="operation" value="' + operation + '">'
       const quantity = batchForm('apply') + '<fieldset class="training-actions"' + (pending || !maxVitamins ? ' disabled' : '') +
         '><label>' + (en ? 'Vitamins' : 'Vitaminas') + ' × <input type="number" inputmode="numeric" name="quantity" min="1" max="' +
@@ -2334,7 +2525,7 @@ for (const [index, card] of panels.entries()) {
     const tmSection = '<div data-tm-forms>' + tmForms.join('') + '</div>' +
       (tmState.message ? '<p role="status"' + (tmState.pending ? ' data-training-receipt="' + escape(tmStatus) + '"' : '') + '>' + escape(tmState.message) + '</p>' : '') +
       (tmState.pending && !trainingSection.includes('/assets/training.js') ? '<script src="/assets/training.js?v=4" defer></script>' : '')
-    const abilityChoices = abilityDetails(detail.id, en, abilityRoster)
+    const abilityChoices = abilityDetails(detail.id, en, abilityRoster).filter(a=>env.SC_TRAINER_DEV!=='1'||Number(detail.id)!==351||a.innate)
     const selectedAbility = activeAbility(detail.id, selectedAbilities[speciesKey], abilityRoster)
     const alternatives = abilityChoices.filter(option => option.key && option.key !== selectedAbility)
     const abilityReceipt = url.searchParams.get('ability')
@@ -2355,7 +2546,8 @@ for (const [index, card] of panels.entries()) {
         '>' + escape(abilityState.message) + '</p>' : '') +
       (abilityState.pending && !trainingSection.includes('/assets/training.js') && !tmSection.includes('/assets/training.js') ?
         '<script src="/assets/training.js?v=4" defer></script>' : '')
-    const sprite = encounterSprite(detail.id, speciesKey.endsWith(' ✦'))
+    const artCode=variant?.code??(detail.id===201?'ABCDEFGHIJKLMNOPQRSTUVWXYZ!?'.indexOf(trainerData?.letter??trainerData?.letters?.[0]??'A'):0)
+    const sprite = artCode>0?formFace(detail.id,artCode,speciesKey.endsWith(' ✦')):encounterSprite(detail.id, speciesKey.endsWith(' ✦'))
     let megaBalance = activeMegaBalance()
     try { if (gameData?.['mega-balance']) megaBalance = validateMegaBalance(gameData['mega-balance']) } catch {}
     const megaVariants = Object.entries(megaForms).filter(([, form]) => form.id === detail.id)
@@ -2369,9 +2561,10 @@ for (const [index, card] of panels.entries()) {
             Math.round(effective[key]) + '</dd></div>').join('') + '</dl><p><strong>' +
           escape(ability.names[Number(en)]) + '</strong> · ' + escape(ability.effects[Number(en)]) + '</p>'
       }).join('') + '</details>'
-    return page(communityHeader(language, identity.login || displayName, selected.community_name ?? selected.community_id) + communityTabs(selected.community_id, language, 'dex', url.searchParams.get('region') ?? 'kanto') + '<section class="sheet creature-summary" data-progress-community="' + escape(selected.community_id) + '"><p><a href="' + escape(returnToDex) + '">' +
-      (en ? 'Back to Pokédex' : 'Volver a la Pokédex') + '</a></p>' + familyNav + '<div class="summary-profile"><img alt="" width="120" height="120" src="' + sprite +
-      '"><div><h1>' + escape(speciesKey) + '</h1><p class="summary-meta">#' + String(regionalBase.get(detail.id) ?? detail.id).padStart(3, '0') + ' · Lv. ' + detail.rank +
+    return page(communityHeader(language, identity.login || displayName, selected.community_name ?? selected.community_id) + communityTabs(selected.community_id, language, 'dex', url.searchParams.get('region') ?? 'kanto',env.SC_TRAINER_DEV==='1') + '<section class="sheet creature-summary" data-progress-community="' + escape(selected.community_id) + '"><p><a href="' + escape(returnToDex) + '">' +
+      (en ? 'Back to Pokédex' : 'Volver a la Pokédex') + '</a></p>' + familyNav +
+      (env.SC_TRAINER_DEV==='1'&&detail?formPanel(speciesId,trainerData,selected.community_id,tmPlatform,en):'') + '<div class="summary-profile"><img alt="" width="120" height="120" src="' + sprite +
+      '"><div><h1>' + escape(speciesKey) + '</h1><p class="summary-meta">#' + (secret?'???':String(regionalBase.get(detail.id)??detail.id).padStart(3, '0')) + ' · Lv. ' + detail.rank +
       detail.types.map(type => typeIcon(type, en)).join('') + '</p>' +
       (recommendation ? '<p class="recommended-role">' + (en ? 'Recommended role' : 'Rol recomendado') + ' · <span role="img" aria-label="' +
         recommendation[en ? 2 : 1] + '" title="' + recommendation[en ? 2 : 1] + '">' + recommendation[0] + '</span></p>' : '') + (description ? '<p>' + escape(description) + '</p>' : '') +
@@ -2385,10 +2578,11 @@ for (const [index, card] of panels.entries()) {
         detail.ultimates.map(key => '<option value="' + escape(key) + '"' + (key === ultimate ? ' selected' : '') + '>' + escape(moves[key].name) + '</option>').join('') + '</select>' :
         '<div class="move-options">' + withBattleData(gameData, () => moveCard(ultimate, true, en)) + '</div><input type="hidden" name="ultimate" value="' + escape(ultimate) + '">') :
         '<p class="meta">' + (en ? 'Unlocks at Lv. ' : 'Se aprende al Nv. ') + ultimateLevel + '</p>') + '</fieldset>' +
-      (teamEditor ? '' : '<button type="submit" data-save-moves' + (active.length ? '' : ' disabled') + '>' + (en ? 'Save moves' : 'Guardar ataques') + '</button>') + '</form>' +
+      (teamEditor ? '' : '<button type="submit" data-save-moves' + (active.length ? '' : ' disabled') + '>' + (en ? 'Save moves' : 'Guardar ataques') + '</button>') +
+      (env.SC_TRAINER_DEV==='1'&&!teamEditor?'<p data-move-status role="status"></p>':'') + '</form>' +
       (url.searchParams.has('saved') ? '<p role="status">' + (en ? 'Moves saved.' : 'Ataques guardados.') + '</p>' : '') +
       tmSection +
-      '</section><script src="/assets/moveset.js?v=4" defer></script><script type="module" src="/assets/shop-status.js?v=15"></script>')
+      '</section><script src="/assets/moveset.js?v=5" defer></script><script type="module" src="/assets/shop-status.js?v=16"></script>')
   }
   const shopLabel = language === 'en' ? 'Shop' : 'Tienda'
   let shopPage = ''
@@ -2470,7 +2664,7 @@ for (const [index, card] of panels.entries()) {
         '<p role="status" data-order-receipt' + pendingPurchase(en).replace(' data-order-pending', '') + ' hidden></p>') +
       shopSections.map(id =>
         '<div data-panel-slot="' + id + '"' + (id === section ? '' : ' hidden') + '>' + shopGroup(id) + '</div>').join('') +
-      eggDialog + '</section><script type="module" src="/assets/shop-status.js?v=15"></script>'
+      eggDialog + '</section><script type="module" src="/assets/shop-status.js?v=16"></script>'
   }
   let craftPage = ''
   if (tab === 'craft') {
@@ -2482,7 +2676,7 @@ for (const [index, card] of panels.entries()) {
     const receipt = order && (order.result ? order.result === 'purchased' ?
       (en ? 'Mega Stone crafted.' : 'Megapiedra fabricada.') : (en ? 'Crafting could not be completed.' : 'No se pudo fabricar.') :
       (en ? 'Waiting for the app to confirm…' : 'Esperando confirmación de la app…'))
-    craftPage = '<style>.craft-list,.craft-materials{list-style:none;padding:0;margin:0}.craft-list{display:grid;gap:12px}.craft-row{display:grid;grid-template-columns:minmax(145px,1fr) minmax(175px,2fr) auto;gap:16px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--paper)}.craft-stone,.craft-materials li{display:flex;align-items:center;gap:8px}.craft-stone img{width:52px;height:52px;object-fit:contain;image-rendering:pixelated}.craft-stone small{display:block}.craft-materials{display:grid;gap:3px}.craft-materials img{width:25px;height:25px}.craft-materials strong{margin-inline-start:auto}.craft-row form{margin:0}@media(max-width:580px){.craft-row{grid-template-columns:1fr auto}.craft-materials{grid-row:2;grid-column:1/-1}.craft-stone img{width:40px;height:40px}}</style>' +
+    craftPage = '<style>.craft-list,.craft-materials{list-style:none;padding:0;margin:0}.craft-list{display:grid;gap:12px}.craft-row{display:grid;grid-template-columns:minmax(145px,1fr) minmax(175px,2fr) auto;gap:16px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--paper)}.craft-stone,.craft-materials li{display:flex;align-items:center;gap:8px}.craft-stone img{width:52px;height:52px;object-fit:contain;image-rendering:pixelated}.craft-stone small{display:block}.craft-materials{display:grid;gap:3px}.craft-materials img{width:25px;height:25px}.craft-materials strong{margin-inline-start:auto}.craft-row form{margin:0}@media(max-width:580px){.craft-row{grid-template-columns:1fr auto}.craft-materials{grid-row:2;grid-column:1/-1}.craft-stone img{width:40px;height:40px}}@media(max-width:430px){.craft-list,.craft-row{grid-template-columns:minmax(0,1fr)}.craft-row{padding:10px;gap:10px;overflow-wrap:anywhere}.craft-row button{width:100%}.craft-materials li{flex-wrap:wrap}}</style>' +
       '<section class="sheet"><h2>' + heading + '</h2><nav class="tabs" aria-label="' + heading +
       '"><a href="' + escape(keyUrl) + '" aria-current="page">Keystones</a></nav>' +
       '<p>' + (en ? 'Craft a Mega Stone, equip it in Team and use a Mega Bracelet to Mega Evolve.' :
@@ -2504,7 +2698,7 @@ for (const [index, card] of panels.entries()) {
           '<form method="post" action="' + escape(action) + '"><button' + (available ? '' : ' disabled') + '>' +
           (owned ? en ? 'Unlocked' : 'Desbloqueada' : en ? 'Craft' : 'Fabricar') + '</button></form></li>'
       }).join('') + '</ul></section>' +
-      (order && !order.result ? '<script type="module" src="/assets/shop-status.js?v=15"></script>' : '')
+      (order && !order.result ? '<script type="module" src="/assets/shop-status.js?v=16"></script>' : '')
   }
   const overviewLabel = language === 'en' ? 'Overview' : 'Resumen'
   const minutes = metrics.summonMinutes ?? 0
@@ -2513,12 +2707,14 @@ for (const [index, card] of panels.entries()) {
       [language === 'en' ? 'Losses' : 'Derrotas', metrics.losses ?? 0],
       [language === 'en' ? 'Time summoned' : 'Tiempo invocado', Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' min']]
       .map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + escape(value) + '</dd></div>').join('') + '</dl></section>' : ''
+  const secretsOwned=hiddenSpecies.filter(s=>trainerData?.hidden?.includes(s.id)&&Object.hasOwn(collection,s.name))
   const regions = [
     ['kanto', 'Kanto', 1, 151], ['johto', 'Johto', 152, 251],
     ['hoenn', 'Hoenn', 252, 386], ['sinnoh', 'Sinnoh', 387, 493],
     ['unova', 'Unova', 494, 649], ['kalos', 'Kalos', 650, 721],
     ['alola', 'Alola', 722, 809], ['galar', 'Galar', 810, 898],
-    ['hisui', 'Hisui', 899, 905], ['paldea', 'Paldea', 906, 1025], ['all', language === 'en' ? 'All' : 'Todas', 1, nationalDex.length]
+    ['hisui', 'Hisui', 899, 905], ['paldea', 'Paldea', 906, 1025],
+    ...(secretsOwned.length?[['secret',en?'Secrets':'Secretos']]:[]), ['all', language === 'en' ? 'All' : 'Todas', 1, nationalDex.length]
   ]
   const region = regions.find(([id]) => id === url.searchParams.get('region')) ?? regions[0]
   const caughtOnly = url.searchParams.get('caught') === '1'
@@ -2559,7 +2755,8 @@ for (const [index, card] of panels.entries()) {
         itemGroups(en) + '">' + heldCards + '</ul>',
       balls: inventory ? '<ul class="bag">' + inventory + '</ul>' : '<p class="empty">' + t('Tu bolsa está vacía.') + '</p>'
     }
-    inventoryPage = '<section class="sheet"><h2>' + (en ? 'Inventory' : 'Inventario') + '</h2>' + wallet +
+    inventoryPage = '<section class="sheet inventory-sheet"><div class="inventory-heading"><h2>' + (en ? 'Inventory' : 'Inventario') + '</h2>' + wallet + '</div>' +
+      (env.SC_TRAINER_DEV==='1'?communityTabs(selected.community_id,language,'inventory',region[0],true,'inventory',true):'') +
       '<nav data-local-nav="pocket" data-default-panel="balls" class="tabs pockets" aria-label="' + (en ? 'Inventory' : 'Inventario') + '">' +
       pockets.map(([id, label]) => '<a data-panel="' + id + '" href="?' +
         escape(new URLSearchParams({ community: selected.community_id, tab: 'inventory', pocket: id })) + '"' +
@@ -2610,13 +2807,14 @@ for (const [index, card] of panels.entries()) {
     const dexRegion = blueprint.region
     const ranks = [normal, shiny, ...regionalForms.flatMap(({ name }) => [collection[name], collection[name + ' ✦']])]
       .filter(xp => xp !== undefined).map(level)
-    const visible = (terms.length ? terms.every(term => search.includes(term)) : region[0] === 'all' || dexRegion === region[0]) &&
+    const visible = region[0]!=='secret' && (terms.length ? terms.every(term => search.includes(term)) : region[0] === 'all' || dexRegion === region[0]) &&
       (role === 'all' || roles.split(' ').includes(role)) && (!caughtOnly || owned) &&
       (!filterDexLevels || ranks.some(rank => rank >= (minDexLevel ?? 1) && rank <= (maxDexLevel ?? maxLevel)))
     if (visible) dexMatches++
     if (compactDex && !owned && !shinyCaptures[dex] && !regionalForms.some(form => shinyCaptures[form.id]) &&
       !familyLinks(dex).some(([id]) => Object.hasOwn(collection, speciesName(id)) || Object.hasOwn(collection, speciesName(id) + ' ✦'))) return ''
-    const sprite = encounterSprite(dex, normal === undefined && shiny !== undefined)
+    const selectedArt=selectedVariant(trainerData,dex)
+    const sprite = selectedArt?formFace(dex,selectedArt.code,normal===undefined):encounterSprite(dex, normal === undefined && shiny !== undefined)
     const summaryLink = (species, label, className = '', accessible = '') =>
       '<a class="' + className + '" href="?' + escape(new URLSearchParams({ community: selected.community_id, region: region[0], pokemon: species })) +
       '"' + (accessible ? ' aria-label="' + escape(accessible) + '"' : '') + '>' + label + '</a>'
@@ -2653,6 +2851,22 @@ for (const [index, card] of panels.entries()) {
       shinyProgress + (shinyProgress ? helpHint(countLabel, en ? 'Catch ' + shinyCaptureGoal + ' to unlock the shiny variant.' : 'Captura ' + shinyCaptureGoal + ' para desbloquear la variante shiny.') : '') +
       '<div class="variants">' + (details || '<span>' + t("Sin capturar") + '</span>') + '</div></li>'
   }).join('')) : ''
+  const secretCards=secretsOwned.map(s=>{
+    const roles=dexBattleRoles(s.source,tmOptions(s.source,gameData?.tmlearn)).join(' ')
+    const shinyName=s.name+' ✦'
+    const shiny=Object.hasOwn(collection,shinyName)
+    const shinyLink=escape(new URLSearchParams({community:selected.community_id,tab:'dex',region:'secret',pokemon:shinyName}))
+    const rank=level(collection[s.name])
+    const ranks=shiny?[rank,level(collection[shinyName])]:[rank]
+    const search=s.name.toLowerCase()
+    const visible=region[0]==='secret'&&terms.every(t=>search.includes(t))&&
+      (role==='all'||roles.split(' ').includes(role))&&ranks.some(n=>n>=(minDexLevel??1)&&n<=(maxDexLevel??maxLevel))
+    if(visible)dexMatches++
+    const link=escape(new URLSearchParams({community:selected.community_id,tab:'dex',region:'secret',pokemon:s.name}))
+    return `<li class="slot owned" data-secret-id="${s.id}" data-dex-id="${s.id}" data-family="${s.id}" data-group="${battleSpecies(s.source)[2].join(' ')}" data-dex-region="secret" data-dex-roles="${roles}" data-dex-search="${search}" data-dex-levels="${ranks.join(' ')}" ${visible?'':'data-dex-hidden'}>
+      <span class="dex-number">#???</span><a class="dex-entry" href="?${link}"><img loading="lazy" width="96" height="96" src="${formFace(s.source,s.code)}" alt=""><strong>${s.name}</strong></a>
+      <div class="variants"><b>${en?'Lv.':'Nv.'} ${rank}</b>${shiny?`<a class="shiny-tag" href="?${shinyLink}">★ Shiny · ${level(collection[shinyName])}</a>`:''}</div></li>`
+  }).join('')
   const dexStatus = terms.length || filterDexLevels ? dexMatches ? dexMatches + (en ? ' results' : ' resultados') : (en ? 'No matches' : 'Sin coincidencias') : ''
   const updated = new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'es-PE', {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima'
@@ -2666,7 +2880,12 @@ for (const [index, card] of panels.entries()) {
   if (tab === 'team') {
     const saved = await env.DB.prepare('SELECT slots FROM viewer_battle_teams WHERE community_id = ? AND account_id = ?')
       .bind(selected.community_id, identity.account_id).first()
-    const slots = saved ? await teamSlotEquipment(env.DB, selected.community_id, selected.viewer_id, JSON.parse(saved.slots)) : []
+    const book=teamBook(saved?JSON.parse(saved.slots):[])
+    const preset=env.SC_TRAINER_DEV==='1'&&presets.includes(url.searchParams.get('preset'))?url.searchParams.get('preset'):book.active
+    const slots = await teamSlotEquipment(env.DB, selected.community_id, selected.viewer_id,book[preset])
+    const presetNav=env.SC_TRAINER_DEV==='1'?'<nav class="tabs" data-presets aria-label="Equipos">'+presets.map(k=>
+      '<a href="'+escape(teamUrl+'&preset='+k)+'" '+(preset===k?'aria-current="page"':'')+'>'+(en?'Team ':'Equipo ')+k+(k===book.active?' ✓':'')+'</a>').join('')+'</nav><p class="meta">'+
+      (en?'Saving activates this team for battles.':'Al guardar, este equipo queda activo para los combates.')+'</p><input type="hidden" name="preset" value="'+preset+'" form="save-battle-team"><input type="hidden" name="teamVersion" value="'+await teamVersion(saved?.slots)+'" form="save-battle-team">':''
     const mode = url.searchParams.get('team')
     const messages = {
       invalid: en ? 'Choose Pokémon from your collection.' : 'Elige Pokémon de tu colección.',
@@ -2675,6 +2894,7 @@ for (const [index, card] of panels.entries()) {
       moves: en ? 'Choose one to four unlocked attacks and an available ultimate.' : 'Elige de uno a cuatro ataques aprendidos y una ulti disponible.',
       failed: en ? 'Could not save the team. Your draft is still open.' : 'No se pudo guardar el equipo. Tus cambios siguen en el editor.',
       pending: en ? 'Unsaved changes.' : 'Cambios sin guardar.',
+      conflict: en ? 'Team not saved. If a battle is pending, retry after it ends. If another tab saved changes, reload before editing.' : 'Equipo sin guardar. Si hay un combate en curso, reintenta al terminar. Si guardaste en otra pestaña, recarga antes de editar.',
       saved: en ? 'Team and attacks saved.' : 'Equipo y ataques guardados.'
     }
     const message = Object.hasOwn(messages, mode) ? messages[mode] : ''
@@ -2682,14 +2902,21 @@ for (const [index, card] of panels.entries()) {
       const id = dexByName.get(name.replace(/ ✦$/, ''))
       return id ? [[name, encounterSprite(id, name.endsWith(' ✦'))]] : []
     }))
+    const availableForms={}
+    if(env.SC_TRAINER_DEV==='1')for(const name of teamSprites.keys()){
+      const id=dexByName.get(name.replace(/ ✦$/,''))
+      const choices=slotOptions(trainerData,id)
+      if(choices.length)availableForms[id]={choices,initial:pinnedForm(trainerData,id)}
+    }
     const teamOptions = [...teamSprites].map(([name, sprite]) => pokemonOption(name, sprite, false, collection[name])).join('')
     const slotNames = en ? ['Lead', 'Teammate', 'Third slot', 'Fourth slot'] : ['Líder', 'Compañero', 'Tercer puesto', 'Cuarto puesto']
-    teamPage = '<section class="sheet"><h2>' + (en ? 'Battle team' : 'Equipo de batalla') + ' ' + helpHint('Battle team', en ? 'These Pokémon participate in battle events.' : 'Estos Pokémon participan en los eventos de batalla.') + '</h2><p>' +
+    teamPage = '<section class="sheet">'+presetNav+'<h2>' + (en ? 'Battle team' : 'Equipo de batalla') + ' ' + helpHint('Battle team', en ? 'These Pokémon participate in battle events.' : 'Estos Pokémon participan en los eventos de batalla.') + '</h2><p>' +
       (en ? 'Choose up to four Pokémon. If your team is empty, your summoned Pokémon leads.' : 'Elige hasta cuatro Pokémon. Si dejas el equipo vacío, tu Pokémon invocado ocupa el primer puesto.') +
       '</p><p class="meta">' + (en ? 'Save the team to apply attacks and items across all slots.' :
         'Guarda el equipo para aplicar los ataques y objetos de todos los puestos.') + '</p>' +
       (url.searchParams.has('movesSaved') ? '<p role="status">' + (en ? 'Moves saved.' : 'Ataques guardados.') + '</p>' : '') + (message ? '<p role="status">' + escape(message) + '</p>' : '') +
-      '<template id="team-pokemon-catalog"><select>' + teamOptions + '</select></template><form id="save-battle-team" method="post" action="' + escape('/battle-team?' + new URLSearchParams({community: selected.community_id})) + '"></form><nav class="move-tabs team-slots" aria-label="Slots">' + slotNames.map((_, index) => '<button type="button" data-team-slot aria-pressed="' + (index === 0) + '">Slot ' + (index + 1) + '</button>').join('') + '</nav><div class="team-grid">' +
+      (env.SC_TRAINER_DEV==='1'?medalSlots(trainerData,slots[0]?.medals,en):'')+
+      '<template id="team-pokemon-catalog" data-forms="'+escape(JSON.stringify(availableForms))+'"><select>' + teamOptions + '</select></template><form id="save-battle-team" method="post" action="' + escape('/battle-team?' + new URLSearchParams({community: selected.community_id})) + '"></form><nav class="move-tabs team-slots" aria-label="Slots">' + slotNames.map((_, index) => '<button type="button" data-team-slot aria-pressed="' + (index === 0) + '">Slot ' + (index + 1) + '</button>').join('') + '</nav><div class="team-grid">' +
       slotNames.map((slot, index) => {
         const name = slots[index]?.pokemon
         const sprite = teamSprites.get(name)
@@ -2701,6 +2928,7 @@ for (const [index, card] of panels.entries()) {
           (en ? 'Loading…' : 'Cargando…') + '" data-failed="' + (en ? 'Could not load the moveset.' : 'No se pudieron cargar los ataques.') + '"></div></details>' +
           '<label>' + slot + '<select data-picker="pokemon" form="save-battle-team" name="pokemon' + index + '"><option value="">' + (en ? 'Choose Pokémon' : 'Elige un Pokémon') + '</option>' +
           (sprite ? pokemonOption(name, sprite, true, collection[name]) : '') + '</select></label>' +
+          (env.SC_TRAINER_DEV==='1'?'<label hidden data-form-row>'+(en?'Form':'Forma')+'<select form="save-battle-team" name="form'+index+'" data-slot-form data-saved="'+escape(String(slots[index]?.form??''))+'" style="width:100%;min-width:0;max-width:100%"></select></label>':'')+
           '<label class="team-item"><span class="team-item-icon"><img data-team-item width="36" height="36" alt="" hidden></span>' + (en ? 'Held item' : 'Objeto equipable') + '<select data-picker="equipment" data-team-equipment form="save-battle-team" name="item' + index + '"><option value="">' +
           (en ? 'None' : 'Ninguno') + '</option>' + availableItems.map(item => '<option value="' + escape(item) + '" data-icon="' + escape(itemImage(item)) + '" data-group="' + itemGroup(item) + '"' +
             (Object.hasOwn(megaForms, item) ? ' data-requires-species="' + megaForms[item].id + '"' : '') +
@@ -2714,9 +2942,9 @@ for (const [index, card] of panels.entries()) {
       '</button><p role="status" data-team-save-status data-waiting="' +
       (en ? 'Checking battle roles…' : 'Validando comportamientos de batalla…') +
       '"' + Object.entries(messages).map(([code, value]) => ' data-' + code + '="' + escape(value) + '"').join('') +
-      '></p><script src="/assets/battle-team.js?v=12" defer></script></section>'
+      '></p><script src="/assets/battle-team.js?v=13" defer></script></section>'
   }
-  const nav = communityTabs(selected.community_id, language, tab, region[0])
+  const nav = communityTabs(selected.community_id, language, tab, region[0],env.SC_TRAINER_DEV==='1')
   const dexSearch = '<form class="dex-search" method="get" data-dex-search><input type="hidden" name="tab" value="dex">' +
     (role !== 'all' ? '<input type="hidden" name="role" value="' + role + '">' : '') +
     '<input type="hidden" name="community" value="' + escape(selected.community_id) + '"><input type="hidden" name="region" value="' + escape(region[0]) + '">' +
@@ -2734,7 +2962,7 @@ for (const [index, card] of panels.entries()) {
     (tab === 'dex' ? '<section class="sheet"><div class="dex-heading"><div class="dex-title"><h2>Pokédex</h2>' +
       '<p class="dex-progress"><strong>' + collectedSpecies + '/<span>' + nationalDex.length + '</span></strong> ' +
       (en ? 'Species collected' : 'Especies conseguidas') + '</p></div><a class="button" data-dex-control="caught"' + (caughtOnly ? ' aria-current="true"' : '') + ' href="' + escape(href('dex', region[0], !caughtOnly)) + '">' +
-      (en ? 'Unlocked' : 'Desbloqueados') + '</a></div>' + '<nav class="tabs generations" data-dex-control="role" aria-label="'+(en ? 'Battle role' : 'Rol de combate')+'">'+ roleNav + '</nav>' + dexSearch + '<nav class="tabs generations" data-dex-control="region" aria-label="' + t('Región') + '">' + regionNav + '</nav>' + dexTypeFilters(en) + '<ol class="dex-grid" data-type-selector data-dex-community="' + escape(selected.community_id) + '">' + (compactDex ? '' : slots) + '</ol>' +
+      (en ? 'Unlocked' : 'Desbloqueados') + '</a></div>' + '<nav class="tabs generations" data-dex-control="role" aria-label="'+(en ? 'Battle role' : 'Rol de combate')+'">'+ roleNav + '</nav>' + dexSearch + '<nav class="tabs generations" data-dex-control="region" aria-label="' + t('Región') + '">' + regionNav + '</nav>' + dexTypeFilters(en) + '<ol class="dex-grid" data-type-selector data-dex-community="' + escape(selected.community_id) + '">' + (compactDex ? '' : slots) + secretCards + '</ol>' +
       (compactDex ? '<template data-dex-patches data-dex-roles="' + escape(JSON.stringify(customDexRoles)) + '">' + slots +
         '</template><noscript><a href="?' + escape(new URLSearchParams({community: selected.community_id, tab: 'dex', region: region[0], dexFull: '1'})) +
         '">' + (en ? 'Open Pokédex' : 'Abrir Pokédex') + '</a></noscript>' : '') +
@@ -2743,4 +2971,87 @@ for (const [index, card] of panels.entries()) {
     '<div class="toolbar"><p class="meta">' + (updated ? t('Última sincronización · ') + escape(updated) + ' (Lima)' : t('Todavía no hay progreso sincronizado')) +
     '</p></div>')
   return response
+}
+
+async function shopStatus(env, identity, url, language) {
+    const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } })
+    if (!identity) return json({ error: 'authentication required' }, 401)
+    const community = url.searchParams.get('community')
+    const viewer = await env.DB.prepare(
+      'SELECT p.payload, s.seen_at, s.event_presence, s.supports_quantity, s.supports_dna, s.prices, o.id AS order_id, o.result, o.hatch, o.created_at, ' +
+      (env.SC_BATCH_DISPATCH === '1' ? dispatched('o','s') : 'o.dispatched_at') + ' AS dispatched_at FROM account_identities i CROSS JOIN viewer_public_progress p ON p.viewer_id = i.viewer_id ' +
+      'LEFT JOIN shop_online s ON s.community_id = p.community_id ' +
+      'LEFT JOIN shop_orders o ON o.community_id = p.community_id AND o.viewer_id = p.viewer_id AND o.id = COALESCE(?, (SELECT pending.id FROM account_identities owner CROSS JOIN shop_orders pending ON owner.viewer_id = pending.viewer_id WHERE owner.account_id = i.account_id AND owner.detached_at IS NULL AND pending.community_id = p.community_id AND pending.result IS NULL ORDER BY pending.created_at LIMIT 1)) ' +
+      'WHERE i.account_id = ? AND i.detached_at IS NULL AND p.community_id = ? ORDER BY o.id IS NOT NULL DESC, (p.viewer_id LIKE \'twitch:%\') DESC, p.updated_at DESC, p.viewer_id LIMIT 1'
+    ).bind(url.searchParams.get('purchase'), identity.account_id, community).first()
+    if (!viewer) return json({ error: 'community not found' }, 404)
+    if (viewer.order_id && viewer.result === null && viewer.created_at <= Date.now() - 120_000 &&
+        (!viewer.dispatched_at || viewer.dispatched_at <= Date.now() - 600_000)) {
+      await expireShopOrders(env.DB, community, Date.now(), viewer.order_id, undefined, env.SC_BATCH_DISPATCH === '1').run()
+      const row = await env.DB.prepare('SELECT result, hatch FROM shop_orders WHERE id = ? AND community_id = ?').bind(viewer.order_id, community).first()
+      if (row) Object.assign(viewer, row)
+    }
+    const pending = Boolean(viewer.order_id && viewer.result === null)
+    const expiresAt = pending ? Math.max(viewer.created_at + 120000, (viewer.dispatched_at ?? 0) + 600000) : null
+    const online = await deviceAvailable(env.ENCOUNTER_EVENTS, community, viewer, 70_000)
+    const { pokeDollars: balance = 0, balls = {}, heldItems = [], megaBracelet: ownsMegaBracelet = false, dnaBoosters = {}, collection = {}, luckyBall: luckyInventory } = JSON.parse(viewer.payload)
+    const species = url.searchParams.get('pokemon')
+    const dnaCount = species && Object.hasOwn(collection, species) ? sharedDna(dnaBoosters, species) : undefined
+    const messages = {
+      expired: language === 'en' ? 'The order expired before processing. You can retry.' : 'El pedido caducó antes de procesarse. Puedes volver a comprar.',
+      review: language === 'en' ? 'The app did not confirm the order. Check your inventory and balance.' : 'La app no confirmó el pedido. Revisa tu inventario y saldo.',
+      purchased: language === 'en' ? 'Purchase complete.' : 'Compra realizada.',
+      owned: language === 'en' ? 'Already owned.' : 'Ya tienes ese objeto.',
+      funds: language === 'en' ? 'Not enough Pokédollars.' : 'No tienes suficientes Pokédólares.',
+      repriced: language === 'en' ? 'The price changed.' : 'El precio cambió.',
+      battleLocked: botCopy[language].battleLocked,
+      maxed: language === 'en' ? 'That Pokémon is at the DNA limit.' : 'Ese Pokémon ya alcanzó el máximo de DNA.',
+      unavailable: language === 'en' ? 'Purchase could not be completed.' : 'No se pudo completar la compra.'
+    }
+    const message = pending && !online
+      ? (language === 'en' ? 'Streamer app disconnected. Order still pending.' : 'App del streamer desconectada. El pedido sigue pendiente.')
+      : (viewer.result && messages[viewer.result]) || ''
+    const prices = viewer.prices ? JSON.parse(viewer.prices) : {}
+    const master = Object.hasOwn(prices, 'master-ball')
+    const featured = featuredShopItems.filter(id => Object.hasOwn(prices, id))
+    const hatch = viewer.hatch ? JSON.parse(viewer.hatch) : null
+    return json({ balance, balls, heldItems: ownsMegaBracelet ? [...heldItems, megaBracelet] : heldItems, pending, ...(expiresAt ? { expiresAt } : {}), online, ...(master ? { master: true } : {}), ...(featured.length ? { featured } : {}), ...(hatch?.spins ? { luckyBall: hatch } : hatch ? { hatch } : {}), ...(luckyInventory ? { luckyInventory: { eggs: luckyInventory.eggs, credits: luckyInventory.credits } } : {}), bulk: Boolean(viewer.supports_quantity), ...(viewer.supports_quantity >= 3 ? { keyBulk: true } : {}), ...(viewer.supports_quantity >= 2 ? { eggBulk: true } : {}), dnaCount, ...(dnaCount !== undefined ? { dna: viewer.supports_dna >= 3 } : {}), message })}
+
+async function liveStatus(env, identity, url, language, community, platform, row) {
+    const viewer = await webGameViewer(env.DB, identity.account_id, community, platform)
+    if (!viewer) return new Response(null, { status: 404 })
+    const runtime = await env.DB.prepare('SELECT * FROM web_game_runtime WHERE community_id = ?').bind(community).first()
+    const progress = JSON.parse(viewer.payload)
+    const trainingPokemon = url.searchParams.get('trainingPokemon')
+    if (trainingPokemon && row?.result === 'trainingUpdated' && Object.hasOwn(progress.collection, trainingPokemon)) {
+      const id = dexByName.get(trainingPokemon.replace(/ ✦$/, ''))
+      if (id) {
+        const variant=env.SC_TRAINER_DEV==='1'?(hiddenSpecies.find(s=>s.name===trainingPokemon?.replace(/ ✦$/,''))??selectedVariant(progress.trainer,id)):undefined
+        const learned = normalizeTraining(progress.training?.[variant?.training??trainingKey(id)], variant?.training?0:sharedDna(progress.dnaBoosters, trainingPokemon), id)
+        const rules = await readCommunityGameData(env.DB, community)
+        const detail = withBattleData(rules, () => creatureMoves(trainingPokemon, progress.collection[trainingPokemon], 0, learned.stats,undefined,variant))
+        return Response.json({ ...webGameState(null, row, language), training: {
+          points: learned.points, vitamins: progress.vitamins ?? 0,
+          allocation: trainingRules.stats.map(stat => learned.stats[stat] ?? 0),
+          battleStats: Object.fromEntries(Object.entries(detail.stats).map(([stat, value]) => [stat, Math.round(value)]))
+        } }, { headers: { 'Cache-Control': 'private, no-store' } })
+      }
+    }
+    const { balls = {}, log = [], legendaryTrackers = 0, rareCandies = 0, shinyDust = 0 } = progress
+    const activity = log.slice(-8).reverse().map(({ action, result }) => ({ action,
+      message: webGameState(null, { result: result === 'caught' || result === 'duplicateReward' ? 'catchSuccess' : result }, language).message }))
+    const lock = await webActionLock(env.DB, identity.account_id, community)
+    const state = webGameState(runtime, row, language, await deviceAvailable(env.ENCOUNTER_EVENTS, community, runtime, 20_000))
+    return Response.json({ ...state, owned: ownsEncounter(state, progress.collection), locked: lock.pending, cooldown: lock.cooldown, balls, activity, ...(shinyDust ? { shinyDust } : {}), ...(legendaryTrackers ? { legendaryTrackers } : {}), ...(rareCandies ? { rareCandies } : {}) }, { headers: { 'Cache-Control': 'private, no-store' } })
+}
+
+// Only the authenticated Worker builds these internal headers. Never broadcast a profile.
+export async function sendInitialState(env, headers, socket) {
+  const url = new URL(headers.get('X-Initial-State'))
+  const identity = { account_id: headers.get('X-Receipt-Audience').slice(receiptAudience('').length) }
+  const language = url.searchParams.get('lang')
+  const response = url.pathname === '/shop/events'
+    ? await shopStatus(env, identity, url, language)
+    : await liveStatus(env, identity, url, language, url.searchParams.get('community'), url.searchParams.get('platform'), null)
+  if (response.ok) socket.send(JSON.stringify({type:'initial-state', state:await response.json()}))
 }

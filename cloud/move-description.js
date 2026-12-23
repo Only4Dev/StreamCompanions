@@ -48,6 +48,8 @@ export function describeMove(id, move, en = false) {
   if (move.visual === 'sanctuary') effects.push(l('Protege al equipo de daño y nuevos estados durante ', 'Protects the team from damage and new statuses for ') + seconds(move.duration))
   if (move.forwardArea) effects.push(l('Golpea a los rivales por delante del usuario.', 'Hits opponents in front of the caster.'))
   if (move.breakScreens) effects.push(l('Rompe los escudos de daño del objetivo al golpear.', 'Breaks the target’s damage shields on hit.'))
+  if (move.reward) effects.push(l('Pokédólares por impacto con daño, abonados al final de la batalla: ', 'Pokédollars per damaging hit, credited after battle: ') + move.reward)
+  if (move.count && !move.maxCount) effects.push(l('Impactos base por uso: ', 'Base hits per use: ') + move.count)
   if (move.maxCount) effects.push(l('Golpes por uso: ', 'Hits per use: ') + move.count + '–' + move.maxCount + l('. Ojo de Loca fija el número de golpes en diez e ignora la evasión aleatoria.', '. Unerring Eye sets the hit count to ten and bypasses random evasion.'))
   if (move.confuse) effects.push(l('Confusión', 'Confusion') + ' · ' + pct(move.confuseChance ?? 1) + ' · ' + seconds(combatBalance.status.confusionSeconds))
   if (id === 'toxic') effects.push(l('Probabilidad base con un usuario de tipo Veneno: ', 'Base chance for a Poison-type caster: ') + pct(combatBalance.status.toxicPoisonChance))

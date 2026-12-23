@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.0 — Big Update
+
+- Challenge 72 gym leaders across nine regions in best-of-three web battles. Choose a saved team, earn badges and take on level 50 rematches.
+- Replay Normal mode to complete the optional Fair Challenge achievements. Battle levels adjust automatically without changing your collection.
+- Switch between three saved teams and review your lineup before challenging a leader.
+- Track achievements, prestige, badges and community standings on your trainer card and progress pages. Use `!top` in chat to see your prestige position and `!medallas` or `!badges` to check your badges.
+- Customize companions with ornaments and manage items and crafting in the updated inventory.
+- Claim four Christmas and four Hanukkah ornaments for free from December 5 through 31 (Lima time) and keep them year-round. Eight new permanent ornaments include swirling water, petals, embers and a TempoVTuber scene. Compatible collections download from GitHub without an app update and remain available locally once saved.
+- Separate main navigation from section tabs for easier use on phones.
+- Improve synchronization and recovery after disconnects and protect against duplicate rewards and purchases.
+
 ## 1.3.34
 
 - Reward every participant when a raid boss is defeated, regardless of damage dealt or difficulty.

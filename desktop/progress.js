@@ -109,8 +109,11 @@ export function openProgress(path, { passiveWindowMs = 0 } = {}) {
           const { wins = 0, losses = 0, summonSeconds = 0 } = viewer.metrics ?? {}
           const summonMinutes = Math.floor(summonSeconds / 60)
           const rewardMinute = row?.reward_minute ?? previous?.metrics?.summonMinutes ?? 0
-          const metrics = !updateSummary && previous?.metrics ? previous.metrics : { wins, losses, summonMinutes }
-          const publicViewer = { ...(progress.viewerGenerations?.[id] ? { generation: progress.viewerGenerations[id] } : {}), displayName: viewer.displayName ?? '', balls: viewer.balls, collection, metrics,
+          const changedRun = (viewer.trainer?.run ?? 0) !== (previous?.trainer?.run ?? 0)
+          const newHourGoal = viewer.trainer?.dates?.['hours' + Math.floor(summonMinutes / 60)] &&
+            Math.floor(summonMinutes / 60) > Math.floor((previous?.metrics?.summonMinutes ?? 0) / 60)
+          const metrics = !changedRun && !newHourGoal && !updateSummary && previous?.metrics ? previous.metrics : { wins, losses, summonMinutes }
+          const publicViewer = { ...(progress.viewerGenerations?.[id] ? { generation: progress.viewerGenerations[id] } : {}), displayName: viewer.displayName ?? '', balls: viewer.balls, collection, metrics, ...(viewer.trainer ? {trainer:viewer.trainer} : {}),
             heldItems: viewer.heldItems ?? [], rareCandies: viewer.rareCandies ?? 0, ...(viewer.legendaryTrackers ? { legendaryTrackers: viewer.legendaryTrackers } : {}), ...(viewer.shinyDust ? { shinyDust: viewer.shinyDust } : {}), ...(viewer.vitamins ? { vitamins: viewer.vitamins } : {}), ...(viewer.training ? { training: viewer.training } : {}), pokeDollars: viewer.pokeDollars ?? 0,
             dnaBoosters: viewer.dnaBoosters ?? {}, tmDisks: viewer.tmDisks, tmFragments: viewer.tmFragments, tmMoves: viewer.tmMoves,
             abilityCapsules: viewer.abilityCapsules, selectedAbilities: viewer.selectedAbilities, challengeTickets: viewer.challengeTickets,

@@ -1,11 +1,23 @@
-import { notifyPairing, notifyWebReceipt, pairingChannel, wakeDevice } from './encounter-events.js'
-export { EncounterEvents } from './encounter-events.js'
+import { trainerState } from '../ui/trainer.js'
+import { receiptProgress } from './receipt-progress.js'
+import { notifyPairing, notifyReceipts, pairingChannel, wakeDevice } from './encounter-events.js'
+import { EncounterEvents as EventChannel } from './encounter-events.js'
+export class EncounterEvents extends EventChannel {
+  initialState(headers, socket) {
+    return sendInitialState(this.env, headers, socket)
+  }
+  deliverBot(platform, message, device) {
+    const url = new URL(platform === 'kick' ? '/api/kick/reply' : '/api/twitch/bot-reply', 'https://events.internal')
+    const request = new Request(url, {method:'POST', body:JSON.stringify({message,projectBotOnly:true})})
+    return platform === 'kick' ? kickDevice(request,url,this.env,device) : twitchProjectReply(request,this.env,device)
+  }
+}
 import { completeProjectBot, projectBotAuthorization, twitchProjectReply } from './project-bots.js'
 import { deviceWebGame, finishWebGame } from './web-game.js'
-import { expireShopOrders } from './shop-queue.js'
+import { expireShopOrders, dispatchOrders } from './shop-queue.js'
 import { applyPassiveProgress } from './passive-progress.js'
 import { finishAdminActions, pendingAdminActions } from './admin.js'
-import { portal } from './portal.js'
+import { portal, sendInitialState } from './portal.js'
 import { readBattleTeams, readMovesets } from './movesets.js'
 import { tiktokDesktopOAuth, tiktokDevice, validTikTokLogin } from './tiktok.js'
 import { completeKickLink, kickDevice, kickWebhook, seal, startKickLink } from './kick.js'
@@ -124,13 +136,13 @@ async function synchronize(request, db, passiveEnabled, events, ctx) {
     if (ids.length) ctx.waitUntil((async () => {
       const { results: accounts } = await db.prepare('SELECT DISTINCT account_id FROM account_identities WHERE detached_at IS NULL AND viewer_id IN (' +
         ids.map(() => '?').join(',') + ')').bind(...ids).all()
-      await Promise.allSettled(accounts.map(({ account_id }) => notifyWebReceipt(events, device.community_id, account_id, '', 'progress-updated')))
+      await notifyReceipts(events, device.community_id, accounts.map(({ account_id }) => ({ account: account_id, id: '' })), 'progress-updated')
     })().catch(() => {}))
   }
   return json({ received: [...received, ...viewers.map(({ id, revision }) => ({ id, revision }))], passive: passiveEnabled })
 }
 
-function viewerWrites(db, device, viewers, shopOrder) {
+function viewerWrites(db, device, viewers, shopOrder, compact) {
   const ids = new Set()
   const writes = []
   const pendingOrder = shopOrder
@@ -215,6 +227,15 @@ function viewerWrites(db, device, viewers, shopOrder) {
     }
     ids.add(viewer.id)
     const balls = Object.fromEntries(types.map(type => [type, viewer.balls[type]]))
+    const payload = JSON.stringify({ displayName: viewer.displayName, balls, collection: viewer.collection, trainer: trainerState(viewer.trainer), heldItems: [...new Set(items)], rareCandies, pokeDollars, dnaBoosters, ...(legendaryTrackers ? { legendaryTrackers } : {}), ...(shinyDust ? { shinyDust } : {}), ...(vitamins ? { vitamins } : {}), ...(Object.keys(training).length ? { training } : {}),
+          ...(tmDisks ? { tmDisks } : {}), ...(tmFragments ? { tmFragments } : {}), ...(Object.keys(tmMoves).length ? { tmMoves } : {}),
+          ...(abilityCapsules ? { abilityCapsules } : {}), ...(challengeTickets ? { challengeTickets } : {}), ...(Object.keys(selectedAbilities).length ? { selectedAbilities } : {}),
+          ...(megaBracelet ? { megaBracelet } : {}), ...(Object.keys(materials).length ? { materials } : {}),
+          ...(luckyBall ? { luckyBall } : {}), ...(eggPity ? { eggPity } : {}), ...(Object.keys(dexAcquired).length ? { dexAcquired } : {}),
+          ...(Object.keys(shinyCaptures).length ? { shinyCaptures } : {}), log: log.slice(-8).map(({ at, platform, action, result, capture }) => ({
+            at, platform, action, result, ...(capture ? { capture: { ball: capture.ball, remaining: capture.remaining, pokemon: capture.pokemon } } : {})
+          })), metrics: { wins: metrics.wins, losses: metrics.losses, summonMinutes: metrics.summonMinutes } })
+    compact?.push({ id: viewer.id, revision: viewer.revision, generation, payload, order: shopOrder })
     writes.push(db.prepare(
       'INSERT INTO viewer_progress (community_id, viewer_id, revision, payload, updated_at) SELECT ?, ?, ?, ?, ? ' +
       'WHERE COALESCE((SELECT generation FROM erased_viewers WHERE viewer_id = ?), 0) = ? ' +
@@ -224,14 +245,7 @@ function viewerWrites(db, device, viewers, shopOrder) {
       'WHERE excluded.revision > (SELECT revision FROM viewer_public_progress p ' +
       'WHERE p.community_id = excluded.community_id AND p.viewer_id = excluded.viewer_id)'
     ).bind(device.community_id, viewer.id, viewer.revision,
-        JSON.stringify({ displayName: viewer.displayName, balls, collection: viewer.collection, heldItems: [...new Set(items)], rareCandies, pokeDollars, dnaBoosters, ...(legendaryTrackers ? { legendaryTrackers } : {}), ...(shinyDust ? { shinyDust } : {}), ...(vitamins ? { vitamins } : {}), ...(Object.keys(training).length ? { training } : {}),
-          ...(tmDisks ? { tmDisks } : {}), ...(tmFragments ? { tmFragments } : {}), ...(Object.keys(tmMoves).length ? { tmMoves } : {}),
-          ...(abilityCapsules ? { abilityCapsules } : {}), ...(challengeTickets ? { challengeTickets } : {}), ...(Object.keys(selectedAbilities).length ? { selectedAbilities } : {}),
-          ...(megaBracelet ? { megaBracelet } : {}), ...(Object.keys(materials).length ? { materials } : {}),
-          ...(luckyBall ? { luckyBall } : {}), ...(eggPity ? { eggPity } : {}), ...(Object.keys(dexAcquired).length ? { dexAcquired } : {}),
-          ...(Object.keys(shinyCaptures).length ? { shinyCaptures } : {}), log: log.slice(-8).map(({ at, platform, action, result, capture }) => ({
-            at, platform, action, result, ...(capture ? { capture: { ball: capture.ball, remaining: capture.remaining, pokemon: capture.pokemon } } : {})
-          })), metrics: { wins: metrics.wins, losses: metrics.losses, summonMinutes: metrics.summonMinutes } }), Date.now(), viewer.id, generation, generation, viewer.id, device.key_hash, ...orderKey))
+        payload, Date.now(), viewer.id, generation, generation, viewer.id, device.key_hash, ...orderKey))
     writes.push(db.prepare('INSERT OR IGNORE INTO erasure_devices SELECT ?, viewer_id FROM erased_viewers WHERE viewer_id = ?' + pendingOrder)
       .bind(device.community_id, viewer.id, ...orderKey))
   }
@@ -251,7 +265,8 @@ function deviceErasures(db, community) {
     .bind(community).all()
 }
 
-async function movesets(request, db) {
+import {battleRoster} from './battle-roster.js'
+async function movesets(request, db, dev) {
   const device = await authorizedDevice(request, db)
   if (!device) return json({ error: 'unauthorized' }, 401)
   let candidates
@@ -260,6 +275,10 @@ async function movesets(request, db) {
     if (body.length > 6000) return json({ error: 'invalid roster' }, 400)
     candidates = JSON.parse(body)
   } catch { return json({ error: 'invalid roster' }, 400) }
+  if(dev && candidates?.operation){
+    const response=await battleRoster(db,device.community_id,candidates)
+    return response?json(response):json({error:'invalid battle'},400)
+  }
   if (Array.isArray(candidates?.teams) && candidates.teams.length >= 1 && candidates.teams.length <= 12 &&
       candidates.teams.every(id => /^(twitch|kick|tiktok-chat):\d{1,24}$/.test(id))) return json(await readBattleTeams(db, device.community_id, candidates.teams))
   if (!Array.isArray(candidates) || !candidates.length || candidates.length > 36 || candidates.some(entry =>
@@ -278,7 +297,7 @@ async function broadcastEncounterEvent(events, community, event) {
   }
 }
 
-async function deviceShop(request, db, events) {
+async function deviceShop(request, db, events, compactEnabled, compactDispatch) {
   const device = await authorizedDevice(request, db)
   if (!device) return json({ error: 'unauthorized' }, 401)
   const community = device.community_id
@@ -336,13 +355,13 @@ async function deviceShop(request, db, events) {
       }
       if (!prices?.[megaBracelet]) conditions.push("item NOT LIKE 'mega-stone-%'")
       const eligible = 'FROM shop_orders WHERE ' + conditions.join(' AND ') + ' ORDER BY created_at, id LIMIT 10'
-      const [, , , pending] = await db.batch([
-        expireShopOrders(db, community, now),
-        db.prepare('UPDATE shop_orders SET dispatched_at = COALESCE(dispatched_at, ?) WHERE id IN (SELECT id ' + eligible + ') AND dispatched_at IS NULL').bind(now, ...queue),
+      const results = await db.batch([
+        expireShopOrders(db, community, now, undefined, undefined, compactDispatch),
         online,
+        ...dispatchOrders(db, community, now, eligible, queue, compactDispatch),
         db.prepare('SELECT id, viewer_id AS viewerId, item, price, species_key AS speciesKey, quantity ' + eligible).bind(...queue)
       ])
-      orders = pending.results
+      orders = results.at(-1).results
     } else await online.run()
     const state = request.headers.get('X-Web-Game')
     const broadcast = events && request.headers.get('X-Encounter-Changed') === '1'
@@ -380,6 +399,7 @@ async function deviceShop(request, db, events) {
   const ordersById = new Map(orders.map(order => [order.id, order]))
   const notifications = []
   const statements = []
+  const compact = compactEnabled ? [] : null
   const confirmations = []
   for (const receipt of candidates) {
     const order = ordersById.get(receipt.id)
@@ -432,7 +452,7 @@ async function deviceShop(request, db, events) {
       duplicate: hatch.duplicate, xp: Math.floor(hatch.xp), ...(hatch.shiny ? { shiny: true } : {}),
       ...(hatch.levelUp === true && hatch.duplicate && hatch.xp > 0 ? { levelUp: true } : {}) }))
     const { id, result } = receipt
-    const writes = viewerWrites(db, device, receipt.viewer ? [receipt.viewer] : [], id)
+    const writes = viewerWrites(db, device, receipt.viewer ? [receipt.viewer] : [], id, compact)
     if (writes instanceof Response) { reject(receipt, 'progress'); continue }
     statements.push(...writes, db.prepare(
       "UPDATE shop_orders SET result = ?, hatch = ? WHERE community_id = ? AND id = ? AND (result IS NULL OR result = 'review') AND " +
@@ -442,7 +462,8 @@ async function deviceShop(request, db, events) {
     confirmations.push({ receipt, statementIndex: statements.length - 1 })
   }
   if (statements.length) {
-    const commits = await db.batch(statements)
+    const grouped = receiptProgress(db, device, compact)
+    const commits = grouped ? (await db.batch([grouped, ...statements])).slice(1) : await db.batch(statements)
     const raced = []
     for (const { receipt, statementIndex } of confirmations) {
       const completed = commits[statementIndex]?.results?.[0]
@@ -451,7 +472,7 @@ async function deviceShop(request, db, events) {
         continue
       }
       if (receipt.viewer) synced.push({ id: receipt.viewer.id, revision: receipt.viewer.revision })
-      if (events && completed.account_id) notifications.push(notifyWebReceipt(events, community, completed.account_id, receipt.id, 'shop-receipt').catch(() => {}))
+      if (events && completed.account_id) notifications.push({ account: completed.account_id, id: receipt.id })
       received.add(receipt.id)
     }
     if (raced.length) {
@@ -461,7 +482,7 @@ async function deviceShop(request, db, events) {
       }
     }
   }
-  await Promise.all(notifications)
+  await notifyReceipts(events, community, notifications, 'shop-receipt').catch(() => {})
   return received.size ? json({ received: [...seenReceipts].filter(id => received.has(id)),
     ...(request.headers.get('X-Progress-Ack') === '1' ? { synced } : {}) }) : json({ error: 'no valid shop receipts' }, 400)
 }
@@ -546,6 +567,24 @@ export default {
     if (request.method === 'GET' && path === '/api/health') {
       const migration = await env.DB.prepare('SELECT version FROM schema_version WHERE version = 1').first()
       return json({ status: migration ? 'ok' : 'unavailable' }, migration ? 200 : 503)
+    }
+    if((path==='/api/rankings'||path==='/api/dev/ranks') && env.SC_TRAINER_DEV==='1' && request.method==='POST'){
+      const device=await authorizedDevice(request,env.DB)
+      if(!device)return new Response(null,{status:401})
+      let boards
+      try{boards=await readBatch(request,'boards')}catch{}
+      const queries=[]
+      for(const key of ['stars','species','wins','bestRun']){
+        const pages=boards?.[key]
+        if(!Array.isArray(pages)||pages.some(page=>!Array.isArray(page)||page.length>20||page.some(row=>
+          !Array.isArray(row)||row.length!==3||typeof row[0]!=='string'||row[0].length>160||
+          !Number.isSafeInteger(row[1])||row[1]<0||!Number.isSafeInteger(row[2])||row[2]<1)))
+          return new Response(null,{status:400})
+        queries.push(env.DB.prepare('INSERT INTO community_rankings VALUES(?,?,?) ON CONFLICT(community_id,metric) '+
+          'DO UPDATE SET pages=excluded.pages WHERE pages!=excluded.pages').bind(device.community_id,key,JSON.stringify(pages)))
+      }
+      await env.DB.batch(queries)
+      return new Response(null,{status:204})
     }
     if (path === '/api/chat-diagnostics') {
       if (request.method !== 'POST') return new Response(null, { status: 404 })
@@ -667,16 +706,21 @@ export default {
       let receipts
       try { receipts = await readBatch(request) } catch { return json({ error: 'invalid receipts' }, 400) }
       const updates = Array.isArray(receipts) ? receipts.flatMap(receipt => receipt?.viewer ? [receipt.viewer] : []) : []
-      const writes = viewerWrites(env.DB, device, updates)
+      const compact = env.SC_PASSIVE_PROGRESS === '1' ? [] : null
+      const writes = viewerWrites(env.DB, device, updates, undefined, compact)
       if (writes instanceof Response) return writes
+      const grouped = receiptProgress(env.DB, device, compact)
+      if (grouped) writes.unshift(grouped)
+      const notices = []
       const received = await finishWebGame(request, env.DB, device, receipts, writes, env.ENCOUNTER_EVENTS &&
-        ((account, id) => notifyWebReceipt(env.ENCOUNTER_EVENTS, device.community_id, account, id)))
+        ((account, id) => notices.push({ account, id })))
+      await notifyReceipts(env.ENCOUNTER_EVENTS, device.community_id, notices).catch(() => {})
       return received ? json({ received, ...(request.headers.get('X-Progress-Ack') === '1' ?
         { synced: updates.map(({ id, revision }) => ({ id, revision })) } : {}) }) : json({ error: 'invalid receipts' }, 400)
     }
     if (request.method === 'POST' && path === '/api/sync') return synchronize(request, env.DB, env.SC_PASSIVE_PROGRESS === '1', env.ENCOUNTER_EVENTS, ctx)
     if (request.method === 'POST' && path === '/api/devices/register') return registerDevice(request, env.DB)
-    if (request.method === 'POST' && path === '/api/movesets') return movesets(request, env.DB)
+    if (request.method === 'POST' && path === '/api/movesets') return movesets(request, env.DB, env.SC_TRAINER_DEV==='1')
     if (path === '/api/identity-link' && request.method === 'GET') {
       const device = await authorizedDevice(request, env.DB)
       if (!device) return json({ error: 'unauthorized' }, 401)
@@ -698,16 +742,16 @@ export default {
       if (!env.ENCOUNTER_EVENTS || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response(null, { status: 426 })
       const protocols = request.headers.get('Sec-WebSocket-Protocol')?.split(',').map(value => value.trim()) ?? []
       const token = protocols.find(protocol => /^auth\.[a-f0-9]{64}$/.test(protocol))?.slice(5)
-      const version = protocols.includes('sc-wake-v2') ? 2 : protocols.includes('sc-wake-v1') ? 1 : 0
+      const version = env.SC_BOT_SOCKET === '1' && protocols.includes('sc-wake-v3') ? 3 : protocols.includes('sc-wake-v2') ? 2 : protocols.includes('sc-wake-v1') ? 1 : 0
       const device = version && token && await authorizedDevice(request, env.DB, 'Bearer ' + token)
       if (!device) return new Response(null, { status: 401 })
       const events = env.ENCOUNTER_EVENTS
       return events.get(events.idFromName('orders:' + device.community_id))
-        .fetch(version === 2 ? 'https://events.internal/device-v2' : 'https://events.internal/device', {
-          headers: { Upgrade: 'websocket', ...(version === 2 ? { 'X-Device-Community': device.community_id } : {}) }
+        .fetch(version === 3 ? 'https://events.internal/device-v3' : version === 2 ? 'https://events.internal/device-v2' : 'https://events.internal/device', {
+          headers: { Upgrade: 'websocket', ...(version >= 2 ? { 'X-Device-Community': device.community_id } : {}), ...(version === 3 ? { 'X-Device-Key': device.key_hash } : {}) }
         })
     }
-    if (path === '/api/shop') return deviceShop(request, env.DB, env.ENCOUNTER_EVENTS)
+    if (path === '/api/shop') return deviceShop(request, env.DB, env.ENCOUNTER_EVENTS, env.SC_PASSIVE_PROGRESS === '1', env.SC_BATCH_DISPATCH === '1')
     if (request.method === 'GET' && path === '/api/privacy') return deviceErasure(request, env.DB)
     return await portal(request, new URL(request.url), env, ctx) ?? json({ error: 'not found' }, 404)
   }

@@ -1,6 +1,6 @@
 {
   "name": "stream-companions",
-  "version": "1.3.34",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "main": "desktop/main.js",
@@ -9,10 +9,10 @@
     "pretest": "node scripts/generate-moves.js --check",
     "test": "node --test",
     "moves:generate": "node scripts/generate-moves.js",
-    "dist": "node scripts/prepare-sprite-credits.js && electron-builder --config scripts/release-build.cjs --win portable --x64 --publish never",
+    "dist": "node scripts/prepare-battle-forms.mjs && node scripts/prepare-sprite-credits.js && electron-builder --config scripts/release-build.cjs --win portable --x64 --publish never",
     "dist:beta": "electron-builder --config scripts/beta-build.cjs --win portable --x64 --publish never",
     "import:pmd": "node scripts/import-pmd.js",
-    "dist:folder": "node scripts/prepare-sprite-credits.js && electron-builder --config scripts/release-build.cjs --win dir --x64 --publish never"
+    "dist:folder": "node scripts/prepare-battle-forms.mjs && node scripts/prepare-sprite-credits.js && electron-builder --config scripts/release-build.cjs --win dir --x64 --publish never"
   },
   "build": {
     "appId": "community.streamcompanions.desktop",
@@ -25,6 +25,9 @@
       "ui/**",
       "package.json",
       "dev/battle.js",
+      "dev/badge-effects.js",
+      "dev/battle-view.js",
+      "dev/gym-round.js",
       "dev/battle-vfx.js",
       "dev/battle-ui.js",
       "dev/battle.css",

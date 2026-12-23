@@ -292,7 +292,7 @@ export function createParticleSurface(anchor) {
     ease: Easing.Cubic.Out,
     get available() { return !lost },
     hide() { canvas.hidden = true },
-    draw(particles, frameWidth, frameHeight, water, volumesInFrame) {
+    draw(particles, frameWidth, frameHeight, water, volumesInFrame, clock) {
       if (lost) { canvas.hidden = true; return false }
       const count = Math.min(maxParticles, particles.length)
       if (!count && !water && !volumesInFrame.length) return true
@@ -305,13 +305,18 @@ export function createParticleSurface(anchor) {
         left += (rect.width - placedWidth) / 2
         top += (rect.height - placedHeight) / 2
       }
+      if(anchor.dataset?.replaySurface){
+        canvas.style.position='absolute'
+        left-=rect.left
+        top-=rect.top
+      }
       const nextPlacement = [left, top, placedWidth, placedHeight].join(':')
       if (placement !== nextPlacement) {
         Object.assign(canvas.style, { left: left + 'px', top: top + 'px', width: placedWidth + 'px', height: placedHeight + 'px' })
         placement = nextPlacement
       }
       canvas.hidden = false
-      uniforms.clock.value = performance.now() / 1000
+      uniforms.clock.value = clock ?? performance.now() / 1000
       wave.mesh.visible = Boolean(water)
       if (water) {
         wave.uniforms.progress.value = water.t
@@ -320,7 +325,7 @@ export function createParticleSurface(anchor) {
         wave.uniforms.pulse.value = water.pulse
       }
       if (frameWidth !== width || frameHeight !== height) {
-        const scale = Math.min(1, 1280 / frameWidth, 740 / frameHeight)
+        const scale = Math.min(1, (anchor.dataset?.replaySurface ? 800 : 1280) / frameWidth, 740 / frameHeight)
         renderer.setSize(Math.round(frameWidth * scale), Math.round(frameHeight * scale), false)
         uniforms.viewport.value.set(frameWidth, frameHeight)
         width = frameWidth

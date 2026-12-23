@@ -31,13 +31,13 @@ export async function openKickChatProbe(channel, logFile, recovery, live) {
   const chatSubscriptions = new Map()
   let reloadTimer
   let watchdog
-  let chatSocket
+  let chatSocket, chatChannel
   let disconnectedAt
   let history = []
   let stopping = false
   const reconnect = () => {
     if (!live || stopping || reloadTimer) return
-    disconnectedAt ??= Date.now()
+    disconnectedAt ??= live.now()
     live.onStatus(false)
     reloadTimer = setTimeout(() => {
       reloadTimer = undefined
@@ -54,7 +54,7 @@ export async function openKickChatProbe(channel, logFile, recovery, live) {
   }
   const recover = () => {
     if (!live || disconnectedAt === undefined || !chatSocket || !history.length) return
-    const gap = { disconnectedAt, restoredAt: Date.now(), encounter: live.encounter() }
+    const gap = { disconnectedAt, restoredAt: live.now(), encounter: live.encounter() }
     disconnectedAt = undefined
     for (const command of planKickRecovery(history, live.receivedIds(), gap)) live.onCommand(command)
     history = []
@@ -137,7 +137,10 @@ export async function openKickChatProbe(channel, logFile, recovery, live) {
         frames++
         if (frame.subscribe && Number.isSafeInteger(frame.id)) {
           record('subscription-confirmed', { id: frame.id })
-          if (chatSubscriptions.delete(params.requestId + ':' + frame.id)) {
+          const key = params.requestId + ':' + frame.id
+          const subscribed = chatSubscriptions.get(key)
+          if (subscribed && chatSubscriptions.delete(key)) {
+            chatChannel = subscribed
             chatSocket = params.requestId
             expectChatFrame()
             live?.onStatus(true)
@@ -157,7 +160,7 @@ export async function openKickChatProbe(channel, logFile, recovery, live) {
         const command = recognizedChatCommand(message?.content)
         const identity = kickChatIdentity(message)
         if (live && identity && params.requestId === chatSocket &&
-            /^chatrooms?[:_.]/i.test(frame.push?.channel ?? '')) live.onCommand(identity)
+            frame.push?.channel === chatChannel) live.onCommand(identity)
         if (!command) continue
         const userId = message.sender?.id ?? message.sender?.user_id
         const messageId = message.id ?? message.message_id

@@ -1,3 +1,4 @@
+import { drawBehind, drawFront, effectScale } from './ornaments.js'
 import { level, maxLevel, xpAtLevel } from './levels.js'
 import { drawArea, drawBattleContact, drawChannel, drawClash, drawDigMound, drawField, drawHyper, drawOngoing, drawPoisonHazard, drawProjectile, drawStatus, drawTarget, drawUltimate } from '../dev/battle-vfx.js'
 import { battleFxColor, createBattleParticles, drawBarrier, drawImpact, drawMeleeVolume, drawMoveCue, drawPiercingBeam, drawSpellProjectile,
@@ -27,8 +28,9 @@ export function battleClip(animations, motion, kind) {
 }
 
 function loadImage(animation) {
+  if(animation.bitmap)return animation.bitmap
   let cached = images.get(animation.url)
-  if (!cached || cached.retryAt <= Date.now()) {
+  if (!cached || (cached.retryAt !== Infinity && cached.retryAt <= Date.now())) {
     const attempt = (cached?.attempt ?? -1) + 1
     const image = new Image()
     cached = { image, attempt, retryAt: Infinity }
@@ -48,12 +50,22 @@ export function warmBattleSprites(animations) {
 }
 
 function readyClip(clip, animations) {
-  return [clip, animations?.Idle, animations?.Walk].find(candidate => candidate && loadImage(candidate))
+  return [clip, animations?.Idle, animations?.Walk].find(candidate => candidate && (candidate.packed || loadImage(candidate)))
 }
 
+const ornamentBounds=new Map()
+function poseScale(reference,scale){
+  if(!reference)return scale/3
+  const packed=reference.packed?.[reference.rows===1?0:2]?.[0]
+  const bounds=ornamentBounds.get(reference.url)
+  return effectScale(packed?.[3] || bounds?.width || reference.packedWidth || 24,
+    packed?.[4] || reference.packedHeight || bounds?.height || 24,spriteScale(reference,scale))
+}
 function companionScale(reference) {
   if (!reference) return 3
   if (scales.has(reference.url)) return scales.get(reference.url)
+  const packedHeight = reference.packedHeight || reference.packed?.[reference.rows === 1 ? 0 : 2]?.[0]?.[4]
+  if (packedHeight) return Math.max(3, Math.min(5, Math.ceil(48 / packedHeight)))
   const image = loadImage(reference)
   if (!image) return 3
   const { width, height, rows } = reference
@@ -64,18 +76,20 @@ function companionScale(reference) {
   context.drawImage(image, 0, rows === 1 ? 0 : height * 2, width, height, 0, 0, width, height)
   const pixels = context.getImageData(0, 0, width, height).data
   let top = height
-  let bottom = -1
+  let bottom = -1, left=width, right=0
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       if (pixels[(y * width + x) * 4 + 3]) {
         top = Math.min(top, y)
         bottom = y
-        break
+        left=Math.min(left,x)
+        right=Math.max(right,x)
       }
     }
   }
   const visibleHeight = bottom - top + 1
   const scale = visibleHeight > 0 ? Math.max(3, Math.min(5, Math.ceil(48 / visibleHeight))) : 3
+  ornamentBounds.set(reference.url,{width:right-left+1,height:visibleHeight})
   scales.set(reference.url, scale)
   return scale
 }
@@ -133,7 +147,7 @@ function opaqueBounds(pixels, width, height, stride, offset, horizontal) {
 
 function visibleFrame(image, frame, row, width, height, horizontal = false) {
   const frames = cachedFrames(image)
-  const key = [frame, row, width, height, horizontal].join(':')
+  const key = horizontal ? [frame, row, width, height, true].join(':') : frame * width + row * height * image.naturalWidth
   if (frames.has(key)) return frames.get(key)
   const sample = document.createElement('canvas')
   sample.width = width
@@ -141,7 +155,7 @@ function visibleFrame(image, frame, row, width, height, horizontal = false) {
   const context = sample.getContext('2d', { willReadFrequently: true })
   context.drawImage(image, frame * width, row * height, width, height, 0, 0, width, height)
   const pixels = context.getImageData(0, 0, width, height).data
-  const bounds = opaqueBounds(pixels, width, height, width, 0, horizontal)
+  const bounds = opaqueBounds(pixels, width, height, width, 0, true)
   frames.set(key, bounds)
   return bounds
 }
@@ -172,11 +186,43 @@ function bossClipSize(image, animation) {
   return body
 }
 
-export function sprite(context, animation, x, y, direction, elapsed, still = false, scale = 2, once = false, grounded = false, placement) {
-  if (!animation) return false
-  const image = loadImage(animation)
-  if (!image) return false
+// Cache only visible tinted frames. Shared by desktop, browser source and combat.
+const palettes=new Map()
+function paletteContext(target,code){
+  return {
+    imageSmoothingEnabled:target.imageSmoothingEnabled,filter:target.filter,shadowBlur:target.shadowBlur,
+    drawImage(image,x,y,w,h,dx,dy,dw,dh){
+      const key=[code,x,y,w,h].join('/')
+      let frames=palettes.get(image)
+      if(!frames){
+        if(palettes.size>=32)palettes.delete(palettes.keys().next().value)
+        palettes.set(image,frames=new Map())
+      }
+      let tile=frames.get(key)
+      if(!tile){
+        if(frames.size>=64)frames.delete(frames.keys().next().value)
+        tile=document.createElement('canvas')
+        tile.width=w
+        tile.height=h
+        const ctx=tile.getContext('2d')
+        ctx.filter=code===-1?'grayscale(1) sepia(1) hue-rotate(225deg) saturate(4) brightness(.75)':'hue-rotate('+((code*137.508)%360)+'deg) saturate(1.45)'
+        ctx.drawImage(image,x,y,w,h,0,0,w,h)
+        ctx.filter='none'
+        ctx.globalCompositeOperation='source-atop'
+        ctx.fillStyle='hsla('+((code*137.508)%360)+',92%,57%,0.16)'
+        ctx.fillRect(0,0,w,h)
+        frames.set(key,tile)
+      }
+      target.drawImage(tile,0,0,w,h,dx,dy,dw,dh)
+    }
+  }
+}
 
+export function sprite(context, animation, x, y, direction, elapsed, still = false, scale = 2, once = false, grounded = false, placement, palette) {
+  if (!animation) return false
+
+
+  if(palette)context=paletteContext(context,palette)
   const { width, height, durations, rows } = animation
   let drawScale = spriteScale(animation, scale)
   const total = durations.reduce((sum, duration) => sum + duration, 0)
@@ -188,6 +234,23 @@ export function sprite(context, animation, x, y, direction, elapsed, still = fal
   }
   let row = rows === 1 ? 0 : direction < 0 ? 6 : direction > 0 ? 2 : 0
 
+  // Offline pages keep the original frame origin, including transparent margins.
+  const packed = !placement?.bossHeight && animation.packed?.[row]?.[frame]
+  if (packed) {
+    if (!packed.length) return true
+    const [page,sx,sy,w,h,left,top] = packed
+    if (placement) {
+      drawScale = Math.min(drawScale, Math.max(1, y - placement.headroom) / h)
+      placement.top = y - h * drawScale
+    }
+    const dx = Math.round(x - width * drawScale / 2)
+    const dy = Math.round(y - (grounded ? top+h : height/2) * drawScale)
+    if(placement&&grounded)placement.top=dy+top*drawScale
+    context.drawImage(page,sx,sy,w,h,dx+left*drawScale,dy+top*drawScale,w*drawScale,h*drawScale)
+    return true
+  }
+  const image = loadImage(animation)
+  if (!image) return false
   const body = placement?.bossHeight && grounded ? bossClipSize(image, animation) : null
   let bounds = grounded ? visibleFrame(image, frame, row, width, height, Boolean(body)) : null
   if (body) {
@@ -209,8 +272,17 @@ export function sprite(context, animation, x, y, direction, elapsed, still = fal
     placement.top = y - drawnHeight * drawScale
   }
   const anchor = bounds?.bottom ?? height / 2
-  context.drawImage(image, frame * width, row * height, width, height,
-    Math.round(x - width * drawScale / 2), Math.round(y - anchor * drawScale), width * drawScale, height * drawScale)
+  const dx = Math.round(x - width * drawScale / 2)
+  const dy = Math.round(y - anchor * drawScale)
+  // Retain the original pixel grid and the full quad for filtered poses.
+  if (bounds?.visible && Number.isInteger(drawScale) && !context.imageSmoothingEnabled &&
+      (!context.filter || context.filter === 'none') && !context.shadowBlur) {
+    const { left, right, top, bottom } = bounds
+    context.drawImage(image, frame * width + left, row * height + top, right - left, bottom - top,
+      dx + left * drawScale, dy + top * drawScale, (right - left) * drawScale, (bottom - top) * drawScale)
+  } else {
+    context.drawImage(image, frame * width, row * height, width, height, dx, dy, width * drawScale, height * drawScale)
+  }
   return true
 }
 
@@ -222,6 +294,36 @@ function label(context, text, x, y, size = 15, color = '#fff', outline = 3) {
   context.fillStyle = color
   context.strokeText(text, x, y)
   context.fillText(text, x, y)
+}
+
+// Pack stable battle captions once. Keep the atlas local to a crowded battle.
+function battleCaptions(fallback) {
+  const sheet = document.createElement('canvas')
+  sheet.width = 4096
+  sheet.height = 2048
+  const ctx = sheet.getContext('2d')
+  const entries = new Map()
+  let left = 0, top = 0
+  return (context, text, x, y) => {
+    let tile = entries.get(text)
+    if (!tile) {
+      ctx.font = 'bold 21px system-ui'
+      const bounds = ctx.measureText(text)
+      const width = Math.ceil(bounds.width / 2) * 2 + 16
+      if (left + width > sheet.width) { left = 0; top += 40 }
+      if (top + 40 > sheet.height || width > sheet.width ||
+          bounds.actualBoundingBoxAscent > 24 || bounds.actualBoundingBoxDescent > 10) {
+        // A full sheet must not force a full-screen GPU flush per remaining name.
+        label(fallback, text, x, y, 21)
+        return
+      }
+      label(ctx, text, left + width / 2, top + 27, 21)
+      entries.set(text, tile = { left, top, width })
+      left += width
+    }
+    context.drawImage(sheet, tile.left, tile.top, tile.width, 40,
+      Math.round(x) - tile.width / 2, Math.round(y) - 27, tile.width, 40)
+  }
 }
 
 export function createCaptureQueue() {
@@ -299,7 +401,7 @@ function encounterCard(ctx, wild, entry, captures, width, height, fade, time, fo
     if (!cropped && !animations?.Idle && !animations?.Walk) label(ctx, wild.name[0], 0, 74, 34)
   }
   if (wild.shiny) sparkles(ctx, 0, 68, time, 0, 2)
-  label(ctx, wild.name + (wild.shiny ? ' ✦' : '') + ' · Lv. ' + (wild.level ?? 1), 0, 140, wild.name.length > 13 ? 13 : 15)
+  label(ctx, wild.name + (wild.letter?' '+wild.letter:'') + (wild.shiny ? ' ✦' : '') + ' · Lv. ' + (wild.level ?? 1), 0, 140, wild.name.length > 13 ? 13 : 15)
   box(-69, 146, 138, 19, 4, '#101e23')
   label(ctx, [wild.difficulty, formatTime(wild.endsAt)].filter(Boolean).join(' · '), 0, 161, 13)
   for (const caught of captures) {
@@ -495,16 +597,91 @@ function dynamaxAura(context, x, y, top, time, age) {
   context.restore()
 }
 
-export function showScene(canvas, kind, catalog, getState, formatTime, { strip = false, signal } = {}) {
+export function showScene(canvas, kind, catalog, getState, formatTime, { strip = false, signal, manual=false } = {}) {
   if (kind === 'companions') {
     canvas.width = companionWidth
     canvas.height = strip ? companionStripHeight : companionHeight
   }
   const context = canvas.getContext('2d')
   const actors = new Map()
+  let roster, rosterLimit, expiresAt, activeCount, visible
   const battlePositions = new Map()
   const defeats = new Map()
   const particles = kind === 'companions' ? createBattleParticles(canvas) : null
+  let captions
+  // Reuse status artwork across fighters instead of tracing every spark per actor.
+  const statusSheets=new Map()
+  function statusSheet(kind){
+    if(!statusSheets.has(kind)){
+      const sheet=document.createElement('canvas')
+      sheet.width=8*96
+      sheet.height=8*96
+      const pen=sheet.getContext('2d')
+      for(let i=0;i<64;i++)drawStatus(pen,kind,(i%8)*96+48,(i>>3)*96+48,i/32,26,24)
+      statusSheets.set(kind,sheet)
+    }
+    return statusSheets.get(kind)
+  }
+  function statusIcon(kind,x,y,t,dense){
+    if(!dense)return drawStatus(context,kind,x,y,t,26,24)
+    const i=Math.floor(t*32)%64
+    batch.drawImage(statusSheet(kind),(i%8)*96,(i>>3)*96,96,96,x-48,y-48,96,96)
+  }
+  let faintSpark
+  const marks=new Map()
+  function cachedMarks(f,x,y){
+    const stats=f.stages??{}
+    if(!f.intimidated&&!f.temporaryStats?.length&&!Object.values(stats).some(Boolean))return
+    const key=JSON.stringify([stats,f.intimidated,f.temporaryStats])
+    let image=marks.get(key)
+    if(!image){
+      if(marks.size>=96)marks.delete(marks.keys().next().value)
+      const values=Object.values(stats).filter(Boolean)
+      const w=40*((f.intimidated?1:0)+(f.temporaryStats?.length||0))+values.reduce((n,v)=>n+24+13*Math.abs(v),0)
+      image=document.createElement('canvas')
+      image.width=w+10
+      image.height=28
+      drawStageMarks(image.getContext('2d'),stats,image.width/2,14,f.intimidated,f.temporaryStats)
+      marks.set(key,image)
+    }
+    batch.drawImage(image,0,0,image.width,image.height,Math.round(x-image.width/2),Math.round(y-14),image.width,image.height)
+  }
+  const labels = new Map()
+  function cachedLabel(ctx,text,x,y,size,tint,outline,pop=0){
+    const key=text+'|'+size+tint
+    let tile=labels.get(key)
+    if(!tile){
+      if(labels.size>=768)labels.delete(labels.keys().next().value)
+      tile=document.createElement('canvas')
+      const pen=tile.getContext('2d')
+      pen.font='bold '+size+'px system-ui'
+      tile.width=Math.ceil(pen.measureText(text).width)+outline*2+6
+      tile.height=size*2
+      pen.lineJoin='round'
+      label(pen,text,tile.width/2,size*1.3,size,tint,outline)
+      labels.set(key,tile)
+    }
+    const scale=1+pop/size
+    batch.setPose(ctx.globalAlpha,0)
+    batch.drawImage(tile,0,0,tile.width,tile.height,Math.round(x-tile.width*scale/2),Math.round(y-size*1.3*scale),tile.width*scale,tile.height*scale)
+    batch.setPose(1,0)
+  }
+  let batch, loading=false, disabled=false
+  function instances() {
+    if (batch?.failed) {
+      if(canvas.dataset)canvas.dataset.batch='fallback'
+      batch.dispose()
+      batch=undefined
+      disabled=true
+    }
+    if (!batch && !loading && !disabled && typeof WebGL2RenderingContext !== 'undefined') {
+      loading=true
+      import('./sprite-instances.js').then(module=>{
+        if (!signal?.aborted) batch=module.createSpriteInstances(context)
+      }).catch(()=>{ disabled=true }).finally(()=>{ loading=false })
+    }
+    return batch
+  }
   let renderingBattle = false
   let battleEndedAt
   let battleSnapshot
@@ -520,11 +697,13 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
   let encounterOpacity = 0
   function draw(time) {
     if (signal?.aborted) {
+      batch?.dispose()
       particles?.reset()
       return
     }
-    requestAnimationFrame(draw)
-    const elapsed = Math.min(.1, (time - previous) / 1000)
+    if(!manual)requestAnimationFrame(draw)
+    // The browser source owns frame pacing. Avoid a second timer fighting CEF.
+    const elapsed = time < previous ? .1 : Math.min(.1, (time - previous) / 1000)
     previous = time
     let state = getState()
     if (!state) return
@@ -534,9 +713,13 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
     const width = kind === 'companions' ? companionWidth : canvas.clientWidth
     const height = kind === 'companions' ? (strip ? companionStripHeight : companionHeight) : canvas.clientHeight
     if (!canvas.clientWidth || !canvas.clientHeight) { particles?.hide(); return }
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width
-      canvas.height = height
+    // Web replay only. Retain the stream's world coordinates and simulation timing.
+    const scale = manual && canvas.dataset?.replaySurface ? (canvas.clientWidth>1100 ? .75 : .5) : 1
+    const pixelsX=Math.round(width*scale), pixelsY=Math.round(height*scale)
+    if (canvas.width !== pixelsX || canvas.height !== pixelsY) {
+      canvas.width = pixelsX
+      canvas.height = pixelsY
+      if(scale!==1)context.setTransform(scale,0,0,scale,0,0)
     }
     context.clearRect(0, 0, width, height)
     context.imageSmoothingEnabled = false
@@ -557,7 +740,9 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       const captures = captureQueue(state.recentCaptures ?? [], time, Date.now(), elapsed)
       encounterOpacity = Math.max(0, Math.min(1, encounterOpacity + elapsed * (active || captures.length ? 3.1 : -2.7)))
       if (!encounterOpacity) return
-      encounterCard(context, shownEncounter, species.get(shownEncounter.name), captures, width, height,
+      const wildEntry=species.get(shownEncounter.name)
+      const wildForm=shownEncounter.letter?wildEntry?.battleForms?.['alt'+'ABCDEFGHIJKLMNOPQRSTUVWXYZ!?'.indexOf(shownEncounter.letter)]:null
+      encounterCard(context, shownEncounter, wildForm??wildEntry, captures, width, height,
         encounterOpacity * encounterOpacity * (3 - 2 * encounterOpacity), time, formatTime, state.bot?.language, time - shownEncounterAt)
       return
     }
@@ -567,8 +752,10 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       renderingBattle = true
       const floor = companionFloor(height)
       const battle = state.battle
+      const showFeedback = state.config.floatingText !== false
       if (battleSnapshot !== battle) {
         if (battleSnapshot && (battle.time < battleSnapshot.time || battle.duelRound !== battleSnapshot.duelRound)) {
+          if (!batch?.packed) captions = undefined
           battlePositions.clear()
           defeats.clear()
           previousBattleSnapshot = undefined
@@ -584,21 +771,30 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       const renderTime = battle.time + ahead
       const feedbackTime = renderTime + (battleEndedAt === undefined ? 0 : (time - battleEndedAt) / 1000)
       actors.clear()
+      roster = undefined
       if (battle.field && !battle.over) {
         drawField(context, battle.field, width, height, floor, renderTime)
         if (battle.field.kind === 'rain') drawRainLayers(context, width, floor, renderTime)
       }
       const hitFeedback = new Map()
+      const taunts = new Map(), heals = new Map()
+      const poseMs = feedbackTime * 1000
       const agilityPoses = new Map()
       const overheadCues = new Map()
       for (const effect of battle.effects) {
         if (effect.expires <= feedbackTime) continue
+        if (effect.kind === 'taunt-feedback') taunts.set(effect.target, effect)
+        if (effect.kind === 'heal-feedback') heals.set(effect.target, effect)
         if (effect.kind === 'hit' && (effect.damage > 0 || effect.dodged || effect.blocked || effect.immune || effect.absorbed) && Number.isInteger(effect.target)) {
           if (!hitFeedback.has(effect.target)) hitFeedback.set(effect.target, [])
           hitFeedback.get(effect.target).push(effect)
         }
         if (battle.over) continue
         const color = battleFxColor(effect.type)
+        if(effect.kind==='medal'){
+          const target=battle.actors[effect.target]
+          if(target)drawMedal(context,effect,target.x,floor,feedbackTime-effect.at)
+        }
         if (effect.kind === 'synergy') {
           const fighter = battle.actors[effect.target]
           if (fighter) {
@@ -737,15 +933,32 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           else drawArea(context, effect, floor, color, renderTime)
         }
       }
+      const volley = battle.projectiles.length >= 64 && battle.projectiles.every(s => !s.move.visual && !s.groundPulse) && instances()
       if (!battle.over) for (const shot of battle.projectiles) {
         const x = shot.x + shot.direction * 720 * ahead
         if (renderTime >= shot.end || x < 0 || x > width) continue
         const y = (shot.groundPulse ? floor - 7 : floor - 40) - (shot.move.visual === 'dreepy' ? 7 * Math.sin((renderTime - (shot.at ?? renderTime)) * 24) : 0)
-        const styled = drawSpellProjectile(context, particles, { ...shot, x }, y, renderTime)
+        const styled = drawSpellProjectile(context, particles, { ...shot, x }, y, renderTime, volley)
         drawSignatureProjectile(particles, shot, x, y, renderTime)
-        if (shot.move.visual === 'dreepy' && sprite(context, battleClip(dreepy, 'Walk'), x, y, shot.direction, time, false, 2.1)) continue
+        if (shot.move.visual === 'dreepy' && sprite(context, battleClip(dreepy, 'Walk'), x, y, shot.direction, poseMs, false, 2.1)) continue
         if (!styled) drawProjectile(context, { ...shot, x }, y, renderTime)
       }
+      // Keep complex poses and interleaved effects on their original drawing path.
+      const grouped = battle.actors.length > 50 && !battle.effects.length && !battle.megaIntro &&
+        battle.actors.every(f => f.hp && !f.boss && !f.status && !f.ongoing && !f.ulting && !f.ghost &&
+          !f.buffed && !f.debuffed && !f.intimidated && !f.evasion && !f.flinched && !f.slowed &&
+          !f.maneuver && !f.sanctuary && !f.rooted && !f.vineRoot && !f.healingAura &&
+          !f.healingCast && !f.aromaRange && !f.statusBarrier && !f.dragonChannel && !f.synergyIcons?.length &&
+          !f.secondaryStatuses?.length && !f.temporaryStats?.length && !Object.values(f.stages ?? {}).some(Boolean))
+      // Separate combat overlays from the packed sprite pass. Keep bosses and
+      // special introductions on the interleaved path.
+      const dense = !grouped && batch?.packed && battle.actors.length>50 &&
+        !battle.megaIntro && !battle.actors.some(a=>a.boss)
+      const layerContext = (dense ? batch : grouped && instances()) || context
+      batch?.present(Boolean(batch.packed && layerContext===batch && canvas.id==='overlay'))
+      const feedback = dense ? [] : null
+      if (volley && layerContext !== volley) volley.flush()
+      const labels=manual?[]:null
       const drawingOrder = [...battle.actors.keys()].sort((a, b) => Number(Boolean(battle.actors[b].boss)) - Number(Boolean(battle.actors[a].boss)))
       for (const index of drawingOrder) {
         const fighter = battle.actors[index]
@@ -757,9 +970,10 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         const appearance = fighter.appearance ?? fighter
         const entry = speciesById.get(Number(appearance.id)) ?? species.get(appearance.name)
         const formKey = fighter.boss ? fighter.form : appearance.form
-        const form = entry?.battleForms?.[formKey]
+        const alt=appearance.disguised?undefined:entry?.battleForms?.[fighter.artKey??('alt'+fighter.variantCode)]
+        const form = (formKey==='core'&&alt?alt:entry?.battleForms?.[formKey])??alt
         const mega = formKey?.startsWith('mega-stone-')
-        const variant = appearance.shiny ? form?.shiny ?? (mega ? form?.normal : entry?.shiny) ?? form?.normal ?? entry?.normal : form?.normal ?? entry?.normal
+        const variant = appearance.shiny ? form?.shiny ?? (mega||form&&form===alt ? form?.normal : entry?.shiny) ?? form?.normal ?? entry?.normal : form?.normal ?? entry?.normal
         const animations = variant?.animations
         const attackMotion = !['Idle', 'Walk', 'Run', 'Sleep', 'Hurt'].includes(fighter.motion)
         const spin = mega && attackMotion && !animations?.[fighter.motion] && !animations?.Attack
@@ -777,13 +991,14 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         const x = warped ? fighter.x : start + (targetX - start) * Math.min(1, elapsed * 13)
         battlePositions.set(index, x)
         const laneLift = battle.raid && !fighter.boss ? (index % 4) * 9 : 0
-        const baseY = floor - laneLift - (fighter.flying && !fighter.boss ? 28 - Math.sin(time / 280 + index) * 5 : 0)
+        const baseY = floor - laneLift - (fighter.flying && !fighter.boss ? 28 - Math.sin(poseMs / 280 + index) * 5 : 0)
         const channelLift = fighter.dragonChannel ? 23 + Math.sin(renderTime * 9) * 7 : 0
         drawBossLift(context, x, baseY, fighter.bossLift)
         const y = (fighter.maneuver?.kind === 'fly' ? baseY - Math.sin(Math.PI * fighter.maneuver.phase) * 130 : baseY) - (fighter.bossHop ?? 0) - (fighter.bossLift ?? 0) - channelLift
         const scale = 3 * zoom
         const bossPose = fighter.boss ? { bossHeight: giantBossHeight(floor, fighter.bossScale), viewportWidth: width, floor } : undefined
-        const top = Math.max(28, y - (bossPose?.bossHeight ?? Math.max(38, (clip?.height ?? 0) * spriteScale(clip, scale))))
+        let top = Math.max(28, y - (bossPose?.bossHeight ?? Math.max(38, (clip?.height ?? 0) * spriteScale(clip, scale))))
+        const captionPose=manual&&!fighter.boss?{headroom:58,top}:bossPose
         if (fighter.hp && fighter.aromaRange > 0) {
           context.save()
           context.fillStyle = '#a2974840'
@@ -833,37 +1048,44 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
             context.shadowBlur = 18
           }
           if (fighter.boss) {
-            dynamaxAura(context, x, y, top, time, renderTime)
+            dynamaxAura(context, x, y, top, poseMs, renderTime)
             context.shadowColor = fighter.enraged ? '#ff8000' : '#ff315e'
             context.shadowBlur = fighter.enraged ? 30 : 18
             if (fighter.motion === 'Run') {
               const ghost = readyClip(clip, variant?.animations)
               context.save()
               context.globalAlpha *= .24
-              for (const distance of [36, 18]) sprite(context, ghost, x - fighter.direction * distance, y, fighter.direction, time, false, scale, false, true, bossPose)
+              for (const distance of [36, 18]) sprite(context, ghost, x - fighter.direction * distance, y, fighter.direction, poseMs, false, scale, false, true, bossPose)
               context.restore()
             }
           }
           if (fighter.ulting) {
             const charged = readyClip(clip, variant?.animations)
-            if (charged) {
+            if (charged && dense) {
+              particles.add(x,y-42,55+Math.sin(poseMs/73)*5,'ice',.85,2,0)
+              batch.setPose(1,3)
+              for (const [dx,dy] of [[-4,0],[4,0],[0,-4],[0,4]])
+                sprite(batch,charged,x+dx,y+dy,fighter.direction,poseMs,false,scale,false,true,bossPose)
+              batch.setPose(1,0)
+            } else if (charged) {
               context.save()
               context.filter = 'brightness(0) saturate(100%) invert(86%) sepia(71%) saturate(2736%) hue-rotate(151deg)'
-              context.shadowBlur = 18 + Math.sin(time / 73) * 5
+              context.shadowBlur = 18 + Math.sin(poseMs / 73) * 5
               context.shadowColor = '#50d8ff'
               for (const [dx, dy] of [[-4, 0], [4, 0], [0, -4], [0, 4]]) {
-                sprite(context, charged, x + dx, y + dy, fighter.direction, time, false, scale, false, true, bossPose)
+                sprite(context, charged, x + dx, y + dy, fighter.direction, poseMs, false, scale, false, true, bossPose)
               }
               context.restore()
             }
           }
           const activeHit = hits?.findLast(hit => hit.damage > 0 && feedbackTime >= hit.at && feedbackTime - hit.at < (hit.critical ? .095 : .065))
-          if (activeHit && !fighter.boss) {
+          if (dense && activeHit?.type==='psychic') particles.add(x,y-35,55,'psychic',.85,2,0)
+          if (activeHit && !fighter.boss && !dense) {
             context.filter = feedbackTime - activeHit.at < .045 ? 'brightness(1.85) saturate(.65)' : 'brightness(1.3)'
             if (activeHit.type === 'psychic') { context.shadowColor = '#d995ff'; context.shadowBlur = 24 }
           }
           const poseTime = activeHit ? activeHit.at : renderTime
-          const motionTime = fighter.motionSince === undefined ? time : Math.max(0, (poseTime - fighter.motionSince) * 1000)
+          const motionTime = fighter.motionSince === undefined ? poseMs : Math.max(0, (poseTime - fighter.motionSince) * 1000)
           const oneShot = !['Idle', 'Walk', 'Run', 'Sleep'].includes(fighter.motion)
           const speedPose = agilityPoses.get(index)
           const phase = speedPose ? Math.max(0, Math.min(1, (renderTime - speedPose.at) / (speedPose.expires - speedPose.at))) : 0
@@ -876,18 +1098,28 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
             const trails = agility ? [[-52, .27], [52, .19]] : [[-38 * fighter.direction, .43], [-78 * fighter.direction, .22]]
             for (const [distance, opacity] of trails) {
               context.globalAlpha = opacity * Math.sin(phase * Math.PI)
-              sprite(context, ghost, x + distance, y, fighter.direction, time, false, scale, false, true, bossPose)
+              sprite(context, ghost, x + distance, y, fighter.direction, poseMs, false, scale, false, true, bossPose)
             }
             context.restore()
           }
           const spriteDirection = spin && !animations?.Rotate && !animations?.Twirl && Math.floor(motionTime / 65) % 2 ?
             -fighter.direction : fighter.direction
           if (fighter.sanctuary) context.filter = 'sepia(1) saturate(2.3) brightness(1.45)'
-          sprite(context, readyClip(clip, variant?.animations), x + speedShift + (activeHit && !fighter.boss ? (activeHit.direction ?? 1) * 4 : 0),
-            y, spriteDirection, motionTime, false, scale, oneShot, true, bossPose)
+          const direct = dense && (fighter.sanctuary || fighter.ghost)
+          if (dense) batch.setPose(1,activeHit ? (feedbackTime-activeHit.at<.045?2:1) : 0)
+          sprite(direct ? context : layerContext, readyClip(clip, variant?.animations), x + speedShift + (activeHit && !fighter.boss ? (activeHit.direction ?? 1) * 4 : 0),
+            y, spriteDirection, motionTime, false, scale, oneShot, true, captionPose, appearance.disguised||form?0:fighter.variantCode)
           context.restore()
+          if (dense) batch.setPose(1,0)
           if (fighter.status === 'freeze') drawFrozenShell(context, particles, x, y, top, renderTime)
           if (!clip) label(context, fighter.name[0], x, y, 25)
+        }
+        if(labels&&fighter.hp){
+          const cx=Math.max(155,Math.min(width-155,x))
+          top=Math.max(46,captionPose.top-12)
+          const free=cy=>labels.every(p=>Math.abs(cx-p.x)>296||Math.abs(cy-p.y)>44)
+          while(top>=92&&!free(top))top-=46
+          labels.push({x:cx,y:top})
         }
         const megaIntro = battle.megaIntro
         if (megaIntro?.index === index) {
@@ -923,46 +1155,74 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           }
           context.restore()
         }
-        if (hits) hits.slice(-4).forEach((hit, slot) => {
-          const age = Math.max(0, feedbackTime - hit.at)
-          const anchor = top > 100 ? top - 28 : Math.min(height - 28, top + 55)
-          if (hit.damage > 0) {
-            const impactY = y - Math.min(fighter.boss ? 115 : 58, (y - top) * .48)
-            drawImpact(context, particles, x, impactY, hit, feedbackTime)
-            drawSignatureImpact(particles, x, impactY, hit, feedbackTime)
-          }
-          context.save()
-          context.globalAlpha = Math.min(1, (hit.expires - feedbackTime) * 5)
-          context.lineJoin = 'round'
-          const english = state.bot?.language === 'en'
-          const value = hit.dodged ? (english ? 'DODGED' : 'ESQUIVÓ') :
-            hit.blocked ? (english ? 'BLOCKED' : 'BLOQUEÓ') : hit.immune ? (english ? 'IMMUNE' : 'INMUNE') :
-              hit.absorbed ? (english ? 'ABSORBED' : 'ABSORBIÓ') : '−' + Math.round(hit.damage)
-          const tx = Math.min(width - 90, Math.max(90, x + (slot % 2 ? 40 : -18) + (hit.critical ? Math.sin(age * 96) * Math.max(0, 8 - age * 35) : 0)))
-          const ty = Math.max(40, anchor - age * 51 - slot * 20)
-          const pop = Math.max(0, 1 - age * 10) * 8
-          const tint = hit.dodged || hit.absorbed ? '#8beaff' : hit.blocked || hit.immune ? '#b4cdff' : hit.critical ? '#ffca58' : hit.superEffective ? '#b4ff88' : '#ffffff'
-          label(context, value, tx, ty, (hit.critical ? 38 : hit.damage > 0 ? 28 : 23) + pop, tint, hit.critical ? 7 : 5)
-          if (hit.critical || hit.superEffective) {
-            const critical = english ? 'CRITICAL' : 'CRÍTICO'
-            const effective = english ? 'SUPER EFFECTIVE' : 'SÚPER EFICAZ'
-            const badges = [hit.critical ? critical : '', hit.superEffective ? effective : ''].filter(Boolean).join(' · ')
-            label(context, badges, tx, ty - (hit.critical ? 32 : 25), hit.critical ? 19 : 17, tint, 4)
-          }
-          context.restore()
-        })
+        if (hits) {
+          const drawHits = () => hits.slice(-4).forEach((hit, slot) => {
+            const age = Math.max(0, feedbackTime - hit.at)
+            const anchor = top > 100 ? top - 28 : Math.min(height - 28, top + 55)
+            if (hit.damage > 0) {
+              const impactY = y - Math.min(fighter.boss ? 115 : 58, (y - top) * .48)
+              drawImpact(context, particles, x, impactY, hit, feedbackTime, dense ? batch : null)
+              drawSignatureImpact(particles, x, impactY, hit, feedbackTime)
+            }
+            if (!showFeedback) return
+            context.save()
+            context.globalAlpha = Math.min(1, (hit.expires - feedbackTime) * 5)
+            context.lineJoin = 'round'
+            const english = state.bot?.language === 'en'
+            const value = hit.dodged ? (english ? 'DODGED' : 'ESQUIVÓ') :
+              hit.blocked ? (english ? 'BLOCKED' : 'BLOQUEÓ') : hit.immune ? (english ? 'IMMUNE' : 'INMUNE') :
+                hit.absorbed ? (english ? 'ABSORBED' : 'ABSORBIÓ') : '−' + Math.round(hit.damage)
+            const tx = Math.min(width - 90, Math.max(90, x + (slot % 2 ? 40 : -18) + (hit.critical ? Math.sin(age * 96) * Math.max(0, 8 - age * 35) : 0)))
+            const ty = Math.max(40, anchor - age * 51 - slot * 20)
+            const pop = Math.max(0, 1 - age * 10) * 8
+            const tint = hit.dodged || hit.absorbed ? '#8beaff' : hit.blocked || hit.immune ? '#b4cdff' : hit.critical ? '#ffca58' : hit.superEffective ? '#b4ff88' : '#ffffff'
+            const base = hit.critical ? 38 : hit.damage > 0 ? 28 : 23
+            if (dense) cachedLabel(context,value,tx,ty,base,tint,hit.critical?7:5,pop)
+            else label(context,value,tx,ty,base+pop,tint,hit.critical?7:5)
+            if (hit.critical || hit.superEffective) {
+              const critical = english ? 'CRITICAL' : 'CRÍTICO'
+              const effective = english ? 'SUPER EFFECTIVE' : 'SÚPER EFICAZ'
+              const badges = [hit.critical ? critical : '', hit.superEffective ? effective : ''].filter(Boolean).join(' · ')
+              const badgeLabel=dense?cachedLabel:label
+              badgeLabel(context, badges, tx, ty - (hit.critical ? 32 : 25), hit.critical ? 19 : 17, tint, 4)
+            }
+            context.restore()
+          })
+          if (dense) feedback.push(drawHits)
+          else drawHits()
+        }
         if (!fighter.hp) {
+          if (faintAge>=1/1.8) continue
           const age = faintAge
           context.save()
           context.globalAlpha = Math.max(0, 1 - age * 1.8)
-          if (age < .35) sprite(context, readyClip(clip, variant?.animations), x, y - age * 30, fighter.direction,
-            bossPose ? age * 1000 : time, false, scale, Boolean(bossPose), true, bossPose)
+          if (dense) batch.setPose(context.globalAlpha,0)
+          if (age < .35) sprite(layerContext, readyClip(clip, variant?.animations), x, y - age * 30, fighter.direction,
+            bossPose ? age * 1000 : poseMs, false, scale, Boolean(bossPose), true, bossPose)
+          if (dense) {
+            batch.setPose(1,0)
+            if(!faintSpark){
+              faintSpark=document.createElement('canvas')
+              faintSpark.width=faintSpark.height=54
+              const pen=faintSpark.getContext('2d')
+              pen.shadowBlur=14
+              pen.shadowColor='#a26aff'
+              pen.fillStyle='#eee2ff'
+              pen.fillRect(24,24,6,6)
+            }
+          }
           context.fillStyle = '#eee2ff'
           context.shadowBlur = 14
-          context.shadowColor = '#a26aff'
+          context.shadowColor = dense?'transparent':'#a26aff'
           for (let i = 0; i < 9; i++) {
             const angle = i * .698
-            context.fillRect(x + Math.cos(angle) * (18 + age * 75), top + 28 + Math.sin(angle) * (18 + age * 75) - age * 38, 6, 6)
+            const px=x+Math.cos(angle)*(18+age*75),py=top+28+Math.sin(angle)*(18+age*75)-age*38
+            if(dense){
+              batch.setPose(context.globalAlpha,0)
+              batch.drawImage(faintSpark,0,0,54,54,px-24,py-24,54,54)
+              batch.setPose(1,0)
+            }
+            else context.fillRect(px,py,6,6)
           }
           context.restore()
           continue
@@ -971,11 +1231,11 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         const overhead = overheadCues.get(index)
         if (overhead) drawSignatureCue(context, particles, overhead, x, Math.max(86, top - 29), renderTime)
         if (fighter.status) {
-          drawStatus(context, fighter.status, x, top - 56, renderTime, 26, 24)
+          statusIcon(fighter.status,x,top-56,renderTime,dense)
           drawStatusParticles(particles, fighter.status, x, y - 35, renderTime)
         }
         fighter.secondaryStatuses?.forEach((status, slot) => {
-          drawStatus(context, status, x + 28 * (slot + 1), top - 56, renderTime, 26, 24)
+          statusIcon(status,x+28*(slot+1),top-56,renderTime,dense)
           drawStatusParticles(particles, status, x, y - 35, renderTime)
         })
         if (fighter.healingAura) {
@@ -992,30 +1252,46 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           for (let i = 0; i < 3; i++) {
             const rise = (renderTime * .85 + i / 3) % 1
             context.globalAlpha = Math.sin(rise * Math.PI) * .9
-            label(context, '+', x + (i - 1) * 22, y - 12 - rise * 55, 19, '#88ffae', 2)
+            if (showFeedback) label(context, '+', x + (i - 1) * 22, y - 12 - rise * 55, 19, '#88ffae', 2)
           }
           context.restore()
         }
-        const taunt = battle.effects?.findLast(effect => effect.kind === 'taunt-feedback' && effect.target === index && effect.expires > feedbackTime)
-        if (taunt) {
+        const taunt = taunts.get(index)
+        if (taunt && showFeedback) {
           context.save()
           context.globalAlpha = Math.min(1, (taunt.expires - feedbackTime) * 5)
           label(context, 'Taunted!', x, Math.max(22, top - 25 - (feedbackTime - taunt.at) * 38), 23, '#ffbb71', 4)
           context.restore()
         }
-        if (fighter.evasion || fighter.flinched) label(context, fighter.flinched ? '✦ ✦' : '≋', x + 32, top - 49, 20)
-        drawStageMarks(context, fighter.stages, x, Math.max(16, top - 40), fighter.intimidated, fighter.temporaryStats)
-        const displayName = appearance.disguised ? appearance.name : fighter.name
+        if (showFeedback && (fighter.evasion || fighter.flinched)) label(context, fighter.flinched ? '✦ ✦' : '≋', x + 32, top - 49, 20)
+        if(dense)cachedMarks(fighter,x,Math.max(16,top-40))
+        else drawStageMarks(context, fighter.stages, x, Math.max(16, top - 40), fighter.intimidated, fighter.temporaryStats)
+        const displayName = appearance.disguised ? appearance.name : fighter.name+(fighter.variantLabel?' · '+fighter.variantLabel:'')
         const megaVariant = mega ? appearance.form.match(/-([xy])$/)?.[1].toUpperCase() : undefined
-        if (!fighter.boss) label(context, (fighter.teamIndex ? '#T' + fighter.teamIndex + ' · ' : '') + (fighter.ownerName ? fighter.ownerName + ' | ' : '') +
-          (mega ? 'Mega ' : '') + displayName + (megaVariant ? ' ' + megaVariant : '') + ' · Lv. ' + fighter.level, x, top - 14, 21)
+        if (!fighter.boss) {
+          const caption = (fighter.teamIndex ? '#T' + fighter.teamIndex + ' · ' : '') + (fighter.ownerName ? fighter.ownerName + ' | ' : '') +
+          (mega ? 'Mega ' : '') + displayName + (megaVariant ? ' ' + megaVariant : '') + ' · Lv. ' + fighter.level
+          if (battle.actors.length > 50) (captions ??= battleCaptions(context))(layerContext, caption, x, top - 14)
+          else if(manual){
+            context.save()
+            context.font='bold 21px system-ui'
+            const half=Math.ceil(context.measureText(caption).width/2)+9
+            const cx=Math.max(half,Math.min(width-half,x))
+            context.fillStyle='rgba(4,8,18,.78)'
+            context.beginPath()
+            context.roundRect(cx-half,top-42,half*2,31,8)
+            context.fill()
+            label(context,caption,cx,top-18,21)
+            context.restore()
+          }else label(context,caption,x,top-14,21)
+        }
         const hp = fighter.hp / fighter.maxHp
         if (fighter.barrierHp > 0) {
-          context.fillStyle = fighter.physicalBarrier && fighter.specialBarrier ? '#56bfff' :
+          layerContext.fillStyle = fighter.physicalBarrier && fighter.specialBarrier ? '#56bfff' :
             fighter.physicalBarrier ? '#9a5dca' : '#cb9dff'
-          context.fillRect(x - 44, top - 12, 88 * Math.min(1, fighter.barrierHp / fighter.maxHp), 3)
+          layerContext.fillRect(x - 44, top - 12, 88 * Math.min(1, fighter.barrierHp / fighter.maxHp), 3)
         }
-        const heal = battle.effects?.findLast(effect => effect.kind === 'heal-feedback' && effect.target === index && effect.expires > feedbackTime)
+        const heal = heals.get(index)
         if (heal) {
           context.save()
           context.globalAlpha = Math.min(1, (heal.expires - feedbackTime) * 5)
@@ -1036,23 +1312,28 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
             context.shadowBlur = 0
             context.globalAlpha = Math.min(1, (heal.expires - feedbackTime) * 5)
           }
-          label(context, '+' + Math.round(heal.amount), x + 30, Math.max(25, top - 42 - (feedbackTime - heal.at) * 42), 23, '#8bffaa', 4)
+          if (showFeedback) label(context, '+' + Math.round(heal.amount), x + 30, Math.max(25, top - 42 - (feedbackTime - heal.at) * 42), 23, '#8bffaa', 4)
           context.restore()
         }
         if (fighter.boss) continue
-        context.fillStyle = '#131b22'
-        context.fillRect(x - 46, top - 8, 92, 9)
-        context.fillStyle = hp <= .2 ? '#ed5863' : hp <= .5 ? '#ffce66' : '#65e595'
-        context.fillRect(x - 44, top - 6, 88 * hp, 5)
+        layerContext.fillStyle = '#131b22'
+        layerContext.fillRect(x - 46, top - 8, 92, 9)
+        layerContext.fillStyle = hp <= .2 ? '#ed5863' : hp <= .5 ? '#ffce66' : '#65e595'
+        layerContext.fillRect(x - 44, top - 6, 88 * hp, 5)
         if (Number.isFinite(fighter.ultimateCharge)) {
           const charge = Math.max(0, Math.min(100, fighter.ultimateCharge))
-          context.fillStyle = '#21162f'
-          context.fillRect(x - 46, top + 2, 92, 5)
-          context.fillStyle = charge >= 100 ? '#ffda75' : '#b588ff'
-          context.fillRect(x - 45, top + 3, 90 * charge / 100, 3)
+          layerContext.fillStyle = '#21162f'
+          layerContext.fillRect(x - 46, top + 2, 92, 5)
+          layerContext.fillStyle = charge >= 100 ? '#ffda75' : '#b588ff'
+          layerContext.fillRect(x - 45, top + 3, 90 * charge / 100, 3)
         }
       }
-      particles.paint(context, width, height)
+      if (!feedback && layerContext !== context) layerContext.flush()
+      if (feedback) {
+        for (const paint of feedback) paint()
+        batch.flush()
+      }
+      particles.paint(context, width, height, feedbackTime)
       if (battle.raidDifficulty && battle.time < 4 && !battle.over) {
         label(context, (state.bot?.language === 'en' ? 'Raid · ' : 'Incursión · ') + battle.raidDifficulty,
           width / 2, height * .22, 47, '#ffe7a6')
@@ -1081,7 +1362,9 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       return
     }
     if (renderingBattle) {
+      batch?.present(false)
       particles.hide()
+      if (!batch?.packed) captions = undefined
       renderingBattle = false
     }
     battleSnapshot = undefined
@@ -1090,17 +1373,37 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
     defeats.clear()
     battleEndedAt = undefined
     if (state.battleStart) label(context, state.bot?.language === 'es' ? '¡Empieza la batalla!' : 'Battle Start!', width / 2, height * .62, 64, '#ffe7a6')
-    const active = Object.entries(state.viewers).filter(([, data]) => data.active && data.active.expires > Date.now())
-      .sort((a, b) => a[1].active.layer - b[1].active.layer)
-    const showNames = active.length <= state.config.nameLimit
-    const visible = active.slice(-state.config.visibleLimit)
-    const layers = new Set(visible.map(([, data]) => data.active.layer))
-    for (const layer of actors.keys()) if (!layers.has(layer)) actors.delete(layer)
+    // SSE provides immutable snapshots. Expirations can still occur between messages.
+    const now = Date.now()
+    if (roster !== state.viewers || rosterLimit !== state.config.visibleLimit || now >= expiresAt) {
+      roster = state.viewers
+      rosterLimit = state.config.visibleLimit
+      expiresAt = Infinity
+      const active = Object.entries(roster).filter(([, data]) => {
+        if (!data.active || !(data.active.expires > now)) return false
+        expiresAt = Math.min(expiresAt, data.active.expires)
+        return true
+      }).sort((a, b) => a[1].active.layer - b[1].active.layer)
+      activeCount = active.length
+      visible = active.slice(-rosterLimit)
+      const layers = new Set(visible.map(([, data]) => data.active.layer))
+      for (const layer of actors.keys()) if (!layers.has(layer)) actors.delete(layer)
+    }
+    const showNames = activeCount <= state.config.nameLimit
 
+    const crowd = !showNames && visible.length >= 100 && visible.every(([, data])=>{
+      const a=data.active, actor=actors.get(a.layer)
+      return actor && time-actor.arrived>=640 && !a.key.endsWith(' ✦') &&
+        (!a.evolvedAt || a.evolvedAt===actor.evolvedAt) && (!a.pickup || now-a.pickup.at>2100) &&
+        !(time-actor.levelUpAt<1650) && actor.rank===level(data.collection[a.key])
+    }) && instances()
     for (const [viewer, data] of visible) {
       const { key, layer } = data.active
       const name = key.replace(/ ✦$/, '')
-      const entry = species.get(name)
+      const baseEntry = data.sourceId?speciesById.get(data.sourceId):species.get(name)
+      const artKey=data.artKey??('alt'+(data.letter?'ABCDEFGHIJKLMNOPQRSTUVWXYZ!?'.indexOf(data.letter):data.variantCode))
+      const art=baseEntry?.battleForms?.[artKey]
+      const entry = art??baseEntry?.battleForms?.[data.form]??baseEntry
       const animations = (key.endsWith(' ✦') ? entry?.shiny ?? entry?.normal : entry?.normal)?.animations ?? {}
       if (!actors.has(layer)) actors.set(layer, { x: width * (.15 + Math.random() * .7),
         direction: Math.random() < .5 ? -1 : 1, until: time + 640, since: time, arrived: time,
@@ -1122,7 +1425,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       }
       actor.x += elapsed * actor.speed * actor.direction
       const standing = animations.Idle || animations.Walk
-      const scale = companionScale(standing) * zoom
+      const scale = companionScale(standing) * zoom * (data.growth ? 1.45 : 1)
       const animation = animations[actor.behavior] || standing
       const once = ['Attack', 'Shoot', 'Jump', 'Hop'].includes(actor.behavior)
       if (actor.marginScale !== scale) {
@@ -1140,13 +1443,21 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       const summonAge = time - actor.arrived
       if (summonAge < 640) summonCapsule(context, actor.x, y, summonAge)
       if (summonAge < 230) continue
+      const clip = readyClip(animation, animations)
+      const fxScale=(data.aura || data.scene || data.pet || data.trail || data.growth || data.spark) ? poseScale(standing,scale) : 1
+      if (data.aura || data.scene || data.pet || data.trail || data.spark) drawBehind(crowd || context,data,actor,y,time,fxScale,layer,elapsed)
+      if (crowd && clip) {
+        sprite(crowd, clip, actor.x, y, actor.direction, time - actor.since, false, scale, once && clip === animation, true, {headroom:0},art?0:data.variantCode)
+        if (data.pet || data.aura || data.spark || data.growth) drawFront(crowd,data,actor.x,y,time,fxScale,layer,actor,elapsed,zoom,width)
+        continue
+      }
       context.save()
       context.globalAlpha = Math.min(1, (summonAge - 230) / 230)
-      const clip = readyClip(animation, animations)
       const placement = { headroom: showNames ? 62 : 0, top: y - 45 }
-      sprite(context, clip, actor.x, y, actor.direction, time - actor.since, false, scale, once && clip === animation, true, placement)
+      sprite(context, clip, actor.x, y, actor.direction, time - actor.since, false, scale, once && clip === animation, true, placement,art?0:data.variantCode)
       if (!animation) label(context, name[0], actor.x, y, 22)
       if (key.endsWith(' ✦')) sparkles(context, actor.x, y, time, layer * .13, scale)
+      if (data.pet || data.aura || data.spark || data.growth) drawFront(context,data,actor.x,y,time,fxScale,layer,actor,elapsed,zoom,width)
       const pickup = data.active.pickup
       const pickupAge = pickup && (Date.now() - pickup.at) / 2100
       const labelY = Math.max(40, placement.top - 18)
@@ -1162,7 +1473,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       if (showNames) {
         const nameInChat = data.displayName || viewer
         const display = nameInChat.length > 16 ? nameInChat.slice(0, 15) + '…' : nameInChat
-        const names = [state.config.showViewerName !== false && display, state.config.showPokemonName !== false && key].filter(Boolean)
+        const names = [state.config.showViewerName !== false && display, state.config.showPokemonName !== false && (data.letter?key+' '+data.letter:data.variantLabel?key+' · '+data.variantLabel:key)].filter(Boolean)
         if (names.length) label(context, names.join(' | '), actor.x, labelY - 22, 23)
         const bounce = levelUpAge < 650 ? Math.sin(Math.PI * levelUpAge / 650) * 9 : 0
         label(context, 'Lv. ' + rank, actor.x, labelY + bounce * .3, 19 + bounce, bounce ? '#a2fce1' : '#fff')
@@ -1181,6 +1492,65 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       }
       context.restore()
     }
+    if (crowd) crowd.flush()
+  }
+  if(manual){
+    signal?.addEventListener('abort',()=>{batch?.dispose();particles?.reset()},{once:true})
+    return draw
   }
   requestAnimationFrame(draw)
+  return async (page,statuses=[]) => {
+    if (!page) return
+    disabled=false
+    try {
+      if (batch?.failed) {
+        batch.dispose()
+        batch=undefined
+      }
+      if (!batch) batch = (await import('./sprite-instances.js')).createSpriteInstances(context, true)
+      for(const kind of statuses)statusSheet(kind)
+      if(batch.preparePage(page)) captions=undefined
+      canvas.dataset.batch='gpu'
+    } catch {
+      disabled=true
+      canvas.dataset.batch='fallback'
+      batch?.dispose()
+      batch=undefined
+    }
+  }
+}
+
+function drawMedal(c,e,x,y,t){
+ const tree=e.what==='tree',bees=e.what==='bees'
+ const color=tree?'#92ff9d':bees?'#ffd653':({hail:'#a3ebff',shards:'#5ffaff',rain:'#69bfff',blast:'#ff654d',sun:'#ffab46',poison:'#d78fff',heal:'#62ffac',chain:'#fff261'})[e.what]||'#ffd58a'
+ c.save()
+ c.translate(x,y-12)
+ c.globalAlpha=Math.max(0,Math.min(1,t*5,(e.expires-e.at-t)*3))
+ c.shadowColor=color;c.shadowBlur=9;c.strokeStyle=color;c.lineWidth=2.5
+ const oval=(x,y,w,h,fill,angle=0)=>{
+  c.beginPath();c.ellipse(x,y,w,h,angle,0,Math.PI*2);c.fillStyle=fill;c.fill()
+ }
+ c.beginPath();c.ellipse(0,0,46+8*Math.sin(5*t),12,0,0,7);c.stroke()
+ if(tree){
+  c.translate(58,-10)
+  c.scale(1,Math.min(1,t*3))
+  c.beginPath();c.moveTo(-9,0);c.quadraticCurveTo(1,-34,-6,-70);c.lineTo(6,-70);c.lineTo(9,0);c.fillStyle='#975231';c.fill()
+  for(let i=0;i<10;i++)oval(24*Math.sin(i*2.4),-65-5*i+3*Math.sin(i+t*3),22,17,['#1da478','#81de69','#cef977'][i%3])
+ }else if(bees){
+  for(const dir of [-1,1]){
+   c.save();c.translate(dir*(65+24*Math.cos(5*t)),-108+14*Math.sin(7*t+dir))
+   c.scale(dir,1)
+   for(const j of [-1,1])oval(-6,-12,6,16,'#dbf8ffcc',j*.8*Math.cos(t*35))
+   oval(-6,0,17,10,'#f7bd3d');oval(-9,0,4,10,'#382542');oval(11,-4,9,9,'#ffdf52');oval(15,-6,3,4,'#b21946')
+   for(const j of [-1,1])oval(12,j*10,13,3,'#fff',j*.3)
+   c.restore()
+  }
+ }
+ for(let i=0;i<12;i++){
+  const a=i*2.4+t*2,h=(t*85+i*17)%125
+  oval(Math.sin(a)*55,-h,2,4,color,a)
+ }
+ c.font='bold 16px system-ui';c.textAlign='center';c.fillStyle='#fff'
+ c.fillText('✦ '+e.name,0,-156)
+ c.restore()
 }

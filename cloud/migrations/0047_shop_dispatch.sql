@@ -1,0 +1,3 @@
+ALTER TABLE shop_online ADD COLUMN dispatch_batch TEXT NOT NULL DEFAULT '{}';
+CREATE TRIGGER shop_dispatch_forget AFTER DELETE ON shop_orders BEGIN UPDATE shop_online SET dispatch_batch = json_remove(dispatch_batch, '$."' || OLD.id || '"') WHERE community_id = OLD.community_id AND json_extract(dispatch_batch, '$."' || OLD.id || '"') IS NOT NULL; END;
+CREATE TRIGGER shop_dispatch_offline BEFORE DELETE ON shop_online WHEN OLD.dispatch_batch != '{}' BEGIN UPDATE shop_orders SET dispatched_at = json_extract(OLD.dispatch_batch, '$."' || id || '"') WHERE community_id = OLD.community_id AND result IS NULL AND dispatched_at IS NULL AND id IN (SELECT key FROM json_each(OLD.dispatch_batch)); END;

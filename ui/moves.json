@@ -1404,7 +1404,7 @@
     },
     "bonemerang": {
       "nombre": "Huesomerang",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 2",
       "categorias": [
         "normal",
         "tm"
@@ -1524,7 +1524,7 @@
     },
     "bullet": {
       "nombre": "Semilladora",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3",
       "categorias": [
         "normal",
         "tm"
@@ -1684,7 +1684,7 @@
     },
     "cometpunch": {
       "nombre": "Puño Cometa",
-      "descripcion": "Apunta a un rival dentro del alcance. · Conecta varios golpes e interrumpe al rival si admite amedrentamiento.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Impactos base por uso: 4 · Conecta varios golpes e interrumpe al rival si admite amedrentamiento.",
       "categorias": [
         "normal"
       ],
@@ -2208,7 +2208,7 @@
     },
     "dragondarts": {
       "nombre": "Dracoflechas",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 2",
       "categorias": [
         "normal",
         "firma"
@@ -2463,7 +2463,7 @@
     },
     "dualchop": {
       "nombre": "Golpe Bis",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 2",
       "categorias": [
         "normal",
         "jefe",
@@ -3150,7 +3150,7 @@
     },
     "furyswipes": {
       "nombre": "Golpes Furia",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · 5% · Daño verdadero contra la defensa",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Impactos base por uso: 3 · 5% · Daño verdadero contra la defensa",
       "categorias": [
         "tm"
       ],
@@ -4619,7 +4619,7 @@
     },
     "makeitrain": {
       "nombre": "Fiebre Dorada",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Pokédólares por impacto con daño, abonados al final de la batalla: 400",
       "categorias": [
         "normal",
         "firma",
@@ -4632,7 +4632,7 @@
       "ppJugadorIncursion": "ilimitado",
       "alcance": 375,
       "claseAlcance": "A distancia media",
-      "recargaSegundos": 3.4,
+      "recargaSegundos": 2,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [],
@@ -5195,7 +5195,7 @@
     },
     "payday": {
       "nombre": "Día de Pago",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Pokédólares por impacto con daño, abonados al final de la batalla: 100",
       "categorias": [
         "normal",
         "firma"
@@ -5203,11 +5203,11 @@
       "tipo": "normal",
       "clase": "special",
       "potenciaBase": 32,
-      "pp": 20,
+      "pp": 60,
       "ppJugadorIncursion": "ilimitado",
       "alcance": 345,
       "claseAlcance": "A distancia media",
-      "recargaSegundos": 1.1,
+      "recargaSegundos": 1,
       "estado": null,
       "probabilidadEstado": 0,
       "etiquetas": [],
@@ -5276,7 +5276,7 @@
     },
     "pin": {
       "nombre": "Pin Misil",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3",
       "categorias": [
         "normal"
       ],
@@ -5481,16 +5481,16 @@
     },
     "populationbomb": {
       "nombre": "Proliferación",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Golpes por uso: 5–10. Ojo de Loca fija el número de golpes en diez e ignora la evasión aleatoria. · Desplaza al objetivo",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 10 · Desplaza al objetivo",
       "categorias": [
         "normal"
       ],
       "tipo": "normal",
       "clase": "physical",
-      "potenciaBase": 7,
+      "potenciaBase": 20,
       "pp": 10,
       "ppJugadorIncursion": "ilimitado",
-      "alcance": 260,
+      "alcance": 300,
       "claseAlcance": "A distancia media",
       "recargaSegundos": 5.5,
       "estado": null,
@@ -5791,7 +5791,7 @@
     },
     "raidcannons": {
       "nombre": "Hidrobomba de Cañones",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Desplaza al objetivo",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 2 · Desplaza al objetivo",
       "categorias": [
         "jefe"
       ],
@@ -6261,7 +6261,7 @@
     },
     "rockblast": {
       "nombre": "Pedrada",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3",
       "categorias": [
         "normal",
         "jefe",
@@ -6925,7 +6925,7 @@
     },
     "spear": {
       "nombre": "Carámbano",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3",
       "categorias": [
         "normal",
         "jefe",
@@ -8478,7 +8478,7 @@
     },
     "watershuriken": {
       "nombre": "Shuriken de Agua",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3",
       "categorias": [
         "normal"
       ],
