@@ -77,10 +77,16 @@ export function effectScale(width,height,pixelScale){
 
 // Frame-rate independent following, without networking or a position history.
 const isOrbit=id=>id==='fxs10belen'||id==='fxs05david'||id==='fxs10seviv'
-export function drawBehind(ctx,data,actor,y,time,scale,phase,elapsed,zoom=1,width=Infinity){
+export function drawScene(ctx,id,x,y,time,scale,phase){
+  ctx.save()
+  ctx.globalAlpha *= .68
+  drawOrnament(ctx,id,x,y,time,scale*1.1,phase)
+  ctx.restore()
+}
+export function drawBehind(ctx,data,actor,y,time,scale,phase,elapsed,zoom=1,width=Infinity,includeScene=true){
   const {direction,x}=actor
-  if(data.scene){
-    drawOrnament(ctx,data.scene,x,y,time,scale*1.25,phase)
+  if(includeScene&&data.scene){
+    drawScene(ctx,data.scene,x,y,time,scale,phase)
   }
   if(data.trail && actor.speed>0)drawOrnament(ctx,data.trail,x,y,time,scale*.82,phase,direction)
   if(isOrbit(data.spark))drawOrnament(ctx,data.spark,x,y,time,scale,phase)

@@ -58,7 +58,7 @@
     "slush-rush": {"names":["Quitanieves","Slush Rush"],"effects":["Se mueve un 30% más rápido durante el granizo.","Moves 30% faster during hail."]},
     "surge-surfer": {"names":["Cola Surf","Surge Surfer"],"effects":["Se mueve un 30% más rápido durante el campo eléctrico.","Moves 30% faster during electric terrain."]},
     "parental-bond": {"names":["Amor Filial","Parental Bond"],"effects":["Algunos ataques infligen un segundo golpe más débil.","Some attacks land a weaker second hit."],"exclusiveTo":[115]},
-    "skill-link": {"names":["Encadenado","Skill Link"],"effects":["Duplica los proyectiles de los ataques de varios disparos.","Doubles projectiles from multi-shot attacks."]},
+    "skill-link": {"names":["Encadenado","Skill Link"],"effects":["Añade dos impactos a ataques múltiples fijos o garantiza el máximo en los variables. No se acumula con Dado Trucado.","Adds two fixed hits or guarantees maximum variable hits. Does not stack with Loaded Dice."]},
     "flash-fire": {"names":["Absorbe Fuego","Flash Fire"],"effects":["Absorbe ataques de Fuego y potencia tus ataques de Fuego un 20%.","Absorbs Fire attacks and boosts your Fire damage by 20%."]},
     "sand-veil": {"names":["Velo Arena","Sand Veil"],"effects":["Aumenta la esquiva durante tormentas de arena.","Improves evasion in sandstorms."]},
     "snow-cloak": {"names":["Manto Níveo","Snow Cloak"],"effects":["Aumenta la esquiva durante el granizo.","Improves evasion during hail."]},

@@ -37,26 +37,26 @@ export function gymGuide(en){
   const limits=Array.from({length:8},(_,i)=>challengeRules(gymAt(i),0).trainingCap).join(' · ')
   return en?`<section class="sheet" id="gym-guide">
     <h2>Gyms and badges</h2>
-    <p>Save a team in Team, then open Play on the web → Gyms. Select a leader to inspect their moves and compare your teams before spending an attempt.</p>
-    <h3>${dailyGymLimit} attempts per community each day</h3>
-    <p>Campaign and rematches share the same pool. A completed best-of-three series costs one attempt, win or lose. The first side to win two rounds wins the series.</p>
-    <p>Attempts reset at 00:00 UTC, even if the stream stays online. Restarting the app does not refill them. Refresh the page after reset to see your new count.</p>
+    <p>Save a team in Team, then open Play on the web → Gyms. Select a leader to inspect their moves and compare your teams before challenging them.</p>
+    <h3>${dailyGymLimit} lives per community each day</h3>
+    <p>Campaign and rematches share the same pool. Only losing a series costs one life. Wins cost none. The first side to win two rounds wins the series.</p>
+    <p>Lives reset at 00:00 UTC, even if the stream stays online. Restarting the app does not refill them. Refresh the page after reset to see your new count.</p>
     <h3>Prepare your team</h3>
     <p>Your level is temporarily capped. Lower levels stay unchanged. All evolution stages can enter. For the Fair challenge, win in Normal mode with every Pokémon at or below the indicated stage. You can retry after earning the badge. Only stage 1 and 2 gyms qualify. Rematches never count. Vitamins per Pokémon from the first to the eighth gym of each region follow these caps.</p>
     <p><strong>${limits}</strong></p>
     <p>Extra points scale down proportionally for this fight only. Rematches allow 75. The first challenge uses only the leader’s own badge. Rematches use a three-badge combination. Each leader Mega Evolves one partner at the start of each rematch round. Check its new types before choosing your team. Try mixing types and adding healing or protection when two teammates share a weakness.</p>
-    <h3>Rewards</h3><p>Earn a badge and ${badgeTP} TP on your first win against each leader. Beat all eight to unlock the next region. Each rematch series won earns ${rematchTP} TP, even against the same leader. Use <code>!badges</code> or <code>!medallas</code> in chat to see your total.</p></section>`:
+    <h3>Rewards</h3><p>Earn a badge and ${badgeTP} TP on your first win against each leader. Beat all eight to unlock the next region. The first two rematch wins each day earn ${rematchTP} TP each (10 TP per community). Further wins count towards mastery. First badge rewards are separate. Use <code>!badges</code> or <code>!medallas</code> in chat to see your total.</p></section>`:
     `<section class="sheet" id="gym-guide">
     <h2>Gimnasios y medallas</h2>
-    <p>Guarda tu formación en Equipo y entra en Jugar en web → Gimnasios. Elige un líder y abre «Analizar rival y equipos» para ver sus movimientos y comparar tus equipos antes de gastar un intento.</p>
-    <h3>${dailyGymLimit} intentos al día por comunidad</h3>
-    <p>La campaña y las revanchas comparten los intentos. Cada serie completada consume un intento, ganes o pierdas. Gana quien consiga dos victorias. Tanto un 2–0 como un 2–1 cuestan un solo intento.</p>
-    <p>Los intentos se renuevan a las 00:00 UTC aunque el directo siga activo. Reiniciar la app no los repone. Si dejaste la página abierta, actualízala después del reinicio para ver el nuevo saldo.</p>
+    <p>Guarda tu formación en Equipo y entra en Jugar en web → Gimnasios. Elige un líder y abre «Analizar rival y equipos» para ver sus movimientos y comparar tus equipos antes de desafiarlo.</p>
+    <h3>${dailyGymLimit} vidas al día por comunidad</h3>
+    <p>La campaña y las revanchas comparten las vidas. Solo una derrota en la serie consume una vida. Gana quien consiga dos victorias. Si ganas 2–0 o 2–1, conservas tus vidas.</p>
+    <p>Las vidas se renuevan a las 00:00 UTC aunque el directo siga activo. Reiniciar la app no las repone. Si dejaste la página abierta, actualízala después del reinicio para ver el nuevo saldo.</p>
     <h3>Prepara tu equipo</h3>
     <p>Si superas el nivel del gimnasio, bajas temporalmente a ese nivel. Si estás por debajo, mantienes tu nivel. Puedes participar con cualquier evolución. Puedes repetir el modo Normal para el Reto justo incluso después de ganar la medalla. Usa solo Pokémon de la etapa indicada o de una anterior. Solo cuentan los gimnasios de etapa 1 o 2. Las revanchas no cuentan. Estos son los límites de vitaminas por Pokémon del primer al octavo gimnasio de cada región.</p>
     <p><strong>${limits}</strong></p>
     <p>Si superas el límite, los puntos se reducen proporcionalmente solo para ese combate. Las revanchas permiten 75. En el primer desafío el líder usa solo su medalla. En revancha combina tres medallas. Cada líder megaevoluciona un Pokémon al comenzar cada ronda de revancha. Revisa sus tipos después de megaevolucionar antes de elegir tu equipo. Si dos compañeros comparten una debilidad, prueba un tipo mixto y añade curación o protección.</p>
-    <h3>Premios</h3><p>La primera victoria frente a cada líder otorga una medalla y ${badgeTP} Trainer Points (TP). Consigue las ocho medallas para abrir la siguiente región. Cada serie de revancha ganada da ${rematchTP} TP, incluso si repites líder. Escribe <code>!medallas</code> o <code>!badges</code> en el chat para consultar tu total.</p></section>`
+    <h3>Premios</h3><p>La primera victoria frente a cada líder otorga una medalla y ${badgeTP} Trainer Points (TP). Consigue las ocho medallas para abrir la siguiente región. Las dos primeras revanchas ganadas al día dan ${rematchTP} TP cada una (10 TP por comunidad). Las demás cuentan para los logros. Las medallas se premian aparte. Escribe <code>!medallas</code> o <code>!badges</code> en el chat para consultar tu total.</p></section>`
 }
 
 export function trainerWiki(en){
@@ -90,6 +90,7 @@ export function trainerPage(viewer,en,escape,community='',goalsOnly=false,viewer
       const next=levels[done]??levels.at(-1)
       const remaining=n=>hours?(n<60?n+' min':Math.floor(n/60)+' h'+(n%60?' '+n%60+' min':'')):String(n)
       const hint=key==='crafts'?tx('Reúne las 42 megapiedras fabricables. Cada piedra diferente cuenta una vez.','Collect all 42 craftable Mega Stones. Each different stone counts once.'):
+        key.startsWith('master')?tx('Consigue las ocho medallas y vence a cada líder en revancha.','Earn all eight badges and beat each leader in a rematch.'):
         key==='region8'?tx('Reúne las 7 especies de Hisui y sus 16 formas regionales.','Collect the 7 Hisui species and 16 regional forms.'):
         tips[key][Number(en)]
       const finished=done===levels.length

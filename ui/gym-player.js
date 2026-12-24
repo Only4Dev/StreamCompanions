@@ -1,12 +1,72 @@
 import {showScene} from './sprites.js'
 
-async function pack(url,faces){
- const response=await fetch(url,{cache:'force-cache'})
- if(!response.ok)throw Error('pack')
- const bytes=new Uint8Array(await response.arrayBuffer())
+async function decode(blob){
+ if(typeof createImageBitmap==='function'){
+  try{
+   const bitmap=await createImageBitmap(blob)
+   Object.defineProperty(bitmap,'naturalWidth',{value:bitmap.width})
+   return bitmap
+  }catch{} // Older browsers can still decode the very same sheet via Image.
+ }
+ const img=new Image(),url=URL.createObjectURL(blob)
+ try{
+  await new Promise((ok,fail)=>{
+   img.onload=ok
+   img.onerror=()=>fail(Error('sprite decode'))
+   img.src=url
+  })
+  return img
+ }finally{URL.revokeObjectURL(url)}
+}
+
+async function artwork(url,signal,reload=false){
+ if(signal.aborted)throw Error('disposed')
+ const timeout=new AbortController()
+ const stop=()=>timeout.abort()
+ signal.addEventListener('abort',stop,{once:true})
+ const timer=setTimeout(stop,12000)
+ let bytes
+ try{
+  const response=await fetch(url,{cache:reload?'reload':'force-cache',signal:timeout.signal})
+  if(!response.ok)throw Error('artwork '+response.status)
+  bytes=new Uint8Array(await response.arrayBuffer())
+ }finally{
+  clearTimeout(timer)
+  signal.removeEventListener('abort',stop)
+ }
+ return bytes
+}
+
+// The manifest names each public pack by the first 20 hex digits of SHA-256.
+// Only compressed, verified artwork persists. Decoded frames belong to one match.
+async function packBytes(url,signal,reload){
+ const key=/\/([a-f0-9]{20})\.bin$/.exec(url)?.[1]
+ let cache
+ if(key&&globalThis.crypto?.subtle){
+  try{cache=await caches.open('sc-gym-sprites-v1')}catch{}
+ }
+ if(cache&&!reload){
+  try{
+   const hit=await cache.match(url)
+   if(hit)return new Uint8Array(await hit.arrayBuffer())
+  }catch{}
+ }
+ const bytes=await artwork(url,signal,reload)
+ if(cache){
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
+  const actual=Array.from(hash.subarray(0,10),b=>b.toString(16).padStart(2,'0')).join('')
+  if(actual!==key)throw Error('invalid gym artwork')
+  try{await cache.put(url,new Response(bytes))}catch{} // Quota or private mode.
+ }
+ return bytes
+}
+
+async function pack(url,faces,signal,images,reload=false){
+ const bytes=await packBytes(url,signal,reload)
  let pos=bytes.indexOf(10)+1
  const {id,name,sizes,forms}=JSON.parse(new TextDecoder().decode(bytes.subarray(0,pos-1)))
  const offsets=sizes.map(n=>{const offset=pos;pos+=n;return offset})
+ if(pos!==bytes.length)throw Error('truncated pack')
  const decoded=new Map()
  const wanted=faces.filter(f=>parseInt(f,10)===id)
  const entry={id,name,battleForms:{}}
@@ -20,8 +80,9 @@ async function pack(url,faces){
     const n=clip.url
     if(!decoded.has(n)){
      const block=bytes.subarray(offsets[n],offsets[n]+sizes[n])
-     decoded.set(n,createImageBitmap(new Blob([block])).then(bitmap=>{
-      Object.defineProperty(bitmap,'naturalWidth',{value:bitmap.width})
+     decoded.set(n,decode(new Blob([block])).then(bitmap=>{
+      if(signal.aborted){bitmap.close?.();throw Error('disposed')}
+      images.add(bitmap)
       return bitmap
      }))
     }
@@ -34,7 +95,18 @@ async function pack(url,faces){
  return entry
 }
 
-export async function mount(result,rounds,manifest,root,en,between,fallback){
+async function loadPack(file,faces,signal,images){
+ for(let attempt=0;attempt<2&&!signal.aborted;attempt++){
+  try{return await pack(file,faces,signal,images,attempt>0)}
+  catch(error){
+   if(signal.aborted)return
+   if(attempt)console.warn('Gym artwork unavailable',file,error)
+   else await new Promise(resolve=>setTimeout(resolve,250))
+  }
+ }
+}
+
+export async function mount(result,rounds,manifest,root,en,between,fallback,progress){
  const find=q=>result.querySelector(q)
  const arena=find('.g-arena'),label=find('[data-round-label]')
  const tx=(es,english)=>en?english:es
@@ -43,6 +115,7 @@ export async function mount(result,rounds,manifest,root,en,between,fallback){
 
  const worker=new Worker(root+manifest.simulation,{type:'module'})
  const life=new AbortController()
+ const images=new Set()
  let finished=false,waiting=false,serial=0,idx=0,rate=1,clock=0,last=0,acc=0
  let state,frame
  const canvas=document.createElement('canvas'),hud=document.createElement('div')
@@ -80,6 +153,8 @@ export async function mount(result,rounds,manifest,root,en,between,fallback){
   if(life.signal.aborted)return
   worker.terminate()
   life.abort()
+  for(const image of images)image.close?.()
+  images.clear()
   cancelAnimationFrame(frame)
   hud.remove()
   details.remove()
@@ -99,11 +174,25 @@ export async function mount(result,rounds,manifest,root,en,between,fallback){
  let catalog
  try{
   const {ids,forms}=await verified
+  let loaded=0
+  progress?.(0,ids.length)
   catalog=await Promise.all(ids.map(async id=>{
-   if(!manifest.packs[id])throw Error('Missing species '+id)
-   const files=[manifest.packs[id],...[...(forms[id]||[])].map(key=>manifest.parts?.[id]?.[key]).filter(Boolean)]
-   const [base,...variants]=await Promise.all(files.map(file=>pack(root+file,faces)))
-   for(const part of variants)Object.assign(base.battleForms,part.battleForms)
+   const files=[manifest.packs[id],...new Set((forms[id]||[]).map(key=>manifest.parts?.[id]?.[key]).filter(Boolean))]
+   const [main,...variants]=await Promise.all(files.map(file=>file&&loadPack(root+file,faces,life.signal,images)))
+   const base=main||{id,name:'#'+id,battleForms:{}}
+   for(const part of variants)if(part)Object.assign(base.battleForms,part.battleForms)
+   if(!main&&!life.signal.aborted){
+    // Artwork can degrade independently of the verified simulation.
+    const url=root+'../faces/'+id+'.png'
+    try{
+     const bitmap=await decode(new Blob([await artwork(url,life.signal)]))
+     if(life.signal.aborted){bitmap.close?.();return base}
+     images.add(bitmap)
+     base.normal={animations:{Idle:{url,bitmap,width:bitmap.width,height:bitmap.height,durations:[1],rows:1}}}
+    }catch{}
+    result.dataset.artwork='partial'
+   }
+   if(!life.signal.aborted)progress?.(++loaded,ids.length)
    return base
   }))
  }catch(e){cleanup();throw e}
@@ -183,7 +272,9 @@ export async function mount(result,rounds,manifest,root,en,between,fallback){
    post(steps)
   }
  }
- const draw=showScene(canvas,'companions',catalog,()=>state,()=>'',{strip:true,signal:life.signal,manual:true})
+ let draw
+ try{draw=showScene(canvas,'companions',catalog,()=>state,()=>'',{strip:true,signal:life.signal,manual:true})}
+ catch(error){cleanup();throw error}
  for(const button of result.querySelectorAll('[data-speed]'))button.onclick=()=>{
   rate=+button.dataset.speed
   for(const b of result.querySelectorAll('[data-speed]'))b.setAttribute('aria-pressed',String(button===b))

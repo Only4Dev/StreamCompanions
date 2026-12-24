@@ -136,3 +136,9 @@
 .g-award-modal .g-party img{border-radius:50%;border:2px solid #ffe4a8;box-shadow:0 3px 0 #0b1024;box-sizing:border-box}
 .g-award-modal [data-celebrate] :is(strong,b,.g-party){position:relative;z-index:1;text-shadow:0 2px 4px #121329}
 .g-award-modal [data-next]:focus-visible{outline:2px solid #fff7df;outline-offset:3px}
+
+.g-arena .g-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px;background:#10142dc9;color:#fff;text-align:center;font-size:clamp(12px,2vw,18px)}
+.g-loading progress{width:min(78%,380px);height:12px;border:0;border-radius:12px;overflow:hidden;background:#383654;accent-color:#67f1ce}
+.g-loading progress::-webkit-progress-bar{background:#383654}
+.g-loading progress::-webkit-progress-value{background:linear-gradient(90deg,#30bfae,#86ffda);border-radius:12px}
+.g-loading progress::-moz-progress-bar{background:#67f1ce}

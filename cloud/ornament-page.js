@@ -51,8 +51,11 @@ export function ornamentPage(profile,community,en,escape,receipt,wardrobe=false,
      ${offline||outdated?'<p role="status">'+(offline?tx('App desconectada. Puedes explorar la colección.','App offline. You can browse the collection.'):tx('El streamer debe sincronizar la app actualizada para usar la tienda.','The streamer must sync the updated app to use the shop.'))+'</p>':''}
     <header><h2>${tx('Ornamentos','Ornaments')}</h2><strong>${w.balance} TP</strong></header>
     <div data-feedback aria-live="polite">${receipt?`<p role="status" ${pending?'data-tp-wait="'+escape(receipt.id)+'"':''}>${pending?tx('Esperando confirmación…','Awaiting confirmation…'):messages[receipt.result]??tx('Sin confirmar. Comprueba tu saldo antes de repetir.','Unconfirmed. Check your balance before retrying.')}</p>`:''}</div>
-    ${wardrobe?`<div data-room data-layout="${escape(layout.join(','))}" data-owned="${available.map(o=>o.id).join(',')}" data-models="${escape(JSON.stringify(Object.keys(profile.collection??{})))}">
-    <button type="button" data-model>Pikachu ▾</button>
+    ${wardrobe?`<div data-room data-layout="${escape(layout.join(','))}" data-owned="${available.map(o=>o.id).join(',')}">
+    <select data-model data-picker="pokemon" aria-label="${tx('Elegir Pokémon','Choose Pokémon')}">
+    ${[...new Set(['Pikachu','Rattata','Rayquaza',...Object.keys(profile.collection??{})])].map(name=>
+      profile.pokemonOption?.(name,undefined,name==='Pikachu',profile.collection?.[name])??`<option>${escape(name)}</option>`).join('')}
+    </select>
     <canvas class="orn-art" data-fitting width="360" height="220"></canvas>
     <div class="orn-slots">${[0,1,2].map(i=>`<button type="button" data-slot="${i}"><canvas width="128" height="82"></canvas><span></span></button>`).join('')}</div>
     ${layout.length>3?`<p>${tx('Antes tenías más de tres efectos. Al guardar se conservarán solo los tres seleccionados.','Saving replaces your previous effects with the three shown.')}</p>`:''}<p class="meta" data-draft></p>
@@ -65,5 +68,5 @@ export function ornamentPage(profile,community,en,escape,receipt,wardrobe=false,
     </section>
     ${wardrobe?'':shop}
     ${wardrobe?'':'<template data-remote-buy>'+order('buy','x','')+'</template>'}
-    ${dialog}</div><script type="module" src="/assets/portal-static-v4/ornament-preview.js?v=4"></script>`
+    ${dialog}</div><script type="module" src="/assets/portal-static-v4/ornament-preview.js?v=5"></script>`
 }

@@ -116,5 +116,18 @@ export function describeMove(id, move, en = false) {
   const info = move.ultimate ? l('Ataque definitivo. Requiere carga y puede tener varias fases.', 'Ultimate move. Requires charge and may have multiple phases.') :
     id === 'dragondance' ? l('Potencia el ataque y la velocidad del usuario.', 'Raises the user’s attack and speed.') :
     get(techniques, move.kind, index)
+  if (id==='ultimate-spinda') effects.push(l('Obliga a aliados y rivales a bailar durante ','Makes allies and enemies dance for ')+seconds(move.duration)+l(' y los deja confusos hasta 10 s más. No afecta al usuario ni a jefes.',' and leaves them confused for up to 10 more seconds. Excludes the user and bosses.'))
+  if (move.count) effects.push(move.maxCount
+    ? l('Dado Trucado garantiza al menos ','Loaded Dice guarantees at least ')+Math.max(move.count,move.maxCount-2)+l(' impactos. Encadenado garantiza el máximo.',' hits. Skill Link guarantees the maximum.')
+    : l('Encadenado añade dos golpes y Dado Trucado uno. Solo se aplica el mayor.','Skill Link adds two hits and Loaded Dice one. Only the higher bonus applies.'))
+  if (!effects.length && move.power) {
+    const cls=get(categories,moveDamageClass(move),index)
+    const type=get(languagePair,move.type,index)
+    const details=[cls,type,l('potencia ','power ')+move.power,l('alcance ','range ')+number.format(moveBaseReach(move))]
+    if(move.windup) details.push(l('preparación ','windup ')+seconds(move.windup))
+    if(move.push) details.push(l('empuje ','push ')+move.push)
+    if(move.cooldown) details.push(l('recarga base ','base cooldown ')+seconds(moveCooldown(move)))
+    effects.push(info+' '+details.filter(Boolean).join(' · '))
+  }
   return { info, effects }
 }

@@ -1,4 +1,4 @@
-import {gymCount,gymPass,dailyGymLimit,badgeTP,rematchTP,rematchWins,stageWins,fairTotal} from './gym-routes.js'
+import {routes,regionTotal,rematchPaid,dailyRematchTP,gymCount,gymPass,dailyGymLimit,badgeTP,rematchTP,rematchWins,stageWins,fairTotal} from './gym-routes.js'
 import { decemberItems, ornaments, rate, slots, packPlaceholder, isFestive, decemberEvent } from './ornaments.js'
 import {variants,hiddenSpecies,selectedVariant} from './variant-data.js'
 import {formFaces} from './form-faces.js'
@@ -181,6 +181,7 @@ export const tracks = [
   ['healing','Curación efectiva','Effective healing',[100,1000,5000,25000,100000]],
   ['tanking','Daño recibido','Damage taken',[100,1000,5000,25000,100000]],
   ['statuses','Estados aplicados','Statuses inflicted',[1,10,50,200,1000]],
+  ...routes.map(({name},i)=>['master'+i,'Gimnasios · '+name,'Gyms · '+name,[16]]),
   ['gymBadges','Ruta de medallas','Badge journey',[1,4,8,16,24,32,40,48,64,72]],
   ['gymStages','Gimnasios · Reto justo','Gyms · Fair challenge',[1,2,4,8,12,16,20,24,30,fairTotal]],
   ['gymRivals','Líderes vencidos en revancha','Rematch rivals defeated',[1,4,8,16,24,32,40,48,64,72]],
@@ -197,8 +198,9 @@ export const tracks = [
 ].map(([key,es,en,levels])=>[key,es,en,[...levels,...(more[key]??[])].sort((a,b)=>a-b)])
 export const maxStars=tracks.reduce((n,t)=>n+t[3].length,0)
 export const titles={
-  ...secrets,...Object.fromEntries(regions.map((name,i)=>['region'+i,['Maestro de '+name,name+' master']])),
-  gymStages:['Maestro de etapas','Stage master'],gymBadges:['Campeón regional','Regional champion'],gymRivals:['Conquistador de ligas','League conqueror'],gymWins:['Maestro de revanchas','Rematch master'],
+  ...secrets,...Object.fromEntries(regions.map((name,i)=>['region'+i,['Coleccionista de '+name,name+' collector']])),
+  ...Object.fromEntries(routes.map(({name},i)=>['master'+i,['Maestro de '+name,name+' master']])),
+  gymStages:['Maestro de etapas','Stage master'],gymBadges:['Coleccionista de medallas','Badge collector'],gymRivals:['Conquistador de ligas','League conqueror'],gymWins:['Maestro de revanchas','Rematch master'],
   rookie:['Primera estrella','First star'],
   eggs:['Maníaco de los huevos','Egg maniac'],spins:['Leyenda de la ruleta','Spin legend'],wheel:['Dueño del destino','Fate master'],
   raids:['Cazajefes','Boss hunter'],crafts:['Artesano','Artisan'],items:['Coleccionista','Collector'],
@@ -226,7 +228,7 @@ export function trackCapture(viewer,species,encounter,owned,misses,at){
   }
 }
 const count = n => Number.isSafeInteger(n) && n >= 0 ? n : 0
-const fields=['chain','run','wheel',...tracks.map(t=>t[0]).filter(k=>!['species','wins','hours','gymStages','gymBadges','gymRivals','gymWins'].includes(k))]
+const fields=['chain','run','wheel',...tracks.map(t=>t[0]).filter(k=>!k.startsWith('master')&&!['species','wins','hours','gymStages','gymBadges','gymRivals','gymWins'].includes(k))]
 export function advance(viewer,key,amount,at){
   if(!viewer||!Number.isSafeInteger(amount)||amount<1)return
   const state=viewer.trainer??=trainerState({v:1,tiers:10})
@@ -248,8 +250,13 @@ export function collectLetter(viewer,letter,at){
 function legacyCredit(t){
   return t?.gymLegacy===undefined?8*gymCount(t)+47*rematchWins(t).length:count(t.gymLegacy)
 }
+// Freeze the difference for wins paid at 2/3 TP before the 3/5 rate.
+export function priorGymRates(t){
+  const diff=gymCount(t)+2*(rematchWins(t).length+count(t?.gymRepeats))
+  return t?.gymPast===undefined?diff:Math.min(diff,count(t.gymPast))
+}
 function gymCredit(t){
-  return legacyCredit(t)+badgeTP*gymCount(t)+rematchTP*(rematchWins(t).length+count(t?.gymRepeats))
+  return legacyCredit(t)-priorGymRates(t)+badgeTP*gymCount(t)+rematchTP*Math.max(0,rematchWins(t).length+count(t?.gymRepeats)-count(t?.unpaidRematches)-(t?.unpaidFirst?.length??0))
 }
 export function trainerState(raw) {
   if (!raw || raw.v !== 1) return undefined
@@ -277,8 +284,12 @@ export function trainerState(raw) {
   const pass=gymPass(raw)
   if(pass)state.gymPass=pass
   if(gymCount(raw))state.badges=raw.badges
-  if(gymCount(raw))state.gymLegacy=legacyCredit(raw)
+  if(gymCount(raw)){state.gymLegacy=legacyCredit(raw);state.gymPast=priorGymRates(raw)}
   if(count(raw.gymRepeats))state.gymRepeats=count(raw.gymRepeats)
+  if(count(raw.unpaidRematches))state.unpaidRematches=Math.min(count(raw.unpaidRematches),count(raw.gymRepeats))
+  if(Array.isArray(raw.unpaidFirst))state.unpaidFirst=rematchWins(raw).filter(i=>raw.unpaidFirst.includes(i))
+  const pay=raw.rematchPay
+  if(Number.isSafeInteger(pay?.day)&&pay.day>=0&&rematchPaid(raw,pay.day))state.rematchPay={day:pay.day,tp:pay.tp}
   const stages=stageWins(raw)
   if(stages.length)state.stageLeaders=stages
   const cleared=rematchWins(raw)
@@ -302,7 +313,7 @@ export function trainerState(raw) {
       }
       clean.push(replay)
     }
-    if(clean.length&&clean.length===rounds.length)state.gymResult={index:g.index,...(g.paid===true?{paid:true}:{}),won:g.won===true,first:g.first===true,bonus:g.bonus===true&&cleared.includes(g.index),rematch:g.rematch===true,rounds:clean,...(typeof g.replay==='string'&&g.replay.length<=16384?{replay:g.replay}:{})}
+    if(clean.length&&clean.length===rounds.length)state.gymResult={index:g.index,...(g.paid===true?{paid:true}:{}),...(g.rate===10?{rate:10}:{}),won:g.won===true,first:g.first===true,bonus:g.bonus===true&&cleared.includes(g.index),rematch:g.rematch===true,rounds:clean,...(typeof g.replay==='string'&&g.replay.length<=16384?{replay:g.replay}:{})}
   }
   state.dates = {}
   for(const n of [1,5,20,50,100])if(count(raw.dates?.['wheel'+n]))state.dates['wheel'+n]=raw.dates['wheel'+n]
@@ -349,12 +360,21 @@ export function mergeTrainer(a,b) {
   const left=gymPass(a),right=gymPass(b)
   if(right&&(!left||right.day>left.day))a.gymPass=right
   else if(left&&right?.day===left.day)a.gymPass={day:left.day,used:Math.min(dailyGymLimit,left.used+right.used)}
+  if(gymCount(a)||gymCount(b))a.gymPast=Math.max(priorGymRates(a),priorGymRates(b))
   if(gymCount(a)||gymCount(b))a.gymLegacy=Math.max(legacyCredit(a),legacyCredit(b))
   if(a.gymRepeats||b.gymRepeats)a.gymRepeats=count(a.gymRepeats)+count(b.gymRepeats)
+  const x=a.rematchPay,y=b.rematchPay
+  if(y&&(!x||x.day<y.day))a.rematchPay=y
+  else if(x&&x.day===y?.day)a.rematchPay={day:x.day,tp:Math.min(dailyRematchTP,x.tp+y.tp)}
   const stages=new Set([...stageWins(a),...stageWins(b)])
   if(stages.size)a.stageLeaders=[...stages]
   const cleared=new Set([...rematchWins(a),...rematchWins(b)])
   if(gymCount(b)>gymCount(a))a.badges=b.badges
+  if(a.unpaidRematches||b.unpaidRematches){
+    a.unpaidRematches=count(a.unpaidRematches)+count(b.unpaidRematches)
+  }
+  if(a.unpaidFirst||b.unpaidFirst)a.unpaidFirst=[...cleared].filter(i=>
+    (!a.rematches?.includes(i)||a.unpaidFirst?.includes(i))&&(!b.rematches?.includes(i)||b.unpaidFirst?.includes(i)))
   if(cleared.size)a.rematches=[...cleared]
   if(b.forms)a.forms={...b.forms,...a.forms}
   if(b.hidden)a.hidden=[...new Set([...(a.hidden??[]),...b.hidden])]
@@ -383,8 +403,9 @@ export function trainerSummary(viewer,en=false,includeGoals=true) {
   const state = trainerState(viewer.trainer) ?? trainerState({v:1,tiers:10})
   const m = viewer.metrics ?? {}
   const minutes = count(m.summonMinutes ?? Math.floor((m.summonSeconds ?? 0)/60))
-  const gymRivals=rematchWins(state).length
+  const clearedGyms=rematchWins(state),gymRivals=clearedGyms.length
   const values = {...state,gymStages:stageWins(state).length,gymBadges:gymCount(state),gymRivals,gymWins:gymRivals+count(state.gymRepeats),species:state.caught?.length??0,wins:count(m.wins),hours:Math.floor(minutes/60)}
+  routes.forEach((_,i)=>values['master'+i]=regionTotal(state,i,clearedGyms))
   let stars = 0
   if(!includeGoals){
     for(const [key,,,levels] of tracks){

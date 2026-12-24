@@ -1,10 +1,12 @@
 import { megaForms } from './megas.js'
 
-export const arenaShopItems = ['eviolite', 'loaded-dice', 'toxic-orb', 'flame-orb', 'pocket-stomach', 'quick-claw', 'damp-rock', 'heat-rock', 'grip-claw', 'wise-glasses', 'shell-bell', 'leppa-berry', 'leftovers', 'rusted-sword', 'rusted-shield', 'douse-drive', 'shock-drive', 'burn-drive', 'chill-drive']
+export const arenaShopItems = ['rocky-helmet','eviolite', 'loaded-dice', 'toxic-orb', 'flame-orb', 'pocket-stomach', 'quick-claw', 'damp-rock', 'heat-rock', 'grip-claw', 'wise-glasses', 'shell-bell', 'leppa-berry', 'leftovers', 'rusted-sword', 'rusted-shield', 'douse-drive', 'shock-drive', 'burn-drive', 'chill-drive']
 
 const effects = {
   eviolite: ['Duplica Defensa y Defensa Especial si el Pokémon puede evolucionar normalmente.', 'Doubles Defense and Special Defense if the holder can still evolve normally.'],
-  'loaded-dice': ['Duplica los impactos de los ataques múltiples. Se combina con Encadenado.', 'Doubles the hits of multi-hit moves. Stacks with Skill Link.'],
+  'rocky-helmet':['Devuelve el 10% del daño físico recibido, hasta el 5% de los PS máximos del atacante, una vez por segundo.','Returns 10% of physical damage up to 5% of attacker max HP, once per second.'],
+  'exp-share':['Permanente. Reparte un 25% extra de la EXP ganada en combate del stream entre las demás familias participantes de tu equipo. No requiere equiparlo.','Permanently shares an extra 25% of stream battle XP among your other participating families. No equipment needed.'],
+  'loaded-dice': ['+1 golpe fijo o garantiza al menos el máximo menos dos. No se acumula con Encadenado.', '+1 fixed hit or at least the maximum minus two. Does not stack with Skill Link.'],
   'ability-capsule': ['Cambia la habilidad activa desde la ficha de un Pokémon.', 'Changes the active ability from a Pokémon’s card.'],
   'vitamin-complex': ['Otorga un punto de entrenamiento para asignar en la ficha de un Pokémon.', 'Grants one training point to allocate from a Pokémon card.'],
   'shiny-dust': ['Convierte tu compañero invocado en shiny con !shiny.', 'Makes your summoned companion shiny with !shiny.'],
@@ -82,6 +84,8 @@ export const heldItems = {
   'black-glasses': ['Gafas de Sol', 'Black Glasses', 'dark'],
   'pixie-plate': ['Tabla Duende', 'Pixie Plate', 'fairy'],
   eviolite: ['Mineral Evolutivo', 'Eviolite'],
+  'rocky-helmet': ['Casco Dentado','Rocky Helmet'],
+
   'loaded-dice': ['Dado Trucado', 'Loaded Dice'],
   ...Object.fromEntries(Object.entries(megaForms).map(([stone, form]) => [stone, form.stoneNames]))
 }

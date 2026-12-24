@@ -2,7 +2,8 @@ import {equipped as equippedMedals} from '../ui/badge-rules.js'
 import {gymRound,packReplay} from '../dev/gym-round.js'
 import {gymTraining} from './gym-plans.js'
 import {battleSpecies,moves} from '../dev/battle.js'
-import {challengeRules,gymAt,gymCount,gymRemaining,gymDay,dailyGymLimit,rematchWins,stageWins,stage,fairStage} from '../ui/gym-routes.js'
+import {priorGymRates} from '../ui/trainer.js'
+import {regionTotal,rematchPaid,dailyRematchTP,rematchTP,challengeRules,gymAt,gymCount,gymRemaining,gymDay,dailyGymLimit,rematchWins,stageWins,stage,fairStage} from '../ui/gym-routes.js'
 import {level} from '../ui/levels.js'
 import {learnedTmMoves} from '../ui/tm.js'
 import {trainerState,wallet,milestone} from '../ui/trainer.js'
@@ -61,7 +62,7 @@ export async function challengeGym(game,viewer,slots,order,lookup,busy,random=Ma
     let deadline=performance.now()+4
     for(let i=1;i<=2701&&!battle.over;i++){
       round.step()
-      if(battle.over||i===2701)sample()
+      if(battle.over||i===2701||i%300===0)sample()
       if(i%90===0||performance.now()>=deadline){
         await new Promise(resolve=>setImmediate(resolve))
         deadline=performance.now()+4
@@ -72,12 +73,13 @@ export async function challengeGym(game,viewer,slots,order,lookup,busy,random=Ma
     replay.checks.push(round.check)
     const victory=battle.winner?.team==='player'
     if(victory)wins++;else losses++
-    // Keep only endpoints for legacy clients and mismatched rule versions.
+    // Keep sparse real checkpoints for clients that cannot verify playback.
     rounds.push({won:victory,ids:entries.map(a=>a.id),faces:entries.map(a=>a.portrait??String(a.id)),frames,actions,positions})
   }
   if(cancelled())return 'tpChanged'
   const t=viewer.trainer??=trainerState({v:1,tiers:10})
   const won=wins>losses
+  if(won)t.gymPast=priorGymRates(t)
   const first=won&&before===order.index
   if(first){
     if(!before)t.gymLegacy=0
@@ -90,19 +92,25 @@ export async function challengeGym(game,viewer,slots,order,lookup,busy,random=Ma
     milestone(viewer,'gymStages',qualified.length,qualified.length+1,Date.now())
   }
   const cleared=rematchWins(t)
-  const bonus=won&&gym.rematch
-  if(bonus){
+  const paid=rematchPaid(t,day)
+  const bonus=won&&gym.rematch&&paid<dailyRematchTP
+  if(won&&gym.rematch){
+    if(bonus)t.rematchPay={day,tp:paid+rematchTP}
+    else if(cleared.includes(order.index))t.unpaidRematches=(t.unpaidRematches??0)+1
+    else (t.unpaidFirst??=[]).push(order.index)
     if(cleared.includes(order.index))t.gymRepeats=(t.gymRepeats??0)+1
     else {
       t.rematches=[...cleared,order.index]
+      const region=Math.floor(order.index/8)
+      if(regionTotal(t,region)===16)milestone(viewer,'master'+region,15,16,Date.now())
       milestone(viewer,'gymRivals',cleared.length,cleared.length+1,Date.now())
     }
     const wins=t.rematches.length+(t.gymRepeats??0)
     milestone(viewer,'gymWins',wins-1,wins,Date.now())
   }
-  t.gymPass={day,used:dailyGymLimit-remaining+1}
+  if(!won)t.gymPass={day,used:dailyGymLimit-remaining+1}
   t.revision=order.revision+1
   t.spent??=0
-  t.gymResult={paid:true,index:order.index,won,first,bonus,rematch:gym.rematch,rounds,replay:packReplay(replay)}
+  t.gymResult={paid:true,rate:10,index:order.index,won,first,bonus,rematch:gym.rematch,rounds,replay:packReplay(replay)}
   return 'tpEquipped'
 }

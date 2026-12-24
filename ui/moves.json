@@ -729,7 +729,7 @@
   "ataques": {
     "accelerock": {
       "nombre": "Roca Veloz",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Roca · potencia 61 · alcance 310 · recarga base 3 s",
       "categorias": [
         "tm"
       ],
@@ -748,7 +748,7 @@
     },
     "acid": {
       "nombre": "Ácido",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Veneno · potencia 29 · alcance 285 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "tm"
@@ -768,7 +768,7 @@
     },
     "acidspray": {
       "nombre": "Bomba Ácida",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Veneno · potencia 56 · alcance 310 · recarga base 4 s",
       "categorias": [
         "jefe",
         "tm"
@@ -788,7 +788,7 @@
     },
     "aeroblast": {
       "nombre": "Aerochorro",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Volador · potencia 47 · alcance 310 · recarga base 3 s",
       "categorias": [
         "tm"
       ],
@@ -977,7 +977,7 @@
     },
     "ancestralmeteor": {
       "nombre": "Cataclismo Ancestral",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Físico · Tierra · potencia 150 · alcance 475 · recarga base 17 s",
       "categorias": [
         "tmAncestral"
       ],
@@ -996,7 +996,7 @@
     },
     "ancestraltempest": {
       "nombre": "Vendaval Ancestral",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Volador · potencia 150 · alcance 480 · recarga base 17 s",
       "categorias": [
         "tmAncestral"
       ],
@@ -1015,7 +1015,7 @@
     },
     "ancientpower": {
       "nombre": "Poder Pasado",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Roca · potencia 55 · alcance 310 · recarga base 4 s",
       "categorias": [
         "tm"
       ],
@@ -1064,7 +1064,7 @@
     },
     "aquatail": {
       "nombre": "Acua Cola",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Agua · potencia 55 · alcance 165 · recarga base 3 s",
       "categorias": [
         "normal",
         "jefe",
@@ -1115,7 +1115,7 @@
     },
     "astonish": {
       "nombre": "Impresionar",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Fantasma · potencia 55 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "normal",
         "tm"
@@ -1135,7 +1135,7 @@
     },
     "astralstrike": {
       "nombre": "Golpe Astral",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Psíquico · potencia 55 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "normal",
         "jefe",
@@ -1177,7 +1177,7 @@
     },
     "auraburst": {
       "nombre": "Estallido Aura",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Lucha · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "jefe",
@@ -1198,7 +1198,7 @@
     },
     "aurorafountain": {
       "nombre": "Géiser Ancestral",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Agua · potencia 105 · alcance 640 · recarga base 17 s",
       "categorias": [
         "jefe",
         "tmAncestral"
@@ -1242,7 +1242,7 @@
     },
     "avalanche": {
       "nombre": "Alud",
-      "descripcion": "Apunta a un rival dentro del alcance.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Apunta a un rival dentro del alcance. Físico · Hielo · potencia 47 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "normal",
         "tm"
@@ -1313,7 +1313,7 @@
     },
     "blackwave": {
       "nombre": "Onda Abisal",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Siniestro · potencia 67 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "jefe",
@@ -1384,7 +1384,7 @@
     },
     "bodypress": {
       "nombre": "Golpe Corporal",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Normal · potencia 41 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "normal",
         "tm"
@@ -1404,7 +1404,7 @@
     },
     "bonemerang": {
       "nombre": "Huesomerang",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 2",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 2 · Encadenado añade dos golpes y Dado Trucado uno. Solo se aplica el mayor.",
       "categorias": [
         "normal",
         "tm"
@@ -1424,7 +1424,7 @@
     },
     "bravebird": {
       "nombre": "Pájaro Osado",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Volador · potencia 41 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "tm"
       ],
@@ -1463,7 +1463,7 @@
     },
     "brine": {
       "nombre": "Salmuera",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Agua · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "tm"
       ],
@@ -1482,7 +1482,7 @@
     },
     "bubbles": {
       "nombre": "Rayo Burbuja",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Agua · potencia 38 · alcance 320 · recarga base 2,2 s",
       "categorias": [
         "normal",
         "jefe",
@@ -1503,7 +1503,7 @@
     },
     "bulldoze": {
       "nombre": "Terratemblor",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Físico · Tierra · potencia 37 · alcance 170 · recarga base 3,4 s",
       "categorias": [
         "normal",
         "jefe",
@@ -1524,7 +1524,7 @@
     },
     "bullet": {
       "nombre": "Semilladora",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3 · Encadenado añade dos golpes y Dado Trucado uno. Solo se aplica el mayor.",
       "categorias": [
         "normal",
         "tm"
@@ -1566,7 +1566,7 @@
     },
     "buzz": {
       "nombre": "Zumbido",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Bicho · potencia 51 · alcance 230 · recarga base 3,4 s",
       "categorias": [
         "normal",
         "tm"
@@ -1684,7 +1684,7 @@
     },
     "cometpunch": {
       "nombre": "Puño Cometa",
-      "descripcion": "Apunta a un rival dentro del alcance. · Impactos base por uso: 4 · Conecta varios golpes e interrumpe al rival si admite amedrentamiento.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Impactos base por uso: 4 · Conecta varios golpes e interrumpe al rival si admite amedrentamiento. · Encadenado añade dos golpes y Dado Trucado uno. Solo se aplica el mayor.",
       "categorias": [
         "normal"
       ],
@@ -1744,7 +1744,7 @@
     },
     "coreenforcer": {
       "nombre": "Núcleo Castigo",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Dragón · potencia 55 · alcance 310 · recarga base 4 s",
       "categorias": [
         "tm"
       ],
@@ -1789,7 +1789,7 @@
     },
     "crabhammer": {
       "nombre": "Martillazo",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Agua · potencia 61 · alcance 310 · recarga base 3 s",
       "categorias": [
         "sinAsignar"
       ],
@@ -1876,7 +1876,7 @@
     },
     "crystalburst": {
       "nombre": "Estallido de Cristal",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Roca · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe",
         "tm"
@@ -1896,7 +1896,7 @@
     },
     "darkpulse": {
       "nombre": "Pulso Umbrío",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Siniestro · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "jefe",
@@ -1917,7 +1917,7 @@
     },
     "dazzlinggleam": {
       "nombre": "Brillo Mágico",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Hada · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe",
         "tm"
@@ -1937,7 +1937,7 @@
     },
     "dig": {
       "nombre": "Excavar",
-      "descripcion": "Se reposiciona antes de atacar al objetivo.",
+      "descripcion": "Se reposiciona antes de atacar al objetivo. · Se reposiciona antes de atacar al objetivo. Físico · Tierra · potencia 66 · alcance 430 · recarga base 10 s",
       "categorias": [
         "normal",
         "jefe",
@@ -2055,7 +2055,7 @@
     },
     "doubleedge": {
       "nombre": "Doble Filo",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Normal · potencia 61 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "tm"
@@ -2075,7 +2075,7 @@
     },
     "dracojavelin": {
       "nombre": "Jabalina Dracónica",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Dragón · potencia 49 · alcance 480 · recarga base 5 s",
       "categorias": [
         "normal",
         "jefe"
@@ -2095,7 +2095,7 @@
     },
     "dracometeor": {
       "nombre": "Cometa Draco",
-      "descripcion": "Apunta a un rival dentro del alcance.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Apunta a un rival dentro del alcance. Especial · Dragón · potencia 75 · alcance 490 · recarga base 7 s",
       "categorias": [
         "normal",
         "jefe",
@@ -2138,7 +2138,7 @@
     },
     "dragonburst": {
       "nombre": "Estallido Dragón",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Dragón · potencia 47 · alcance 310 · recarga base 3 s",
       "categorias": [
         "tm"
       ],
@@ -2208,7 +2208,7 @@
     },
     "dragondarts": {
       "nombre": "Dracoflechas",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 2",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 2 · Encadenado añade dos golpes y Dado Trucado uno. Solo se aplica el mayor.",
       "categorias": [
         "normal",
         "firma"
@@ -2274,7 +2274,7 @@
     },
     "dragonpulse": {
       "nombre": "Pulso Dragón",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Dragón · potencia 54 · alcance 395 · recarga base 3 s",
       "categorias": [
         "normal",
         "jefe",
@@ -2314,7 +2314,7 @@
     },
     "dragontail": {
       "nombre": "Cola Dragón",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Dragón · potencia 41 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "normal",
         "tm"
@@ -2443,7 +2443,7 @@
     },
     "drillrun": {
       "nombre": "Taladradora",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Tierra · potencia 61 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "tm"
@@ -2463,7 +2463,7 @@
     },
     "dualchop": {
       "nombre": "Golpe Bis",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 2",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 2 · Encadenado añade dos golpes y Dado Trucado uno. Solo se aplica el mayor.",
       "categorias": [
         "normal",
         "jefe",
@@ -2484,7 +2484,7 @@
     },
     "dualwingbeat": {
       "nombre": "Ala Bis",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Volador · potencia 61 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "tm"
@@ -2504,7 +2504,7 @@
     },
     "earthpower": {
       "nombre": "Tierra Viva",
-      "descripcion": "Apunta a un rival dentro del alcance.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Apunta a un rival dentro del alcance. Especial · Tierra · potencia 57 · alcance 405 · recarga base 3,6 s",
       "categorias": [
         "normal",
         "tm"
@@ -2524,7 +2524,7 @@
     },
     "echoedvoice": {
       "nombre": "Eco Voz",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Normal · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe",
         "tm"
@@ -2633,7 +2633,7 @@
     },
     "energyball": {
       "nombre": "Energibola",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Planta · potencia 47 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "tm"
@@ -2682,7 +2682,7 @@
     },
     "extrasensory": {
       "nombre": "Paranormal",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Psíquico · potencia 56 · alcance 310 · recarga base 4 s",
       "categorias": [
         "jefe",
         "tm"
@@ -2702,7 +2702,7 @@
     },
     "fairy": {
       "nombre": "Voz Cautivadora",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Hada · potencia 46 · alcance 240 · recarga base 3,4 s",
       "categorias": [
         "normal",
         "jefe",
@@ -2881,7 +2881,7 @@
     },
     "flamecharge": {
       "nombre": "Nitrocarga",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Fuego · potencia 46 · alcance 185 · recarga base 2,7 s",
       "categorias": [
         "normal",
         "jefe",
@@ -2902,7 +2902,7 @@
     },
     "flamewheel": {
       "nombre": "Rueda Fuego",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Fuego · potencia 47 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "normal",
         "tm"
@@ -2922,7 +2922,7 @@
     },
     "flareblitz": {
       "nombre": "Envite Ígneo",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Fuego · potencia 61 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe",
         "tm"
@@ -2942,7 +2942,7 @@
     },
     "flashcannon": {
       "nombre": "Foco Resplandor",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Acero · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "jefe",
@@ -2963,7 +2963,7 @@
     },
     "flipturn": {
       "nombre": "Viraje",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Agua · potencia 55 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "normal",
         "tm"
@@ -2983,7 +2983,7 @@
     },
     "fly": {
       "nombre": "Vuelo",
-      "descripcion": "Se reposiciona antes de atacar al objetivo.",
+      "descripcion": "Se reposiciona antes de atacar al objetivo. · Se reposiciona antes de atacar al objetivo. Físico · Volador · potencia 69 · alcance 460 · recarga base 11 s",
       "categorias": [
         "normal",
         "jefe",
@@ -3028,7 +3028,7 @@
     },
     "focusblast": {
       "nombre": "Onda Certera",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Lucha · potencia 47 · alcance 310 · recarga base 3 s",
       "categorias": [
         "tm"
       ],
@@ -3109,7 +3109,7 @@
     },
     "freezedry": {
       "nombre": "Liofilización",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Hielo · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe",
         "tm"
@@ -3150,7 +3150,7 @@
     },
     "furyswipes": {
       "nombre": "Golpes Furia",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Impactos base por uso: 3 · 5% · Daño verdadero contra la defensa",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Impactos base por uso: 3 · 5% · Daño verdadero contra la defensa · Encadenado añade dos golpes y Dado Trucado uno. Solo se aplica el mayor.",
       "categorias": [
         "tm"
       ],
@@ -3632,7 +3632,7 @@
     },
     "heavyslam": {
       "nombre": "Cuerpo Pesado",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Acero · potencia 47 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "normal",
         "tm"
@@ -3683,7 +3683,7 @@
     },
     "hex": {
       "nombre": "Infortunio",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Fantasma · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe",
         "tm"
@@ -3743,7 +3743,7 @@
     },
     "hurricane": {
       "nombre": "Vendaval",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Volador · potencia 55 · alcance 310 · recarga base 4 s",
       "categorias": [
         "normal",
         "jefe",
@@ -3785,7 +3785,7 @@
     },
     "hypervoice": {
       "nombre": "Vozarrón",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Normal · potencia 48 · alcance 245 · recarga base 4 s",
       "categorias": [
         "normal"
       ],
@@ -3910,7 +3910,7 @@
     },
     "iceshard": {
       "nombre": "Canto Helado",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Hielo · potencia 61 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "jefe",
@@ -4044,7 +4044,7 @@
     },
     "ironhead": {
       "nombre": "Cabeza de Hierro",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Acero · potencia 41 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "tm"
       ],
@@ -4103,7 +4103,7 @@
     },
     "judgment": {
       "nombre": "Sentencia",
-      "descripcion": "Apunta a un rival dentro del alcance.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Apunta a un rival dentro del alcance. Especial · Normal · potencia 40 · alcance 430 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "firma"
@@ -4123,7 +4123,7 @@
     },
     "kick": {
       "nombre": "Patada Baja",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Lucha · potencia 45 · alcance 160 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "jefe",
@@ -4204,7 +4204,7 @@
     },
     "lavaplume": {
       "nombre": "Humareda",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Fuego · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe",
         "tm"
@@ -4454,7 +4454,7 @@
     },
     "liquidation": {
       "nombre": "Hidroariete",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Agua · potencia 41 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "tm"
       ],
@@ -4504,7 +4504,7 @@
     },
     "lunge": {
       "nombre": "Tijera X",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Bicho · potencia 45 · alcance 170 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "jefe",
@@ -4546,7 +4546,7 @@
     },
     "magicalwhip": {
       "nombre": "Látigo Feérico",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Hada · potencia 61 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe",
         "tm"
@@ -4640,7 +4640,7 @@
     },
     "megahorn": {
       "nombre": "Megacuerno",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Bicho · potencia 61 · alcance 310 · recarga base 3 s",
       "categorias": [
         "sinAsignar"
       ],
@@ -4720,7 +4720,7 @@
     },
     "metalburst": {
       "nombre": "Represión Metal",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Acero · potencia 67 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe",
         "tm"
@@ -4816,7 +4816,7 @@
     },
     "meteorbeam": {
       "nombre": "Rayo Meteórico",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Roca · potencia 47 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "tm"
@@ -4859,7 +4859,7 @@
     },
     "mirrorshot": {
       "nombre": "Disparo Espejo",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Acero · potencia 56 · alcance 310 · recarga base 4 s",
       "categorias": [
         "tm"
       ],
@@ -4878,7 +4878,7 @@
     },
     "mistburst": {
       "nombre": "Estallido de Niebla",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Hada · potencia 56 · alcance 310 · recarga base 4 s",
       "categorias": [
         "tm"
       ],
@@ -4917,7 +4917,7 @@
     },
     "mud": {
       "nombre": "Disparo Lodo",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Tierra · potencia 34 · alcance 280 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "tm"
@@ -4937,7 +4937,7 @@
     },
     "mudshot": {
       "nombre": "Disparo Lodo",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Tierra · potencia 55 · alcance 310 · recarga base 4 s",
       "categorias": [
         "tm"
       ],
@@ -4956,7 +4956,7 @@
     },
     "multiattack": {
       "nombre": "Multiataque",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Normal · potencia 45 · alcance 170 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "firma"
@@ -4976,7 +4976,7 @@
     },
     "mysticalfire": {
       "nombre": "Llama Embrujada",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Fuego · potencia 56 · alcance 310 · recarga base 4 s",
       "categorias": [
         "tm"
       ],
@@ -5020,7 +5020,7 @@
     },
     "nightdaze": {
       "nombre": "Pulso Noche",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Siniestro · potencia 56 · alcance 310 · recarga base 4 s",
       "categorias": [
         "jefe",
         "tm"
@@ -5040,7 +5040,7 @@
     },
     "nightshade": {
       "nombre": "Tinieblas",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Fantasma · potencia 56 · alcance 310 · recarga base 4 s",
       "categorias": [
         "normal",
         "jefe",
@@ -5215,7 +5215,7 @@
     },
     "peck": {
       "nombre": "Picotazo",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Volador · potencia 34 · alcance 145 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "jefe",
@@ -5236,7 +5236,7 @@
     },
     "petaldance": {
       "nombre": "Danza Pétalo",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Planta · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe",
         "tm"
@@ -5256,7 +5256,7 @@
     },
     "phantomforce": {
       "nombre": "Golpe Fantasma",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Fantasma · potencia 61 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "tm"
@@ -5276,7 +5276,7 @@
     },
     "pin": {
       "nombre": "Pin Misil",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3 · Encadenado añade dos golpes y Dado Trucado uno. Solo se aplica el mayor.",
       "categorias": [
         "normal"
       ],
@@ -5295,7 +5295,7 @@
     },
     "pixiekick": {
       "nombre": "Patada Feérica",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Hada · potencia 47 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "normal",
         "tm"
@@ -5315,7 +5315,7 @@
     },
     "playrough": {
       "nombre": "Carantoña",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Hada · potencia 41 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "normal",
         "tm"
@@ -5400,7 +5400,7 @@
     },
     "poisontail": {
       "nombre": "Cola Veneno",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Veneno · potencia 61 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "tm"
@@ -5420,7 +5420,7 @@
     },
     "pollenblast": {
       "nombre": "Estallido de Polen",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Bicho · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "tm"
       ],
@@ -5462,7 +5462,7 @@
     },
     "poltergeist": {
       "nombre": "Poltergeist",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Fantasma · potencia 47 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "tm"
       ],
@@ -5481,13 +5481,13 @@
     },
     "populationbomb": {
       "nombre": "Proliferación",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 10 · Desplaza al objetivo",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Golpes por uso: 5–10. Ojo de Loca fija el número de golpes en diez e ignora la evasión aleatoria. · Desplaza al objetivo · Dado Trucado garantiza al menos 8 impactos. Encadenado garantiza el máximo.",
       "categorias": [
         "normal"
       ],
       "tipo": "normal",
       "clase": "physical",
-      "potenciaBase": 20,
+      "potenciaBase": 10,
       "pp": 10,
       "ppJugadorIncursion": "ilimitado",
       "alcance": 300,
@@ -5500,7 +5500,7 @@
     },
     "powergem": {
       "nombre": "Joya de Luz",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Roca · potencia 54 · alcance 340 · recarga base 3,2 s",
       "categorias": [
         "normal",
         "jefe",
@@ -5521,7 +5521,7 @@
     },
     "powerwhip": {
       "nombre": "Latigazo",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Planta · potencia 41 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "normal",
         "tm"
@@ -5600,7 +5600,7 @@
     },
     "psychic": {
       "nombre": "Psíquico",
-      "descripcion": "Apunta a un rival dentro del alcance.",
+      "descripcion": "Apunta a un rival dentro del alcance. · Apunta a un rival dentro del alcance. Especial · Psíquico · potencia 59 · alcance 510 · recarga base 3,8 s",
       "categorias": [
         "normal",
         "jefe",
@@ -5643,7 +5643,7 @@
     },
     "psyshock": {
       "nombre": "Psicocarga",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Psíquico · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe",
         "tm"
@@ -5663,7 +5663,7 @@
     },
     "pulse": {
       "nombre": "Pulso",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · potencia 24 · alcance 365 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "tm"
@@ -5730,7 +5730,7 @@
     },
     "quake": {
       "nombre": "Terremoto",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Físico · Tierra · potencia 62 · alcance 380 · recarga base 3,4 s",
       "categorias": [
         "normal",
         "jefe",
@@ -5751,7 +5751,7 @@
     },
     "quick": {
       "nombre": "Ataque Rápido",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Normal · potencia 41 · alcance 175 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "jefe",
@@ -5791,7 +5791,7 @@
     },
     "raidcannons": {
       "nombre": "Hidrobomba de Cañones",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 2 · Desplaza al objetivo",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 2 · Desplaza al objetivo · Encadenado añade dos golpes y Dado Trucado uno. Solo se aplica el mayor.",
       "categorias": [
         "jefe"
       ],
@@ -5810,7 +5810,7 @@
     },
     "raidcreamwave": {
       "nombre": "Cascada de Crema Gigamax",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Hada · potencia 67 · alcance 355 · recarga base 6 s",
       "categorias": [
         "jefe"
       ],
@@ -5829,7 +5829,7 @@
     },
     "raiddragonstorm": {
       "nombre": "Tempestad Dragón",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Dragón · potencia 67 · alcance 370 · recarga base 6,5 s",
       "categorias": [
         "jefe"
       ],
@@ -5848,7 +5848,7 @@
     },
     "raidgeysers": {
       "nombre": "Cadena de Géiseres",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Agua · potencia 61 · alcance 540 · recarga base 7 s",
       "categorias": [
         "jefe"
       ],
@@ -5867,7 +5867,7 @@
     },
     "raidlopunnykick": {
       "nombre": "Patada Meteórica de Lopunny",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Lucha · potencia 88 · alcance 215 · recarga base 5 s",
       "categorias": [
         "jefe"
       ],
@@ -5886,7 +5886,7 @@
     },
     "raidmeteorcrash": {
       "nombre": "Colisión Meteórica",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Físico · Acero · potencia 74 · alcance 345 · recarga base 6,4 s",
       "categorias": [
         "jefe"
       ],
@@ -5905,7 +5905,7 @@
     },
     "raidshellslam": {
       "nombre": "Impacto de Caparazón",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Físico · Normal · potencia 69 · alcance 320 · recarga base 6 s",
       "categorias": [
         "jefe"
       ],
@@ -5924,7 +5924,7 @@
     },
     "raidthunder": {
       "nombre": "Trueno de la Cumbre",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Eléctrico · potencia 64 · alcance 340 · recarga base 6,5 s",
       "categorias": [
         "jefe"
       ],
@@ -5943,7 +5943,7 @@
     },
     "raidtorrent": {
       "nombre": "Marea Dinamax",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Agua · potencia 57 · alcance 330 · recarga base 5,3 s",
       "categorias": [
         "jefe"
       ],
@@ -5962,7 +5962,7 @@
     },
     "raidvinewave": {
       "nombre": "Ola de Enredaderas",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Planta · potencia 54 · alcance 300 · recarga base 5 s",
       "categorias": [
         "jefe"
       ],
@@ -6139,7 +6139,7 @@
     },
     "relicsong": {
       "nombre": "Canto Arcaico",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Normal · potencia 36 · alcance 350 · recarga base 3,4 s",
       "categorias": [
         "normal",
         "firma",
@@ -6261,7 +6261,7 @@
     },
     "rockblast": {
       "nombre": "Pedrada",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3 · Encadenado añade dos golpes y Dado Trucado uno. Solo se aplica el mayor.",
       "categorias": [
         "normal",
         "jefe",
@@ -6282,7 +6282,7 @@
     },
     "rocks": {
       "nombre": "Lanzarrocas",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Roca · potencia 36 · alcance 265 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "jefe",
@@ -6322,7 +6322,7 @@
     },
     "roll": {
       "nombre": "Desenrollar",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Roca · potencia 45 · alcance 185 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "tm"
@@ -6342,7 +6342,7 @@
     },
     "round": {
       "nombre": "Canto",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Normal · potencia 47 · alcance 310 · recarga base 3 s",
       "categorias": [
         "tm"
       ],
@@ -6410,7 +6410,7 @@
     },
     "sandsear": {
       "nombre": "Oleada de Arena",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Tierra · potencia 62 · alcance 310 · recarga base 4 s",
       "categorias": [
         "jefe",
         "tm"
@@ -6449,7 +6449,7 @@
     },
     "scorchingsands": {
       "nombre": "Arenas Ardientes",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Tierra · potencia 47 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "tm"
@@ -6519,7 +6519,7 @@
     },
     "seedbomb": {
       "nombre": "Bomba Germen",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Planta · potencia 55 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "tm"
       ],
@@ -6582,7 +6582,7 @@
     },
     "shadowflare": {
       "nombre": "Destello Umbrío",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Siniestro · potencia 59 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "tm"
@@ -6721,7 +6721,7 @@
     },
     "silverwake": {
       "nombre": "Estela Plateada",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Acero · potencia 59 · alcance 310 · recarga base 3 s",
       "categorias": [
         "tm"
       ],
@@ -6760,7 +6760,7 @@
     },
     "skittersmack": {
       "nombre": "Golpe Rastrero",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Bicho · potencia 55 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "tm"
       ],
@@ -6803,7 +6803,7 @@
     },
     "sludgebomb": {
       "nombre": "Bomba Lodo",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Veneno · potencia 47 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "tm"
@@ -6823,7 +6823,7 @@
     },
     "sludgewave": {
       "nombre": "Onda Tóxica",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Veneno · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "jefe",
@@ -6863,7 +6863,7 @@
     },
     "solar": {
       "nombre": "Rayo Solar",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Planta · potencia 60 · alcance 455 · recarga base 5 s",
       "categorias": [
         "normal",
         "jefe",
@@ -6885,7 +6885,7 @@
     },
     "soulburst": {
       "nombre": "Estallido de Almas",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Fantasma · potencia 59 · alcance 310 · recarga base 3 s",
       "categorias": [
         "tm"
       ],
@@ -6925,7 +6925,7 @@
     },
     "spear": {
       "nombre": "Carámbano",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3 · Encadenado añade dos golpes y Dado Trucado uno. Solo se aplica el mayor.",
       "categorias": [
         "normal",
         "jefe",
@@ -6946,7 +6946,7 @@
     },
     "spectralbeam": {
       "nombre": "Rayo Espectral",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Fantasma · potencia 67 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe",
         "tm"
@@ -6966,7 +6966,7 @@
     },
     "spectraldart": {
       "nombre": "Dardo Espectral",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Fantasma · potencia 39 · alcance 480 · recarga base 4 s",
       "categorias": [
         "tm"
       ],
@@ -7127,7 +7127,7 @@
     },
     "stardustwave": {
       "nombre": "Ola Estelar",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Hada · potencia 67 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe",
         "tm"
@@ -7208,7 +7208,7 @@
     },
     "stompingtantrum": {
       "nombre": "Pataleta",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Tierra · potencia 41 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "normal",
         "tm"
@@ -7228,7 +7228,7 @@
     },
     "stoneedge": {
       "nombre": "Roca Afilada",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Roca · potencia 41 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "normal",
         "tm"
@@ -7337,7 +7337,7 @@
     },
     "strugglebug": {
       "nombre": "Estoicismo",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Bicho · potencia 47 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "tm"
@@ -7377,7 +7377,7 @@
     },
     "suckerpunch": {
       "nombre": "Golpe Bajo",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Siniestro · potencia 61 · alcance 310 · recarga base 3 s",
       "categorias": [
         "normal",
         "jefe",
@@ -7417,7 +7417,7 @@
     },
     "surf": {
       "nombre": "Surf",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Agua · potencia 59 · alcance 330 · recarga base 3,4 s",
       "categorias": [
         "normal",
         "jefe",
@@ -7438,7 +7438,7 @@
     },
     "swarm": {
       "nombre": "Enjambre de abejas",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Bicho · potencia 48 · alcance 295 · recarga base 3,1 s",
       "categorias": [
         "normal",
         "tm"
@@ -7458,7 +7458,7 @@
     },
     "swift": {
       "nombre": "Rapidez",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Normal · potencia 36 · alcance 345 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "jefe",
@@ -7500,7 +7500,7 @@
     },
     "tackle": {
       "nombre": "Placaje",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Normal · potencia 34 · alcance 140 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "jefe"
@@ -7580,7 +7580,7 @@
     },
     "technoblast": {
       "nombre": "Tecno Shock",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Normal · potencia 40 · alcance 375 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "firma"
@@ -7600,7 +7600,7 @@
     },
     "telekineticrush": {
       "nombre": "Embestida Mental",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Psíquico · potencia 47 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "normal",
         "tm"
@@ -7856,7 +7856,7 @@
     },
     "twister": {
       "nombre": "Ciclón",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Dragón · potencia 61 · alcance 310 · recarga base 3 s",
       "categorias": [
         "tm"
       ],
@@ -7875,7 +7875,7 @@
     },
     "ultimate-bug": {
       "nombre": "Red de Polen",
-      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Ataque definitivo. Requiere carga y puede tener varias fases. Adaptativo · Bicho · potencia 55 · alcance 1920 · recarga base 1,1 s",
       "categorias": [
         "definitivo"
       ],
@@ -7894,7 +7894,7 @@
     },
     "ultimate-dark": {
       "nombre": "Pulso Nocturno",
-      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Ataque definitivo. Requiere carga y puede tener varias fases. Adaptativo · Siniestro · potencia 19 · alcance 1920 · recarga base 1,1 s",
       "categorias": [
         "jefe",
         "definitivo"
@@ -7914,7 +7914,7 @@
     },
     "ultimate-dragon": {
       "nombre": "Cometa Draco",
-      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Ataque definitivo. Requiere carga y puede tener varias fases. Adaptativo · Dragón · potencia 27 · alcance 1920 · recarga base 1,1 s",
       "categorias": [
         "jefe",
         "definitivo"
@@ -7975,7 +7975,7 @@
     },
     "ultimate-fighting": {
       "nombre": "Combate Cercano",
-      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Ataque definitivo. Requiere carga y puede tener varias fases. Adaptativo · Lucha · potencia 10 · alcance 1920 · recarga base 1,1 s",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8016,7 +8016,7 @@
     },
     "ultimate-flying": {
       "nombre": "Tornado Ascendente",
-      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Ataque definitivo. Requiere carga y puede tener varias fases. Adaptativo · Volador · potencia 15 · alcance 1920 · recarga base 1,1 s",
       "categorias": [
         "definitivo"
       ],
@@ -8056,7 +8056,7 @@
     },
     "ultimate-grass": {
       "nombre": "Rayo Solar Supremo",
-      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Ataque definitivo. Requiere carga y puede tener varias fases. Adaptativo · Planta · potencia 91 · alcance 1920 · recarga base 1,1 s",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8076,7 +8076,7 @@
     },
     "ultimate-ground": {
       "nombre": "Fisura",
-      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Ataque definitivo. Requiere carga y puede tener varias fases. Adaptativo · Tierra · potencia 75 · alcance 1920 · recarga base 1,1 s",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8117,7 +8117,7 @@
     },
     "ultimate-normal": {
       "nombre": "Hiperrayo",
-      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Ataque definitivo. Requiere carga y puede tener varias fases. Adaptativo · Normal · potencia 86 · alcance 1920 · recarga base 1,1 s",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8158,7 +8158,7 @@
     },
     "ultimate-psychic": {
       "nombre": "Caída Telequinética",
-      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Ataque definitivo. Requiere carga y puede tener varias fases. Adaptativo · Psíquico · potencia 66 · alcance 1920 · recarga base 1,1 s",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8178,7 +8178,7 @@
     },
     "ultimate-rock": {
       "nombre": "Lluvia de Meteoritos",
-      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Ataque definitivo. Requiere carga y puede tener varias fases. Adaptativo · Roca · potencia 23 · alcance 1920 · recarga base 1,1 s",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8218,7 +8218,7 @@
     },
     "ultimate-spinda": {
       "nombre": "Danza Caótica",
-      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Obliga a aliados y rivales a bailar durante 3 s y los deja confusos hasta 10 s más. No afecta al usuario ni a jefes.",
       "categorias": [
         "definitivo"
       ],
@@ -8238,7 +8238,7 @@
     },
     "ultimate-steel": {
       "nombre": "Viga Colosal",
-      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Ataque definitivo. Requiere carga y puede tener varias fases. Adaptativo · Acero · potencia 32 · alcance 1920 · recarga base 1,1 s",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8258,7 +8258,7 @@
     },
     "ultimate-water": {
       "nombre": "Triple Oleaje",
-      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases.",
+      "descripcion": "Ataque definitivo. Requiere carga y puede tener varias fases. · Ataque definitivo. Requiere carga y puede tener varias fases. Adaptativo · Agua · potencia 29 · alcance 1920 · recarga base 1,1 s",
       "categorias": [
         "jefe",
         "definitivo"
@@ -8278,7 +8278,7 @@
     },
     "uproar": {
       "nombre": "Alboroto",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Normal · potencia 55 · alcance 310 · recarga base 4 s",
       "categorias": [
         "tm"
       ],
@@ -8297,7 +8297,7 @@
     },
     "vacuumwave": {
       "nombre": "Onda Vacío",
-      "descripcion": "Golpea a rivales dentro del área de impacto.",
+      "descripcion": "Golpea a rivales dentro del área de impacto. · Golpea a rivales dentro del área de impacto. Especial · Lucha · potencia 55 · alcance 310 · recarga base 4 s",
       "categorias": [
         "jefe",
         "tm"
@@ -8368,7 +8368,7 @@
     },
     "voltswitch": {
       "nombre": "Voltiocambio",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Eléctrico · potencia 62 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe",
         "tm"
@@ -8388,7 +8388,7 @@
     },
     "voltTackle": {
       "nombre": "Placaje Eléctrico",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Eléctrico · potencia 47 · alcance 155 · recarga base 2,3 s",
       "categorias": [
         "sinAsignar"
       ],
@@ -8437,7 +8437,7 @@
     },
     "water": {
       "nombre": "Pistola Agua",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Especial · Agua · potencia 28 · alcance 365 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "jefe",
@@ -8478,7 +8478,7 @@
     },
     "watershuriken": {
       "nombre": "Shuriken de Agua",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Impactos base por uso: 3 · Encadenado añade dos golpes y Dado Trucado uno. Solo se aplica el mayor.",
       "categorias": [
         "normal"
       ],
@@ -8571,7 +8571,7 @@
     },
     "wing": {
       "nombre": "Ataque Ala",
-      "descripcion": "Se abalanza sobre el rival para golpear al contacto.",
+      "descripcion": "Se abalanza sobre el rival para golpear al contacto. · Se abalanza sobre el rival para golpear al contacto. Físico · Volador · potencia 45 · alcance 175 · recarga base 1,1 s",
       "categorias": [
         "normal",
         "jefe",
@@ -8643,7 +8643,7 @@
     },
     "woodhammer": {
       "nombre": "Mazazo",
-      "descripcion": "Dispara un proyectil que recorre la distancia indicada.",
+      "descripcion": "Dispara un proyectil que recorre la distancia indicada. · Dispara un proyectil que recorre la distancia indicada. Físico · Planta · potencia 61 · alcance 310 · recarga base 3 s",
       "categorias": [
         "jefe"
       ],

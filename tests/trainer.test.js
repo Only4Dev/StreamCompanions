@@ -172,10 +172,10 @@ test('gym route renders saved slots without loading the live stream',async()=>{
 test('ten achievement levels and single-star secrets match the final prestige rank',async()=>{
   const {tracks,maxStars,secrets,ranks}=await import('../ui/trainer.js')
   const {megaRecipes}=await import('../ui/megas.js')
-  assert.equal(maxStars,379)
+  assert.equal(maxStars,388)
   assert.equal(ranks.at(-1).stars,338) // Bonus secrets never move the existing rank.
   for(const [key,,,tiers] of tracks){
-    assert.equal(tiers.length,Object.hasOwn(secrets,key)?1:10)
+    assert.equal(tiers.length,Object.hasOwn(secrets,key)||key.startsWith('master')?1:10)
     assert.ok(tiers.every((n,i)=>n>0&&(!i||tiers[i-1]<n)),key)
   }
   assert.equal(tracks.find(t=>t[0]==='crafts')[3].at(-1),Object.keys(megaRecipes).length)

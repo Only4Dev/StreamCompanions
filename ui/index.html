@@ -33,6 +33,7 @@
 <button type="button" data-view="events" data-copy="obsFateWheel" data-section="wheel"></button>
 <button type="button" data-view="events" data-copy="cycleSettings" data-section="cycle"></button>
 <button type="button" data-view="game" data-copy="companionSettings"></button>
+<button type="button" data-view="ornaments" data-copy="ornamentsTab"></button>
 <button type="button" data-view="capture" data-copy="captureTab"></button>
 <button type="button" data-view="shop" data-copy="shopTab"></button>
 <button type="button" data-view="bot" data-copy="botTab"></button>
@@ -207,10 +208,16 @@
     <div class="overview-actions"><button id="open-game-data" type="button" data-copy="openGameData"></button><fieldset class="offline-settings" data-offline-settings disabled><button id="reload-game-data" type="button" data-copy="reloadGameData"></button><button id="restore-game-defaults" type="button" data-copy="restoreGameDefaults"></button></fieldset></div>
     <p class="reserved-status" role="status" id="balance-status"></p></section>
   </div>
+  <div data-pane="ornaments" hidden><form id="ornament-settings" class="grouped-settings"><section>
+    <h2 data-copy="ornamentsTab"></h2><div class="settings-grid">
+    <label><span data-copy="showOrnaments"></span><input name="showOrnaments" type="checkbox" checked></label>
+    <label><span data-copy="showScenes"></span><input name="showScenes" type="checkbox" checked></label>
+    </div><button data-copy="save"></button><p role="status" id="ornament-status"></p></section></form></div>
   <div data-pane="game">
   <form id="settings" class="grouped-settings"><p data-rules-gate data-copy="pauseToEditRules" hidden></p><fieldset class="offline-settings">
 <section><h2 data-copy="companionSettings"></h2><div class="settings-grid">
     <label><span data-copy="showPokemonName"></span><input name="showPokemonName" type="checkbox" checked></label>
+
     <label><span data-copy="showViewerName"></span><input name="showViewerName" type="checkbox" checked></label>
     <label><span data-copy="nameLimit"></span><input name="nameLimit" type="number" min="0" max="250" value="50" required></label>
     <label><span data-copy="visibleLimit"></span><input name="visibleLimit" type="number" min="1" max="1000" value="100" required></label>

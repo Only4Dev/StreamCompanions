@@ -10,10 +10,10 @@ export function packReplay(recipe){
   while(values.length&&values.at(-1)==null)values.pop()
   return values
  })
- return JSON.stringify({v:6,players,seeds:recipe.seeds,checks:recipe.checks})
+ return JSON.stringify({v:11,players,seeds:recipe.seeds,checks:recipe.checks})
 }
 export function unpackReplay(recipe){
- if(![2,3,4,5,6].includes(recipe.v))return recipe
+ if(![2,3,4,5,6,7,8,9,10,11].includes(recipe.v))return recipe
  const players=recipe.players.map(row=>{
   const p={team:'player',viewerId:'player'}
   fields.forEach((key,i)=>{if(row[i]!=null)p[key]=row[i]})
@@ -32,7 +32,7 @@ export function gymRound(players,gym,index,seed,onEvent){
   return value
  }
  const entries=[...players,...leaderEntries(gym,index)]
- const battle=createBattle(entries,{weatherDuos:gym.version>=4&&!gym.legacy,random,duration:90,onCombatEvent:e=>{
+ const battle=createBattle(entries,{legacySynergies:gym.version<8,legacyHits:gym.version<9,pre10:gym.version<10,weatherDuos:gym.version>=4&&!gym.legacy,random,duration:90,onCombatEvent:e=>{
   const label=e.kind+':'+(e.moveId??'')+':'+(e.effect??'')
   for(let i=0;i<label.length;i++)mix(label.charCodeAt(i))
   mix(ticks);mix(e.source??-1);mix(e.target??-1);mix(Math.round((e.amount??0)*10000))

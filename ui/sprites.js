@@ -1,4 +1,4 @@
-import { drawBehind, drawFront, effectScale } from './ornaments.js'
+import { drawScene, drawBehind, drawFront, effectScale } from './ornaments.js'
 import { level, maxLevel, xpAtLevel } from './levels.js'
 import { drawArea, drawBattleContact, drawChannel, drawClash, drawDigMound, drawField, drawHyper, drawOngoing, drawPoisonHazard, drawProjectile, drawStatus, drawTarget, drawUltimate } from '../dev/battle-vfx.js'
 import { battleFxColor, createBattleParticles, drawBarrier, drawImpact, drawMeleeVolume, drawMoveCue, drawPiercingBeam, drawSpellProjectile,
@@ -1397,6 +1397,8 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
         (!a.evolvedAt || a.evolvedAt===actor.evolvedAt) && (!a.pickup || now-a.pickup.at>2100) &&
         !(time-actor.levelUpAt<1650) && actor.rank===level(data.collection[a.key])
     }) && instances()
+    const ornaments = state.config.showOrnaments !== false
+    const foreground = ornaments && state.config.showScenes !== false && visible.some(([,data])=>data.scene) ? [] : null
     for (const [viewer, data] of visible) {
       const { key, layer } = data.active
       const name = key.replace(/ ✦$/, '')
@@ -1444,12 +1446,14 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       if (summonAge < 640) summonCapsule(context, actor.x, y, summonAge)
       if (summonAge < 230) continue
       const clip = readyClip(animation, animations)
-      const fxScale=(data.aura || data.scene || data.pet || data.trail || data.growth || data.spark) ? poseScale(standing,scale) : 1
-      if (data.aura || data.scene || data.pet || data.trail || data.spark) drawBehind(crowd || context,data,actor,y,time,fxScale,layer,elapsed,zoom,width)
+      const fxScale=ornaments && (data.aura || data.scene || data.pet || data.trail || data.growth || data.spark) ? poseScale(standing,scale) : 1
+      if (foreground && data.scene) drawScene(context,data.scene,actor.x,y,time,fxScale,layer)
+      const paint = () => {
+      if (ornaments && (data.aura || data.pet || data.trail || data.spark)) drawBehind(crowd || context,data,actor,y,time,fxScale,layer,elapsed,zoom,width,false)
       if (crowd && clip) {
         sprite(crowd, clip, actor.x, y, actor.direction, time - actor.since, false, scale, once && clip === animation, true, {headroom:0},art?0:data.variantCode)
-        if (data.pet || data.aura || data.spark || data.growth) drawFront(crowd,data,actor.x,y,time,fxScale,layer,actor,elapsed,zoom,width)
-        continue
+        if (ornaments && (data.pet || data.aura || data.spark || data.growth)) drawFront(crowd,data,actor.x,y,time,fxScale,layer,actor,elapsed,zoom,width)
+        return
       }
       context.save()
       context.globalAlpha = Math.min(1, (summonAge - 230) / 230)
@@ -1457,7 +1461,7 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
       sprite(context, clip, actor.x, y, actor.direction, time - actor.since, false, scale, once && clip === animation, true, placement,art?0:data.variantCode)
       if (!animation) label(context, name[0], actor.x, y, 22)
       if (key.endsWith(' ✦')) sparkles(context, actor.x, y, time, layer * .13, scale)
-      if (data.pet || data.aura || data.spark || data.growth) drawFront(context,data,actor.x,y,time,fxScale,layer,actor,elapsed,zoom,width)
+      if (ornaments && (data.pet || data.aura || data.spark || data.growth)) drawFront(context,data,actor.x,y,time,fxScale,layer,actor,elapsed,zoom,width)
       const pickup = data.active.pickup
       const pickupAge = pickup && (Date.now() - pickup.at) / 2100
       const labelY = Math.max(40, placement.top - 18)
@@ -1491,7 +1495,11 @@ export function showScene(canvas, kind, catalog, getState, formatTime, { strip =
           labelY - 49 - rise * 44, 29, '#a2fce1')
       }
       context.restore()
+      }
+      if (foreground) foreground.push(paint)
+      else paint()
     }
+    if (foreground) for (const paint of foreground) paint()
     if (crowd) crowd.flush()
   }
   if(manual){

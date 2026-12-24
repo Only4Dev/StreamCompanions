@@ -253,6 +253,10 @@ html:not([data-season]) body {
 `
 
 export const navigationStyles = `
+.sheet.wiki > .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;min-width:0}
+.sheet.wiki > .tabs a{display:flex;align-items:center;justify-content:center;text-align:center;min-width:0;min-height:44px;padding:8px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+@media(max-width:760px){.sheet.wiki > .tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sheet.wiki > .tabs a{font-size:.875rem;padding:8px 4px}}
+@media(max-width:340px){.sheet.wiki > .tabs a{font-size:.8rem}}
 .album-head.toolbar,.inventory-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
 .album-head h1,.inventory-heading h2,.inventory-heading .wallet-badge{margin:0}
 .album-menu{position:relative;z-index:12}

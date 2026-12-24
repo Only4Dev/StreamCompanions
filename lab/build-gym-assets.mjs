@@ -15,11 +15,13 @@ const save=(data,ext)=>{
  if(!existsSync(root+file))write(root+file,data)
  return file
 }
+const scriptsOnly=process.argv.includes('--scripts-only')
+const {packs,parts}=scriptsOnly?json(root+'index.json'):{packs:{},parts:{}}
+if(!scriptsOnly){
 const cacheFile='.sc-dev/gym-pack-cache.json'
 const cache=existsSync(cacheFile)?json(cacheFile):{}
 const extras=json('.sc-dev/extra-forms.json')
 completePalettes(extras,'pmd')
-const packs={},parts={}
 for(const s of json('pmd/manifest.json').species){
  const id=Number(s.id)
  const forms={...s.battleForms,...extras[s.id]}
@@ -58,6 +60,7 @@ for(const s of json('pmd/manifest.json').species){
  }
 }
 write(cacheFile,JSON.stringify(cache))
+}
 console.log('Gym packs',Object.keys(packs).length,'species,',Object.values(parts).reduce((s,x)=>s+Object.keys(x).length,0),'forms')
 const assets={}
 for(const name of ['battle-hud','battle-signatures','battle-elements','battle-vfx-atlas'])assets['/'+name+'.webp']='/assets/portal-static-v4/gym/'+save(read('ui/'+name+'.webp'),'.webp')

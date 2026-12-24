@@ -123,7 +123,7 @@ const moves = {
   rain: { name: 'Danza Lluvia', kind: 'guard', field: 'rain', cooldown: 15 },
   toxic: { name: 'Tóxico', type: 'poison', kind: 'target', power: 0, reach: 350, pp: 15, cooldown: 7, effect: 'poison', chance: .5 },
   confuseray: { name: 'Rayo Confuso', type: 'ghost', kind: 'target', visual: 'telekinesis', power: 0, reach: 340, pp: 12, cooldown: 8, confuse: true },
-  populationbomb: { name: 'Proliferación', type: 'normal', kind: 'projectile', visual: 'swift', damageClass: 'physical', power: 20, reach: 300, pp: 10, cooldown: 5.5, count: 10, push: 14 },
+  populationbomb: { name: 'Proliferación', type: 'normal', kind: 'projectile', visual: 'swift', damageClass: 'physical', power: 10, reach: 300, pp: 10, cooldown: 5.5, count: 5, maxCount: 10, push: 14 },
   sun: { name: 'Día Soleado', kind: 'guard', field: 'sun', cooldown: 15 },
   hail: { name: 'Granizo', type: 'ice', kind: 'guard', field: 'hail', cooldown: 15 },
   sandstorm: { name: 'Tormenta de Arena', type: 'rock', kind: 'guard', field: 'sandstorm', cooldown: 15 },
@@ -674,7 +674,7 @@ export function moveBaseReach(move) {
   return base
 }
 const moveReach = (actor, move) => {
-  const base = moveBaseReach(move) * (actor.synergies?.has('music') ? 2 : 1)
+  const base = moveBaseReach(move) * (actor.synergies?.has('music') ? (actor.musicReach ?? 2) : 1)
   if (!actor.boss || move.ultimate || move.struggle) return base
   if (isRanged(move)) return Math.round(base * rangeRules.bossRangedBonus)
   return move.kind === 'rush' ? Math.round(base * 1.25) : base
@@ -976,7 +976,7 @@ export function createBatchedBattle(entries, options, { boss, intermission = 2.4
 function recordSeriesPerformance(performances, actor) {
   const key = JSON.stringify([actor.viewerId ?? actor.team, actor.speciesKey ?? actor.id])
   const prior = performances.get(key)
-  performances.set(key, { viewerId: actor.viewerId, speciesKey: actor.speciesKey,
+  performances.set(key, { viewerId: actor.viewerId, heldItem: actor.heldItem, speciesKey: actor.speciesKey,
     id:actor.id,hp:actor.hp,maxHp:actor.maxHp,fainted:prior?.fainted||actor.hp<=0,
     synergies:new Set([...(prior?.synergies??[]),...(actor.synergies??[])]),
     healing:(prior?.healing??0)+(actor.healing??0),tanking:(prior?.tanking??0)+(actor.tanking??0),
@@ -1113,12 +1113,20 @@ export function createRoyalePreview({ teamCount, level, seed, infinitePp, specie
 
 import {badgeEffects} from './badge-effects.js'
 export function createBattle(entries, { auto = true, random = Math.random, hpMultiplier = 1, raid = false, duration = raid ? 60 : Infinity,
-  weatherDuos = true, stagedRaid = false, bodyCollision = !raid, raidDamageMultiplier = 1, raidBossBaseHpMultiplier = 1, raidHpPerViewer = 1, spreadFocus = false, infinitePp = false, ultimateChargePercent = 100, duelBurnAfter = Infinity, onMoveReward = () => {}, onCombatEvent } = {}) {
+  legacySynergies = false, legacyHits = legacySynergies, pre10 = legacyHits, moveBook = moves, weatherDuos = true, stagedRaid = false, bodyCollision = !raid, raidDamageMultiplier = 1, raidBossBaseHpMultiplier = 1, raidHpPerViewer = 1, spreadFocus = false, infinitePp = false, ultimateChargePercent = 100, duelBurnAfter = Infinity, onMoveReward = () => {}, onCombatEvent } = {}) {
   let time = 0
   let winner = null
   let over = false
   let suddenDeath = false
   let roundEnd = duration
+  const moves = legacyHits ? {...moveBook,populationbomb:{...moveBook.populationbomb,power:20,count:10,maxCount:undefined}} : moveBook
+  function multiHits(actor,move) {
+    const link=actor.abilities.has('skill-link'), dice=actor.heldItem==='loaded-dice'
+    if (!move.maxCount) return move.count + (link ? 2 : dice ? 1 : 0)
+    if (link || actor.abilities.has('ojo-de-loca')) return move.maxCount
+    const min=dice ? Math.max(move.count,move.maxCount-2) : move.count
+    return min+Math.floor(random()*(move.maxCount-min+1))
+  }
   let nextDuelBurn = duelBurnAfter
   let field = null
   const activeUltimates = new Map()
@@ -1362,14 +1370,14 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
         squad.filter(actor => actor.types.includes('fairy')).length >= 2 &&
         squad.every(actor => actor.types.includes('grass') || actor.types.includes('fairy'))) grant('garden')
     if (has(311, 312, 313, 314)) grant('couples')
-    if (roots.filter(root => soundFamilies.has(root)).length >= 2) grant('music')
+    if (roots.filter(root => soundFamilies.has(root)).length >= 2) { grant('music'); if (!legacySynergies) for (const actor of squad) actor.musicReach = 1.35 }
     if (allType('dragon')) grant('dragon')
     if(weatherDuos){
       if(has(460,362))grant('polar')
       if(has(279,310))grant('tempest')
     }
     if (squad.length === 4 && roots.every(root => dogFamilies.has(root))) grant('dogs')
-    if (allType('fairy')) { grant('fairy'); for (const actor of squad) actor.supportPower += 40 }
+    if (allType('fairy')) { grant('fairy'); for (const actor of squad) actor.supportPower += legacySynergies ? 40 : 20 }
     if (has(92, 93, 94)) grant('ghosts', squad.filter(actor => [92, 93, 94].includes(actor.id)))
     if (four(actor => actor.id === 479 || /Rotom/i.test(byId.get(actor.id)?.[0] ?? ''))) grant('rotom')
     if (four(actor => byId.get(actor.id)?.[5])) grant('legendary')
@@ -1381,8 +1389,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     for (const actor of squad) {
       const template = activeSynergy(actor, 'rats') ? 20 : activeSynergy(actor, 'ghosts') ? 94 : null
       const stats = template ? battleStatsAtLevel(template, byId.get(template)[1], actor.level, actor.dna, actor.training) : actor
-      const scale = (activeSynergy(actor, 'rats') ? 2 : activeSynergy(actor, 'rotom') ? 1.5 : 1) *
-        (activeSynergy(actor, 'legendary') ? 1.2 : 1)
+      const scale = (activeSynergy(actor, 'rats') ? (legacySynergies ? 2 : 1.3) : activeSynergy(actor, 'rotom') ? (legacySynergies ? 1.5 : 1.18) : 1) *
+        (activeSynergy(actor, 'legendary') ? (legacySynergies ? 1.2 : legacyHits ? 1.08 : 1.04) : 1)
       for (const key of combatStats) actor[key] = key === 'maxHp' ?
         Math.round((template ? stats[key] * hpMultiplier * (actor.hpBoost ?? 1) : stats[key]) * scale) : stats[key] * scale
       actor.hp = actor.maxHp
@@ -1394,8 +1402,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const typeBonus = actor.types.includes(type) && (activeSynergy(actor, 'starters') ||
       Object.entries(synergyTypes).some(([key, element]) => element === type && activeSynergy(actor, key)) ||
       activeSynergy(actor, 'couples'))
-    return (1 + (typeBonus ? .3 : 0) + (activeSynergy(actor, 'music') ? .1 : 0)) *
-      (move.tags?.includes('bite') ? activeSynergy(actor, 'dogs') ? 1.5 : activeSynergy(actor, 'rats') ? 1.3 : 1 : 1)
+    return (1 + (typeBonus ? (legacySynergies ? .3 : .15) : 0) + (activeSynergy(actor, 'music') ? .1 : 0)) *
+      (move.tags?.includes('bite') ? activeSynergy(actor, 'dogs') ? (legacySynergies ? 1.5 : 1.22) : activeSynergy(actor, 'rats') ? (legacySynergies ? 1.3 : 1.15) : 1 : 1)
   }
   const zones = []
   const walls = []
@@ -1797,7 +1805,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       Math.abs(a.x - center) - Math.abs(b.x - center)).slice(0, bossAreaLimit)
   }
   function canReceiveStatus(actor, kind) {
-    return Boolean(kind && !activeSynergy(actor, 'nurses') && (!actor.boss || kind !== 'paralysis') && !value(actor, 'cleanse') && !(actor.sanctuaryUntil > time) && !activeScreen(actor, 'status') &&
+    return Boolean(kind && !(activeSynergy(actor, 'nurses') && (legacyHits || random()<.4)) && (!actor.boss || kind !== 'paralysis') && !value(actor, 'cleanse') && !(actor.sanctuaryUntil > time) && !activeScreen(actor, 'status') &&
       (kind !== 'sleep' || !actor.abilities.has('vital-spirit')) &&
       (!timedControl(kind) || controlScale(actor, kind)) &&
       !actors.some(ally => ally.hp > 0 && sameSquad(ally, actor) && ally.abilities.has('team-safeguard')))
@@ -1809,7 +1817,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const status = { source: previous?.orb ? undefined : source, kind,
       ends: previous?.orb ? Infinity : statusEnd(time, kind, seconds), orb: previous?.orb,
       tick: previous?.tick ?? time + 1, severity: kind === 'poison' ? Math.min(
-        combatBalance.status.maxPoisonStacks, (previous?.severity ?? 0) + (activeSynergy(actors[source], 'poison') ? combatBalance.status.maxPoisonStacks : 1)) : 0 }
+        combatBalance.status.maxPoisonStacks, (previous?.severity ?? 0) + (activeSynergy(actors[source], 'poison') ? (legacyHits ? combatBalance.status.maxPoisonStacks : 2) : 1)) : 0 }
     storeStatus(target, status)
     const owner=actors[source]
     if(owner && rivals(owner,target))owner.statuses=(owner.statuses??0)+1
@@ -2050,10 +2058,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     }
     const fieldEvasion = field?.kind === 'sandstorm' && defender.abilities.has('sand-veil') ||
       field?.kind === 'hail' && defender.abilities.has('snow-cloak')
-    const accurate = activeSynergy(actor, 'couples') || move.maxCount && actor.abilities.has('ojo-de-loca') ||
+    const accurate = legacyHits && activeSynergy(actor, 'couples') || move.maxCount && actor.abilities.has('ojo-de-loca') ||
       field?.kind === 'rain' && move.moveId === 'lightning' || field?.kind === 'hail' && move.moveId === 'blizzard'
     if (!actor.boss && !accurate && !move.ultimate && !move.struggle && matchup &&
-        random() < (defender.boosts.evasion > time ? .15 : fieldEvasion ? .10 : .03) + value(actor, 'accuracy')) {
+        random() < (defender.boosts.evasion > time ? .15 : fieldEvasion ? .10 : .03) + value(actor, 'accuracy') - (!legacyHits && activeSynergy(actor,'couples') ? .02 : 0)) {
       confirmDodge(actor, defender, move, 'evasion')
       return
     }
@@ -2086,7 +2094,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const synergyTrue = activeSynergy(actor, 'dark') && type === 'dark' ? .05 : 0
     const trueShare = !move.ultimate && !move.struggle ? Math.min(.1,
       1 - (1 - Math.max(synergyTrue, move.trueDamage ?? 0)) * (1 - (actor.abilities.has('piercing-edge') ? abilityRules.piercingTrueDamage : 0))) : 0
-    const defendedRatio = Math.max(.25, defenseMultiplier * (1 - mitigation) * (activeSynergy(defender, 'couples') ? .7 : 1) * (activeSynergy(defender, 'fighting') ? .8 : 1) * (auraActive(defender, 'ground') ? .95 : 1) *
+    const defendedRatio = Math.max(.25, defenseMultiplier * (1 - mitigation) * (activeSynergy(defender, 'couples') ? (legacySynergies ? .7 : .85) : 1) * (activeSynergy(defender, 'fighting') ? (legacySynergies ? .8 : .88) : 1) * (auraActive(defender, 'ground') ? (pre10 && !legacyHits && activeSynergy(defender,'dragon') ? .97 : .95) : 1) *
       defensiveMultiplier(defender, move, type, usesPhysical, matchup) * (solarCharge && !move.ultimate ? .7 : 1))
     const statRatio = offenseMultiplier * (defendedRatio * (1 - trueShare) + trueShare) *
       (1 + value(actor, offense)) * stageMultiplier(actor, offense) *
@@ -2099,7 +2107,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const statusLands = matchup && canReceiveStatus(defender, move.effect) && canApplyStatus(defender, move.effect) && !(move.effect === 'sleep' && sleepBlocked()) &&
       !defender.types.some(type => immune[move.effect].includes(type)) && random() < statusChance(actor, move)
     const critical = !!(!move.ultimate && !move.struggle && matchup && move.power &&
-      (activeSynergy(actor, 'tauros') || random() < (actor.abilities.has('super-luck') ? .14 : .07) + value(actor, 'critical')))
+      ((legacySynergies && activeSynergy(actor, 'tauros')) || random() < (activeSynergy(actor, 'tauros') ? .35 : actor.abilities.has('super-luck') ? .14 : .07) + value(actor, 'critical')))
     if (matchup && type === 'water' && move.power) defender.wetUntil = time + combatBalance.status.wetSeconds
     const thaw = matchup && move.power && type === 'fire' && defender.status?.kind === 'freeze'
     if (thaw) defender.status = null
@@ -2118,7 +2126,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const mark = modifier(defender, 'mark')
     const abilityMultiplier = abilityDamage(actor, defender, move, type, usesPhysical, matchup) * bossDamage *
       (1 + Math.max(value(actor, 'outgoing'), value(actor, 'aura')) + (mark && sameSquad(actor, mark.source) ? mark.amount : 0)) *
-      (boost?.until > time && boost.source !== actor.index ? 1 + boost.amount : 1) * (auraActive(actor, 'fire') ? 1.1 : 1) * (stripped ? 2 : 1) * synergyDamage(actor, type, move)
+      (boost?.until > time && boost.source !== actor.index ? 1 + boost.amount : 1) * (auraActive(actor, 'fire') ? (!legacySynergies && activeSynergy(actor, 'dragon') ? (legacyHits ? 1.06 : pre10 ? 1.04 : 1.05) : 1.1) : 1) * (stripped ? 2 : 1) * synergyDamage(actor, type, move)
     const variance = move.power && matchup ? .9 + random() * .2 : 1
     const execution = actor.abilities.has('executioner') && health(defender) < abilityRules.executionerThreshold ?
       abilityRules.executionerDamage : 1
@@ -2186,6 +2194,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       defender.hp = Math.max(0, defender.hp - damage)
       const fraction = inflicted / defender.maxHp
       creditDamage(actor, defender, inflicted, move.name)
+      if (inflicted && actor.hp && defender.heldItem==='rocky-helmet' && moveDamageClass(move)==='physical' && !(defender.helmetUntil>time)) {
+        defender.helmetUntil=time+1
+        dealChip(actor,Math.min(.05,inflicted*(pre10 ? .2 : .1)/actor.maxHp),'rock','Casco Dentado',defender,true)
+      }
       if (inflicted > 0 && move.reward && !actor.boss) onMoveReward(actor, move.reward)
       if (defender.raidArmorActive && inflicted > 0 && --defender.raidArmorHitsLeft === 0) {
         defender.raidArmorActive = false
@@ -2256,7 +2268,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
           .sort((a, b) => distanceTo(origin, a) - distanceTo(origin, b))[0]
         if (!target) break
         struck.add(target)
-        dealChip(target, dealt * (.5 * .9 ** bounce) / target.maxHp, 'electric', 'lightning', actor, true)
+        dealChip(target, dealt * ((legacySynergies ? .5 : .3) * .9 ** bounce) / target.maxHp, 'electric', 'lightning', actor, true)
         origin = target
       }
     }
@@ -2374,7 +2386,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     if (move.power && actor.abilities.has('truant')) actor.truantUntil = time + duration + abilityRules.truantRecovery
     const tempo = move.power ? value(actor, 'tempo') : 0
     actor.cooldowns[moveId] = time + duration + moveCooldown(move) * (move.dragonAura ? 1 : recastMultiplier(actor, move, speed) *
-      (auraActive(actor, 'flying') ? .7 : 1)) * (1 + tempo)
+      (auraActive(actor, 'flying') ? (!legacySynergies && activeSynergy(actor, 'dragon') ? (legacyHits ? .87 : pre10 ? .92 : .90) : .7) : 1)) * (1 + tempo)
     if (move.kind === 'area') {
       const warning = { kind: 'warning', type: move.type, visual: move.visual,
         x: actor.boss && target && move.visual !== 'raid-geysers' ? target.x : actor.x, reach: move.reach, at: time, expires: time + duration }
@@ -2539,10 +2551,10 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       if (move.recoil) actor.knockback = -actor.direction * move.recoil
       launch(actor, move, actor.direction, cast.target)
       const bonusHit = !move.count && move.power && actor.abilities.has('parental-bond')
-      const baseCount = move.maxCount ? actor.abilities.has('ojo-de-loca') ? move.maxCount :
+      const baseCount = !legacyHits && move.count ? multiHits(actor,move) : move.maxCount ? actor.abilities.has('ojo-de-loca') ? move.maxCount :
         move.count + Math.floor(random() * (move.maxCount - move.count + 1)) :
         move.count ? move.count * (actor.abilities.has('skill-link') ? 2 : 1) : bonusHit ? 2 : 1
-      const count = baseCount * (move.count && actor.heldItem === 'loaded-dice' ? 2 : 1)
+      const count = baseCount * (legacyHits && move.count && actor.heldItem === 'loaded-dice' ? 2 : 1)
       const followUp = bonusHit ? { ...move, power: Math.round(move.power * .3) } : move
       for (let i = 1; i < count; i++) queuedShots.push({ actor, move: followUp, direction: actor.direction,
         target: actor.boss || move.visual === 'dreepy' ? cast.target : undefined, at: time + i * .16 })
@@ -2584,7 +2596,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
               target.flinchUntil = Math.max(target.flinchUntil ?? 0, time + stun)
               target.cast = null
             }
-            for (let index = 1; index < move.count * (actor.heldItem === 'loaded-dice' ? 2 : 1); index++) queuedMelee.push({
+            for (let index = 1, hits = legacyHits ? move.count * (actor.heldItem === 'loaded-dice' ? 2 : 1) : multiHits(actor,move); index < hits; index++) queuedMelee.push({
               actor, target, move, at: time + index * .14, direction
             })
           }
@@ -3101,7 +3113,7 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
   function walk(actor, direction, dt) {
     if (value(actor, 'root') || actor.rootedUntil > time) return 'Idle'
     if (actor.walkDirection && actor.walkDirection !== direction && actor.walkChanged + .28 > time) return 'Idle'
-    const speed = (120 + stagedStat(actor, 'speed') * .65) * weatherSpeed(actor) * (activeSynergy(actor, 'dogs') || activeSynergy(actor, 'flying') ? 2 : 1) * (actor.frostAuraUntil > time ? .5 : 1) * (auraActive(actor, 'flying') ? 1.1 : 1) * (actor.boosts.speed > time ? 1.5 : 1) *
+    const speed = (120 + stagedStat(actor, 'speed') * .65) * weatherSpeed(actor) * (activeSynergy(actor, 'dogs') || activeSynergy(actor, 'flying') ? (legacySynergies ? 2 : 1.35) : 1) * (actor.frostAuraUntil > time ? .5 : 1) * (auraActive(actor, 'flying') ? 1.1 : 1) * (actor.boosts.speed > time ? 1.5 : 1) *
       (hasStatus(actor, 'paralysis') ? .55 : 1) * (actor.slowUntil > time ? .65 : 1) * (1 + value(actor, 'movement'))
     let next = bound(actor.x + direction * speed * dt, actor)
     if (bodyCollision) for (const other of actors) {
@@ -3584,8 +3596,8 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
       }
       for (const actor of actors) if (actor.hp) {
         const periodic = (key, period) => activeSynergy(actor, key) && Math.floor(time / period) > Math.floor((time - dt) / period)
-        const recovery = .03 * (Number(periodic('garden', 5)) + Number(periodic('water', 3)) +
-          Number(periodic('nurses', 3)) + Number(periodic('dragon', 3)))
+        const recovery = .03 * (Number(periodic('garden', 5)) + Number(periodic('water', 3)) * (legacyHits ? 1 : 2/3) +
+          Number(periodic('nurses', 3)) * (legacyHits ? 1 : .5) + Number(periodic('dragon', 3)) * (legacySynergies ? 1 : legacyHits ? .5 : 1/3))
         if (recovery) restoreSupport(actor, actor, recovery, '', false, true)
         if (actors.some(ice => ice.hp && activeSynergy(ice, 'ice') && rivals(ice, actor) && distanceTo(ice, actor) <= 125)) {
           actor.frostAuraUntil = time + 3

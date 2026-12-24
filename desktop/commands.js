@@ -9,7 +9,7 @@ const aliases = new Map([
 const ballAliases = { ball: 'normal', normal: 'normal', super: 'great', 'súper': 'great', ultra: 'ultra', maestra: 'master' }
 
 export function normalizeCommand(raw) {
-  const text = raw.trim()
+  const text = raw.replace(/^[\s\u200B-\u200F\u2060\u2066-\u2069]+/u, '').trim()
   if (!text.startsWith('!')) return text
   const [command, ...args] = text.toLowerCase().split(/\s+/)
   let name = aliases.get(command) ?? command
@@ -30,7 +30,7 @@ const gameCommands = new Set(['!catch', '!summon', '!summonshiny', '!evolve', '!
   '!legendaryticket', '!shiny', '!challenge', '!accept', '!decline', '!web'])
 
 export function recognizedChatCommand(raw) {
-  if (typeof raw !== 'string' || !raw.trimStart().startsWith('!')) return null
+  if (typeof raw !== 'string') return null
   const text = normalizeCommand(raw)
   const [command, ...args] = text.split(' ')
   if (text === '!top' || text === '!trainercard' || text === '!medallas' || gameCommands.has(command)) return text

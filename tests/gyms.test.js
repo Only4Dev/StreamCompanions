@@ -76,7 +76,7 @@ test('gym battles check eligibility, save a badge and reward once',async()=>{
  assert.deepEqual(v.trainer.stageLeaders,[0])
  assert.equal(v.trainer.gymResult.rounds.filter(r=>r.won).length,2)
  assert.ok(v.trainer.gymResult.rounds.length<=3)
- assert.equal(wallet(v.trainer).earned,2)
+ assert.equal(wallet(v.trainer).earned,3)
  assert.equal(await game.gym(id,slots,order),'tpChanged')
  assert.equal(await game.gym(id,slots,{...order,revision:1}),'tpEquipped')
  game.setBattleActive(false)
@@ -85,7 +85,7 @@ test('gym battles check eligibility, save a badge and reward once',async()=>{
  assert.ok(t.gymResult.rounds.every(r=>r.frames.length===r.positions.length&&r.faces.length===8))
  assert.equal(t.gymResult.first,false)
  assert.equal(t.gymResult.rematch,true)
- assert.equal(wallet(t).earned,t.gymResult.won?5:2)
+ assert.equal(wallet(t).earned,t.gymResult.won?8:3)
  assert.equal(mergeTrainer(t,trainerState({v:1,badges:1})).badges,1)
 })
 
@@ -103,7 +103,7 @@ test('Every region uses four fighters, individual training budgets and three dis
    assert.equal(new Set(team.map(a=>a.id)).size,4)
    if(i===2&&r===-1)assert.ok(team.some(x=>x.id===26&&stage(x.id)>stageCap(g.cap)))
    if(r>=0)teams.add(team.map(a=>a.id).sort().join())
-   const points=r<0?[10,30,40,50,60,70,75,75][i%8]:75
+   const points=r<0?g.points:75
    for(const a of team){
     assert.ok(heldItems[a.heldItem])
     assert.equal(a.level,g.cap)
@@ -127,17 +127,18 @@ test('rematch payout survives reload, retry and merge without double credit',asy
   const stats=battleSpecies(id)[1]
   return distribute(stats[1]>=stats[3]?'strike':'burst',75)
  }}
- for(let revision=0;revision<2;revision++){
+ for(let revision=0;revision<4;revision++){
   let seed=17
-  assert.equal(await challengeGym(game,viewer,slots,{index:0,revision},Number,()=>false,()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)),'tpEquipped')
+  assert.equal(await challengeGym(game,viewer,slots,{index:0,revision,serverDay:gymDay()+Number(revision===3)},Number,()=>false,()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)),'tpEquipped')
   viewer.trainer=trainerState(JSON.parse(JSON.stringify(viewer.trainer)))
   assert.equal(viewer.trainer.gymResult.won,true)
-  assert.equal(viewer.trainer.gymResult.bonus,true)
-  assert.equal(wallet(viewer.trainer).earned,13+revision*3)
+  assert.equal(gymRemaining(viewer.trainer,gymDay()+Number(revision===3)),dailyGymLimit)
+  assert.equal(viewer.trainer.gymResult.bonus,revision!==2)
+  assert.equal(wallet(viewer.trainer).earned,[15,20,20,25][revision])
  }
  const merged=mergeTrainer(viewer.trainer,trainerState({v:1,badges:2,rematches:[0,1,1,3,-1]}))
  assert.deepEqual(merged.rematches,[0,1])
- assert.equal(wallet(merged).earned,123)
+ assert.equal(wallet(merged).earned,130)
 })
 test('real equipped moves and HP stay inside gym rules',()=>{
  for(let i=0;i<72;i++)for(let r=-1;r<3;r++){
@@ -203,7 +204,7 @@ test('daily gym pass shares ten series, preserves retries and rolls over on serv
 test('gym page blocks exhausted passes and preserves team comparison',()=>{
  const trainer={badges:1,gymPass:{day:gymDay(),used:10}}
  const html=gymPage('dev',{active:'A',A:[{pokemon:'Bulbasaur'}],B:[{pokemon:'Squirtle'}]},false,String,{trainer,collection:{Bulbasaur:0,Squirtle:0}},id,'0')
- assert.match(html,/0\/10 disponibles/)
+ assert.match(html,/Vidas · 0\/10/)
  assert.equal((html.match(/<button type="submit" data-challenge data-blocked disabled>(Revancha|Desafiar)/g)??[]).length,9)
  assert.match(html,/Equipo B/)
  assert.match(html,/Analizar rival/)
@@ -226,8 +227,8 @@ test('medals chat reads the current profile without changing it',()=>{
 test('wiki and help explain attempts, reset time, first wins and medals',()=>{
  for(const en of [true,false]){
   const html=trainerWiki(en)
-  for(const value of ['gym-guide','00:00 UTC','!medallas','3 TP','8 · 20 · 30 · 40 · 50 · 60 · 70 · 75'])assert.ok(html.includes(value))
-  assert.ok(html.includes(en?'10 attempts':'10 intentos'))
+  for(const value of ['gym-guide','00:00 UTC','!medallas','5 TP','8 · 20 · 30 · 40 · 50 · 60 · 70 · 75'])assert.ok(html.includes(value))
+  assert.ok(html.includes(en?'10 lives':'10 vidas'))
   assert.match(helpPage(en?'en':'es','',true),/!medallas/)
   assert.doesNotMatch(helpPage(en?'en':'es',''),/!medallas/)
  }
@@ -321,7 +322,7 @@ test('old gym rewards survive repeated saves without adding a second legacy cred
   assert.equal(wallet(t).balance,60)
  }
  t.gymRepeats=1
- assert.equal(wallet(t).balance,63)
+ assert.equal(wallet(t).balance,65)
 })
 test('blocked leech restores zero HP instead of corrupting the attacker',()=>{
  const g=challengeRules(gymAt(55),72)
@@ -369,6 +370,7 @@ test('normal retry after a badge earns missing challenge once without TP or rema
   const team=structuredClone(slots)
   if(evolved)team[2].pokemon='Charizard'
   assert.equal(await game.gym(id,team,{index:1,revision:1,mode:'rematch'}),'tpChanged')
+  let losses=0
   for(const revision of [1,2]){
    assert.equal(await game.gym(id,team,{index:0,revision,mode:'normal'}),'tpEquipped')
    const t=game.progress().viewers[id].trainer
@@ -376,7 +378,8 @@ test('normal retry after a badge earns missing challenge once without TP or rema
    if(!evolved&&revision===1)assert.equal(t.gymResult.won,true)
    assert.deepEqual(stageWins(t),evolved?[]:[0])
    assert.equal(t.badges,1)
-   assert.equal(t.gymPass.used,revision)
+   if(!t.gymResult.won)losses++
+   assert.equal(t.gymPass?.used??0,losses)
    assert.equal(wallet(t).earned,2)
    assert.equal(trainerSummary({trainer:t}).gymWins,0)
   }
@@ -389,4 +392,66 @@ test('offline gym keeps the map readable and blocks every challenge even with at
  assert.match(html,/app del streamer está desconectada/)
  assert.equal((html.match(/data-challenge data-blocked disabled/g)??[]).length,8)
  assert.match(gymPage('dev',[],false,String,{},id,'0',true),/data-challenge  disabled/)
+})
+
+test('Brock limits level and vitamins for battle only',async()=>{
+ const {unpackReplay}=await import('../dev/gym-round.js')
+ const collection={'25':xpAtLevel(50),'7':xpAtLevel(5)}
+ const viewer={trainer:trainerState({v:1}),collection:{...collection}}
+ const game={trainerEnabled:true,secret:()=>null,variant:()=>null,battleTraining:()=>distribute('strike',75)}
+ await challengeGym(game,viewer,[{pokemon:'25'},{pokemon:'7'}],{index:0,revision:0},Number,()=>false,()=>.5)
+ const {players}=unpackReplay(JSON.parse(viewer.trainer.gymResult.replay))
+ assert.deepEqual(players.map(p=>p.level),[10,5])
+ for(const p of players)assert.equal(Object.values(p.training).reduce((a,b)=>a+b,0),8)
+ assert.deepEqual(viewer.collection,collection)
+})
+
+test('Exp Share gives a quarter of earned stream XP once to another family',()=>{
+ const game=createGame({catalog:[{name:'Bulbasaur',id:1},{name:'Squirtle',id:7}],progress:{viewers:{
+  [id]:{displayName:'Test',collection:{Bulbasaur:0,Squirtle:0},pokeDollars:200000}
+ }}})
+ const order={id:'exp1',viewerId:id,item:'exp-share',price:100000}
+ assert.equal(game.fulfillOrder(order),'purchased')
+ assert.equal(game.fulfillOrder({...order,id:'exp2'}),'owned')
+ assert.equal(game.progress().viewers[id].pokeDollars,100000)
+ assert.equal(game.progress().viewers[id].expShare,true)
+ game.recordBattle([id,'other'],null,null,[{viewerId:id,speciesKey:'Bulbasaur',damageFraction:1},{viewerId:id,speciesKey:'Squirtle'}])
+ const c=game.progress().viewers[id].collection
+ assert.ok(c.Bulbasaur>0)
+ assert.equal(c.Squirtle,c.Bulbasaur/4)
+})
+test('all gym plans have four moves per slot and a smaller campaign budget',()=>{
+ for(let i=0;i<72;i++){
+  const base=challengeRules(gymAt(i),i),rematch=challengeRules(gymAt(i),72)
+  assert.ok(base.points<rematch.points)
+  for(const g of [base,rematch])for(let round=0;round<(g.rematch?3:1);round++){
+   const team=leaderEntries(g,round)
+   assert.ok(team.some(a=>a.selectedMoves.some(k=>!moves[k].power)),String(i))
+   for(const a of team){assert.equal(new Set(a.selectedMoves).size,4,i+' '+a.id);assert.ok(a.behaviour&&a.behaviour!=='auto',i+' '+a.id)}
+  }
+ }
+})
+test('move notes exist in both languages for every attack',async()=>{
+ const {describeMove}=await import('../cloud/move-description.js')
+ for(const [k,m] of Object.entries(moves))for(const en of [false,true]){
+   const {effects}=describeMove(k,m,en)
+   assert.ok(effects.length&&!/undefined|NaN/.test(effects.join()),k)
+ }
+})
+
+test('regional mastery needs all eight distinct rematches, including Paldea',async()=>{
+ const {trainerSummary,titleName}=await import('../ui/trainer.js')
+ for(let i=0;i<9;i++){
+  const trainer={v:1,badges:(i+1)*8,rematches:[]}
+  const goal=()=>trainerSummary({trainer}).goals.find(g=>g.key==='master'+i)
+  assert.equal(goal().value,8)
+  assert.equal(goal().done,0)
+  assert.match(gymPage('dev',[],false,String,{trainer},id,String(i)),/50% · Maestro de/)
+  for(let j=0;j<7;j++)trainer.rematches.push(i*8+j)
+  trainer.rematches.push(i*8)
+  assert.equal(goal().done,0)
+  trainer.rematches.push(i*8+7)
+  assert.equal(goal().done,1)
+  assert.match(titleName(goal().key),/^Maestro de /)
+ }
 })

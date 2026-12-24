@@ -132,7 +132,46 @@ const aces=[
 export function rematchMega(g){
  return g.rematch&&!g.legacy?'mega-stone-'+aces[Math.floor(g.index/8)][g.index%8]:null
 }
+// Keep the old tactical picks for saved v1–v6 replays. Rotate specialists
+// with secondary types for coverage instead of borrowing unrelated counters.
+const reserves={
+ rock:[141,142,248,346,369,464],water:[121,131,230,260,272,184],
+ electric:[171,462,479,181,310,466],poison:[169,452,3,407,94,110],
+ psychic:[80,121,376,282,475,103],fire:[229,323,257,6,38,59],
+ ground:[445,260,389,473,530,464],flying:[227,169,130,279,334,468],
+ bug:[212,214,205,123,469,596],normal:[242,217,241,289,115,398],
+ ghost:[94,302,609,477,429,478],fighting:[448,214,308,475,257,68],
+ steel:[227,208,462,212,376,448],ice:[131,91,473,478,460,365],
+ grass:[3,407,389,272,254,465],fairy:[282,468,184,303,700,778],
+ dark:[248,229,302,319,635,452]
+}
+const offType={
+ rock:[242,272,389,462,407,208,171],water:[445,212,407,3,598,740],
+ electric:[460,478,471,91,279,272,470,350,468,389,429],poison:[205,389],
+ psychic:[635,452,212,671],fire:[479,254,272,275,470,445],ground:[462,272,598,479,3],
+ flying:[260,171,242,462],bug:[260,350,169,479,171,217,462],normal:[282,94,468,302,609],
+ ghost:[197,212,452,635,849],fighting:[376,248,462,82,169,94],steel:[279,260,468],
+ ice:[171,80,260,350,445,609,479,334,462],grass:[248,609,350,260,169,479,462],
+ fairy:[445,609,260,110],dark:[169,376]
+}
 export function roster(g,round=0){
+ // Distinct second rounds where a specialist would repeat the opening four.
+ const second={10:[242,289,115,217],13:[462,448,227,208],18:[101,462,479,310],
+   19:[219,257,323,229],29:[437,376,208,411],58:[38,257,323,851]}
+ if(g.version>=7&&g.rematch&&round===1&&second[g.index])return second[g.index]
+ const team=tacticalRoster(g,round).slice()
+ if(!(g.version>=7&&g.rematch)||!reserves[g.type])return team
+ const ace=parseInt(rematchMega(g)?.slice(11),10)
+ const pool=reserves[g.type]
+ const offset=(g.index+round)%pool.length
+ const choices=pool.slice(offset).concat(pool.slice(0,offset))
+ for(let i=0;i<team.length;i++){
+   if(team[i]===ace||!offType[g.type]?.includes(team[i]))continue
+   team[i]=choices.find(n=>!team.includes(n))
+ }
+ return team
+}
+function tacticalRoster(g,round=0){
  const team=lineup(g,round)
  const stone=rematchMega(g)
  if(!stone)return team
@@ -146,11 +185,19 @@ export function roster(g,round=0){
  if(cover&&!next.includes(cover))next[next[3]===id?0:3]=cover
  return next
 }
+// v7 restores regional lineups. Older replay checks require the original substitutions.
+const campaignKanto=[
+ [74,95,345,138],[120,54,79,121],[81,25,100,26],[70,114,44,102],
+ [110,42,89,49],[64,122,97,65],[78,59,126,38],[111,31,34,112]
+]
+const erikaRematch=[[3,114,407,254],[389,465,3,254],[407,45,3,254]]
 function lineup(g,round){
+ if(g.version>=7&&g.rematch&&g.index===3)return erikaRematch[round%3].slice()
  if(g.rematch&&elite[g.index])return elite[g.index][round%3]
  const a=regional[g.index-8]
  if(!g.rematch){
    const team=g.index<8?kanto[g.index].slice():a.slice(0,4)
+   if(g.version>=7)return g.index<8?campaignKanto[g.index].slice():team
    const partner=partners[Math.floor(g.index/8)][g.index%8]
    if(partner&&!team.includes(partner))team[2]=partner
    const guard=guards[g.index]
@@ -173,7 +220,16 @@ export function gymRemaining(t,day=gymDay()){
  if(!pass||pass.day<day)return dailyGymLimit
  return pass.day===day?dailyGymLimit-pass.used:0
 }
-export const badgeTP=2,rematchTP=3
+export const badgeTP=3,rematchTP=5,dailyRematchTP=10
+export function rematchPaid(t,day=gymDay()){
+ const p=t?.rematchPay
+ if(!Number.isSafeInteger(p?.day)||p.day<day)return 0
+ return p.day>day?dailyRematchTP:[5,10].includes(p.tp)?p.tp:0
+}
+export function regionTotal(t,index,cleared=rematchWins(t)){
+ const start=index*8
+ return Math.max(0,Math.min(8,gymCount(t)-start))+cleared.filter(n=>n>=start&&n<start+8).length
+}
 // Only normal mode can count, including subsequent victories. Level 30+ and rematches are excluded.
 export function fairStage(gym){
  if(!gym||gym.rematch)return 0
@@ -206,7 +262,25 @@ const presets={
 const counters={rock:272,water:445,electric:350,grass:248,poison:635,psychic:635,fire:272,ground:462,flying:260,bug:260,normal:282,ghost:282,fighting:462,steel:350,ice:260,dragon:212,fairy:445,dark:376}
 // Fixed by leader. No inspection of the challenger's team.
 const specialists=new Set([1,5,8,9,10,17,19,22,23,25,27,28,30,32,35,37,40,43,44,47,49,50,54,56,57,59,65,67,71])
-export function challengeRules(g,progress,legacy=false,version=6){
+// One plan per badge in persistent route order. The opponent is never inspected.
+const plans=[
+  'sand rain storm garden venom mind sun quake',
+  'wind swarm sustain curse brawl armor frost dance',
+  'armor brawl storm sun counter wind mind tide',
+  'quake drain curse brawl tide armor frost storm',
+  'garden counter swarm surge sand wind blizzard dance',
+  'swarm sand brawl drain surge sustain mind blizzard',
+  'sustain tide sun garden surge curse sustain quake',
+  'drain rain sun brawl sustain sand ambush sand',
+  'swarm garden storm tide counter ambush mind frost'
+].flatMap(row=>row.split(' '))
+const combos={
+ sand:[55,13,24],quake:[55,36,13],rain:[23,57,18],tide:[23,28,67],storm:[23,18,44],surge:[8,2,35],
+ garden:[56,25,64],drain:[56,65,27],venom:[4,46,31],mind:[70,31,46],sun:[58,50,52],
+ wind:[8,35,48],swarm:[9,34,17],sustain:[48,45,54],curse:[53,46,11],brawl:[59,12,27],
+ armor:[70,29,12],frost:[14,30,71],blizzard:[14,38,71],dance:[8,35,17],counter:[59,12,42],ambush:[8,26,66]
+}
+export function challengeRules(g,progress,legacy=false,version=11){
  const rematch=progress>g.index
  const tactical=rematch&&!legacy&&version>=4
  // v5 keeps the same rules except for three outlier matchups in Kanto.
@@ -217,7 +291,10 @@ export function challengeRules(g,progress,legacy=false,version=6){
    if(g.index===4)cover=3
    if(g.index===5)cover=null
  }
- return {...g,rematch,legacy,tactical,version,
+ const plan=version>=9?plans[g.index]:null
+ if(plan&&rematch)leaderMedals=combos[plan]
+ return {...g,plan,rematch,legacy,tactical,version,
    leaderMedals:legacy||version<4?null:leaderMedals,cover,
-   trainingCap:rematch?75:[8,20,30,40,50,60,70,75][g.index%8],hpBoost:legacy&&rematch&&!unboosted.has(g.index)?(kantoHp[g.index]??1.25):1,cap:rematch?50:g.cap,points:rematch?75:[10,30,40,50,60,70,75,75][g.index%8]}
+   trainingCap:rematch?75:[8,20,30,40,50,60,70,75][g.index%8],hpBoost:legacy&&rematch&&!unboosted.has(g.index)?(kantoHp[g.index]??1.25):1,cap:rematch?50:g.cap,points:rematch?75:plan?[12,28,38,48,55,60,65,68][g.index%8]:version>=8&&![1,17,18,19,35,41,59,65].includes(g.index)
+     ?[12,32,43,54,64,72,75,75][g.index%8]:[10,30,40,50,60,70,75,75][g.index%8]}
 }

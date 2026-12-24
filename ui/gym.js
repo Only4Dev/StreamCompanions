@@ -153,8 +153,19 @@ function summary(result,between){
 
 const root='/assets/portal-static-v4/gym/'
 let manifest
-function index(){
- return manifest??=fetch(root+'index.json',{cache:'no-cache'}).then(r=>r.json())
+async function index(){
+ if(manifest)return manifest
+ for(let n=0;n<2;n++){
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),10000)
+  try{
+   const response=await fetch(root+'index.json',{cache:n?'reload':'no-cache',signal:ctl.signal})
+   if(!response.ok)throw Error('gym index '+response.status)
+   const data=await response.json()
+   if(!data.player||!data.simulation||!data.packs)throw Error('invalid gym index')
+   return manifest=data
+  }catch(e){if(n)throw e}
+  finally{clearTimeout(timer)}
+ }
 }
 function playback(result,fresh){
  const rounds=JSON.parse(result.dataset.rounds)
@@ -162,26 +173,53 @@ function playback(result,fresh){
  const fallback=()=>{
   result.dataset.verified='false'
   if(!result.isConnected)return
-  summary(result,between)
+  result.querySelector('[data-round-label]').textContent=en?'Playback interrupted':'Reproducción interrumpida'
+  const heading=result.querySelector('h3')
+  const message=document.createElement('p')
+  const retry=document.createElement('button')
+  retry.type='button'
+  retry.textContent=en?'Retry playback':'Reintentar reproducción'
+  message.textContent=en?'Full playback unavailable. The result is saved. ':'Reproducción no disponible. El resultado está guardado. '
   if(result.dataset.recipe){
-   const warning=document.createElement('p')
-   warning.textContent=en?'Could not verify playback. Showing HP summary.':'No se pudo verificar la reproducción. Mostrando resumen de PS.'
-   result.prepend(warning)
+   retry.onclick=()=>{message.remove();manifest=null;playback(result,fresh)}
+   message.append(retry)
   }
+  const show=document.createElement('button')
+  show.type='button'
+  show.textContent=en?'View HP summary':'Ver resumen de PS'
+  show.onclick=()=>{message.remove();heading.style.visibility='';summary(result,between)}
+  message.append(show)
+  result.prepend(message)
+
  }
  if(!result.dataset.recipe)fallback()
  else{
   const play=async ()=>{
-   result.querySelector('[data-round-label]').textContent=en?'Preparing battle…':'Preparando combate…'
+   delete result.dataset.artwork
+   const label=result.querySelector('[data-round-label]')
+   label.textContent=en?'Preparing battle…':'Preparando combate…'
    const heading=result.querySelector('h3')
+   const loader=document.createElement('div')
+   loader.className='g-loading'
+   loader.setAttribute('role','status')
+   const caption=document.createElement('strong'),bar=document.createElement('progress')
+   caption.textContent=(en?'Preparing battle against ':'Preparando combate contra ')+heading.textContent+'…'
+   bar.setAttribute('aria-label',en?'Loading fighters':'Cargando combatientes')
+   loader.append(caption,bar)
+   result.querySelector('.g-arena').replaceChildren(loader)
+   const progress=(done,total)=>{
+    bar.max=total
+    bar.value=done
+    caption.textContent=(en?'Loading fighters':'Cargando combatientes')+' · '+done+' / '+total+' · '+Math.round(done*100/total)+' %'
+   }
    heading.style.visibility='hidden'
    try{
     const m=await index()
-    const module=await import(root+m.player)
+    const module=await import(root+m.player).catch(()=>import(root+m.player+'?retry=1'))
     if(!result.isConnected)return
-    await module.mount(result,rounds,m,root,en,between,fallback)
+    await module.mount(result,rounds,m,root,en,between,fallback,progress)
    }catch(error){console.warn('Gym replay',error);fallback()}
-   finally{heading.style.visibility=''}
+   finally{loader.remove();heading.style.visibility=''}
   }
   play()
  }

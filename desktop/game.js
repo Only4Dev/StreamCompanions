@@ -115,6 +115,10 @@ export function createGame({ trainerEnabled = false, now = Date.now, random = Ma
   }
   const chained = new Set()
   for (const [id,viewer] of viewers) {
+    if(viewer.heldItems?.includes('exp-share')){
+      viewer.expShare=true
+      viewer.heldItems=viewer.heldItems.filter(k=>k!=='exp-share')
+    }
     if(trainerEnabled)for(const s of hiddenSpecies){
       if(viewer.trainer?.hidden?.includes(s.id))viewer.collection[s.name]??=0
     }
@@ -162,7 +166,7 @@ export function createGame({ trainerEnabled = false, now = Date.now, random = Ma
   delete savedConfig.duplicateMode
   delete savedConfig.duplicateXpPercent
   delete savedConfig.duplicateXp
-  const config = { interval: 10, duration: 3, catchGraceSeconds: 10, legendaryChancePercent: .01, shiny: 128, nameLimit: 50, showPokemonName: true, showViewerName: true, visibleLimit: 100, spriteScale: 100, wildEnabled: true, raidEnabled: (savedConfig.raidChance ?? 0) > 0, raidChance: 0, raidDuration: 60, raidSizePercent: 400, raidCatch: false, raidRewards: [{ kind: 'money', amount: 2500 }, { kind: 'candy', amount: 1 }], teamBattles: true, ...savedConfig }
+  const config = { interval: 10, duration: 3, catchGraceSeconds: 10, legendaryChancePercent: .01, shiny: 128, nameLimit: 50, showPokemonName: true, showViewerName: true, showOrnaments: true, showScenes: true, visibleLimit: 100, spriteScale: 100, wildEnabled: true, raidEnabled: (savedConfig.raidChance ?? 0) > 0, raidChance: 0, raidDuration: 60, raidSizePercent: 400, raidCatch: false, raidRewards: [{ kind: 'money', amount: 2500 }, { kind: 'candy', amount: 1 }], teamBattles: true, ...savedConfig }
   config.eventDefaultsMigrated = true
   if (!savedConfig.summonXpTuned && config.summonXpPerSecond === 1) config.summonXpPerSecond = defaultSummonXpPerSecond
   config.summonXpPerSecond ??= defaultSummonXpPerSecond
@@ -208,6 +212,8 @@ export function createGame({ trainerEnabled = false, now = Date.now, random = Ma
   config.holidaysEnabled = config.holidaysEnabled !== false
   config.luckyBallSkin = config.luckyBallSkin === 'classic' ? 'classic' : 'cyan-dragon'
   config.shopPrices = normalizeShopPrices(config.shopPrices ?? {}) ?? normalizeShopPrices({})
+  // The previous DEV build sold Exp. Share as a regular held item.
+  if(config.shopPrices['exp-share']===5000)config.shopPrices['exp-share']=shopItems['exp-share'].price
   config.raidTmChance ??= .5
   config.raidRewards = (Array.isArray(config.raidRewards) ? config.raidRewards : []).filter(reward => !isRaidMegaStone(reward))
   if (!Number.isSafeInteger(config.interval) || config.interval < 1 || config.interval > 1440) config.interval = 30
@@ -882,11 +888,12 @@ export function createGame({ trainerEnabled = false, now = Date.now, random = Ma
       const unitPrice = config.shopPrices?.[item] ?? product?.price
       const charge = unitPrice * quantity
       if (viewer && product && validShopPrice(unitPrice) && Number.isSafeInteger(charge) &&
-          (price == null || validShopPrice(price)) && validShopQuantity(product, quantity) && (!product.dna || Object.hasOwn(viewer.collection, speciesKey ?? ''))) {
+          (price == null || validShopPrice(price)) && validShopQuantity(product, quantity) && (!product.ball || Number.isSafeInteger((viewer.balls[product.ball] ?? 0) + quantity)) && (!product.dna || Object.hasOwn(viewer.collection, speciesKey ?? ''))) {
         const keys = product.dna ? dnaKeys(viewer, speciesKey) : []
         const dna = familyDnaCount(viewer.dnaBoosters, keys)
         if (price != null && price !== unitPrice) result = 'repriced'
         else if (product.held && viewer.heldItems?.includes(item)) result = 'owned'
+        else if (item === 'exp-share' && viewer.expShare) result = 'owned'
         else if (item === megaBracelet && viewer.megaBracelet) result = 'owned'
         else if (product.dna && dna + quantity > maxDnaBoosters) result = 'maxed'
         else if ((viewer.pokeDollars ?? 0) < charge) result = 'funds'
@@ -894,6 +901,7 @@ export function createGame({ trainerEnabled = false, now = Date.now, random = Ma
         else {
           viewer.pokeDollars -= charge
           if (product.ball) viewer.balls[product.ball] = (viewer.balls[product.ball] ?? 0) + quantity
+          else if (item === 'exp-share') viewer.expShare = true
           else if (item === megaBracelet) viewer.megaBracelet = true
           else if (product.material) {
             viewer.materials ??= {}
@@ -1343,6 +1351,7 @@ export function createGame({ trainerEnabled = false, now = Date.now, random = Ma
           captures[id] = Math.max(captures[id] ?? 0, count)
         }
         target.heldItems = [...new Set([...(target.heldItems ?? []), ...(source.heldItems ?? [])])]
+        if (source.expShare) target.expShare = true
         if (source.megaBracelet) target.megaBracelet = true
         for (const [item, count] of Object.entries(source.materials ?? {})) {
           target.materials ??= {}
@@ -1447,8 +1456,8 @@ export function createGame({ trainerEnabled = false, now = Date.now, random = Ma
         erasedViewers: [...erasedViewers],
         viewerGenerations: Object.fromEntries(viewerGenerations),
         shopReceipts: Object.fromEntries(shopReceipts),
-        viewers: Object.fromEntries([...viewers].map(([id, { balls, collection, displayName, metrics, trainer, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, luckyBall, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials, challengeTickets, summonBonusRemainder }]) =>
-          [id, { balls, collection, displayName, metrics, ...(trainer ? { trainer } : {}), heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, luckyBall, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, megaBracelet, materials, challengeTickets, summonBonusRemainder }]))
+        viewers: Object.fromEntries([...viewers].map(([id, { balls, collection, displayName, metrics, trainer, heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, luckyBall, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, expShare, megaBracelet, materials, challengeTickets, summonBonusRemainder }]) =>
+          [id, { balls, collection, displayName, metrics, ...(trainer ? { trainer } : {}), heldItems, rareCandies, legendaryTrackers, shinyDust, shinyFamilies, shinyCaptures, vitamins, eggPity, luckyBall, training, pokeDollars, dnaBoosters, log, dexAcquired, tmDisks, tmFragments, tmMoves, abilityCapsules, selectedAbilities, expShare, megaBracelet, materials, challengeTickets, summonBonusRemainder }]))
       }
     },
     recordSupport(performances){
@@ -1463,6 +1472,28 @@ export function createGame({ trainerEnabled = false, now = Date.now, random = Ma
     recordBattle(participants, winner, speciesKey, performances = []) {
       const fighters = new Set(participants)
       if (fighters.size < 2) return 0
+      // Split one bonus pool per award, once per participating family.
+      const parties=new Map()
+      const family=key=>{
+        const id=byName.get(key.replace(/ ✦$/,''))?.id
+        return id?familyRoot(id):key
+      }
+      for(const {viewerId,speciesKey} of performances){
+        const viewer=viewers.get(viewerId)
+        if(!viewer?.expShare||!speciesKey||!Object.hasOwn(viewer.collection,speciesKey))continue
+        if(!parties.has(viewerId))parties.set(viewerId,new Map())
+        parties.get(viewerId).set(family(speciesKey),speciesKey)
+      }
+      function battleXp(id,viewer,key,xp,reward){
+        if(!(reward>0))return
+        shareFamily(viewer,key,Math.min(maxXp,xp+reward))
+        const party=parties.get(id)
+        if(!party)return
+        const recipients=[...party].filter(([root,k])=>root!==family(key)&&viewer.collection[k]<maxXp)
+        if(!recipients.length)return
+        const extra=Math.min(maxXp-xp,reward)*.25/recipients.length
+        for(const [,k] of recipients)shareFamily(viewer,k,Math.min(maxXp,viewer.collection[k]+extra))
+      }
       for (const actor of performances) {
         if (!fighters.has(actor.viewerId)) continue
         const viewer = viewers.get(actor.viewerId)
@@ -1471,7 +1502,7 @@ export function createGame({ trainerEnabled = false, now = Date.now, random = Ma
         if (score <= 0) continue
         const xp = viewer.collection[actor.speciesKey]
         const rank = level(xp)
-        if (rank < maxLevel) shareFamily(viewer, actor.speciesKey, Math.min(maxXp, xp + (xpAtLevel(rank + 1) - xpAtLevel(rank)) * score * .0012))
+        if (rank < maxLevel) battleXp(actor.viewerId,viewer,actor.speciesKey,xp,(xpAtLevel(rank + 1)-xpAtLevel(rank))*score*.0012)
         const bonus = Math.round(config.battleMoneyPerWin * score / 200)
         if (bonus) viewer.pokeDollars = (viewer.pokeDollars ?? 0) + bonus
       }
@@ -1509,7 +1540,7 @@ export function createGame({ trainerEnabled = false, now = Date.now, random = Ma
           const rank = level(xp)
           const levelSpan = xpAtLevel(rank + 1) - xpAtLevel(rank)
           const reward = levelSpan * config.battleXpPercentPerWin / 100
-          shareFamily(viewer, speciesKey, Math.min(maxXp, xp + reward))
+          battleXp(winner,viewer,speciesKey,xp,reward)
         }
         if (fighters.size > 1) grantHeldItem(viewer)
       }
@@ -1559,7 +1590,7 @@ export function createGame({ trainerEnabled = false, now = Date.now, random = Ma
         if (values[key] !== undefined) config[key] = values[key]
       }
       if (values.encounterCryVolume !== undefined) config.encounterCryVolume = values.encounterCryVolume
-      for (const name of ['showPokemonName', 'showViewerName', 'raidCatch', 'wildEnabled', 'raidEnabled', 'encounterCryEnabled']) if (typeof values[name] === 'boolean') config[name] = values[name]
+      for (const name of ['showPokemonName', 'showViewerName', 'showOrnaments', 'showScenes', 'raidCatch', 'wildEnabled', 'raidEnabled', 'encounterCryEnabled']) if (typeof values[name] === 'boolean') config[name] = values[name]
       Object.assign(config, { summonMoneyPerMinute, summonXpPerSecond, battleXpPercentPerWin, battleMoneyPerWin, battleEveryEncounters, raidEveryRoyales, raidDuration, battleEnabled, battleHpMultiplier, teamBattleFormat })
       config.ultimateChargePercent = ultimateChargePercent
       if (Object.hasOwn(values, 'summonXpPerSecond')) config.summonXpTuned = true

@@ -7,7 +7,7 @@ export const shopIconUrl = item => item === 'challenge-ticket' ?
   'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/' +
   (item === 'poke-egg' ? 'pokemon/egg.png' : 'items/' + (shopItems[item]?.icon ?? item) + '.png')
 
-export const featuredShopItems = ['lucky-ball', 'poke-egg', 'legendary-tracker', 'shiny-dust', 'vitamin-complex', 'tm-disk',
+export const featuredShopItems = ['exp-share', 'lucky-ball', 'poke-egg', 'legendary-tracker', 'shiny-dust', 'vitamin-complex', 'tm-disk',
   'ability-capsule', 'challenge-ticket', megaBracelet, ...Object.keys(elementalGems).map(gemId)]
 export const eggShopQuantities = [1, 5, 10]
 export { legendaryEggChance } from './egg-rules.js'
@@ -16,6 +16,7 @@ export const stackableKeyItems = ['tm-disk', 'ability-capsule', 'challenge-ticke
 
 export const shopItems = {
   'challenge-ticket': { bulk: true, price: 10_000, names: ['Challenge Ticket', 'Challenge Ticket'], section: 'keys' },
+  'exp-share': {price:100_000,names:['Repartir Experiencia','Exp. Share'],section:'keys',unique:true},
   [megaBracelet]: { price: 100_000, names: ['Megabrazalete', 'Mega Bracelet'], section: 'keys', icon: 'mega-bracelet', unique: true },
   ...Object.fromEntries(Object.entries(elementalGems).map(([type, label]) => [gemId(type),
     { price: 50_000, names: ['Gema de tipo ' + label, type[0].toUpperCase() + type.slice(1) + ' Gem'], section: 'materials', icon: type + '-gem', material: true, bulk: true }])),
@@ -42,7 +43,7 @@ export const maxShopQuantity = 99
 
 export const validShopQuantity = (product, quantity) => Number.isSafeInteger(quantity) &&
   (product.quantities ? product.quantities.includes(quantity) :
-    quantity >= 1 && quantity <= (product.ball || product.bulk ? maxShopQuantity : product.dna ? maxDnaBoosters : 1))
+    quantity >= 1 && quantity <= (product.ball ? Number.MAX_SAFE_INTEGER : product.bulk ? maxShopQuantity : product.dna ? maxDnaBoosters : 1))
 
 export function normalizeShopPrices(values) {
   if (!values || typeof values !== 'object' || Array.isArray(values) || Object.entries(values).some(([id, value]) =>

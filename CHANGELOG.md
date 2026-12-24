@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.1 — Regional mastery
+
+- Earn a regional Master title by collecting every badge and winning all eight distinct rematches. Regional progress now shows both halves. Regional Pokédex titles are now Collector titles.
+- Only lost series cost a life. Each community grants ten lives per day. First badge wins award 3 TP and the first two daily rematch wins award 5 TP each. Extra wins still count for achievements. Reset is at 00:00 UTC.
+- Gym teams use revised tactics, held items, move selections, training and battle behaviours. Rematches combine three badges, rotating teams and a Mega Evolution.
+- Updated synergy and multi-hit balance in stream and gym battles, plus clearer move descriptions. Added Rocky Helmet and permanent Exp. Share.
+- Improved gym replay loading and caching, ornament selection, source visibility controls and bulk Ball purchases.
+- Streamers should update the desktop app to use the new rules. Existing balances and previous replay rules are preserved.
+
 ## 2.0.0 — Big Update
 
 - Challenge 72 gym leaders across nine regions in best-of-three web battles. Choose a saved team, earn badges and take on level 50 rematches.

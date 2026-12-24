@@ -1,5 +1,5 @@
 import {waitForReceipt} from './trainer-title.js'
-import {drawBehind,drawFront,effectScale,ornaments,registerPack,fetchPack,isFestive} from './ornaments.js?v=4'
+import {drawBehind,drawFront,effectScale,ornaments,registerPack,fetchPack,isFestive} from './ornaments.js?v=5'
 const $=s=>document.querySelector(s)
 const root=$('[data-orn-root]'),room=$('[data-room]'),modal=$('[data-modal]'),body=$('[data-body]')
 
@@ -166,7 +166,7 @@ modal.onclose=()=>{
   body.replaceChildren()
   invalidate()
 }
-function choose(title,options,select,search=false){
+function choose(title,options,select){
   const grid=document.createElement('div')
   grid.className='orn-picker'
   const show=value=>{
@@ -182,11 +182,10 @@ function choose(title,options,select,search=false){
       for(const option of matches.slice(end,end+24)){
         const b=document.createElement('button')
         b.type='button'
-        if(option.id||search){
+        if(option.id){
           const c=document.createElement('canvas')
           c.width=128;c.height=82
-          if(search)c.dataset.species=option.name
-          else c.dataset.ornament=option.id
+          c.dataset.ornament=option.id
           b.append(c)
           observer.observe(c)
         }
@@ -199,14 +198,6 @@ function choose(title,options,select,search=false){
     }
     more.onclick=append
     append()
-  }
-  if(search){
-    const input=document.createElement('input')
-    input.type='search'
-    input.placeholder=tx('Buscar Pokémon','Search Pokémon')
-    input.style.cssText='width:100%;padding:12px;margin-top:10px;box-sizing:border-box'
-    input.oninput=()=>show(input.value)
-    body.append(input)
   }
   body.append(grid)
   show('')
@@ -233,16 +224,19 @@ if(room){
   room.style.cssText='max-width:510px;margin:12px auto;text-align:center'
   room.querySelector('.orn-actions').style.justifyContent='center'
   const owned=[...new Set([...room.dataset.owned.split(','),...root.dataset.remote.split(',')])].map(find).filter(Boolean)
-  $('[data-model]').onclick=async()=>{
-    await ready
-    if(modal.open)return
-    const names=[...new Set(['Pikachu','Rattata','Rayquaza',...JSON.parse(room.dataset.models).filter(n=>poses[n]||poses[n.replace(/ ✦$/,'')])])]
-    choose(tx('Elegir Pokémon','Choose Pokémon'),names.map(name=>({name})),o=>{
-      model=o.name
-      $('[data-model]').textContent=model+' ▾'
-      invalidate()
-    },true)
+  const selector=$('[data-model]')
+  selector.onchange=()=>{
+    model=selector.value
+    actor={}
+    invalidate()
   }
+  ready.then(()=>{
+    for(const o of selector.options){
+      o.disabled=!['Pikachu','Rattata','Rayquaza'].includes(o.value)&&!poses[o.value]&&!poses[o.value.replace(/ ✦$/,'')]
+    }
+    if(selector.selectedOptions[0]?.disabled)selector.value='Pikachu'
+    selector.dispatchEvent(new Event('change'))
+  })
   room.querySelectorAll('[data-slot]').forEach((button,i)=>{
     button.onclick=()=>choose(tx('Elegir ornamento','Choose ornament'),[
       {name:tx('Dejar vacío','Clear slot')},...owned.map(o=>({name:label(o),id:o.id}))

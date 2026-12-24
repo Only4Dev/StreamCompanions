@@ -3,7 +3,7 @@ import {megaForms,megaName} from '../ui/megas.js'
 import {battleSpecies,moves} from '../dev/battle.js'
 import {typeChart} from '../dev/national-stats.js'
 import {leaderEntries} from '../desktop/gym-plans.js'
-import {fairStage,stageWins,rematchWins,rematchMega,dailyGymLimit,gymRemaining,challengeRules,gymCount,routes,roster,stage,badgeTP,rematchTP,gymAt} from '../ui/gym-routes.js'
+import {regionTotal,rematchPaid,dailyRematchTP,fairStage,stageWins,rematchWins,rematchMega,dailyGymLimit,gymRemaining,challengeRules,gymCount,routes,roster,stage,badgeTP,rematchTP,gymAt} from '../ui/gym-routes.js'
 import {teamBook,pokemonId,speciesName} from './movesets.js'
 import {level} from '../ui/levels.js'
 import {wallet} from '../ui/trainer.js'
@@ -42,6 +42,8 @@ export function gymPage(community,raw,en,escape,viewer={},viewerId='',requested,
  })])
  const platform=viewerId.startsWith('kick:')?'kick':viewerId.startsWith('tiktok-chat:')?'tiktok':'twitch'
  const remaining=gymRemaining(t)
+ const total=regionTotal(t,region),paid=rematchPaid(t)
+ const percent=(total*100/16).toLocaleString(en?'en':'es',{maximumFractionDigits:2})
  const briefing=g=>{
    const opening=leaderEntries(g)
    const types=[...new Set(opening.flatMap(a=>a.selectedMoves.map(k=>moves[k]).filter(m=>m.power>0).map(m=>m.type)))]
@@ -82,13 +84,15 @@ export function gymPage(community,raw,en,escape,viewer={},viewerId='',requested,
    ${x.reason?`<p class="g-reason">${x.reason}</p>`:x.hint?`<p class="g-hint">${x.hint}</p>`: ''}
    <div class="g-grid">${x.slots.map(m=>`<div class="g-member ${!m.owned?'g-over':''}"><img width="40" height="40" src="${m.src}" alt=""><span>${escape(m.name)}<small>Lv. ${m.rank}${m.rank>g.cap?' → '+g.cap:''} · ${tx('Etapa','Stage')} ${m.stage}</small></span></div>`).join('')}</div></div>`).join('')}</div>`
  }
- return `<link rel="stylesheet" href="${assets}gym.css?v=5">
+ return `<link rel="stylesheet" href="${assets}gym.css?v=6">
  <div data-gym-panel data-revision="${wallet(t).revision}">
  <nav class="g-regions">${routes.map((r,i)=>i<=unlocked?`<a href="${href('gyms',{league:i})}" ${i===region?'aria-current="page"':''}>${r.name}</a>`:`<button disabled title="${tx('Completa','Complete')} ${routes[i-1].name}">◇ ${r.name}</button>`).join('')}</nav>
  <section class="gym-view">
- <article class="sheet"><div class="g-heading"><h2>${route.name}</h2><b>${done} / 8 · ${tx('Medallas','Badges')}</b></div>
- <div class="g-pass"><a class="g-guide" href="${href('wiki',{topic:'gyms'})}">${tx('Guía de gimnasios','Gym guide')}</a><br><b>${tx('Desafíos de hoy','Today’s challenges')} · ${remaining}/${dailyGymLimit} ${tx('disponibles','left')}</b>
- <small>${tx('Una serie completa consume un intento, ganes o pierdas. Reinicio a las 00:00 UTC.','One attempt per completed series, win or lose. Resets at 00:00 UTC.')}</small>
+ <article class="sheet"><div class="g-heading"><h2>${route.name}</h2><b>${percent}% · ${tx('Maestro de '+route.name,route.name+' master')}</b></div>
+ <progress max="16" value="${total}" aria-label="${route.name}" style="display:block;width:100%;height:16px;accent-color:#43c9ac"></progress>
+ <small>${tx('Medallas','Badges')} ${done}/8 · ${tx('Revanchas ganadas','Rematches won')} ${total-done}/8</small>
+ <div class="g-pass"><a class="g-guide" href="${href('wiki',{topic:'gyms'})}">${tx('Guía de gimnasios','Gym guide')}</a><br><b>${tx('Vidas','Lives')} · ${remaining}/${dailyGymLimit} · ${tx('TP de revancha hoy','Rematch TP today')} ${paid}/${dailyRematchTP}</b>
+ <small>${tx('Cada serie perdida cuesta una vida. Reinicio a las 00:00 UTC.','Each lost series costs one life. Resets at 00:00 UTC.')}</small>
  ${remaining?'':`<a href="${href('gyms',{league:region})}">${tx('Actualizar tras el reinicio','Refresh after reset')}</a>`}</div>
  ${!progress&&!last?`<p>${tx('Para empezar, guarda tu equipo y selecciona a Brock en el mapa. Puedes revisar sus ataques antes de desafiarlo.','Save a team and select Brock on the map. You can review his moves before challenging him.')}</p>`:''}
  <div class="g-map" style="aspect-ratio:${region?'1':'3/2'};background-image:url(${assets}gym-${region===0?'kanto':region}.webp)">
@@ -100,7 +104,7 @@ export function gymPage(community,raw,en,escape,viewer={},viewerId='',requested,
  }).join('')}</div>
  <button type="button" data-start-gym hidden>${tx('Consultar resultado','Check result')}</button>
  <p role="status" data-gym-feedback></p>
- ${summary?`<section hidden data-gym-result data-medal="${escape(medals[last.index].name)}" data-index="${last.index}" data-rematch="${last.rematch?1:0}" data-recipe="${escape(last.replay??'')}" data-rounds="${escape(JSON.stringify(rounds))}" data-earned="${last.first?1:0}" data-reward="${last.first||last.bonus?' · +'+(last.paid?(last.bonus?rematchTP:badgeTP):(last.bonus?50:10))+' TP':''}">
+ ${summary?`<section hidden data-gym-result data-medal="${escape(medals[last.index].name)}" data-index="${last.index}" data-rematch="${last.rematch?1:0}" data-recipe="${escape(last.replay??'')}" data-rounds="${escape(JSON.stringify(rounds))}" data-earned="${last.first?1:0}" data-reward="${last.first||last.bonus?' · +'+(last.rate===10?(last.bonus?rematchTP:badgeTP):last.paid?(last.bonus?3:2):(last.bonus?50:10))+' TP':''}">
  <strong>${tx('Al mejor de 3 · Gana 2 rondas','Best of 3 · Win 2 rounds')}</strong>
  <div class="g-round-heading"><h3>${summary.name}</h3><span data-round-label></span><div data-score></div></div>
  <div data-celebrate role="status" hidden></div>
@@ -127,6 +131,7 @@ export function gymPage(community,raw,en,escape,viewer={},viewerId='',requested,
  ${g.leaderMedals.map(id=>id<progress?`<img width="28" height="28" style="object-fit:contain" src="${assets}medals/b${id}.png" title="${gymAt(id).name}" alt="${gymAt(id).name}">`:'<span aria-label="'+tx('Bloqueada','Locked')+'">◇</span>').join('')}</div>
  <p><strong>${tx('Nivel máximo','Level cap')} ${g.cap}</strong> · ${tx('Se ajusta solo durante la batalla. Puedes usar cualquier evolución.','Only higher levels are lowered for this battle. All evolutions can enter.')}</p>
  <p>${tx('Vitaminas por Pokémon','Vitamins per Pokémon')} · ${g.trainingCap} ${tx('máx. · El exceso se ajusta proporcionalmente solo durante el combate.','max · Excess points scale proportionally for this battle only.')}</p>
+ <p>${tx('Líder','Leader')} · ${g.points} ${tx('vitaminas por Pokémon','vitamins per Pokémon')} · ${g.rematch?tx('3 medallas activas','3 active badges'):tx('1 medalla activa','1 active badge')}</p>
  <small>${g.rematch?tx('Al mejor de tres · Primera formación','Best of three · Opening lineup'):tx('Al mejor de tres','Best of three')}</small>
  ${ace?`<p class="g-mega" data-stone="${stone}" data-ace="${ace.id}"><strong>✦ ${escape(megaName(ace))}</strong> · ${ace.types.map(t=>en?t:themes[t]?.[0]??t).join(' / ')}<br><small>${tx('Megaevoluciona al inicio de cada ronda. Sus compañeros rotan.','Mega Evolves at the start of each round. The other fighters rotate.')}</small></p>`:''}
  <div class="g-grid" data-opening="${roster(g).join(',')}">${roster(g).map(id=>`<div class="g-member"><img width="44" height="44" alt="" src="${face(id)}"><span>${ace?.id===id?'✦ ':''}${escape(speciesName(id))}<small>Lv. ${g.cap}</small></span></div>`).join('')}</div>
@@ -136,12 +141,12 @@ export function gymPage(community,raw,en,escape,viewer={},viewerId='',requested,
  <small>1 · Charmander → 2 · Charmeleon → 3 · Charizard</small>
  <p>${tx('Puedes repetir el modo Normal incluso con la medalla. Las revanchas no cuentan.','You can retry Normal mode after earning the badge. Rematches do not count.')}</p></section>`:qualified.has(g.index)?tx('✓ Reto justo completado','✓ Fair challenge complete'):g.rematch&&fairStage(leader)?tx('Elige Normal para completar el Reto justo.','Choose Normal for the Fair challenge.'):''}
  ${teamsFor(g)}
- <p>${locked?tx('Vence al líder anterior.','Defeat the previous leader.'):g.rematch?tx('Por revancha ganada','Per rematch win')+' · +'+rematchTP+' TP':i<done?tx('Medalla obtenida · Sin TP adicionales','Badge earned · No additional TP'):tx('Primera victoria · Medalla y ','First win · Badge and ')+badgeTP+' TP'}</p>
+ <p>${locked?tx('Vence al líder anterior.','Defeat the previous leader.'):g.rematch?paid>=dailyRematchTP?tx('Límite diario de TP alcanzado · La victoria cuenta para el progreso','Daily TP cap reached · Wins still count towards progress'):tx('Por revancha ganada','Per rematch win')+' · +'+rematchTP+' TP':i<done?tx('Medalla obtenida · Sin TP adicionales','Badge earned · No additional TP'):tx('Primera victoria · Medalla y ','First win · Badge and ')+badgeTP+' TP'}</p>
  <form method="post" data-leader="${leader.name}" data-gym-order action="/live/action?${escape(new URLSearchParams({community,platform}))}">
  <input type="hidden" name="action" value="trainer"><input type="hidden" name="id" value="${crypto.randomUUID()}"><input type="hidden" name="order" value="!tp1 ${wallet(t).revision} gym ${g.index}">
- <small>${remaining?tx('Quedan','Remaining')+' '+remaining+'/'+dailyGymLimit:tx('Sin intentos · Vuelve a las 00:00 UTC','No attempts left · Return at 00:00 UTC')}</small>
+ <small>${remaining?tx('Vidas','Lives')+' '+remaining+'/'+dailyGymLimit:tx('Sin vidas · Vuelve a las 00:00 UTC','No lives left · Return at 00:00 UTC')}</small>
  ${online?'':'<p role="status">'+tx('La app del streamer está desconectada. Puedes consultar los equipos.','The streamer app is offline. You can still inspect teams.')+'</p>'}
  <button type="submit" data-challenge ${!online||!remaining||locked?'data-blocked':''} disabled>${g.rematch?tx('Revancha','Rematch'):tx('Desafiar','Challenge')}</button></form></div>`
  }).join('')}</dialog>`
- }).join('')}</div><script type="module" src="${assets}gym.js?v=4"></script>`
+ }).join('')}</div><script type="module" src="${assets}gym.js?v=7"></script>`
 }

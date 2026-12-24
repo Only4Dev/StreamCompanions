@@ -1,4 +1,4 @@
 export const liveLocalSettings = new Set([
-  'showPokemonName', 'showViewerName', 'nameLimit', 'visibleLimit', 'spriteScale',
+  'showPokemonName', 'showViewerName', 'showOrnaments', 'showScenes', 'nameLimit', 'visibleLimit', 'spriteScale',
   'encounterCryEnabled', 'encounterCryVolume', 'raidSizePercent', 'raidBossOpacity'
 ])

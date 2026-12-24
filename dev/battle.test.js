@@ -1026,7 +1026,7 @@ test('raid HP multiplier and timeout yield a boss win without sudden death', () 
   assert.equal(battle.suddenDeath, false)
 })
 
-test('Intimidate reduces physical Attack once and Skill Link fires twice as many shots', () => {
+test('Intimidate reduces physical Attack once and Skill Link adds two shots', () => {
   const entries = [example(90), example(23), example(24)]
   const battle = createBattle(entries, { auto:false, random: () => .5 })
   const [shellder] = battle.actors
@@ -1038,7 +1038,7 @@ test('Intimidate reduces physical Attack once and Skill Link fires twice as many
     battle.step(1 / 120)
     for (const projectile of battle.projectiles) shots.add(projectile)
   }
-  assert.equal(shots.size, 6)
+  assert.equal(shots.size, 5)
 })
 
 test('Toxic Orb poisons eligible holders and Poison Heal restores HP on its ticks', () => {
@@ -2869,8 +2869,8 @@ test('Trickster lands dedicated status and sleep coexists with paralysis and bur
   assert.ok(target.damageStatuses?.burn)
 })
 
-test('Loaded Dice stacks with Skill Link and doubles Population Bomb to twenty 20-BP shots', () => {
-  for (const [id, move, count, ability] of [[91, 'spear', 12, 'skill-link'], [924, 'populationbomb', 20, 'technician']]) {
+test('Loaded Dice cannot stack with Skill Link and bounds Population Bomb', () => {
+  for (const [id, move, count, ability] of [[91, 'spear', 5, 'skill-link'], [924, 'populationbomb', 9, 'technician']]) {
     const battle = createBattle([{ ...example(id), heldItem: 'loaded-dice', selectedAbility: ability }, example(19)],
       { auto: false, random: () => .5 })
     const [actor, target] = battle.actors
@@ -2886,7 +2886,7 @@ test('Loaded Dice stacks with Skill Link and doubles Population Bomb to twenty 2
       for (const shot of battle.projectiles) if (shot.actor === actor) projectiles.add(shot)
     }
     assert.equal(projectiles.size, count)
-    if (id === 924) assert.ok([...projectiles].every(shot => shot.move.power === 20))
+    if (id === 924) assert.ok([...projectiles].every(shot => shot.move.power === 10))
   }
 })
 
@@ -2922,4 +2922,25 @@ test('Forecast locks weather and leaves nine seconds after defeat',()=>{
     run(battle,2)
     assert.equal(battle.field,null)
   }
+})
+
+test('stream uses reduced Rotom stats while old gym recordings retain their multiplier',()=>{
+ const attack=(count,options={})=>createBattle([
+  ...Array.from({length:count},()=>({...example(479),team:'a',viewerId:'a'})),
+  {...example(25),team:'b',viewerId:'b'}
+ ],{random:()=>.5,...options}).actors[0].attack
+ assert.equal(attack(4),attack(1)*1.18)
+ assert.equal(attack(4,{legacySynergies:true}),attack(1)*1.5)
+})
+
+test('Rocky Helmet reflects physical damage only',()=>{
+ for(const move of ['tackle','swift']){
+   const b=createBattle([example(25),{...example(4),heldItem:'rocky-helmet'}],{auto:false,random:()=>.5})
+   const [a,d]=b.actors
+   a.x=500;d.x=590;a.kit=[move]
+   assert.ok(b.manual(0,move))
+   run(b,1)
+   assert.ok(d.hp<d.maxHp)
+   assert.equal(a.maxHp-a.hp,move==='swift'?0:Math.round(Math.min(a.maxHp*.05,(d.maxHp-d.hp)*.1)))
+ }
 })

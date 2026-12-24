@@ -193,8 +193,8 @@ function viewerWrites(db, device, viewers, shopOrder, compact) {
     const training = viewer.training ?? {}
     if (!training || Array.isArray(training) || typeof training !== 'object' || Object.entries(training).some(([id,row]) => !/^\d{1,5}$/.test(id) || !validTraining(row))) return json({error:'invalid training'},400)
     const pokeDollars = viewer.pokeDollars ?? 0
-    const { megaBracelet = false, materials = {} } = viewer
-    if (typeof megaBracelet !== 'boolean' || !materials || typeof materials !== 'object' || Array.isArray(materials) ||
+    const { expShare = false, megaBracelet = false, materials = {} } = viewer
+    if (typeof expShare !== 'boolean' || typeof megaBracelet !== 'boolean' || !materials || typeof materials !== 'object' || Array.isArray(materials) ||
         Object.entries(materials).some(([id, count]) => !materialIds.has(id) || !Number.isSafeInteger(count) || count < 0)) {
       return json({ error: 'invalid crafting inventory' }, 400)
     }
@@ -230,7 +230,7 @@ function viewerWrites(db, device, viewers, shopOrder, compact) {
     const payload = JSON.stringify({ displayName: viewer.displayName, balls, collection: viewer.collection, trainer: trainerState(viewer.trainer), heldItems: [...new Set(items)], rareCandies, pokeDollars, dnaBoosters, ...(legendaryTrackers ? { legendaryTrackers } : {}), ...(shinyDust ? { shinyDust } : {}), ...(vitamins ? { vitamins } : {}), ...(Object.keys(training).length ? { training } : {}),
           ...(tmDisks ? { tmDisks } : {}), ...(tmFragments ? { tmFragments } : {}), ...(Object.keys(tmMoves).length ? { tmMoves } : {}),
           ...(abilityCapsules ? { abilityCapsules } : {}), ...(challengeTickets ? { challengeTickets } : {}), ...(Object.keys(selectedAbilities).length ? { selectedAbilities } : {}),
-          ...(megaBracelet ? { megaBracelet } : {}), ...(Object.keys(materials).length ? { materials } : {}),
+          ...(expShare ? {expShare} : {}), ...(megaBracelet ? { megaBracelet } : {}), ...(Object.keys(materials).length ? { materials } : {}),
           ...(luckyBall ? { luckyBall } : {}), ...(eggPity ? { eggPity } : {}), ...(Object.keys(dexAcquired).length ? { dexAcquired } : {}),
           ...(Object.keys(shinyCaptures).length ? { shinyCaptures } : {}), log: log.slice(-8).map(({ at, platform, action, result, capture }) => ({
             at, platform, action, result, ...(capture ? { capture: { ball: capture.ball, remaining: capture.remaining, pokemon: capture.pokemon } } : {})

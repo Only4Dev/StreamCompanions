@@ -19,7 +19,7 @@ test('all historical milestones migrate by ordinal exactly once',()=>{
  assert.deepEqual(trainerState(t),t)
  for(const key of Object.keys(v1.goals))assert.ok(tracks.some(([k])=>k===key),key)
  for(const [k,,,levels] of tracks)levels.forEach((n,i)=>{
-   if(['gymStages','gymBadges','gymRivals','gymWins'].includes(k)){
+   if(k.startsWith('master')||['gymStages','gymBadges','gymRivals','gymWins'].includes(k)){
      assert.equal(t.dates[k+n],undefined)
      return
    }

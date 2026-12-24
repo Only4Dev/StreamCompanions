@@ -28,6 +28,21 @@ test('compacting and restoring shop orders preserves recent and older purchases'
   assert.equal(db.prepare('SELECT count(rowid) AS orders FROM shop_orders').get().orders, 2)
 })
 
+test('large ball orders preserve existing rows and dispatch triggers', async t => {
+  const db = new DatabaseSync(':memory:')
+  t.after(() => db.close())
+  for (const id of ['0009_shop','0010_shop_prices','0013_dna_boosters','0018_shop_quantity','0022_shop_hatch','0023_shop_expiry','0045_compact_shop_orders','0047_shop_dispatch']) {
+    db.exec(await readFile(new URL('./migrations/'+id+'.sql',import.meta.url),'utf8'))
+  }
+  db.exec("INSERT INTO shop_orders VALUES ('old','c','v','poke-ball',1,NULL,100,NULL,99,NULL,NULL)")
+  db.exec(await readFile(new URL('./migrations/0049_ball_quantity.sql',import.meta.url),'utf8'))
+  assert.equal(db.prepare('SELECT quantity FROM shop_orders').get().quantity,99)
+  const add=db.prepare("INSERT INTO shop_orders VALUES (?, 'c','v',?,2,'purchased',100,NULL,?,NULL,NULL)")
+  add.run('new','poke-ball',500)
+  assert.throws(()=>add.run('egg','poke-egg',500),/CHECK/)
+  assert.equal(db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='trigger' AND name LIKE 'shop_dispatch_%'").get().n,2)
+})
+
 test('a signed-in viewer can submit one shop order while their device is online', async t => {
   // This scenario manipulates timestamps explicitly. Wall time spent rendering
   // the portal must not expire the device or its five-second cooldown.
