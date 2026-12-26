@@ -5,4 +5,4 @@ export const staticPortalPaths = [
 ]
 export const staticPortalDirectory = '/assets/portal-static-v4/'
 const pattern = new RegExp('/assets/(' + staticPortalPaths.map(name => name.replaceAll('.', '\\.')).join('|') + ')(?:\\?v=\\d+)?', 'g')
-export const staticPortalUrls = content => content.replace(pattern, (_, asset) => staticPortalDirectory + asset + (['portal-v13.css','dex-search.js'].includes(asset)?'?v=11':asset==='hatch-player.js'?'?v=10':''))
+export const staticPortalUrls = content => content.replace(pattern, (_, asset) => staticPortalDirectory + asset + (['portal-v13.css','portal-controls.js','hatch.css'].includes(asset)?'?v=15':['dex-search.js','web-game.js','shop-status.js','pokemon-cry.js'].includes(asset)?'?v=24':asset==='hatch-player.js'?'?v=10':''))

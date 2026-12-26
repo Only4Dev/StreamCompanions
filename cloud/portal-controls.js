@@ -439,7 +439,7 @@ export const portalControls = String.raw`(function mountPortalControls() {
     'Normal,Fighting,Flying,Poison,Ground,Rock,Bug,Ghost,Steel,Fire,Water,Grass,Electric,Psychic,Ice,Dragon,Dark,Fairy').split(',')
   const types = 'normal fighting flying poison ground rock bug ghost steel fire water grass electric psychic ice dragon dark fairy'.split(' ')
   const typeEntries = types.map((id, index) => [id, typeNames[index],
-    'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-viii/sword-shield/small/' + (index + 1) + '.png'])
+    '/assets/portal-static-v4/dex-types/' + (index + 1) + '.png'])
   for (const grid of document.querySelectorAll('[data-portal-page], [data-type-selector]')) {
     const refresh = grid.dataset.portalPage ? pager(grid, Number(grid.dataset.portalPage)) : () => {}
     const groups = grid.dataset.groups?.split('|').map(entry => entry.split(':'))

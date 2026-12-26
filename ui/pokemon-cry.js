@@ -10,12 +10,14 @@ export function createPokemonCry() {
     try {
       let buffer = cached.get(id)
       if (!buffer) {
-        const root = 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/'
-        const paths = ['latest/' + id, 'legacy/' + id]
-        if (base && base !== id) paths.push('latest/' + base)
+        const root = '/assets/cries-v1/'
+        const sound = n => n + ([25, 808, 809].includes(n) ? '.mp3' : '.ogg')
+        const paths = [sound(id)]
+        if (id === 25) paths.push('25.ogg')
+        if (base && base !== id) paths.push(sound(base))
         for (const path of paths) {
           try {
-            const response = await fetch(root + path + '.ogg', { signal: AbortSignal.timeout(4000) })
+            const response = await fetch(root + path, { signal: AbortSignal.timeout(4000) })
             if (response.ok) {
               buffer = await context.decodeAudioData(await response.arrayBuffer())
               break

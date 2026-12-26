@@ -69,5 +69,5 @@ export function ornamentPage(profile,community,en,escape,receipt,wardrobe=false,
     </section>
     ${wardrobe?'':shop}
     ${wardrobe?'':'<template data-remote-buy>'+order('buy','x','')+'</template>'}
-    ${dialog}</div><script type="module" src="/assets/portal-static-v4/ornament-preview.js?v=6"></script>`
+    ${dialog}</div><script type="module" src="/assets/portal-static-v4/ornament-preview.js?v=7"></script>`
 }

@@ -536,7 +536,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   db.prepare('UPDATE community_stream_status SET platforms = ? WHERE community_id = ?').run(JSON.stringify([{ provider: 'twitch', login: 'streamer', live: false }]), 'stream')
   const eggPage = await worker.fetch(new Request(base + '/?community=stream&tab=shop&section=eggs', { headers: cookie }), { DB: D1 })
   const eggHtml = await eggPage.text()
-  assert.match(eggHtml, /sprites\/pokemon\/egg\.png[^]*data-shop-product="poke-egg"/)
+  assert.match(eggHtml, /assets\/items\/egg\.png[^]*data-shop-product="poke-egg"/)
   assert.match(eggHtml, /data-egg-cry><button[^>]+data-cry-toggle/)
   assert.doesNotMatch(eggHtml, /data-hatch-cry/)
   assert.equal((await readStatus()).online, true)
@@ -943,4 +943,19 @@ test('a signed-in viewer can submit one shop order while their device is online'
     headers: { Authorization: 'Bearer ' + newToken }
   }), { DB: D1 })
   assert.deepEqual(await recovery.json(), { community: 'stream' })
+})
+
+test('Web item icons resolve to bundled PNGs, including Lucky Ball and mega stones', async () => {
+  const { itemImage } = await import('./item-icons.js')
+  const { shopItems } = await import('../ui/shop.js')
+  const { heldItems } = await import('../ui/held-items.js')
+  const { megaForms } = await import('../ui/megas.js')
+  const { prizes } = await import('../ui/lucky-ball.js')
+  const ids = [...Object.keys(shopItems), ...Object.keys(heldItems), ...Object.keys(megaForms),
+    ...prizes.map(p => p.icon).filter(Boolean), 'rare-candy', 'dowsing-machine', 'stardust', 'protein', 'tm-normal', 'key-stone']
+  for (const path of new Set(ids.map(itemImage))) {
+    assert.match(path, /^\/assets\/(items\/)?[a-z0-9-]+\.png$/)
+    const bytes = await readFile(new URL('./public' + path, import.meta.url))
+    assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', path)
+  }
 })

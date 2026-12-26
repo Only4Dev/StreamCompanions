@@ -33,7 +33,7 @@ export const hatchStyles = `
 .egg-dialog[data-rarity=common] .egg-waves i+i{display:none}
 .hatch-space-loading .egg-stage:not(.hatch-space-active)>:not(canvas){visibility:hidden;animation-play-state:paused}.hatch-space-loading .egg-stage:not(.hatch-space-active) :is(.egg-shell i,.egg-shell b){animation-play-state:paused}
 .egg-shell{position:relative;width:clamp(100px,33vw,145px);aspect-ratio:1;filter:drop-shadow(0 0 14px var(--glow));animation:egg-charge var(--hatch-time) both}
-.egg-shell i{position:absolute;inset:0;background:url('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/egg.png') center 51%/300% no-repeat;image-rendering:pixelated}
+.egg-shell i{position:absolute;inset:0;background:url('/assets/items/egg.png') center 51%/300% no-repeat;image-rendering:pixelated}
 .egg-shell i:first-child{clip-path:polygon(0 0,100% 0,100% 51%,68% 49%,57% 57%,43% 46%,30% 54%,0 48%);animation:egg-top var(--hatch-time) both}
 .egg-shell i:nth-child(2){clip-path:polygon(0 48%,30% 54%,43% 46%,57% 57%,68% 49%,100% 51%,100% 100%,0 100%);animation:egg-bottom var(--hatch-time) both}
 .egg-shell b{position:absolute;inset:0;background:var(--glow);clip-path:polygon(24% 51%,38% 48%,45% 52%,51% 47%,57% 55%,67% 49%,77% 51%,66% 52%,56% 59%,51% 51%,45% 55%,38% 50%);opacity:0;filter:drop-shadow(0 0 7px var(--glow));animation:egg-crack var(--hatch-time) both}

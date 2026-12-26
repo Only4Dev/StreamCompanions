@@ -1,5 +1,5 @@
 import {waitForReceipt} from './trainer-title.js'
-import {drawBehind,drawFront,effectScale,ornaments,registerPack,fetchPack,isFestive} from './ornaments.js?v=5'
+import {drawBehind,drawFront,effectScale,ornaments,registerPack,fetchPack,isFestive} from './ornaments.js?v=6'
 const $=s=>document.querySelector(s)
 const root=$('[data-orn-root]'),room=$('[data-room]'),modal=$('[data-modal]'),body=$('[data-body]')
 
@@ -7,10 +7,10 @@ const en=root.dataset.en==='true'
 const tx=(es,english)=>en?english:es
 const find=id=>ornaments.find(o=>o.id===id)
 const label=o=>en?o.en:o.es
-// Fetch public artwork directly from the official repository. No session, no Worker hop.
+// Same-origin static catalog, with the last valid manifest available offline.
 const packKey='sc-ornaments-v1'
 try{
-  const index=await fetchPack((url,options)=>location.protocol==='http:'?fetch('/assets/ornament-packs/index.json',{...options,credentials:'same-origin'}):fetch(url,options))
+  const index=await fetchPack(fetch)
   registerPack(index)
   try{localStorage.setItem(packKey,JSON.stringify(index))}catch{}
 }catch{

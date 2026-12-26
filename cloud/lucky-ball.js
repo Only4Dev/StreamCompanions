@@ -1,4 +1,5 @@
-import { iconFor, prizes } from '../ui/lucky-ball.js'
+import { prizes } from '../ui/lucky-ball.js'
+import { itemImage as iconFor } from './item-icons.js'
 import { megaForms, megaName } from '../ui/megas.js'
 
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])

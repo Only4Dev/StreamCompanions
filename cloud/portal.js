@@ -53,7 +53,8 @@ import { portalControlStyles, portalControls } from './portal-controls.js'
 import { navigationStyles, portalStyles, dexStyles, providerStyles, languageStyles, helpStyles, darkStyles, mobileStyles, liveReactionStyles, sharedBackgroundStyles } from './portal-style.js'
 import { level, maxLevel, ultimateLevel } from '../ui/levels.js'
 import { arenaShopItems, heldItems, itemEffect } from '../ui/held-items.js'
-import { featuredShopItems, legendaryEggChance, maxShopQuantity, shopIconUrl, shopItems, stackableKeyItems, validShopQuantity } from '../ui/shop.js'
+import { featuredShopItems, legendaryEggChance, maxShopQuantity, shopItems, stackableKeyItems, validShopQuantity } from '../ui/shop.js'
+import { itemImage } from './item-icons.js'
 import { activeMegaBalance, canCraftMega, megaBracelet, megaForms, megaName, megaRecipes, megaStats, rawMegaStone, rawMegaStoneInfo, validateMegaBalance } from '../ui/megas.js'
 
 function communityHeader(language, viewer, communityName) {
@@ -560,10 +561,6 @@ const abilitySummary = (choices, active, en) => choices.map(ability =>
     ability.key === active ? (en ? 'Active ability' : 'Habilidad activa') : (en ? 'Available ability' : 'Habilidad disponible')) + '</strong> · ' +
   escape(ability.name) + '</div><p>' + escape(ability.effect) + '</p></div>').join('')
 
-const itemImage = item => item === 'poke-ball' ? '/assets/poke-ball.png' :
-  item === 'pocket-stomach' || item === 'leftovers' ? '/assets/leftovers.png' :
-  item === 'challenge-ticket' ? shopIconUrl(item) :
-  'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/' + (megaForms[item]?.icon ?? item) + '.png'
 const ancestralIcon = '<span class="ancestral-icon" aria-hidden="true">◆</span>'
 const itemIcon = item => item === 'shard-yellow' ? ancestralIcon : '<img class="bag-icon" src="' + itemImage(item) + '" alt="" width="30" height="30">'
 const moveFilterScript = `
@@ -643,7 +640,7 @@ function renderPage(body, status, language, theme, url, signedIn, winter) {
   const themeLabel = theme === 'dark' ? (language === 'en' ? 'Light mode' : 'Modo claro') : (language === 'en' ? 'Dark mode' : 'Modo oscuro')
   const themeLink = '<a class="theme-toggle" role="switch" aria-checked="' + (theme === 'dark') + '" aria-label="' + themeLabel + '" href="/?' + escape(themeQuery) + '"><span aria-hidden="true">☀</span><span aria-hidden="true">☾</span></a>'
   const headers = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin',
-    'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; media-src 'self'; frame-src https://player.twitch.tv https://player.kick.com; img-src 'self' blob: https://raw.githubusercontent.com https://play.pokemonshowdown.com https://static-cdn.jtvnw.net https://*.kick.com; style-src 'self' 'unsafe-inline'; form-action 'self' https://id.kick.com https://id.twitch.tv https://www.tiktok.com; frame-ancestors 'none'" })
+    'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self'; media-src 'self'; frame-src https://player.twitch.tv https://player.kick.com; img-src 'self' blob: https://static-cdn.jtvnw.net https://*.kick.com; style-src 'self' 'unsafe-inline'; form-action 'self' https://id.kick.com https://id.twitch.tv https://www.tiktok.com; frame-ancestors 'none'" })
   headers.append('Set-Cookie', cookie('sc_lang', language, 31_536_000))
   headers.append('Set-Cookie', cookie('sc_theme', theme, 31_536_000))
   return new Response(staticPortalUrls('<!doctype html><html' + (winter ? ' data-season="winter"' : '') + ' lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
@@ -828,9 +825,6 @@ export async function portal(request, url, env, ctx) {
           img.src = base + (local.endsWith('-s.png') ? '-s' : '') + '.png';
           return;
         }
-        if (!img.src.startsWith('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/') && !img.src.startsWith('https://raw.githubusercontent.com/PMDCollab/SpriteCollab/')) return;
-        const shiny = img.src.includes('/shiny/') || img.src.includes('/0001/0001/');
-        img.src = base + (shiny ? '-s' : '') + '.png';
       }
       grid.addEventListener('error', event => recoverSprite(event.target), true);
       for (const img of grid.querySelectorAll('img[src]')) {
@@ -2656,7 +2650,7 @@ for (const [index, card] of panels.entries()) {
               '" data-egg-quantity="' + quantity + '" action="' + escape(action) + '"><input type="hidden" name="quantity" value="' +
               quantity + '"><button data-buy="' + label + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button></form>'
           }).join('')
-          const graphic = '<img class="bag-icon egg-shop-icon" src="' + shopIconUrl(id) + '" alt="" width="30" height="30">'
+          const graphic = '<img class="bag-icon egg-shop-icon" src="' + itemImage(id) + '" alt="" width="30" height="30">'
           return '<li data-group="' + itemGroup(id) + '">' + (section === 'held' ? graphic + '<strong>' + escape(product.names[Number(en)]) + '</strong><small>' + escape(itemEffect(id, en)) + '</small>' : itemDescription(id, en, graphic + '<strong>' + escape(product.names[Number(en)]) + '</strong>')) +
             '<div class="egg-purchase-options">' + options + '</div><small data-feature-upgrade' + (needsUpdate ? '' : ' hidden') +
             '>' + reasons.feature + '</small></li>'
@@ -2666,7 +2660,7 @@ for (const [index, card] of panels.entries()) {
           (owned ? (en ? 'Owned' : 'Ya lo tienes') : (en ? 'Buy' : 'Comprar')) + '</button>'
         const quantityInput = product.ball || product.bulk
           ? quantityField(en, price, Math.min(stackableKeyItems.includes(id) && online?.supports_quantity < 3 ? 1 : product.ball ? Math.floor(Number.MAX_SAFE_INTEGER / price) : maxShopQuantity, shopUsesLocalBalance ? Number.MAX_SAFE_INTEGER : Math.floor(pokeDollars / price))) : ''
-        const graphic = '<img class="bag-icon' + (id === 'poke-egg' ? ' egg-shop-icon' : '') + '" src="' + shopIconUrl(id) + '" alt="" width="30" height="30">'
+        const graphic = '<img class="bag-icon' + (id === 'poke-egg' ? ' egg-shop-icon' : '') + '" src="' + itemImage(id) + '" alt="" width="30" height="30">'
         return '<li data-group="' + itemGroup(id) + '">' + (section === 'held' ? graphic + '<strong>' + escape(product.names[Number(en)]) +
           '</strong><small>' + escape(itemEffect(id, en)) + '</small>' : itemDescription(id, en, graphic + '<strong>' + escape(product.names[Number(en)]) + '</strong>')) + '<span>$' + price + '</span>' +
           '<form method="post" data-shop-buy data-shop-product="' + id + '" data-shop-price="' + price + '" action="' + escape(action) + '"' +

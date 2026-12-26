@@ -54,7 +54,7 @@ export function drawOrnament(ctx,id,x,y,time,scale,phase=0,direction=1,layer=0){
     img.onerror=()=>{if(item.remote)setTimeout(()=>pages.delete(page),30000)}
     if(!item.remote)img.src=new URL('./fx-'+page+'.webp',import.meta.url).href
     else if(item.sha256&&document.querySelector('[data-orn-root]')){
-      img.src=location.protocol==='http:'?'/assets/ornament-packs/'+item.id+'-'+item.sha256+'.webp':packURL(item)
+      img.src=packURL(item)
     }else img.src='/ornament-packs/'+id+'.webp'
     pages.set(page,img)
   }
