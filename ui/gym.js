@@ -91,6 +91,18 @@ function summary(result,between){
  const arena=result.querySelector('.g-arena')
  const label=result.querySelector('[data-round-label]')
  let round,index,speed=1,timer,actors=[],finished=false
+ const skip=document.createElement('button')
+ skip.type='button'
+ skip.dataset.skipRound=''
+ skip.textContent=en?'Skip round':'Saltar ronda'
+ result.querySelector('.g-controls').append(skip)
+ result.addEventListener('gym-dispose',()=>skip.remove(),{once:true})
+ skip.onclick=()=>{
+   if(finished)return
+   index=rounds[round].frames.length-1
+   show()
+   schedule()
+ }
  result.addEventListener('gym-dispose',()=>clearTimeout(timer),{once:true})
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  function setup(r){
@@ -158,7 +170,7 @@ async function index(){
  for(let n=0;n<2;n++){
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),10000)
   try{
-   const response=await fetch(root+'index.json?v=9',{cache:n?'reload':'no-cache',signal:ctl.signal})
+   const response=await fetch(root+'index.json?v=11',{cache:n?'reload':'no-cache',signal:ctl.signal})
    if(!response.ok)throw Error('gym index '+response.status)
    const data=await response.json()
    if(!data.player||!data.simulation||!data.packs)throw Error('invalid gym index')
@@ -167,12 +179,45 @@ async function index(){
   finally{clearTimeout(timer)}
  }
 }
+// Export only replay inputs and bounded technical details, never the viewer or the page.
+function diagnosticButton(result,saved=false){
+ const button=document.createElement('button')
+ button.type='button'
+ button.dataset.gymDiagnostic=saved?'saved':'error'
+ button.textContent=saved?(en?'Download last battle diagnostic':'Descargar diagnóstico de la última pelea'):
+  (en?'Download diagnostic':'Descargar diagnóstico')
+ button.onclick=()=>{
+  const {recipe,index,rematch,rounds}=result.dataset
+  let init=null
+  try{init=JSON.parse(recipe)}catch{}
+  const report={
+   format:'sc-gym-1',index:Number(index),rematch:Number(rematch),
+   wins:JSON.parse(rounds).map(r=>r.won),init,
+   failure:result.gymFailure??null,
+   browser:navigator.userAgent.match(/(?:Firefox|Edg|Chrome|Version)\/\d+/g)??[],
+   worker:typeof Worker==='function',bitmap:typeof createImageBitmap==='function'
+  }
+  const json=JSON.stringify(report,(key,value)=>['viewerId','displayName','login','token','email'].includes(key)?undefined:value,2)
+  const url=URL.createObjectURL(new Blob([json],{type:'application/json'}))
+  const link=document.createElement('a')
+  link.href=url
+  link.download='StreamCompanions-gym-'+(Number(index)+1)+'.json'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),30000)
+ }
+ return button
+}
 function playback(result,fresh){
  const rounds=JSON.parse(result.dataset.rounds)
  const between=roundFlow(result,rounds,fresh)
- const fallback=(stage='replay')=>{
+ const fallback=(stage='replay',error)=>{
   result.dataset.verified='false'
   if(!result.isConnected)return
+  result.gymFailure={stage,detail:error?.detail??null,
+   error:String(error?.message??'').match(/^(?:Error: )?(?:rules|recipe(?: kits?)?|worker|Verification timeout|gym index \d+|invalid gym index|TypeError|RangeError|ReferenceError|DataCloneError|SecurityError)/i)?.[0]??error?.name??null,
+   player:manifest?.player,simulation:manifest?.simulation,artwork:result.dataset.artwork}
   result.querySelector('[data-round-label]').textContent=en?'Playback interrupted':'Reproducción interrumpida'
   const heading=result.querySelector('h3')
   const message=document.createElement('p')
@@ -189,7 +234,7 @@ function playback(result,fresh){
   show.type='button'
   show.textContent=en?'View HP summary':'Ver resumen de PS'
   show.onclick=()=>{message.remove();heading.style.visibility='';summary(result,between)}
-  message.append(show)
+  message.append(' ',show,' ',diagnosticButton(result))
   result.prepend(message)
 
  }
@@ -222,7 +267,7 @@ function playback(result,fresh){
     if(!result.isConnected)return
     stage='simulation'
     await module.mount(result,rounds,m,root,en,between,fallback,progress)
-   }catch(error){console.warn('Gym replay',error);fallback(/rules|recipe|worker|timeout/i.exec(error.message)?.[0]||stage)}
+   }catch(error){console.warn('Gym replay',error);fallback(/rules|recipe|worker|timeout/i.exec(error.message)?.[0]||stage,error)}
    finally{loader.remove();heading.style.visibility=''}
   }
   play()
@@ -264,11 +309,14 @@ function bind(panel,autoplay=false){
  const find=s=>panel.querySelector(s)
  const map=find('.g-map'),start=find('[data-start-gym]'),msg=find('[data-gym-feedback]')
  const template=find('[data-gym-result]')
+ const diagnostic=template&&diagnosticButton(template,true)
+ if(diagnostic)find('.g-pass').after(diagnostic)
  let selected,busy=false,active,receipt
  const tx=(es,english)=>en?english:es
  function display(){
   if(!template||busy||active)return
   active=template
+  diagnostic.hidden=true
   template.hidden=false
   map.hidden=true
   template.addEventListener('gym-finish',()=>{
@@ -276,6 +324,7 @@ function bind(panel,autoplay=false){
    template.querySelector('dialog[open]')?.close()
    template.hidden=true
    active=null
+   diagnostic.hidden=false
    map.hidden=false
    map.scrollIntoView({block:'center'})
   },{once:true})

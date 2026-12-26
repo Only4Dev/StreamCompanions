@@ -271,6 +271,8 @@ test('the portal uses the authenticated viewer and escapes synced display names'
   assert.match(html, /data-dex-region="hisui"[^>]+data-dex-search="[^"]*wyrdeer/)
   assert.match(html, /data-dex-region="paldea"[^>]+data-dex-search="[^"]*gholdengo/)
   assert.match(html, /data-dex-roles="[^"]*bulky[^"]*" data-dex-search="[^"]*snorlax/)
+  assert.match(html, /class="dex-ownership"[^]*?src="\/assets\/poke-ball\.png"/)
+  assert.doesNotMatch(html, /sprites\/items\/poke-ball\.png/)
   const compactRequest = new Request(url, { headers: {
     Cookie: 'sc_session=' + 'a'.repeat(64) + '; sc_dex_catalog=1'
   } })
@@ -313,7 +315,7 @@ test('the portal uses the authenticated viewer and escapes synced display names'
     headers: { Cookie: 'sc_session=' + 'a'.repeat(64) }
   }), inventoryUrl, { DB: db })
   const inventoryHtml = await inventory.text()
-  assert.match(inventoryHtml, /items\/poke-ball\.png.*Poké Ball.*<strong>×4/)
+  assert.match(inventoryHtml, /assets\/poke-ball\.png.*Poké Ball.*<strong>×4/)
   assert.doesNotMatch(inventoryHtml, /class="slot |Images\/Items\/(greatball|ultraball|masterball)/)
   const overviewUrl = new URL('https://example.test/?tab=overview&community=only4gx')
   const overview = await portal(new Request(overviewUrl, {

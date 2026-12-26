@@ -560,7 +560,9 @@ const abilitySummary = (choices, active, en) => choices.map(ability =>
     ability.key === active ? (en ? 'Active ability' : 'Habilidad activa') : (en ? 'Available ability' : 'Habilidad disponible')) + '</strong> · ' +
   escape(ability.name) + '</div><p>' + escape(ability.effect) + '</p></div>').join('')
 
-const itemImage = item => item === 'challenge-ticket' ? shopIconUrl(item) :
+const itemImage = item => item === 'poke-ball' ? '/assets/poke-ball.png' :
+  item === 'pocket-stomach' || item === 'leftovers' ? '/assets/leftovers.png' :
+  item === 'challenge-ticket' ? shopIconUrl(item) :
   'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/' + (megaForms[item]?.icon ?? item) + '.png'
 const ancestralIcon = '<span class="ancestral-icon" aria-hidden="true">◆</span>'
 const itemIcon = item => item === 'shard-yellow' ? ancestralIcon : '<img class="bag-icon" src="' + itemImage(item) + '" alt="" width="30" height="30">'
@@ -813,7 +815,7 @@ export async function portal(request, url, env, ctx) {
       const form = document.querySelector('[data-dex-search]');
       const grid = document.querySelector('[data-dex-community]');
       function recoverSprite(img) {
-        if (!(img instanceof HTMLImageElement)) return;
+        if (!(img instanceof HTMLImageElement) || img.matches('.bag-icon') || img.closest('.dex-ownership')) return;
         const id = img.closest('[data-dex-id]')?.dataset.dexId;
         if (!/^[0-9]+$/.test(id)) return;
         const base = '${staticPortalDirectory}faces/' + id;
@@ -826,7 +828,7 @@ export async function portal(request, url, env, ctx) {
           img.src = base + (local.endsWith('-s.png') ? '-s' : '') + '.png';
           return;
         }
-        if (!img.src.startsWith('https://raw.githubusercontent.com/')) return;
+        if (!img.src.startsWith('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/') && !img.src.startsWith('https://raw.githubusercontent.com/PMDCollab/SpriteCollab/')) return;
         const shiny = img.src.includes('/shiny/') || img.src.includes('/0001/0001/');
         img.src = base + (shiny ? '-s' : '') + '.png';
       }
@@ -851,7 +853,7 @@ export async function portal(request, url, env, ctx) {
       let cards = Array.from(grid.children);
       const patches = document.querySelector('[data-dex-patches]');
       const language = document.documentElement.lang === 'en' ? 'en' : 'es';
-      const asset = '${staticPortalDirectory}dex-' + language + '.html?v=10';
+      const asset = '${staticPortalDirectory}dex-' + language + '.html?v=11';
       const remember = () => {
         document.cookie = 'sc_dex_catalog=1; Path=/; Max-Age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
       };
@@ -2194,7 +2196,7 @@ for (const [index, card] of panels.entries()) {
   const syncInfo=()=>{
     const stamp=Number(selected.updated_at)
     const when=stamp?new Intl.DateTimeFormat(en?'en-GB':'es-PE',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Lima'}).format(stamp):'—'
-    return '<p class="meta">'+(en?'Last profile sync':'Última sincronización del perfil')+' · '+when+' (Lima)'+(!profileData.trainer?(en?' · Waiting for the streamer to open the updated app.':' · Pendiente de que el streamer abra la app actualizada.'):'')+'</p>'
+    return '<p class="meta profile-sync">'+(en?'Last profile sync':'Última sincronización del perfil')+' · '+when+' (Lima)'+(!profileData.trainer?(en?' · Waiting for the streamer to open the updated app.':' · Pendiente de que el streamer abra la app actualizada.'):'')+'</p>'
   }
   if(gymView){
     const gym=gymPage(communityId,selected.gym_slots?JSON.parse(selected.gym_slots):[],en,escape,profileData,selected.viewer_id,url.searchParams.get('league'),deviceReady)
@@ -2986,7 +2988,7 @@ for (const [index, card] of panels.entries()) {
       (compactDex ? '<template data-dex-patches data-dex-roles="' + escape(JSON.stringify(customDexRoles)) + '">' + slots +
         '</template><noscript><a href="?' + escape(new URLSearchParams({community: selected.community_id, tab: 'dex', region: region[0], dexFull: '1'})) +
         '">' + (en ? 'Open Pokédex' : 'Abrir Pokédex') + '</a></noscript>' : '') +
-      '</section><script src="/assets/dex-new.js" defer></script><script type="module" src="/assets/dex-search.js?v=10"></script>'
+      '</section><script src="/assets/dex-new.js" defer></script><script type="module" src="/assets/dex-search.js?v=11"></script>'
       : tab === 'team' ? teamPage : tab === 'overview' ? overview : tab === 'shop' ? shopPage : tab === 'craft' ? craftPage : inventoryPage) +
     '<div class="toolbar"><p class="meta">' + (updated ? t('Última sincronización · ') + escape(updated) + ' (Lima)' : t('Todavía no hay progreso sincronizado')) +
     '</p></div>')

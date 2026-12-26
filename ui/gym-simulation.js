@@ -70,7 +70,10 @@ return ({data})=>{
   })
   postMessage({view,index,stats,events:events.splice(-5),done:round.done,serial:data.serial})
   events=[]
- }catch(err){postMessage({error:String(err)})}
+ }catch(err){
+  postMessage({error:String(err),detail:{phase:data.init?'verify':'play',round:index+1,
+   ticks:round?.ticks,actual:round?.check,legacyDragapult:recipe?.legacyDragapult}})
+ }
 }
 }
 if(typeof self!=='undefined'&&typeof document==='undefined')self.onmessage=createSimulation(value=>globalThis.postMessage(value))

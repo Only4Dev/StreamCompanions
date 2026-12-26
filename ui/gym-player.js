@@ -174,7 +174,7 @@ export async function mount(result,rounds,manifest,root,en,between,fallback,prog
   const timeout=setTimeout(()=>fail(Error('Verification timeout')),30000)
   life.signal.addEventListener('abort',()=>{clearTimeout(timeout);fail(Error('Playback closed'))},{once:true})
   worker.onerror=()=>{clearTimeout(timeout);fail(Error('worker'))}
-  worker.onmessage=({data})=>{clearTimeout(timeout);data.verified?ok(data):fail(Error(data.error))}
+  worker.onmessage=({data})=>{clearTimeout(timeout);data.verified?ok(data):fail(Object.assign(Error(data.error),{detail:data.detail}))}
   worker.postMessage(init)
  })
  async function verifyPlayback(){
@@ -207,7 +207,7 @@ export async function mount(result,rounds,manifest,root,en,between,fallback,prog
   let loaded=0
   progress?.(0,ids.length)
   catalog=await Promise.all(ids.map(async id=>{
-   const files=[manifest.packs[id],...new Set((forms[id]||[]).map(key=>manifest.parts?.[id]?.[key]).filter(Boolean))]
+   const files=[manifest.packs[id],...new Set(Array.from(forms[id]??[],key=>manifest.parts?.[id]?.[key]).filter(Boolean))]
    const [main,...variants]=await Promise.all(files.map(file=>file&&loadPack(root+file,faces,life.signal,images)))
    const base=main||{id,name:'#'+id,battleForms:{}}
    for(const part of variants)if(part)Object.assign(base.battleForms,part.battleForms)
@@ -233,27 +233,43 @@ export async function mount(result,rounds,manifest,root,en,between,fallback,prog
  arena.replaceChildren(canvas)
  arena.after(hud)
  find('.g-controls').after(details)
+ const skip=document.createElement('button')
+ skip.type='button'
+ skip.dataset.skipRound=''
+ skip.textContent=tx('Saltar ronda','Skip round')
+ find('.g-controls').append(skip)
+ life.signal.addEventListener('abort',()=>skip.remove(),{once:true})
+ let skipping=false
  const post=(steps,start)=>{
   waiting=true
   worker.postMessage({steps,start,serial})
  }
  function start(n=0){
+  skipping=skip.disabled=false
   serial++;idx=n;finished=false;acc=last=0;lastTable=-1
   details.open=false
   label.textContent=tx('Ronda ','Round ')+(idx+1)+' / 3'
   post(0,idx)
   schedule()
  }
- function fail(stage='simulation'){
+ skip.onclick=()=>{
+  if(finished||skipping||life.signal.aborted)return
+  skipping=skip.disabled=true
+  cancelAnimationFrame(frame)
+  // Finish locally through the normal final frame so stats and rewards stay identical.
+  if(!waiting)post(2701)
+ }
+ function fail(stage='simulation',error){
   if(life.signal.aborted)return
   cleanup()
-  fallback(stage)
+  fallback(stage,error)
  }
  worker.onerror=()=>fail('worker')
  worker.onmessage=({data})=>{
-  if(data.error)return fail()
+  if(data.error)return fail('simulation',Object.assign(Error(data.error),{detail:data.detail}))
   if(data.serial!==serial)return
   waiting=false
+  if(skipping&&!data.done){post(2701);return}
   const b=data.view
   for(const a of b.actors){
    a.name=(names.get(a.id)||'#'+a.id)+(a.variantLabel?' · '+a.variantLabel:'')+(a.shiny?' ✦':'')
@@ -268,7 +284,7 @@ export async function mount(result,rounds,manifest,root,en,between,fallback,prog
   b.winner=undefined
   state={battle:b,config:{spriteScale:140,floatingText:true},bot:{language:en?'en':'es'}}
   clock=1000+idx*100000+b.time*1000
-  try{draw(clock)}catch(error){console.warn('Gym renderer',error);return fail('renderer')}
+  try{draw(clock)}catch(error){console.warn('Gym renderer',error);return fail('renderer',error)}
   if(!b.time)hud.replaceChildren()
   for(const [src,target,move,kind,amount,effect] of data.events){
    const a=b.actors[src],t=b.actors[target]
