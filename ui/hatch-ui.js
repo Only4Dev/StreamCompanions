@@ -54,7 +54,7 @@ export async function revealHatches(dialog, hatches, language, cry) {
     });
   }
   dialog.addEventListener('close', cancel, { once: true });
-  const spriteUrl = (id, shiny) => 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/' + (shiny ? 'shiny/' : '') + id + '.png';
+  const spriteUrl = (id, shiny) => '/assets/portal-static-v4/pokemon-v1/' + id + (shiny ? '-s' : '') + '.png';
   function setSprite(image, id, shiny) {
     if (shiny) image.addEventListener('error', () => { image.src = spriteUrl(id, false); }, { once: true });
     image.src = spriteUrl(id, shiny);

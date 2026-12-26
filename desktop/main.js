@@ -463,7 +463,10 @@ async function syncGameData() {
 
 const configDirectory = () => join(process.env.PORTABLE_EXECUTABLE_DIR ?? (app.isPackaged ? dirname(app.getPath('exe')) : process.cwd()), 'data')
 const configFiles = ['learnsets', 'base-stats', 'pokemon-abilities', 'statusmoves', 'egg-pool', 'catch-rates', 'encounter-rarities', 'raid-bosses', 'tmlearn', 'mega-balance']
+// Public builds share combat rules with the static replay engine.
+const communityFiles = new Set(['egg-pool','catch-rates','encounter-rarities','raid-bosses'])
 function applyConfigFile(name, data, legacy = false) {
+  if (app.isPackaged && !communityFiles.has(name)) throw new Error('Bundled combat rules only')
   switch (name) {
     case 'learnsets': {
       const sets = battleRules.addNewMovesToLegacyLearnsets(data)
@@ -500,6 +503,7 @@ function reloadGameData(startup = false) {
   const loaded = [], errors = []
   let embeddedBossesAt = -1
   for (const name of configFiles) {
+    if (app.isPackaged && !communityFiles.has(name)) continue
     const paths = [join(configDirectory(), name + '.json'), join(app.getPath('userData'), name + '.json')]
     const available = paths.map(path => ({ path, file: statSync(path, { throwIfNoEntry: false }) })).filter(({ file }) => file?.isFile())
     if (startup) available.sort((a, b) => b.file.mtimeMs - a.file.mtimeMs)
@@ -2504,6 +2508,11 @@ const server = createServer(async (req, res) => {
         sourcePreview = { kind: action.sourcePreview, at, names, until: at + (['wild', 'summon'].includes(action.sourcePreview) ? 30_000 : 12_000) }
         return res.writeHead(204).end()
       }
+      if (app.isPackaged && (action.openGameData === true || action.restoreGameDefaults === true ||
+          action.reloadGameData === true || configFiles.includes(action.balanceData) ||
+          action.learnsets === 'choose' || action.raidBosses === 'choose' || ['catch','rarity'].includes(action.speciesRules))) {
+        return res.writeHead(403).end()
+      }
       if (action.openGameData === true) {
         const folder = configDirectory()
         mkdirSync(folder, { recursive: true })
@@ -3035,7 +3044,10 @@ app.whenReady().then(async () => {
     } })
   const balanceMigration = join(profile, 'balance-defaults-1.3.json')
   let bootConfig
-  if (statSync(balanceMigration, { throwIfNoEntry: false })?.isFile()) {
+  if (app.isPackaged) {
+    // Keep legacy JSON intact on disk. Only non-combat community settings can override defaults.
+    bootConfig = reloadGameData(true)
+  } else if (statSync(balanceMigration, { throwIfNoEntry: false })?.isFile()) {
     try { refreshStockCombatJson(profile) }
     catch (error) { console.warn('Stock combat JSON refresh:', error.message) }
     bootConfig = reloadGameData(true)

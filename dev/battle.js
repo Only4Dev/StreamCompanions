@@ -201,19 +201,25 @@ const progressionCache = new Map()
 const originalMoves = Object.fromEntries(Object.entries(moves).map(([key, move]) => [key, {...move}]))
 const upgradedStockLearnsets = new WeakMap()
 
+// Stock progression shipped in f661b23. Never replace unrelated custom slots.
+const oldDragapult = ['dualchop','fireblast','double','dragondarts']
 function upgradeStockLearnsets(data) {
   if (data === bundledLearnsets) return data
   if (upgradedStockLearnsets.has(data)) return upgradedStockLearnsets.get(data)
   let species
   for (const [id, entry] of Object.entries(data.species)) {
     if (!Array.isArray(entry?.moves) || !legacyLearnsetFingerprints[id] || !bundledLearnsets.species[id]) continue
+    const stock = bundledLearnsets.species[id]
+    const oldDefault = id === '887' && JSON.stringify(entry.progression) === JSON.stringify(oldDragapult) &&
+      ['signature','roles','name'].every(key => JSON.stringify(entry[key]) === JSON.stringify(stock[key]))
     let fingerprint = 2166136261
     for (const char of entry.moves.map(record => Array.isArray(record) ? record.join(':') : '').sort().join(',')) {
       fingerprint = Math.imul(fingerprint ^ char.charCodeAt(0), 16777619)
     }
-    if ((fingerprint >>> 0).toString(36) !== legacyLearnsetFingerprints[id]) continue
+    const legacyMoves = (fingerprint >>> 0).toString(36) === legacyLearnsetFingerprints[id]
+    if (!legacyMoves && !(oldDefault && JSON.stringify(entry.moves) === JSON.stringify(stock.moves))) continue
     species ??= { ...data.species }
-    species[id] = { ...entry, moves: bundledLearnsets.species[id].moves }
+    species[id] = { ...entry, moves: stock.moves, ...(oldDefault ? {progression:stock.progression} : {}) }
   }
   const result = species ? { ...data, species } : data
   upgradedStockLearnsets.set(data, result)
@@ -551,10 +557,10 @@ function authoredProgression(id, types, family) {
 }
 
 
-export function movesFor(id, types, final, level = 100) {
+export function movesFor(id, types, final, level = 100, priorProgression) {
   const [signature] = ultimateOptions(types, level, id)
   const root = lineage(id)[0]
-  const authored = learnsets.species[id]?.progression
+  const authored = priorProgression ?? learnsets.species[id]?.progression
   const progression = [...(authored ?? authoredProgression(id, types, legacyFamily.get(root)))]
   const personal = learnsets.species[id]?.signature
   if (personal && level >= personal[1]) {
@@ -574,8 +580,8 @@ export function movesFor(id, types, final, level = 100) {
     ...(signature ? [signature] : [])]
 }
 
-export function equippedMoves(id, types, final, level, selected, selectedAt, learned = []) {
-  const defaults = movesFor(id, types, final, level).filter(key => !moves[key].ultimate)
+export function equippedMoves(id, types, final, level, selected, selectedAt, learned = [], priorProgression) {
+  const defaults = movesFor(id, types, final, level, priorProgression).filter(key => !moves[key].ultimate)
   if (!Array.isArray(selected)) return defaults
   const unlocked = [...moveOptions(id, types, final, level), ...learned.filter(key => moveMatchesAnatomy(id, key))]
   const legal = [...new Set(selected)].filter(key => unlocked.includes(key) && !moves[key].ultimate)
@@ -1113,7 +1119,7 @@ export function createRoyalePreview({ teamCount, level, seed, infinitePp, specie
 
 import {badgeEffects} from './badge-effects.js'
 export function createBattle(entries, { auto = true, random = Math.random, hpMultiplier = 1, raid = false, duration = raid ? 60 : Infinity,
-  legacySynergies = false, legacyHits = legacySynergies, pre10 = legacyHits, moveBook = moves, weatherDuos = true, stagedRaid = false, bodyCollision = !raid, raidDamageMultiplier = 1, raidBossBaseHpMultiplier = 1, raidHpPerViewer = 1, spreadFocus = false, infinitePp = false, ultimateChargePercent = 100, duelBurnAfter = Infinity, onMoveReward = () => {}, onCombatEvent } = {}) {
+  replayKits, legacyDragapult = false, legacySynergies = false, legacyHits = legacySynergies, pre10 = legacyHits, moveBook = moves, weatherDuos = true, stagedRaid = false, bodyCollision = !raid, raidDamageMultiplier = 1, raidBossBaseHpMultiplier = 1, raidHpPerViewer = 1, spreadFocus = false, infinitePp = false, ultimateChargePercent = 100, duelBurnAfter = Infinity, onMoveReward = () => {}, onCombatEvent } = {}) {
   let time = 0
   let winner = null
   let over = false
@@ -1199,16 +1205,18 @@ export function createBattle(entries, { auto = true, random = Math.random, hpMul
     const types = equipmentForm === 'crowned' ? [...new Set([...entry.types, 'steel'])] :
       equipmentForm && [493, 773].includes(entry.id) ? [equipmentForm] : entry.types
     const unlockedUltimates = ultimateOptions(types, entry.level, entry.id)
-    const equippedUltimate = entry.boss && moves[entry.bossUltimate]?.ultimate ? entry.bossUltimate :
+    const saved = replayKits?.[index]
+    const equippedUltimate = saved ? saved.ultimate ?? undefined : entry.boss && moves[entry.bossUltimate]?.ultimate ? entry.bossUltimate :
       unlockedUltimates.includes(entry.selectedUltimate) ? entry.selectedUltimate : unlockedUltimates[0]
-    const chosen = entry.boss && entry.bossMoves?.length ? entry.bossMoves : equippedMoves(entry.id, entry.types, entry.final, entry.level, entry.selectedMoves, entry.selectedAt, entry.tmMoves)
+    const chosen = saved ? saved.moves : entry.boss && entry.bossMoves?.length ? entry.bossMoves : equippedMoves(entry.id, entry.types, entry.final, entry.level, entry.selectedMoves, entry.selectedAt, entry.tmMoves,
+      legacyDragapult && entry.id === 887 ? oldDragapult : undefined)
     const support = entry.team != null && ['pollenpuff', 'healpulse'].includes(entry.support) ? entry.support : null
     const kit = [...chosen, ...(support ? [support] : []), ...(equippedUltimate ? [equippedUltimate] : [])]
     const margin = clamp(entry.margin ?? 75, 75, arena.width / 2)
     return {
       ...entry, ...stats, raidBaseHp, hpWithoutPocket, types, equipmentForm,
       index, hp: stats.maxHp,
-      behaviour: validBattleBehaviour(entry.behaviour, chosen) ? entry.behaviour : 'auto',
+      behaviour: saved?.behaviour ?? (validBattleBehaviour(entry.behaviour, chosen) ? entry.behaviour : 'auto'),
       abilities: new Set(profile ? [] : [entry.id===351 && entry.forecast ? 'forecast' : activeAbility(entry.id, entry.selectedAbility)]),
       bestBaseStat: stageStats.reduce((best, key) => stats[key] > stats[best] ? key : best),
       margin, x: clamp(150 + index * (arena.width - 300) / Math.max(1, entries.length - 1), margin, arena.width - margin),

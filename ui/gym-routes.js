@@ -280,7 +280,7 @@ const combos={
  wind:[8,35,48],swarm:[9,34,17],sustain:[48,45,54],curse:[53,46,11],brawl:[59,12,27],
  armor:[70,29,12],frost:[14,30,71],blizzard:[14,38,71],dance:[8,35,17],counter:[59,12,42],ambush:[8,26,66]
 }
-export function challengeRules(g,progress,legacy=false,version=11){
+export function challengeRules(g,progress,legacy=false,version=12){
  const rematch=progress>g.index
  const tactical=rematch&&!legacy&&version>=4
  // v5 keeps the same rules except for three outlier matchups in Kanto.

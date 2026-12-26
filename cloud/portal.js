@@ -98,21 +98,10 @@ function communityTabs(community, language, current, region = 'kanto', economy =
 }
 
 function encounterSprite(id, shiny) {
-  if (Number(id) === 10115 || Number(id) === 10233) {
-    const directory = Number(id) === 10115 ? '0105' : '0157'
-    return 'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/ef13b72c6cd3de0c0cb5a99c50c22c9c4ace4729/portrait/' + directory + '/0001/' +
-      (shiny ? '0001/' : '') + 'Normal.png'
-  }
-  return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/' + (shiny ? 'shiny/' : '') + id + '.png'
+  return '/assets/portal-static-v4/pokemon-v1/' + id + (shiny ? '-s' : '') + '.png'
 }
 
-const portraitPath = (id, shiny) => {
-  const regional = regionalSpecies.find(form => form.id === id)
-  if (!id || id > 1025 && !regional?.pmdForm) return ''
-  const form = regional?.pmdForm
-  return 'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/portrait/' +
-    String(regional?.baseId ?? id).padStart(4, '0') + (shiny ? '/' + (form ?? '0000') + '/0001/' : form ? '/' + form + '/' : '/') + 'Normal.png'
-}
+const portraitPath = (id, shiny) => id ? staticPortalDirectory + 'faces/' + id + (shiny ? '-s' : '') + '.png' : ''
 
 const itemGroup = item => Object.hasOwn(megaForms, item) ? 'mega' : item.endsWith('-berry') ? 'berry' :
   heldItems[item]?.[2] && !item.endsWith('-drive') ? 'boost' : 'battle'
@@ -590,7 +579,7 @@ function typeIcon(type, en) {
   const id = typeIds.indexOf(type) + 1
   if (!id) return ''
   const name = en ? type[0].toUpperCase() + type.slice(1) : typeNames[type]
-  return '<img class="type-icon" width="26" height="26" alt="' + name + '" title="' + name + '" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-viii/sword-shield/small/' + id + '.png">'
+  return '<img class="type-icon" width="26" height="26" alt="' + name + '" title="' + name + '" src="' + staticPortalDirectory + 'dex-types/' + id + '.png">'
 }
 
 const helpHint = (label, copy) => '<details class="portal-hint"><summary aria-label="' + escape(label) + '"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.75" stroke="currentColor" stroke-width="1.5"/><path d="M8 7v4.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.7" r=".85" fill="currentColor"/></svg></summary><p>' + escape(copy) + '</p></details>'
@@ -652,7 +641,7 @@ function renderPage(body, status, language, theme, url, signedIn, winter) {
   const themeLabel = theme === 'dark' ? (language === 'en' ? 'Light mode' : 'Modo claro') : (language === 'en' ? 'Dark mode' : 'Modo oscuro')
   const themeLink = '<a class="theme-toggle" role="switch" aria-checked="' + (theme === 'dark') + '" aria-label="' + themeLabel + '" href="/?' + escape(themeQuery) + '"><span aria-hidden="true">☀</span><span aria-hidden="true">☾</span></a>'
   const headers = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin',
-    'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; media-src 'self'; frame-src https://player.twitch.tv https://player.kick.com; img-src 'self' https://raw.githubusercontent.com https://play.pokemonshowdown.com https://static-cdn.jtvnw.net https://*.kick.com; style-src 'self' 'unsafe-inline'; form-action 'self' https://id.kick.com https://id.twitch.tv https://www.tiktok.com; frame-ancestors 'none'" })
+    'Content-Security-Policy': "default-src 'none'; script-src 'self'; connect-src 'self' https://raw.githubusercontent.com; media-src 'self'; frame-src https://player.twitch.tv https://player.kick.com; img-src 'self' blob: https://raw.githubusercontent.com https://play.pokemonshowdown.com https://static-cdn.jtvnw.net https://*.kick.com; style-src 'self' 'unsafe-inline'; form-action 'self' https://id.kick.com https://id.twitch.tv https://www.tiktok.com; frame-ancestors 'none'" })
   headers.append('Set-Cookie', cookie('sc_lang', language, 31_536_000))
   headers.append('Set-Cookie', cookie('sc_theme', theme, 31_536_000))
   return new Response(staticPortalUrls('<!doctype html><html' + (winter ? ' data-season="winter"' : '') + ' lang="' + language + '" data-theme="' + theme + '"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
@@ -823,6 +812,28 @@ export async function portal(request, url, env, ctx) {
     return new Response(`
       const form = document.querySelector('[data-dex-search]');
       const grid = document.querySelector('[data-dex-community]');
+      function recoverSprite(img) {
+        if (!(img instanceof HTMLImageElement)) return;
+        const id = img.closest('[data-dex-id]')?.dataset.dexId;
+        if (!/^[0-9]+$/.test(id)) return;
+        const base = '${staticPortalDirectory}faces/' + id;
+        if (img.getAttribute('src') === base + '-s.png') {
+          img.src = base + '.png';
+          return;
+        }
+        const local = img.getAttribute('src');
+        if (local === '${staticPortalDirectory}pokemon-v1/' + id + '.png' || local === '${staticPortalDirectory}pokemon-v1/' + id + '-s.png') {
+          img.src = base + (local.endsWith('-s.png') ? '-s' : '') + '.png';
+          return;
+        }
+        if (!img.src.startsWith('https://raw.githubusercontent.com/')) return;
+        const shiny = img.src.includes('/shiny/') || img.src.includes('/0001/0001/');
+        img.src = base + (shiny ? '-s' : '') + '.png';
+      }
+      grid.addEventListener('error', event => recoverSprite(event.target), true);
+      for (const img of grid.querySelectorAll('img[src]')) {
+        if (img.complete && !img.naturalWidth) recoverSprite(img);
+      }
       const feedback = document.querySelector('[data-dex-search-status]');
       let family = '';
       function highlight(target) {
@@ -840,7 +851,7 @@ export async function portal(request, url, env, ctx) {
       let cards = Array.from(grid.children);
       const patches = document.querySelector('[data-dex-patches]');
       const language = document.documentElement.lang === 'en' ? 'en' : 'es';
-      const asset = '${staticPortalDirectory}dex-' + language + '.html';
+      const asset = '${staticPortalDirectory}dex-' + language + '.html?v=10';
       const remember = () => {
         document.cookie = 'sc_dex_catalog=1; Path=/; Max-Age=31536000; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
       };
@@ -2975,7 +2986,7 @@ for (const [index, card] of panels.entries()) {
       (compactDex ? '<template data-dex-patches data-dex-roles="' + escape(JSON.stringify(customDexRoles)) + '">' + slots +
         '</template><noscript><a href="?' + escape(new URLSearchParams({community: selected.community_id, tab: 'dex', region: region[0], dexFull: '1'})) +
         '">' + (en ? 'Open Pokédex' : 'Abrir Pokédex') + '</a></noscript>' : '') +
-      '</section><script src="/assets/dex-new.js" defer></script><script type="module" src="/assets/dex-search.js?v=8"></script>'
+      '</section><script src="/assets/dex-new.js" defer></script><script type="module" src="/assets/dex-search.js?v=10"></script>'
       : tab === 'team' ? teamPage : tab === 'overview' ? overview : tab === 'shop' ? shopPage : tab === 'craft' ? craftPage : inventoryPage) +
     '<div class="toolbar"><p class="meta">' + (updated ? t('Última sincronización · ') + escape(updated) + ' (Lima)' : t('Todavía no hay progreso sincronizado')) +
     '</p></div>')

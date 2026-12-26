@@ -45,17 +45,23 @@ async function packBytes(url,signal,reload){
  if(key&&globalThis.crypto?.subtle){
   try{cache=await caches.open('sc-gym-sprites-v1')}catch{}
  }
+ async function valid(bytes){
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
+  return Array.from(hash.subarray(0,10),b=>b.toString(16).padStart(2,'0')).join('')===key
+ }
  if(cache&&!reload){
   try{
    const hit=await cache.match(url)
-   if(hit)return new Uint8Array(await hit.arrayBuffer())
+   if(hit){
+    const bytes=new Uint8Array(await hit.arrayBuffer())
+    if(await valid(bytes))return bytes
+    reload=true
+   }
   }catch{}
  }
  const bytes=await artwork(url,signal,reload)
  if(cache){
-  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
-  const actual=Array.from(hash.subarray(0,10),b=>b.toString(16).padStart(2,'0')).join('')
-  if(actual!==key)throw Error('invalid gym artwork')
+  if(!await valid(bytes))throw Error('invalid gym artwork')
   try{await cache.put(url,new Response(bytes))}catch{} // Quota or private mode.
  }
  return bytes
@@ -113,7 +119,7 @@ export async function mount(result,rounds,manifest,root,en,between,fallback,prog
  const recipe=JSON.parse(result.dataset.recipe)
  const heading=find('h3'),outcome=heading.textContent
 
- const worker=new Worker(root+manifest.simulation,{type:'module'})
+ let worker
  const life=new AbortController()
  const images=new Set()
  let finished=false,waiting=false,serial=0,idx=0,rate=1,clock=0,last=0,acc=0
@@ -151,7 +157,7 @@ export async function mount(result,rounds,manifest,root,en,between,fallback,prog
  }
  const cleanup=()=>{
   if(life.signal.aborted)return
-  worker.terminate()
+  worker?.terminate()
   life.abort()
   for(const image of images)image.close?.()
   images.clear()
@@ -163,17 +169,41 @@ export async function mount(result,rounds,manifest,root,en,between,fallback,prog
  }
  result.addEventListener('gym-dispose',cleanup,{once:true})
  window.addEventListener('pagehide',e=>{if(!e.persisted)cleanup()},{once:true,signal:life.signal})
- const verified=new Promise((ok,fail)=>{
+ const init={init:recipe,index:+result.dataset.index,rematch:+result.dataset.rematch,wins:rounds.map(r=>r.won)}
+ const verify=()=>new Promise((ok,fail)=>{
   const timeout=setTimeout(()=>fail(Error('Verification timeout')),30000)
   life.signal.addEventListener('abort',()=>{clearTimeout(timeout);fail(Error('Playback closed'))},{once:true})
-  worker.onerror=()=>fail(Error('worker'))
+  worker.onerror=()=>{clearTimeout(timeout);fail(Error('worker'))}
   worker.onmessage=({data})=>{clearTimeout(timeout);data.verified?ok(data):fail(Error(data.error))}
+  worker.postMessage(init)
  })
- worker.postMessage({init:recipe,index:+result.dataset.index,rematch:+result.dataset.rematch,wins:rounds.map(r=>r.won)})
+ async function verifyPlayback(){
+  const url=root+manifest.simulation
+  try{
+   worker=new Worker(url,{type:'module'})
+   return await verify()
+  }catch(error){
+   if(life.signal.aborted||worker&&error.message!=='worker')throw error
+   worker?.terminate()
+   // If the browser blocks module workers, run the same engine and checks locally.
+   const {createSimulation}=await import(url)
+   if(life.signal.aborted)throw Error('Playback closed')
+   let stopped=false
+   const run=createSimulation(data=>{
+    const snapshot=structuredClone(data)
+    queueMicrotask(()=>{if(!stopped)worker.onmessage({data:snapshot})})
+   })
+   worker={
+    terminate(){stopped=true},
+    postMessage(data){setTimeout(()=>{if(!stopped)run({data})},0)}
+   }
+   return verify()
+  }
+ }
  const faces=rounds.flatMap(r=>r.faces||r.ids.map(String))
  let catalog
  try{
-  const {ids,forms}=await verified
+  const {ids,forms}=await verifyPlayback()
   let loaded=0
   progress?.(0,ids.length)
   catalog=await Promise.all(ids.map(async id=>{
@@ -214,12 +244,12 @@ export async function mount(result,rounds,manifest,root,en,between,fallback,prog
   post(0,idx)
   schedule()
  }
- function fail(){
+ function fail(stage='simulation'){
   if(life.signal.aborted)return
   cleanup()
-  fallback()
+  fallback(stage)
  }
- worker.onerror=fail
+ worker.onerror=()=>fail('worker')
  worker.onmessage=({data})=>{
   if(data.error)return fail()
   if(data.serial!==serial)return
@@ -238,7 +268,7 @@ export async function mount(result,rounds,manifest,root,en,between,fallback,prog
   b.winner=undefined
   state={battle:b,config:{spriteScale:140,floatingText:true},bot:{language:en?'en':'es'}}
   clock=1000+idx*100000+b.time*1000
-  try{draw(clock)}catch(error){console.warn('Gym renderer',error);return fail()}
+  try{draw(clock)}catch(error){console.warn('Gym renderer',error);return fail('renderer')}
   if(!b.time)hud.replaceChildren()
   for(const [src,target,move,kind,amount,effect] of data.events){
    const a=b.actors[src],t=b.actors[target]

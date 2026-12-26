@@ -197,10 +197,16 @@ export const trainerStyles=`
 .orn-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px auto;max-width:380px}
 .orn-slots button{display:grid;place-items:center;aspect-ratio:1;width:100%;min-width:0;padding:4px;white-space:normal;overflow-wrap:anywhere;font-size:.83rem}
 .orn-slots canvas{display:block;width:100%;max-width:90px}
-.orn-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(116px,100%),1fr));gap:8px;margin:12px 0}
-.orn-picker button{padding:8px;overflow-wrap:anywhere;white-space:normal}
+.orn-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.orn-types button{min-width:0;padding:6px 2px;min-height:48px;font-size:.85rem;white-space:normal;overflow-wrap:anywhere}
+.orn-types small{display:block;font-size:.74rem;margin-top:2px}
+.orn-types button[aria-pressed=true]{background:#204e48;border-color:#80efcf;color:white}
+.orn-types button:disabled{opacity:1;color:#c0c2d3;background:#292e47;box-shadow:none}
+.orn-types+small:not(:empty){display:block;margin:8px 0}
+.orn-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.orn-picker button{min-width:0;padding:6px;overflow-wrap:anywhere;white-space:normal}
 .orn-picker canvas{max-width:100%;display:block;margin:auto}
-.orn-picker input{max-width:100%}
+@media(max-width:460px){.orn-picker,.orn-types{grid-template-columns:repeat(2,minmax(0,1fr))}}
 [data-orn-root] form{margin:0}
 [data-orn-root] button{min-height:44px}
 [data-orn-root] [data-feedback]:not(:empty){position:sticky;top:6px;z-index:3;background:#22395a;color:white;padding:10px;border-radius:12px}

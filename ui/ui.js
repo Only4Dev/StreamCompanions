@@ -352,6 +352,7 @@ Object.assign(tips, {
   ]
 })
 function showPane(name, section) {
+  if (name === 'data' && !state?.battleLab) return
   const isConfig = name === 'config' || settingsPanes.has(name)
   if (settingsPanes.has(name)) configPane = name
   if (section) configSection = section
@@ -690,6 +691,7 @@ function renderState(snapshot) {
     lastEncounter = id
   }
   if (!panel) return
+  document.querySelector('[data-view="data"]').hidden = !state.battleLab
   $('connection').textContent = connectionMessage(state.syncStatus) || ''
   if (!setupLoaded && state.setup) {
     setupLoaded = true

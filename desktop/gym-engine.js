@@ -1,5 +1,5 @@
 import {equipped as equippedMedals} from '../ui/badge-rules.js'
-import {gymRound,packReplay} from '../dev/gym-round.js'
+import {gymRound,packReplay,replayKitsFor} from '../dev/gym-round.js'
 import {gymTraining} from './gym-plans.js'
 import {battleSpecies,moves} from '../dev/battle.js'
 import {priorGymRates} from '../ui/trainer.js'
@@ -40,7 +40,7 @@ export async function challengeGym(game,viewer,slots,order,lookup,busy,random=Ma
   const medals=equippedMedals(slots[0]?.medals,before)
   if(medals.length)players[0].medals=medals
   const rounds=[]
-  const replay={v:1,players,seeds:[],checks:[]}
+  const replay={players,seeds:[],checks:[],kits:[]}
   let seed=Math.floor(random()*4294967296)>>>0
   let wins=0,losses=0
   const cancelled=()=>busy()||wallet(viewer.trainer).revision!==order.revision
@@ -52,6 +52,7 @@ export async function challengeGym(game,viewer,slots,order,lookup,busy,random=Ma
       if(e.kind==='damage'&&Number.isInteger(e.source)&&Number.isInteger(e.target)&&e.amount>(strongest?.amount??0))strongest=e
     })
     const {battle,entries}=round
+    replay.kits.push(replayKitsFor(battle))
     function sample(){
       frames.push(battle.actors.map(a=>Math.min(100,Math.max(0,Math.ceil(100*a.hp/a.maxHp)))))
       positions.push(battle.actors.map(a=>Math.round(Math.max(0,Math.min(100,a.x/19.2)))))

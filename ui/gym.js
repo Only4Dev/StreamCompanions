@@ -158,7 +158,7 @@ async function index(){
  for(let n=0;n<2;n++){
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),10000)
   try{
-   const response=await fetch(root+'index.json',{cache:n?'reload':'no-cache',signal:ctl.signal})
+   const response=await fetch(root+'index.json?v=9',{cache:n?'reload':'no-cache',signal:ctl.signal})
    if(!response.ok)throw Error('gym index '+response.status)
    const data=await response.json()
    if(!data.player||!data.simulation||!data.packs)throw Error('invalid gym index')
@@ -170,7 +170,7 @@ async function index(){
 function playback(result,fresh){
  const rounds=JSON.parse(result.dataset.rounds)
  const between=roundFlow(result,rounds,fresh)
- const fallback=()=>{
+ const fallback=(stage='replay')=>{
   result.dataset.verified='false'
   if(!result.isConnected)return
   result.querySelector('[data-round-label]').textContent=en?'Playback interrupted':'Reproducción interrumpida'
@@ -180,6 +180,7 @@ function playback(result,fresh){
   retry.type='button'
   retry.textContent=en?'Retry playback':'Reintentar reproducción'
   message.textContent=en?'Full playback unavailable. The result is saved. ':'Reproducción no disponible. El resultado está guardado. '
+  message.append(' ['+stage+'] ')
   if(result.dataset.recipe){
    retry.onclick=()=>{message.remove();manifest=null;playback(result,fresh)}
    message.append(retry)
@@ -192,7 +193,7 @@ function playback(result,fresh){
   result.prepend(message)
 
  }
- if(!result.dataset.recipe)fallback()
+ if(!result.dataset.recipe)fallback('no-recipe')
  else{
   const play=async ()=>{
    delete result.dataset.artwork
@@ -213,12 +214,15 @@ function playback(result,fresh){
     caption.textContent=(en?'Loading fighters':'Cargando combatientes')+' · '+done+' / '+total+' · '+Math.round(done*100/total)+' %'
    }
    heading.style.visibility='hidden'
+   let stage='index'
    try{
     const m=await index()
+    stage='player'
     const module=await import(root+m.player).catch(()=>import(root+m.player+'?retry=1'))
     if(!result.isConnected)return
+    stage='simulation'
     await module.mount(result,rounds,m,root,en,between,fallback,progress)
-   }catch(error){console.warn('Gym replay',error);fallback()}
+   }catch(error){console.warn('Gym replay',error);fallback(/rules|recipe|worker|timeout/i.exec(error.message)?.[0]||stage)}
    finally{loader.remove();heading.style.visibility=''}
   }
   play()
@@ -229,7 +233,10 @@ function playback(result,fresh){
 function gymChannel(id,query){
  const url=new URL('/live/events?'+query,location.origin)
  url.protocol=location.protocol==='https:'?'wss:':'ws:'
- const socket=new WebSocket(url)
+ let socket
+ try{socket=new WebSocket(url)}catch{
+  return {opened:Promise.resolve(false),close(){}}
+ }
  let ready,finish,timer
  const opened=new Promise(resolve=>{ready=resolve})
  const received=new Promise(resolve=>{finish=resolve})
@@ -311,13 +318,17 @@ function bind(panel,autoplay=false){
    start.click()
   }
  }
- async function refresh(){
+ async function refresh(retry=true){
   const response=await fetch(location.href,{cache:'no-store',headers:{'X-Gym-Panel':'1'}})
   if(!response.ok)throw Error('Panel')
   const html=(await response.json()).gym
   const fragment=document.createElement('template')
   fragment.innerHTML=html
   const fresh=fragment.content.querySelector('[data-gym-panel]')
+  if(fresh&&fresh.dataset.revision===panel.dataset.revision&&retry){
+   await new Promise(resolve=>setTimeout(resolve,1500))
+   return refresh(false)
+  }
   if(!fresh||fresh.dataset.revision===panel.dataset.revision)throw Error('Pending')
   const result=fresh.querySelector('[data-gym-result]')
   const confirmed=result?.dataset.index===receipt.index&&Number(fresh.dataset.revision)===Number(panel.dataset.revision)+1&&result.dataset.recipe!==template?.dataset.recipe
@@ -351,22 +362,27 @@ function bind(panel,autoplay=false){
     if(connected)confirmed=await channel.received
     else await new Promise(resolve=>setTimeout(resolve,1200))
    }
-   if(!confirmed){
+   for(let attempt=0;!confirmed;attempt++){
     const status=await fetch('/live/status?'+url.searchParams+'&receiptOnly=1&game='+receipt.id,
       {cache:'no-store',signal:AbortSignal.timeout(8000)})
     if(!status.ok)throw Error('Receipt')
     const state=await status.json()
-    if(state.pending)throw Error('Pending')
+    if(state.pending){
+     if(attempt>=2)throw Error('Pending')
+     await new Promise(resolve=>setTimeout(resolve,attempt===0?2500:5000))
+     continue
+    }
     if(!state.found||state.result!=='tpEquipped'){
      if(state.found)selected.elements.id.value=crypto.randomUUID()
      receipt=null
      msg.textContent=tx('No se confirmó la serie. Revisa el equipo antes de reintentar.','Series not confirmed. Check your team before retrying.')
      return
     }
+    break
    }
    await refresh()
-  }catch{
-   msg.textContent=tx('Sin confirmación. Comprueba el resultado antes de volver a luchar.','Not confirmed. Check the result before fighting again.')
+  }catch(error){
+   msg.textContent=error.message==='Pending'?tx('La app aún está procesando el combate. Consulta el resultado sin volver a desafiar.','The app is still processing the battle. Check the result without challenging again.'):tx('Sin confirmación. Comprueba el resultado antes de volver a luchar.','Not confirmed. Check the result before fighting again.')
    if(receipt)start.textContent=tx('Consultar resultado','Check result')
   }finally{
    channel?.close()

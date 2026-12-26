@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.2 — Gym replay compatibility
+
+- The desktop app and web player now use the same bundled combat rules. The JSON configuration editor is available only in development builds. Existing files stay on disk. Community egg, capture, rarity and raid boss settings remain supported.
+- New gym replays record each fighter's moves, ultimate and behaviour for every round. The web player can recover older Dragapult replays when the entire series passes verification.
+- Improved recovery from delayed confirmations, blocked browser workers and damaged sprite caches. Pokémon sprites and type icons now load from the portal's static assets.
+- Update the streamer app and reload the web page. Use Retry playback to check a saved battle without spending another life.
+
 ## 2.0.1 — Regional mastery
 
 - Earn a regional Master title by collecting every badge and winning all eight distinct rematches. Regional progress now shows both halves. Regional Pokédex titles are now Collector titles.

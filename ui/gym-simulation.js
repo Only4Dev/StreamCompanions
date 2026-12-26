@@ -3,6 +3,7 @@ import {moves} from '../dev/battle.js'
 import {gymRound,unpackReplay} from '../dev/gym-round.js'
 import {battleView} from '../dev/battle-view.js'
 import {gymAt,challengeRules} from './gym-routes.js'
+export function createSimulation(postMessage){
 let gym,recipe,round,index,events=[],stats
 function start(n){
  index=n
@@ -16,31 +17,42 @@ function start(n){
   if(e.kind==='heal'&&stats[e.source])stats[e.source].heal+=e.amount
   if(['damage','heal','tactic','dodge','screen'].includes(e.kind)||e.effect==='taunt')
    events.push([e.source,e.target??e.source,e.move||moves[e.moveId]?.name||e.moveId,e.kind,e.amount,e.effect])
- })
+ },recipe)
 }
-self.onmessage=({data})=>{
+function verify(data){
+ const ids=new Set(),forms={}
+ const collect=(id,key)=>{if(key)(forms[id]??=new Set()).add(key)}
+ for(let n=0;n<recipe.seeds.length;n++){
+  start(n)
+  for(const e of round.entries)ids.add(e.id)
+  for(const e of round.entries)collect(e.id,/-(alt\d+)/.exec(e.portrait)?.[1])
+  do{
+   for(const a of round.battle.actors){
+    collect(a.id,a.form)
+    if(a.appearance?.id){ids.add(a.appearance.id);collect(a.appearance.id,a.appearance.form)}
+   }
+   if(round.done)break
+   round.step()
+  }while(true)
+  if(round.check!==recipe.checks[n]||(round.battle.winner?.team==='player')!==data.wins[n])throw Error('rules')
+ }
+ return {verified:true,ids:[...ids],forms}
+}
+return ({data})=>{
  try{
   if(data.init){
    recipe=unpackReplay(data.init)
    if(recipe.v!==1||recipe.players.length<1||recipe.players.length>4||recipe.seeds.length!==data.wins.length||data.wins.length>3)throw Error('recipe')
    gym=challengeRules(gymAt(data.index),data.index+Number(data.rematch),data.init.v<3,data.init.v)
-   const ids=new Set(),forms={}
-   const collect=(id,key)=>{if(key)(forms[id]??=new Set()).add(key)}
-   for(let n=0;n<recipe.seeds.length;n++){
-    start(n)
-    for(const e of round.entries)ids.add(e.id)
-    for(const e of round.entries)collect(e.id,/-(alt\d+)/.exec(e.portrait)?.[1])
-    do{
-     for(const a of round.battle.actors){
-      collect(a.id,a.form)
-      if(a.appearance?.id){ids.add(a.appearance.id);collect(a.appearance.id,a.appearance.form)}
-     }
-     if(round.done)break
-     round.step()
-    }while(true)
-    if(round.check!==recipe.checks[n]||(round.battle.winner?.team==='player')!==data.wins[n])throw Error('rules')
+   recipe.legacyDragapult=false
+   let result
+   try{result=verify(data)}catch(error){
+    // Only retry the known pre-migration defaults. Verify the entire series again.
+    if(data.init.v!==11||error.message!=='rules'||!recipe.players.some(p=>p.id===887))throw error
+    recipe.legacyDragapult=true
+    result=verify(data)
    }
-   postMessage({verified:true,ids:[...ids],forms})
+   postMessage(result)
    return
   }
   if(data.start!=null)start(data.start)
@@ -60,3 +72,5 @@ self.onmessage=({data})=>{
   events=[]
  }catch(err){postMessage({error:String(err)})}
 }
+}
+if(typeof self!=='undefined'&&typeof document==='undefined')self.onmessage=createSimulation(value=>globalThis.postMessage(value))

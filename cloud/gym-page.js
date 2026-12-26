@@ -148,5 +148,5 @@ export function gymPage(community,raw,en,escape,viewer={},viewerId='',requested,
  ${online?'':'<p role="status">'+tx('La app del streamer está desconectada. Puedes consultar los equipos.','The streamer app is offline. You can still inspect teams.')+'</p>'}
  <button type="submit" data-challenge ${!online||!remaining||locked?'data-blocked':''} disabled>${g.rematch?tx('Revancha','Rematch'):tx('Desafiar','Challenge')}</button></form></div>`
  }).join('')}</dialog>`
- }).join('')}</div><script type="module" src="${assets}gym.js?v=7"></script>`
+ }).join('')}</div><script type="module" src="${assets}gym.js?v=9"></script>`
 }

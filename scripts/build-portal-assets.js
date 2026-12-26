@@ -2,8 +2,13 @@ import { readFile, readdir, mkdir, writeFile, copyFile, cp } from 'node:fs/promi
 import worker from '../cloud/worker.js'
 import { staticPortalDirectory, staticPortalPaths, staticPortalUrls } from '../cloud/static-portal.js'
 
+import { ensureSprites } from './portal-sprites.mjs'
+const sprites=await ensureSprites(true)
+
 const directory = new URL('../cloud/public' + staticPortalDirectory, import.meta.url)
 await mkdir(directory, { recursive: true })
+// PokeAPI/sprites: sprites/types/generation-viii/sword-shield/small
+await cp(new URL('../ui/dex-types/',import.meta.url),new URL('dex-types/',directory),{recursive:true})
 await cp(new URL('../ui/medals/',import.meta.url),new URL('medals/',directory),{recursive:true})
 const assets = [...staticPortalPaths.map(name => [name, name]), ...['es', 'en'].map(lang =>
   ['dex-' + lang + '.html', 'dex-catalog-v3.html?lang=' + lang])]
@@ -34,5 +39,10 @@ for(const entry of manifest.species){
     const source=new URL('Portrait.png',new URL('..'+clip.url,import.meta.url))
     try{await copyFile(source,new URL(file,faces))}catch(error){if(error.code!=='ENOENT')throw error}
   }
+}
+// Where PMD lacks a portrait, use the matching sprite instead of a missing asset.
+const portraits=new Set(await readdir(faces))
+for(const file of sprites)if(!portraits.has(file)){
+  await copyFile(new URL('pokemon-v1/'+file,directory),new URL(file,faces))
 }
 console.log('Generated ' + (assets.length+12+poses.length) + ' versioned portal assets')

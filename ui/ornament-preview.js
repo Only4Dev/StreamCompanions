@@ -166,13 +166,28 @@ modal.onclose=()=>{
   body.replaceChildren()
   invalidate()
 }
-function choose(title,options,select){
+function choose(title,options,select,index){
+  const types=JSON.parse(room.dataset.types)
+  const tabs=document.createElement('div')
+  tabs.className='orn-types'
+  tabs.setAttribute('role','group')
+  tabs.setAttribute('aria-label',tx('Tipo de ornamento','Ornament type'))
+  const rule=room.querySelector('[data-orn-rule]').cloneNode(true)
+  rule.removeAttribute('data-orn-rule')
+  const hint=document.createElement('small')
+  hint.setAttribute('role','status')
+  const clear=document.createElement('button')
+  clear.type='button'
+  clear.textContent=tx('Dejar vacío','Clear slot')
+  clear.onclick=()=>{select({});modal.close()}
   const grid=document.createElement('div')
   grid.className='orn-picker'
   const show=value=>{
     grid.querySelectorAll('canvas').forEach(c=>{observer.unobserve(c);visible.delete(c)})
     grid.replaceChildren()
-    const matches=options.filter(o=>o.name.toLowerCase().includes(value.toLowerCase()))
+    const matches=options.filter(o=>o.slot===value)
+    for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.type===value))
+    hint.textContent=matches.length?'':tx('No tienes ornamentos disponibles de otro tipo.','You have no available ornaments of another type.')
     let end=0
     const more=document.createElement('button')
     more.type='button'
@@ -199,8 +214,25 @@ function choose(title,options,select){
     more.onclick=append
     append()
   }
-  body.append(grid)
-  show('')
+  const current=find(draft[index])?.slot
+  let first
+  for(const [type,name] of Object.entries(types)){
+    const b=document.createElement('button')
+    b.type='button'
+    b.dataset.type=type
+    const other=draft.findIndex((id,i)=>i!==index&&find(id)?.slot===type)
+    const count=options.filter(o=>o.slot===type).length
+    b.textContent=name
+    const status=document.createElement('small')
+    status.textContent=other>=0?tx('En espacio ','In slot ')+(other+1):count?String(count):tx('Sin adquirir','Not owned')
+    b.append(status)
+    b.disabled=other>=0||!count
+    if(!b.disabled)first??=type
+    b.onclick=()=>show(type)
+    tabs.append(b)
+  }
+  body.append(rule,tabs,hint,clear,grid)
+  show(current??first)
   open(title)
 }
 function update(){
@@ -210,7 +242,7 @@ function update(){
     const o=find(draft[i])
     if(o)combo[o.slot]=o.id
     b.querySelector('canvas').dataset.ornament=o?.id||''
-    b.querySelector('span').textContent=o?label(o):'+ '+tx('Espacio ','Slot ')+(i+1)
+    b.querySelector('span').textContent=o?JSON.parse(room.dataset.types)[o.slot]+' · '+label(o):'+ '+tx('Espacio ','Slot ')+(i+1)
   })
   const form=room.querySelector('form')
   const field=form.elements.namedItem('order')
@@ -239,13 +271,13 @@ if(room){
   })
   room.querySelectorAll('[data-slot]').forEach((button,i)=>{
     button.onclick=()=>choose(tx('Elegir ornamento','Choose ornament'),[
-      {name:tx('Dejar vacío','Clear slot')},...owned.map(o=>({name:label(o),id:o.id}))
+      ...owned.map(o=>({name:label(o),id:o.id,slot:o.slot}))
     ],o=>{
       const item=find(o.id)
-      if(item)draft=draft.map(id=>find(id)?.slot===item.slot?'x':id)
+      if(item&&draft.some((id,j)=>j!==i&&find(id)?.slot===item.slot))return
       draft[i]=o.id||'x'
       update()
-    })
+    },i)
   })
   $('[data-reset]').onclick=()=>{draft=['x','x','x'];update()}
   update()

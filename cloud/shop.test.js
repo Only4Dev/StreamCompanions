@@ -323,7 +323,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   setPlatforms(configuredChannels)
   assert.match(liveHtml, /button[^>]+data-cry-toggle/)
   assert.match(liveHtml, /class="capture-heading"[^]*class="capture-portrait-frame"/)
-  assert.match(liveHtml, /data-encounter-portrait[^>]+shiny\/10114\.png/)
+  assert.match(liveHtml, /data-encounter-portrait[^>]+pokemon-v1\/10114-s\.png/)
   assert.match(liveHtml, /data-encounter-owned[^>]+ hidden>/)
   const stored = db.prepare('SELECT payload FROM viewer_progress WHERE viewer_id = ?').get('twitch:1').payload
   const portraitOwner = JSON.parse(stored)
@@ -597,7 +597,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   const authTeamPage = () => worker.fetch(new Request(base + '/?community=stream&tab=team', { headers: cookie }), { DB: D1 })
   const teamHtml = await (await authTeamPage()).text()
   assert.match(teamHtml, /src="\/assets\/portal-static-v4\/battle-team\.js"/)
-  assert.match(teamHtml, /class="team-portrait"[^>]*><img[^>]*pokemon\/19\.png/)
+  assert.match(teamHtml, /class="team-portrait"[^>]*><img[^>]*pokemon-v1\/19\.png/)
   assert.doesNotMatch(teamHtml, /name="support[0-9]/)
   assert.deepEqual(await loadTeams.json(), { 'twitch:1': [{pokemon:'Rattata'}, {pokemon:'Mewtwo'}] })
   const saveSlots = fields => worker.fetch(new Request(base + '/battle-team?community=stream', {
@@ -612,7 +612,7 @@ test('a signed-in viewer can submit one shop order while their device is online'
   assert.ok(!mewtwoRoles.roles.includes('support'))
   assert.equal((await rolesFor('Alolan Marowak')).status, 404)
   const alolaDex = await worker.fetch(new Request(base + '/?community=stream&tab=dex&region=alola', { headers: cookie }), { DB: D1 })
-  assert.match(await alolaDex.text(), /portrait\/0105\/0001\/Normal\.png[^>]*><strong>Alolan Marowak/)
+  assert.match(await alolaDex.text(), /pokemon-v1\/10115\.png[^>]*><strong>Alolan Marowak/)
   assert.match((await saveSlots({ pokemon0: 'Mewtwo', behaviour0: 'support' })).headers.get('Location'), /team=behaviour/)
   const fetchSlots = () => worker.fetch(new Request(base + '/api/movesets', {
     method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify({ teams: ['twitch:1'] })

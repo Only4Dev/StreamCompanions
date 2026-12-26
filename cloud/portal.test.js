@@ -341,7 +341,7 @@ test('the portal uses the authenticated viewer and escapes synced display names'
       assert.match(html, /Alolan Marowak/)
       assert.doesNotMatch(visibleDexCards(html), /Alolan Exeggutor/)
     }
-    if (region === 'hisui') assert.match(html, /portrait\/0157\/0001\/Normal\.png[^>]*><strong>Hisuian Typhlosion/)
+    if (region === 'hisui') assert.match(html, /pokemon-v1\/10233\.png[^>]*><strong>Hisuian Typhlosion/)
   }
   const chooserUrl = new URL('https://example.test/?community=another')
   const chooser = await portal(new Request(chooserUrl, {

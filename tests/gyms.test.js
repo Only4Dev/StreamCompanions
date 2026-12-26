@@ -394,6 +394,55 @@ test('offline gym keeps the map readable and blocks every challenge even with at
  assert.match(gymPage('dev',[],false,String,{},id,'0',true),/data-challenge  disabled/)
 })
 
+test('Brock replay preserves effective kits across installations and verifies legacy Dragapult',async()=>{
+ const {activeLearnsets,applyLearnsets,addNewMovesToLegacyLearnsets}=await import('../dev/battle.js')
+ const {createSimulation}=await import('../ui/gym-simulation.js')
+ const stock=activeLearnsets()
+ const settings=move=>({...stock,species:{...stock.species,887:{...stock.species[887],
+  progression:['dualchop','fireblast',move,'dragondarts']}}})
+ const old=settings('double')
+ assert.equal(addNewMovesToLegacyLearnsets(old).species[887].progression[2],'dragondance')
+ assert.equal(old.species[887].progression[2],'double')
+ const custom=settings('quick')
+ assert.equal(addNewMovesToLegacyLearnsets(custom).species[887].progression[2],'quick')
+ const game={trainerEnabled:true,secret:()=>null,variant:()=>null,battleTraining:()=>null}
+ for(const [data,third] of [[old,'double'],[custom,'quick'],[stock,'dragondance']]){
+  const slots=['887','9','6','3'].map(pokemon=>({pokemon}))
+  const viewer={trainer:trainerState({v:1}),collection:Object.fromEntries(slots.map(s=>[s.pokemon,xpAtLevel(50)]))}
+  try{
+   applyLearnsets(data)
+   assert.equal(await challengeGym(game,viewer,slots,{index:0,revision:0},Number,()=>false,()=>0),'tpEquipped')
+  }finally{applyLearnsets(stock)}
+  const result=trainerState(viewer.trainer).gymResult
+  const init=JSON.parse(result.replay)
+  assert.equal(init.v,12)
+  assert.equal(init.kits.length,result.rounds.length)
+  assert.equal(init.kits[0][0].moves[2],third)
+  assert.equal(init.kits[0].length,8)
+  const wins=result.rounds.map(r=>r.won)
+  let reply
+  const run=createSimulation(msg=>{reply=msg})
+  const check=recipe=>{run({data:{init:recipe,index:0,rematch:0,wins}});return reply}
+  assert.equal(check(init).verified,true,JSON.stringify(reply))
+  const legacy={...init,v:11,kits:undefined}
+  if(data===old){
+   const {gymRound,unpackReplay}=await import('../dev/gym-round.js')
+   const {challengeRules}=await import('../ui/gym-routes.js')
+   const baseline=gymRound(unpackReplay(legacy).players,challengeRules(gymAt(0),0,false,11),0,init.seeds[0])
+   while(!baseline.done)baseline.step()
+   assert.notEqual(baseline.check,init.checks[0])
+  }
+  if(data!==custom){
+   assert.equal(check(legacy).verified,true)
+   run({data:{start:0,steps:2701}})
+   assert.equal(reply.done,true)
+   assert.equal(check({...legacy,checks:['bad',...legacy.checks.slice(1)]}).error,'Error: rules')
+  }
+  assert.equal(check({...init,kits:[]}).error,'Error: recipe kits')
+  assert.equal(check({...init,checks:['bad',...init.checks.slice(1)]}).error,'Error: rules')
+ }
+})
+
 test('Brock limits level and vitamins for battle only',async()=>{
  const {unpackReplay}=await import('../dev/gym-round.js')
  const collection={'25':xpAtLevel(50),'7':xpAtLevel(5)}
